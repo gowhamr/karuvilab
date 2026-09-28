@@ -30,6 +30,503 @@ function identifyMagic(hex) {
     }
     return null;
 }
+// ─── EXIF Tag Dictionary ──────────────────────────────────────────────────────
+const EXIF_TAGS = {
+    0x010F: 'Make', 0x0110: 'Model', 0x0112: 'Orientation',
+    0x011A: 'XResolution', 0x011B: 'YResolution', 0x0128: 'ResolutionUnit',
+    0x0131: 'Software', 0x0132: 'DateTime', 0x013B: 'Artist',
+    0x013E: 'WhitePoint', 0x013F: 'PrimaryChromaticities',
+    0x0213: 'YCbCrPositioning', 0x8298: 'Copyright',
+    0x8769: 'ExifIFD', 0x8825: 'GPSIFD',
+    // ExifIFD tags
+    0x829A: 'ExposureTime', 0x829D: 'FNumber', 0x8822: 'ExposureProgram',
+    0x8827: 'ISOSpeedRatings', 0x9000: 'ExifVersion', 0x9003: 'DateTimeOriginal',
+    0x9004: 'DateTimeDigitized', 0x9201: 'ShutterSpeedValue', 0x9202: 'ApertureValue',
+    0x9203: 'BrightnessValue', 0x9204: 'ExposureBiasValue', 0x9205: 'MaxApertureValue',
+    0x9206: 'SubjectDistance', 0x9207: 'MeteringMode', 0x9208: 'LightSource',
+    0x9209: 'Flash', 0x920A: 'FocalLength', 0x9214: 'SubjectArea',
+    0x927C: 'MakerNote', 0x9286: 'UserComment', 0x9290: 'SubSecTime',
+    0xA000: 'FlashPixVersion', 0xA001: 'ColorSpace', 0xA002: 'PixelXDimension',
+    0xA003: 'PixelYDimension', 0xA004: 'RelatedSoundFile', 0xA005: 'InteroperabilityIFD',
+    0xA20B: 'FlashEnergy', 0xA20E: 'FocalPlaneXResolution', 0xA20F: 'FocalPlaneYResolution',
+    0xA210: 'FocalPlaneResolutionUnit', 0xA214: 'SubjectLocation',
+    0xA215: 'ExposureIndex', 0xA217: 'SensingMethod', 0xA300: 'FileSource',
+    0xA301: 'SceneType', 0xA302: 'CFAPattern', 0xA401: 'CustomRendered',
+    0xA402: 'ExposureMode', 0xA403: 'WhiteBalance', 0xA404: 'DigitalZoomRatio',
+    0xA405: 'FocalLengthIn35mmFilm', 0xA406: 'SceneCaptureType',
+    0xA407: 'GainControl', 0xA408: 'Contrast', 0xA409: 'Saturation',
+    0xA40A: 'Sharpness', 0xA40B: 'DeviceSettingDescription',
+    0xA40C: 'SubjectDistanceRange', 0xA420: 'ImageUniqueID',
+    0xA430: 'CameraOwnerName', 0xA431: 'BodySerialNumber', 0xA432: 'LensSpecification',
+    0xA433: 'LensMake', 0xA434: 'LensModel', 0xA435: 'LensSerialNumber',
+};
+const GPS_TAGS = {
+    0x0000: 'GPSVersionID', 0x0001: 'GPSLatitudeRef', 0x0002: 'GPSLatitude',
+    0x0003: 'GPSLongitudeRef', 0x0004: 'GPSLongitude', 0x0005: 'GPSAltitudeRef',
+    0x0006: 'GPSAltitude', 0x0007: 'GPSTimeStamp', 0x0008: 'GPSSatellites',
+    0x0009: 'GPSStatus', 0x000A: 'GPSMeasureMode', 0x000B: 'GPSDOP',
+    0x000C: 'GPSSpeedRef', 0x000D: 'GPSSpeed', 0x000E: 'GPSTrackRef',
+    0x000F: 'GPSTrack', 0x0010: 'GPSImgDirectionRef', 0x0011: 'GPSImgDirection',
+    0x0012: 'GPSMapDatum', 0x0013: 'GPSDestLatitudeRef', 0x0014: 'GPSDestLatitude',
+    0x0015: 'GPSDestLongitudeRef', 0x0016: 'GPSDestLongitude', 0x0017: 'GPSDestBearingRef',
+    0x0018: 'GPSDestBearing', 0x0019: 'GPSDestDistanceRef', 0x001A: 'GPSDestDistance',
+    0x001B: 'GPSProcessingMethod', 0x001C: 'GPSAreaInformation', 0x001D: 'GPSDateStamp',
+    0x001E: 'GPSDifferential', 0x001F: 'GPSHPositioningError',
+};
+function safeStr(val) {
+    if (val === null || val === undefined)
+        return '';
+    return String(val).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '').trim();
+}
+function parseExifJpeg(data) {
+    const result = { tags: {}, gps: {}, warnings: [] };
+    if (data.length < 12)
+        return result;
+    try {
+        // Scan for APP1 marker (FF E1)
+        let offset = 2; // Skip SOI (FF D8)
+        const MAX_SCAN = Math.min(data.length, 65536);
+        while (offset + 4 < MAX_SCAN) {
+            const marker = (data[offset] << 8) | data[offset + 1];
+            const segLen = (data[offset + 2] << 8) | data[offset + 3];
+            if (marker === 0xFFE1) {
+                // APP1 — check for "Exif\0\0"
+                if (data[offset + 4] === 0x45 && data[offset + 5] === 0x78 &&
+                    data[offset + 6] === 0x69 && data[offset + 7] === 0x66 &&
+                    data[offset + 8] === 0x00 && data[offset + 9] === 0x00) {
+                    parseExifData(data, offset + 10, result);
+                }
+                offset += 2 + segLen;
+            }
+            else if ((marker & 0xFF00) === 0xFF00 && marker !== 0xFF00) {
+                offset += 2 + segLen;
+            }
+            else {
+                break;
+            }
+        }
+    }
+    catch (e) {
+        result.warnings.push('EXIF parse error: ' + safeStr(String(e)));
+    }
+    return result;
+}
+function parseExifData(data, tiffStart, result) {
+    if (tiffStart + 8 > data.length)
+        return;
+    // Determine byte order
+    const byteOrderMark = (data[tiffStart] << 8) | data[tiffStart + 1];
+    const littleEndian = byteOrderMark === 0x4949; // 'II'
+    if (byteOrderMark !== 0x4949 && byteOrderMark !== 0x4D4D) {
+        result.warnings.push('Invalid TIFF byte order mark');
+        return;
+    }
+    const read16 = (off) => {
+        if (off + 2 > data.length)
+            return 0;
+        return littleEndian
+            ? (data[off] | (data[off + 1] << 8))
+            : ((data[off] << 8) | data[off + 1]);
+    };
+    const read32 = (off) => {
+        if (off + 4 > data.length)
+            return 0;
+        return littleEndian
+            ? (data[off] | (data[off + 1] << 8) | (data[off + 2] << 16) | (data[off + 3] << 24)) >>> 0
+            : (((data[off] << 24) | (data[off + 1] << 16) | (data[off + 2] << 8) | data[off + 3]) >>> 0);
+    };
+    const readString = (off, len) => {
+        const end = Math.min(off + len, data.length);
+        const bytes = data.slice(off, end);
+        let s = '';
+        for (let i = 0; i < bytes.length; i++) {
+            const c = bytes[i];
+            if (c === 0)
+                break;
+            s += String.fromCharCode(c);
+        }
+        return safeStr(s);
+    };
+    const readRational = (off) => {
+        if (off + 8 > data.length)
+            return '0/0';
+        const num = read32(off);
+        const den = read32(off + 4);
+        if (den === 0)
+            return String(num);
+        if (num % den === 0)
+            return String(num / den);
+        return `${num}/${den}`;
+    };
+    const readIFD = (ifdOffset, tagDict, out) => {
+        if (ifdOffset + 2 > data.length)
+            return;
+        const count = read16(tiffStart + ifdOffset);
+        if (count > 500) {
+            result.warnings.push('Suspicious IFD entry count: ' + count);
+            return;
+        }
+        for (let i = 0; i < count; i++) {
+            const entryOff = tiffStart + ifdOffset + 2 + i * 12;
+            if (entryOff + 12 > data.length)
+                break;
+            const tag = read16(entryOff);
+            const type = read16(entryOff + 2);
+            const valueCount = read32(entryOff + 4);
+            const valueOffset = entryOff + 8;
+            if (valueCount > 100000)
+                continue; // Sanity limit
+            const tagName = tagDict[tag];
+            if (!tagName)
+                continue;
+            try {
+                let value = '';
+                // Type 2 = ASCII string
+                if (type === 2) {
+                    const byteLen = valueCount;
+                    const dataOff = byteLen > 4 ? tiffStart + read32(valueOffset) : valueOffset;
+                    if (dataOff + byteLen <= data.length) {
+                        value = readString(dataOff, byteLen);
+                    }
+                }
+                // Type 3 = SHORT (uint16)
+                else if (type === 3) {
+                    value = read16(valueOffset);
+                }
+                // Type 4 = LONG (uint32)
+                else if (type === 4) {
+                    value = read32(valueOffset);
+                }
+                // Type 5 = RATIONAL (two uint32)
+                else if (type === 5) {
+                    const dataOff = tiffStart + read32(valueOffset);
+                    if (dataOff + 8 <= data.length) {
+                        if (valueCount === 3) {
+                            // DMS (degrees/minutes/seconds) for GPS
+                            const deg = readRational(dataOff);
+                            const min = readRational(dataOff + 8);
+                            const sec = readRational(dataOff + 16);
+                            value = `${deg}° ${min}' ${sec}"`;
+                        }
+                        else {
+                            value = readRational(dataOff);
+                        }
+                    }
+                }
+                // Type 7 = UNDEFINED (raw bytes)
+                else if (type === 7) {
+                    if (valueCount <= 4) {
+                        // Small: value is in the offset field
+                        value = `[${Array.from(data.slice(valueOffset, valueOffset + valueCount)).join(',')}]`;
+                    }
+                    else {
+                        value = `[binary: ${valueCount} bytes]`;
+                    }
+                }
+                // Type 9 = SLONG (int32)
+                else if (type === 9) {
+                    const raw = read32(valueOffset);
+                    value = raw | 0; // signed
+                }
+                // Type 10 = SRATIONAL
+                else if (type === 10) {
+                    const dataOff = tiffStart + read32(valueOffset);
+                    if (dataOff + 8 <= data.length) {
+                        value = readRational(dataOff);
+                    }
+                }
+                if (value !== '' && value !== undefined) {
+                    out[tagName] = value;
+                }
+                // Sub-IFDs
+                if (tag === 0x8769 && type === 4) {
+                    readIFD(read32(valueOffset), EXIF_TAGS, out);
+                }
+                if (tag === 0x8825 && type === 4) {
+                    readIFD(read32(valueOffset), GPS_TAGS, result.gps);
+                }
+            }
+            catch {
+                // Silently skip malformed tag
+            }
+        }
+    };
+    const ifd0Offset = read32(tiffStart + 4);
+    if (ifd0Offset < 8 || tiffStart + ifd0Offset > data.length) {
+        result.warnings.push('Invalid IFD0 offset');
+        return;
+    }
+    readIFD(ifd0Offset, EXIF_TAGS, result.tags);
+}
+function parsePngMeta(data) {
+    const meta = { width: 0, height: 0, bitDepth: 0, colorType: 0, text: {} };
+    if (data.length < 24)
+        return meta;
+    // IHDR chunk at byte 8
+    const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
+    meta.width = dv.getUint32(16, false);
+    meta.height = dv.getUint32(20, false);
+    meta.bitDepth = data[24] ?? 0;
+    meta.colorType = data[25] ?? 0;
+    // Scan tEXt/iTXt chunks
+    let off = 8;
+    while (off + 12 < data.length) {
+        const chunkLen = dv.getUint32(off, false);
+        const chunkType = String.fromCharCode(data[off + 4], data[off + 5], data[off + 6], data[off + 7]);
+        if (chunkType === 'tEXt' && chunkLen < 10000) {
+            const chunk = data.slice(off + 8, off + 8 + chunkLen);
+            const nullIdx = chunk.indexOf(0);
+            if (nullIdx > 0) {
+                const key = safeStr(String.fromCharCode(...chunk.slice(0, nullIdx)));
+                const val = safeStr(String.fromCharCode(...chunk.slice(nullIdx + 1)));
+                if (key)
+                    meta.text[key] = val;
+            }
+        }
+        off += 12 + chunkLen;
+        if (chunkLen === 0 && chunkType === 'IEND')
+            break;
+    }
+    return meta;
+}
+// ─── Privacy Classifier ──────────────────────────────────────────────────────
+function classifyPrivacy(exifTags, gps) {
+    const findings = [];
+    const GPS_FIELDS = ['GPSLatitude', 'GPSLongitude', 'GPSLatitudeRef', 'GPSLongitudeRef', 'GPSAltitude'];
+    const hasGps = GPS_FIELDS.some(f => gps[f] !== undefined);
+    if (hasGps) {
+        findings.push({
+            level: 'high',
+            field: 'GPS Location',
+            value: `${gps['GPSLatitude'] ?? ''} ${gps['GPSLatitudeRef'] ?? ''}, ${gps['GPSLongitude'] ?? ''} ${gps['GPSLongitudeRef'] ?? ''}`.trim(),
+            description: 'This file contains GPS coordinates that reveal where it was captured.',
+        });
+    }
+    if (exifTags['BodySerialNumber'] || exifTags['LensSerialNumber']) {
+        findings.push({
+            level: 'high',
+            field: 'Camera/Lens Serial Number',
+            value: safeStr(exifTags['BodySerialNumber'] ?? exifTags['LensSerialNumber']),
+            description: 'Camera or lens serial number can uniquely identify the device used.',
+        });
+    }
+    if (exifTags['CameraOwnerName']) {
+        findings.push({
+            level: 'high',
+            field: 'Camera Owner',
+            value: safeStr(exifTags['CameraOwnerName']),
+            description: 'Owner name recorded by the camera.',
+        });
+    }
+    if (exifTags['Artist']) {
+        findings.push({
+            level: 'medium',
+            field: 'Artist / Author',
+            value: safeStr(exifTags['Artist']),
+            description: 'Author or artist name embedded in the image.',
+        });
+    }
+    if (exifTags['Copyright']) {
+        findings.push({
+            level: 'low',
+            field: 'Copyright',
+            value: safeStr(exifTags['Copyright']),
+            description: 'Copyright notice embedded in the file.',
+        });
+    }
+    if (exifTags['Software']) {
+        findings.push({
+            level: 'low',
+            field: 'Software',
+            value: safeStr(exifTags['Software']),
+            description: 'Software or OS used to create/edit this file.',
+        });
+    }
+    if (exifTags['MakerNote']) {
+        findings.push({
+            level: 'low',
+            field: 'MakerNote',
+            value: safeStr(exifTags['MakerNote']),
+            description: 'Manufacturer-specific binary data that may contain device identifiers.',
+        });
+    }
+    return findings;
+}
+// ─── Main inspectMetadata ─────────────────────────────────────────────────────
+async function inspectMetadata(fileData, fileName, mimeClaimed, lastModified) {
+    const MAX_FILE_SIZE = 200 * 1024 * 1024; // 200 MB absolute cap
+    if (fileData.byteLength > MAX_FILE_SIZE) {
+        throw new Error(`File too large for metadata inspection (max 200 MB, got ${(fileData.byteLength / 1024 / 1024).toFixed(1)} MB)`);
+    }
+    const data = new Uint8Array(fileData);
+    const headerHex = toHex(data.slice(0, 16)).toUpperCase();
+    const magicResult = identifyMagic(headerHex);
+    // Claimed extension
+    const nameParts = fileName.split('.');
+    const extensionClaimed = nameParts.length > 1 ? (nameParts.pop() ?? '').toLowerCase() : '';
+    // Extension consistency check
+    let isExtensionConsistent = false;
+    if (magicResult) {
+        isExtensionConsistent = magicResult.ext.includes(extensionClaimed);
+    }
+    else {
+        isExtensionConsistent = true; // Unknown format — don't raise false alarms
+    }
+    const detectedFormat = magicResult?.format ?? 'Unknown';
+    const detectedMime = magicResult?.mime ?? 'application/octet-stream';
+    const magicBytes = headerHex.slice(0, 16);
+    // Technical metadata
+    const technical = {};
+    const namespaces = {};
+    let privacy = [];
+    // ── JPEG EXIF ──
+    if (magicResult?.format === 'JPEG') {
+        try {
+            const exifResult = parseExifJpeg(data);
+            if (Object.keys(exifResult.tags).length > 0 || Object.keys(exifResult.gps).length > 0) {
+                namespaces.exif = { ...exifResult.tags, ...exifResult.gps };
+                // Populate technical from EXIF
+                if (exifResult.tags['PixelXDimension'])
+                    technical['Width'] = exifResult.tags['PixelXDimension'];
+                if (exifResult.tags['PixelYDimension'])
+                    technical['Height'] = exifResult.tags['PixelYDimension'];
+                if (exifResult.tags['ColorSpace'])
+                    technical['ColorSpace'] = exifResult.tags['ColorSpace'] === 1 ? 'sRGB' : 'Uncalibrated';
+                if (exifResult.tags['Orientation'])
+                    technical['Orientation'] = exifResult.tags['Orientation'];
+                if (exifResult.tags['Software'])
+                    technical['Software'] = safeStr(exifResult.tags['Software']);
+                if (exifResult.tags['Make'])
+                    technical['CameraMake'] = safeStr(exifResult.tags['Make']);
+                if (exifResult.tags['Model'])
+                    technical['CameraModel'] = safeStr(exifResult.tags['Model']);
+                if (exifResult.tags['DateTime'])
+                    technical['DateTime'] = safeStr(exifResult.tags['DateTime']);
+                if (exifResult.tags['FNumber'])
+                    technical['Aperture'] = `f/${exifResult.tags['FNumber']}`;
+                if (exifResult.tags['ExposureTime'])
+                    technical['ExposureTime'] = safeStr(exifResult.tags['ExposureTime']);
+                if (exifResult.tags['ISOSpeedRatings'])
+                    technical['ISO'] = exifResult.tags['ISOSpeedRatings'];
+                if (exifResult.tags['FocalLength'])
+                    technical['FocalLength'] = `${exifResult.tags['FocalLength']}mm`;
+                if (exifResult.tags['Flash'])
+                    technical['Flash'] = exifResult.tags['Flash'];
+                privacy = classifyPrivacy(exifResult.tags, exifResult.gps);
+            }
+        }
+        catch {
+            // EXIF parse failed — continue without EXIF data
+        }
+    }
+    // ── PNG ──
+    if (magicResult?.format === 'PNG' && data.length >= 26) {
+        try {
+            const pngMeta = parsePngMeta(data);
+            technical['Width'] = pngMeta.width;
+            technical['Height'] = pngMeta.height;
+            technical['BitDepth'] = pngMeta.bitDepth;
+            const colorTypes = { 0: 'Grayscale', 2: 'RGB', 3: 'Indexed', 4: 'Grayscale+Alpha', 6: 'RGBA' };
+            technical['ColorType'] = colorTypes[pngMeta.colorType] ?? `Unknown (${pngMeta.colorType})`;
+            technical['HasAlpha'] = pngMeta.colorType === 4 || pngMeta.colorType === 6;
+            if (Object.keys(pngMeta.text).length > 0) {
+                namespaces.xmp = pngMeta.text;
+                if (pngMeta.text['Author']) {
+                    privacy.push({ level: 'medium', field: 'Author (PNG tEXt)', value: pngMeta.text['Author'], description: 'Author embedded in PNG tEXt chunk.' });
+                }
+            }
+        }
+        catch {
+            // PNG parsing failed
+        }
+    }
+    // ── GIF ──
+    if (magicResult?.format === 'GIF' && data.length >= 10) {
+        try {
+            const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
+            technical['Width'] = dv.getUint16(6, true);
+            technical['Height'] = dv.getUint16(8, true);
+            const packed = data[10] ?? 0;
+            technical['ColorTableSize'] = 2 ** ((packed & 0x07) + 1);
+            // Detect animation: look for NETSCAPE extension or multiple image descriptors
+            const content = String.fromCharCode(...data.slice(0, Math.min(data.length, 4096)));
+            technical['IsAnimated'] = content.includes('NETSCAPE');
+        }
+        catch {
+            // GIF parsing failed
+        }
+    }
+    // ── BMP ──
+    if (magicResult?.format === 'BMP' && data.length >= 30) {
+        try {
+            const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
+            technical['Width'] = dv.getInt32(18, true);
+            technical['Height'] = Math.abs(dv.getInt32(22, true));
+            technical['BitDepth'] = dv.getUint16(28, true);
+        }
+        catch {
+            // BMP parsing failed
+        }
+    }
+    // ── WebP ──
+    if (magicResult?.format === 'WebP' && data.length >= 30) {
+        try {
+            // VP8 lossy: bytes 20-23 = 'VP8 ', width/height in frame header at offset 26
+            const chunk = String.fromCharCode(data[12], data[13], data[14], data[15]);
+            if (chunk === 'VP8 ' && data.length > 30) {
+                const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
+                const w = dv.getUint16(26, true) & 0x3FFF;
+                const h = dv.getUint16(28, true) & 0x3FFF;
+                if (w > 0 && h > 0) {
+                    technical['Width'] = w;
+                    technical['Height'] = h;
+                }
+            }
+        }
+        catch {
+            // WebP parsing failed
+        }
+    }
+    // ── TIFF ──
+    if ((magicResult?.format === 'TIFF (Big Endian)' || magicResult?.format === 'TIFF (Little Endian)') && data.length > 8) {
+        try {
+            const exifResult = { tags: {}, gps: {}, warnings: [] };
+            parseExifData(data, 0, exifResult); // TIFF starts EXIF from byte 0
+            if (Object.keys(exifResult.tags).length > 0) {
+                namespaces.exif = exifResult.tags;
+                privacy = classifyPrivacy(exifResult.tags, exifResult.gps);
+                if (exifResult.tags['PixelXDimension'])
+                    technical['Width'] = exifResult.tags['PixelXDimension'];
+                if (exifResult.tags['PixelYDimension'])
+                    technical['Height'] = exifResult.tags['PixelYDimension'];
+            }
+        }
+        catch {
+            // TIFF parsing failed
+        }
+    }
+    // ── MIME mismatch check ──
+    const mimeConsistent = !mimeClaimed || mimeClaimed === 'application/octet-stream' || detectedMime === mimeClaimed;
+    return {
+        file: {
+            name: safeStr(fileName),
+            sizeBytes: fileData.byteLength,
+            lastModified,
+            extensionClaimed,
+            mimeClaimed: safeStr(mimeClaimed),
+        },
+        forensics: {
+            magicBytes,
+            detectedFormat,
+            detectedMime,
+            isExtensionConsistent,
+            isMimeConsistent: mimeConsistent,
+        },
+        technical,
+        namespaces,
+        privacy,
+    };
+}
 // MD5 implementation (from core.worker.ts)
 function md5(input) {
     function cmn(q, a, b, x, s, t) {
@@ -157,6 +654,10 @@ async function hmac(algo, key, input) {
     return await cryptoProvider.subtle.sign("HMAC", cryptoKey, data);
 }
 const api = {
+    // ── Metadata Inspection (core feature of the Metadata Viewer tool) ──
+    async inspectMetadata(fileData, fileName, mimeClaimed, lastModified) {
+        return inspectMetadata(fileData, fileName, mimeClaimed, lastModified);
+    },
     // Security Worker Methods Stubs (handled by crypto.worker.ts)
     directoryHashManifest: async (files, algo, encoding = 'hex', onProgress) => {
         const manifest = [];

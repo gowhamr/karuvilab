@@ -18,9 +18,9 @@ if (typeof workbox !== 'undefined') {
 
   // Cache names
   const CACHE_NAMES = {
-    static: 'karuvilab-static-1789922283822',
-    images: 'karuvilab-images-1789922283822',
-    pages: 'karuvilab-pages-1789922283822',
+    static: 'karuvilab-static-1790611776634',
+    images: 'karuvilab-images-1790611776634',
+    pages: 'karuvilab-pages-1790611776634',
     googleFonts: 'google-fonts',
   };
 

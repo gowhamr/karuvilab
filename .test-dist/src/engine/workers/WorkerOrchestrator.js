@@ -41,6 +41,8 @@ function getPayloadSize(arg) {
     return 0;
 }
 const METHOD_TO_POOL = {
+    // Metadata Inspection
+    inspectMetadata: 'compute',
     // Compute Pool (fast, low-memory mathematical/text parsing tasks)
     processYaml: 'compute',
     processJson: 'compute',

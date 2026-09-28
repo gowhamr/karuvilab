@@ -18,12 +18,14 @@ export interface MetadataDocument {
     detectedFormat: string;
     detectedMime: string;
     isExtensionConsistent: boolean;
+    isMimeConsistent: boolean;
   };
   technical: Record<string, string | number | boolean>;
   namespaces: {
-    exif?: Record<string, any>;
-    xmp?: Record<string, any>;
-    iptc?: Record<string, any>;
+    exif?: Record<string, unknown>;
+    xmp?: Record<string, unknown>;
+    iptc?: Record<string, unknown>;
   };
   privacy: PrivacyFinding[];
 }
+

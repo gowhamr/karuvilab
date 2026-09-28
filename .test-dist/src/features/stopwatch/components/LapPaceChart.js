@@ -52,6 +52,6 @@ export function LapPaceChart({ laps, precision = 'centiseconds', className }) {
                             const isBest = p.lap.isFastest;
                             const isWorst = p.lap.isSlowest;
                             const color = isBest ? '#10b981' : isWorst ? '#ef4444' : '#3b82f6';
-                            return (_jsxs("g", { className: "cursor-pointer group", children: [_jsx("circle", { cx: p.x, cy: p.y, r: isBest || isWorst ? 5 : 3.5, fill: color, stroke: "#0f172a", strokeWidth: "2" }), _jsxs("text", { x: p.x, y: chartData.height - 10, textAnchor: "middle", className: "fill-current text-text-muted text-[10px] font-mono", children: ["L", p.lap.lapNumber] })] }, p.lap.id));
+                            return (_jsxs("g", { children: [_jsx("circle", { cx: p.x, cy: p.y, r: isBest || isWorst ? 5 : 3.5, fill: color, stroke: "#0f172a", strokeWidth: "2" }), _jsxs("text", { x: p.x, y: chartData.height - 10, textAnchor: "middle", className: "fill-current text-text-muted text-[10px] font-mono", children: ["L", p.lap.lapNumber] })] }, p.lap.id));
                         })] }) })] }));
 }

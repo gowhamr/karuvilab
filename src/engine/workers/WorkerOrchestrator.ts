@@ -63,6 +63,9 @@ function getPayloadSize(arg: unknown): number {
 
 
 const METHOD_TO_POOL: Partial<Record<keyof WorkerAPI, PoolType>> = {
+  // Metadata Inspection
+  inspectMetadata: 'compute',
+
   // Compute Pool (fast, low-memory mathematical/text parsing tasks)
   processYaml: 'compute',
   processJson: 'compute',

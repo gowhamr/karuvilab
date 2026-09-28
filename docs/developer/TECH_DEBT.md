@@ -7,6 +7,17 @@ Format: `[Date] [Severity] Description — context and resolution path`
 
 ## Open Items
 
+### TD-048 · `metadata-viewer` — Test helpers duplicate worker parsing logic
+- **Date logged:** 2026-09-28
+- **Severity:** Low
+- **Source:** Metadata Viewer Audit (2026-09-28)
+- **Description:** `src/__tests__/features/metadata-viewer.test.ts` reproduces the magic-byte detection, `safeStr`, and privacy classification functions inline because `karuvi.worker.ts` mixes Comlink/Worker globals with pure logic, making it untestable without a browser Worker context. Tests pass but logic is duplicated.
+- **Resolution path:** Extract pure utility functions (`identifyMagic`, `safeStr`, `parseExifJpeg`, `parsePngMeta`, `classifyPrivacy`) into `src/lib/metadata-utils.ts` (pure, no Worker globals). Import them from both the worker and the test. This eliminates the duplication safely.
+- **Blocked by:** Requires coordinating the karuvi.worker.ts refactor — safe to defer.
+
+### TD-049 · ~~Stray `fix-client.js` in project root~~ — RESOLVED 2026-09-28
+- **Resolution:** File deleted (`rm /root/karuvilab/fix-client.js`). No references found in any build script, package.json, or source file.
+
 ### TD-001 · `compress-pdf` — No real image downsampling
 - **Date logged:** 2026-07-26
 - **Severity:** Medium
