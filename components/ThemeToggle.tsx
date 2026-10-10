@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { m, AnimatePresence } from "framer-motion";
+import { flushSync } from "react-dom";
 
 import { useSettingsStore, useIsHydrated } from "@/src/store/settings/store";
 
@@ -31,15 +32,57 @@ export function ThemeToggle() {
     document.documentElement.classList.toggle("dark", resolved === "dark");
   }, [theme, isHydrated]);
 
-  const toggleTheme = () => {
+  const toggleTheme = (e: React.MouseEvent) => {
     const currentResolved = resolveThemeMode(theme);
     const nextTheme = currentResolved === "light" ? "dark" : "light";
-    updateAppearance({ theme: nextTheme });
-    document.documentElement.setAttribute("data-theme", nextTheme);
-    document.documentElement.classList.toggle("dark", nextTheme === "dark");
-    try {
-      document.cookie = `kv-theme=${encodeURIComponent(nextTheme)}; path=/; max-age=31536000; SameSite=Lax`;
-    } catch {}
+    
+    const applyTheme = () => {
+      flushSync(() => {
+        updateAppearance({ theme: nextTheme });
+      });
+      document.documentElement.setAttribute("data-theme", nextTheme);
+      document.documentElement.classList.toggle("dark", nextTheme === "dark");
+      try {
+        document.cookie = `kv-theme=${encodeURIComponent(nextTheme)}; path=/; max-age=31536000; SameSite=Lax`;
+      } catch {}
+    };
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!document.startViewTransition || prefersReducedMotion) {
+      applyTheme();
+      return;
+    }
+
+    const x = e.clientX;
+    const y = e.clientY;
+    const endRadius = Math.hypot(
+      Math.max(x, innerWidth - x),
+      Math.max(y, innerHeight - y)
+    );
+
+    document.documentElement.classList.add("is-view-transitioning");
+    const transition = document.startViewTransition(applyTheme);
+
+    transition.ready.then(() => {
+      const clipPath = [
+        `circle(0px at ${x}px ${y}px)`,
+        `circle(${endRadius}px at ${x}px ${y}px)`,
+      ];
+      document.documentElement.animate(
+        {
+          clipPath: nextTheme === "dark" ? [...clipPath].reverse() : clipPath,
+        },
+        {
+          duration: 400,
+          easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+          pseudoElement: nextTheme === "dark" ? "::view-transition-old(root)" : "::view-transition-new(root)",
+        }
+      );
+    });
+
+    transition.finished.finally(() => {
+      document.documentElement.classList.remove("is-view-transitioning");
+    });
   };
 
   if (!isHydrated) {

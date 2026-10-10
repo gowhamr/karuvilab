@@ -15,7 +15,9 @@ import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 
 // Color Conversion & Analysis Utils
 function hexToRgb(hex: string) {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
+  const fullHex = hex.replace(shorthandRegex, (m, r, g, b) => r + r + g + g + b + b);
+  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(fullHex);
   if (!result) return null;
   return {
     r: parseInt(result[1] ?? "0", 16),
@@ -90,7 +92,10 @@ export default function ColorConverterClient() {
     encode: false,
   });
 
-  const [hex, setHexLocal] = useState(state.hex as string);
+  const [hex, setHexLocal] = useState(() => {
+    const h = state.hex as string;
+    return (h.startsWith("#") ? h : "#" + h).toUpperCase();
+  });
   const [invalid, setInvalid] = useState(false);
   const [activeFormat, setActiveFormat] = useState<typeof FORMATS[number]>("HEX");
   const [isQrOpen, setIsQrOpen] = useState(false);
@@ -116,19 +121,21 @@ export default function ColorConverterClient() {
   }, [addColor, setState]);
 
   const handleInputChange = (val: string) => {
-    setHexLocal(val);
-    if (val.startsWith("#") && (val.length === 4 || val.length === 7)) {
-      updateColor(val, true);
+    let newVal = val.trim();
+    if (newVal.length > 0 && !newVal.startsWith("#")) {
+      newVal = "#" + newVal;
+    }
+    setHexLocal(newVal);
+    if (/^#([A-Fa-f0-9]{3}){1,2}$/.test(newVal)) {
+      updateColor(newVal, true);
     } else {
       setInvalid(true);
     }
   };
 
-  
-
   const inputPanel = (
     <div className="flex items-start gap-8">
-       <div className="relative group">
+       <div className="relative group rounded-2xl has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-bg">
           <div 
             className="w-24 h-24 rounded-2xl overflow-hidden shadow-2xl border-4 border-surface ring-1 ring-white/10"
             style={{ backgroundImage: "url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAAXNSR0IArs4c6QAAACpJREFUGFdjZEADJgY0AAL///8HMRiZmYAsRgY0AAL///8HMRiZmYAsRgYQYAIWAgD8D2IAAAAA')", backgroundRepeat: "repeat" }}
@@ -140,7 +147,7 @@ export default function ColorConverterClient() {
           </div>
           <input 
             type="color" 
-            value={hex}
+            value={hex.length === 4 ? '#' + hex[1]+hex[1]+hex[2]+hex[2]+hex[3]+hex[3] : hex}
             onChange={(e) => updateColor(e.target.value)}
             className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
           />
@@ -219,7 +226,7 @@ export default function ColorConverterClient() {
        {[
          { label: "RGB", value: `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})` },
          { label: "HSL", value: `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)` },
-         { label: "HEX-A", value: `${hex}FF` },
+         { label: "HEX-A", value: `${hex.length === 4 ? '#' + hex[1]+hex[1]+hex[2]+hex[2]+hex[3]+hex[3] : hex}FF` },
          { label: "GL-SL", value: `vec3(${(rgb.r/255).toFixed(2)}, ${(rgb.g/255).toFixed(2)}, ${(rgb.b/255).toFixed(2)})` }
        ].map((row) => (
          <div key={row.label} className="group flex items-center justify-between p-4 bg-surface border border-border rounded-xl hover:border-blue/30 transition-all shadow-sm">

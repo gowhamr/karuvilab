@@ -627,3 +627,27 @@ body.sidebar-open {
 .mermaid-mount-container .label {
   color: inherit;
 }
+
+/* View Transitions for Theme Toggle */
+html.is-view-transitioning::view-transition-old(root),
+html.is-view-transitioning::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.is-view-transitioning::view-transition-old(root) {
+  z-index: 1;
+}
+html.is-view-transitioning::view-transition-new(root) {
+  z-index: 9999;
+}
+html.dark.is-view-transitioning::view-transition-old(root) {
+  z-index: 9999;
+}
+html.dark.is-view-transitioning::view-transition-new(root) {
+  z-index: 1;
+}
+
+html.is-view-transitioning *,
+html.is-view-transitioning body {
+  transition: none !important;
+}
