@@ -42,6 +42,7 @@ export default function PdfToImageClient() {
         const abortController = new AbortController();
         abortControllerRef.current = abortController;
         const { signal } = abortController;
+        let pdf = null;
         try {
             const pdfjsLib = await import("pdfjs-dist");
             const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -56,7 +57,7 @@ export default function PdfToImageClient() {
                 pdfjsLib.default.GlobalWorkerOptions.workerSrc = workerUrl;
             }
             const bytes = await file.arrayBuffer();
-            const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+            pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
             const totalPages = pdf.numPages;
             const extracted = [];
             for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
@@ -97,8 +98,16 @@ export default function PdfToImageClient() {
             setProgress("");
             setProgressPercent(0);
         }
-        setProcessing(false);
-        abortControllerRef.current = null;
+        finally {
+            if (pdf) {
+                try {
+                    await pdf.destroy();
+                }
+                catch (e) { }
+            }
+            setProcessing(false);
+            abortControllerRef.current = null;
+        }
     };
     const downloadAll = async () => {
         if (images.length === 0)
@@ -125,7 +134,6 @@ export default function PdfToImageClient() {
                 const buf = await res.arrayBuffer();
                 files[`page-${img.page}.${format}`] = new Uint8Array(buf);
             }
-            const transferList = Object.values(files).map(v => v.buffer);
             const zipData = await workerManager.runZip(files, undefined, signal);
             const blob = new Blob([zipData], { type: "application/zip" });
             const url = createUrl(blob);

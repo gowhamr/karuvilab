@@ -103,7 +103,7 @@
 - [Image Watermark](https://karuvilab.com/image-tools/image-watermark/): Add text or image watermarks to your pictures.
 - [Income Tax](https://karuvilab.com/calculators/income-tax/): Calculate annual income tax estimates and select the best tax regime.
 - [Inflation Calculator](https://karuvilab.com/calculators/inflation-calculator/): Calculate compound price escalation, future purchasing power erosion, loss percentage, and Rule of 70 halving time
-- [Interest Calculator](https://karuvilab.com/calculators/interest-calculator/): Calculate simple and compound interest.
+- [Interest Calculator (16 Modes)](https://karuvilab.com/calculators/interest-calculator/): Calculate simple, daily, loan amortization, flat rate, APY, EAR, and rate utilities in one comprehensive tool.
 - [Speed Tester](https://karuvilab.com/utilities/internet-speed-test/): Measure your internet connection speed
 - [Invoice Generator](https://karuvilab.com/calculators/invoice-generator/): Build professional custom invoices and download them as PDFs.
 - [Iso8583 Bitmap Decoder](https://karuvilab.com/security-tools/iso8583-bitmap-decoder/): Parse and visualize ISO 8583 payment card transaction bitmaps.

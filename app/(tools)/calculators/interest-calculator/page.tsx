@@ -4,6 +4,7 @@ import { ToolShell } from "@/components/ui/ToolShell";
 import { generateToolMetadata } from "@/src/lib/seo";
 import { LearningHub, LearningSection } from "@/src/components/els/LearningHub";
 import { QuizWidget } from "@/src/components/els/QuizWidget";
+import { TrustIndicators } from "@/components/ui/TrustIndicators";
 import InterestCalculatorClientWrapper from "./InterestCalculatorClientWrapper";
 
 export const metadata: Metadata = generateToolMetadata("interest-calculator");
@@ -15,59 +16,61 @@ export default function Page() {
   return (
     <ToolShell
       title="Interest Calculator"
-      description="Calculate simple interest and total final amount on your principal investment."
+      description="Comprehensive calculator for 16 interest modes: Simple, Loan Amortization, APY, EAR, and more."
       category={cat}
       toolId="interest-calculator"
     >
       <InterestCalculatorClientWrapper />
 
-      <LearningHub title="Understanding Simple Interest">
+      <div className="mt-8 mb-4">
+        <TrustIndicators />
+      </div>
+
+      <LearningHub title="Understanding Interest Mechanics">
         
-        <LearningSection type="architecture" title="What is Simple Interest?">
-          <p>Simple interest is calculated only on the principal amount, or on that portion of the principal amount which remains unpaid.</p>
-          <p className="mt-2">Unlike <strong>Compound Interest</strong>, where you earn interest on previously accumulated interest, simple interest only pays on the original amount you deposited or borrowed.</p>
+        <LearningSection type="architecture" title="Core vs. Loan Interest">
+          <p><strong>Core Interest</strong> (like Simple Interest) calculates yield purely on the principal. The principal does not change over time.</p>
+          <p className="mt-2"><strong>Loan Interest</strong> involves a reducing balance. Every time you make an EMI (Equated Monthly Installment) payment, part of it goes toward paying down the principal, and part pays the interest. Over time, the interest portion of your EMI shrinks, and the principal portion grows.</p>
         </LearningSection>
         
-        <LearningSection type="api" title="The Formula">
-          <p>The standard mathematical formula for simple interest is:</p>
-          <pre className="bg-surface-2 p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>I = P * R * T / 100</code></pre>
-          <ul className="list-disc pl-5 mt-2 space-y-1">
-            <li><strong>I:</strong> Total Interest</li>
-            <li><strong>P:</strong> Principal (initial investment)</li>
-            <li><strong>R:</strong> Annual interest rate (percentage)</li>
-            <li><strong>T:</strong> Time (in years)</li>
+        <LearningSection type="api" title="Key Formulas">
+          <p>The math behind the calculators:</p>
+          <ul className="list-disc pl-5 mt-2 space-y-2">
+            <li><strong>Simple Interest:</strong> <code>I = P * R * T / 100</code></li>
+            <li><strong>Rule of 72:</strong> <code>Years to Double = 72 / Annual Rate</code></li>
+            <li><strong>Effective Annual Rate (EAR):</strong> <code>EAR = (1 + r/n)^n - 1</code></li>
           </ul>
         </LearningSection>
 
-        <LearningSection type="performance" title="When is Simple Interest used?">
-          <p>Simple interest is commonly used for auto loans or short-term personal loans.</p>
-          <p className="mt-2">While most deposit accounts (like savings accounts) use compound interest to help your money grow faster, simple interest is simpler to calculate and understand.</p>
+        <LearningSection type="performance" title="APR vs APY">
+          <p><strong>APR (Annual Percentage Rate)</strong> is the cost of borrowing money. It includes the interest rate plus any fees you have to pay to get the loan (like origination fees).</p>
+          <p className="mt-2"><strong>APY (Annual Percentage Yield)</strong> is what you earn on your money. It takes compounding into account. A 5% rate compounded daily will have a higher APY than a 5% rate compounded annually.</p>
         </LearningSection>
 
         <LearningSection type="general" title="Check Your Knowledge" fullWidth>
           <QuizWidget 
             questions={[
               {
-                question: "What is the primary characteristic of Simple Interest compared to Compound Interest?",
+                question: "What does the Rule of 72 estimate?",
                 options: [
-                  "Simple interest is calculated on both principal and accumulated interest.",
-                  "Simple interest is calculated only on the principal amount.",
-                  "Simple interest always results in a higher final amount.",
-                  "Simple interest is only used for mortgages."
+                  "The exact interest paid over 72 months",
+                  "The time it takes for an investment to double",
+                  "The highest APR legally allowed",
+                  "The ratio of principal to interest in an EMI"
                 ],
                 correctIndex: 1,
-                explanation: "Simple interest only calculates interest based on the initial deposit or loan amount."
+                explanation: "Dividing 72 by the annual interest rate gives a remarkably accurate estimate of how many years it will take to double your money."
               },
               {
-                question: "If you invest ₹1000 at 5% simple interest for 2 years, what is the total interest?",
+                question: "In a reducing balance loan (amortization), what happens over time?",
                 options: [
-                  "₹50",
-                  "₹100",
-                  "₹105",
-                  "₹200"
+                  "Your EMI amount decreases every month",
+                  "The interest portion of your EMI increases",
+                  "The principal portion of your EMI increases",
+                  "You only pay interest at the very end"
                 ],
-                correctIndex: 1,
-                explanation: "I = (1000 * 5 * 2) / 100 = 100"
+                correctIndex: 2,
+                explanation: "As you pay down the balance, the interest charged each month shrinks, allowing more of your fixed EMI to go toward the principal."
               }
             ]}
           />

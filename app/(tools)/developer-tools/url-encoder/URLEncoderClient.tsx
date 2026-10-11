@@ -1,5 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
+import { blobManager } from "@/src/lib/blob-manager";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 import { ToolResultArea } from "@/components/ui/ToolResultArea";
 
@@ -67,6 +68,12 @@ export default function URLEncoderClient() {
           label="Output"
           value={output}
           error={error || undefined}
+          onClear={() => setInput("")}
+          onDownload={() => {
+            if (!output) return;
+            const blob = new Blob([output], { type: "text/plain;charset=utf-8" });
+            blobManager.download(blob, tab === "encode" ? "encoded_url.txt" : "decoded_url.txt");
+          }}
         />
       }
       infoPanel={

@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useRef, useState, useCallback } from "react";
-import { Upload, File, X, CircleAlert as AlertCircle } from "lucide-react";
+import { Upload, X, CircleAlert as AlertCircle } from "lucide-react";
 import { cn } from "@/src/lib/utils";
-import { m, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence, useReducedMotion } from "framer-motion";
 
 interface DropZoneProps {
   onFilesSelected?: (files: File[]) => void;
@@ -34,6 +34,7 @@ export function DropZone({
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const prefersReducedMotion = useReducedMotion();
   const errorId = `dropzone-error-${typeof title === 'string' ? title.toLowerCase().replace(/\s+/g, "-") : "upload"}`;
 
   const handleFiles = useCallback(
@@ -63,6 +64,10 @@ export function DropZone({
 
   const onDragLeave = (e: React.DragEvent) => {
     e.preventDefault();
+    // Only clear drag state if the pointer truly left the container,
+    // not when moving over a child element inside the drop zone.
+    const related = e.relatedTarget as Node | null;
+    if (related && (e.currentTarget as HTMLElement).contains(related)) return;
     setIsDragging(false);
   };
 
@@ -92,6 +97,7 @@ export function DropZone({
         className={cn(
           "relative group cursor-pointer overflow-hidden rounded-3xl border-2 border-dashed transition-colors duration-300",
           "flex flex-col items-center justify-center p-10 text-center",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue/50 focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
           className
         )}
         onDragOver={onDragOver}
@@ -114,10 +120,10 @@ export function DropZone({
         <m.div
           animate={{ 
             scale: isDragging ? 1.2 : 1,
-            y: isDragging ? [0, -10, 0] : 0
+            y: isDragging && !prefersReducedMotion ? [0, -10, 0] : 0
           }}
           transition={{ 
-            y: isDragging ? { repeat: Infinity, duration: 0.6, ease: "easeInOut" } : { duration: 0.3 }
+            y: isDragging && !prefersReducedMotion ? { repeat: Infinity, duration: 0.6, ease: "easeInOut" } : { duration: 0.3 }
           }}
           className={cn(
             "mb-4 rounded-2xl p-4 transition-all duration-300",

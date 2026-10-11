@@ -1,11 +1,8 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import QRCode from "qrcode";
 import { useWorkflowStore } from "@/src/store/workflowStore";
 import { useObjectUrlManager } from "@/src/lib/hooks";
 import { SliderField } from "@/components/ui/SliderField";
-import { QRCodeLoader } from "@/components/ui/QRCodeLoader";
-import { Loader2 } from "lucide-react";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 
 const ECC_OPTIONS = [
@@ -45,7 +42,6 @@ export default function QRCodeGeneratorClient() {
   const [size, setSize] = useState(256);
   const [ecc, setEcc] = useState("M");
   const [downloading, setDownloading] = useState(false);
-  const [isLibLoaded, setIsLibLoaded] = useState(false);
   const [qrBlobUrl, setQrBlobUrl] = useState<string | null>(null);
   const { createUrl, revokeUrl } = useObjectUrlManager();
 
@@ -132,6 +128,7 @@ export default function QRCodeGeneratorClient() {
     if (finalInput) {
       const generateLocalQr = async () => {
         try {
+          const QRCode = (await import("qrcode")).default || await import("qrcode");
           const dataUrl = await QRCode.toDataURL(finalInput, {
             width: size * 2,
             margin: 4,
@@ -157,7 +154,7 @@ export default function QRCodeGeneratorClient() {
         return null;
       });
     }
-  }, [getFinalString, isLibLoaded, size, ecc, createUrl, revokeUrl]);
+  }, [getFinalString, size, ecc, createUrl, revokeUrl]);
 
   const handleDownload = async () => {
     if (!qrBlobUrl) return;
@@ -175,7 +172,6 @@ export default function QRCodeGeneratorClient() {
 
   return (
     <>
-      <QRCodeLoader onLoad={() => setIsLibLoaded(true)} />
       <ToolWorkspace<TemplateType>
         tabs={{
           options: [
@@ -398,11 +394,6 @@ export default function QRCodeGeneratorClient() {
                 <span className="text-sm font-medium text-text-muted/60 text-center px-4 relative z-content">
                   Enter data above<br/>to generate QR code
                 </span>
-              ) : !isLibLoaded ? (
-                <div className="flex flex-col items-center gap-3">
-                  <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
-                  <span className="text-xs font-bold text-text-3 tracking-widest uppercase">Loading Engine</span>
-                </div>
               ) : qrBlobUrl ? (
                 <img
                   src={qrBlobUrl}

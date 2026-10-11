@@ -3,12 +3,13 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useRef, useState, useCallback } from "react";
 import { Upload, CircleAlert as AlertCircle } from "lucide-react";
 import { cn } from "@/src/lib/utils";
-import { m, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence, useReducedMotion } from "framer-motion";
 export function DropZone({ onFilesSelected, onFilesDrop, accept, multiple = false, title = "Drop files here", description = "or click to upload", subtitle, className, icon, maxSize, }) {
     const finalDescription = subtitle || description;
     const [isDragging, setIsDragging] = useState(false);
     const [error, setError] = useState(null);
     const fileInputRef = useRef(null);
+    const prefersReducedMotion = useReducedMotion();
     const errorId = `dropzone-error-${typeof title === 'string' ? title.toLowerCase().replace(/\s+/g, "-") : "upload"}`;
     const handleFiles = useCallback((files) => {
         setError(null);
@@ -30,6 +31,11 @@ export function DropZone({ onFilesSelected, onFilesDrop, accept, multiple = fals
     };
     const onDragLeave = (e) => {
         e.preventDefault();
+        // Only clear drag state if the pointer truly left the container,
+        // not when moving over a child element inside the drop zone.
+        const related = e.relatedTarget;
+        if (related && e.currentTarget.contains(related))
+            return;
         setIsDragging(false);
     };
     const onDrop = (e) => {
@@ -47,16 +53,16 @@ export function DropZone({ onFilesSelected, onFilesDrop, accept, multiple = fals
                     scale: isDragging ? 1.02 : 1,
                     borderColor: isDragging ? "var(--blue)" : error ? "var(--error)" : "var(--border)",
                     backgroundColor: isDragging ? "var(--blue-glow)" : error ? "var(--error-glow)" : "var(--surface)"
-                }, className: cn("relative group cursor-pointer overflow-hidden rounded-3xl border-2 border-dashed transition-colors duration-300", "flex flex-col items-center justify-center p-10 text-center", className), onDragOver: onDragOver, onDragLeave: onDragLeave, onDrop: onDrop, onClick: onClick, role: "button", tabIndex: 0, onKeyDown: (e) => {
+                }, className: cn("relative group cursor-pointer overflow-hidden rounded-3xl border-2 border-dashed transition-colors duration-300", "flex flex-col items-center justify-center p-10 text-center", "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue/50 focus-visible:ring-offset-2 focus-visible:ring-offset-bg", className), onDragOver: onDragOver, onDragLeave: onDragLeave, onDrop: onDrop, onClick: onClick, role: "button", tabIndex: 0, onKeyDown: (e) => {
                     if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
                         onClick();
                     }
                 }, "aria-label": `${typeof title === 'string' ? title : "Upload file"}. ${typeof finalDescription === 'string' ? finalDescription : ""}`, "data-invalid": !!error, "aria-describedby": error ? errorId : undefined, "aria-dropeffect": "copy", children: [_jsx(m.div, { animate: {
                             scale: isDragging ? 1.2 : 1,
-                            y: isDragging ? [0, -10, 0] : 0
+                            y: isDragging && !prefersReducedMotion ? [0, -10, 0] : 0
                         }, transition: {
-                            y: isDragging ? { repeat: Infinity, duration: 0.6, ease: "easeInOut" } : { duration: 0.3 }
+                            y: isDragging && !prefersReducedMotion ? { repeat: Infinity, duration: 0.6, ease: "easeInOut" } : { duration: 0.3 }
                         }, className: cn("mb-4 rounded-2xl p-4 transition-all duration-300", isDragging ? "bg-blue text-white shadow-md shadow-blue/10" : "bg-bg text-text-3 group-hover:text-blue group-hover:bg-blue/5"), "aria-hidden": "true", children: icon || _jsx(Upload, { className: "w-8 h-8" }) }), _jsxs("div", { className: "space-y-1", children: [_jsx("p", { className: "font-bold text-lg text-text-2 group-hover:text-blue transition-colors", children: title }), _jsx("p", { className: "text-sm text-text-3 font-medium italic", children: finalDescription })] }), _jsx(AnimatePresence, { children: isDragging && (_jsx(m.div, { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, className: "absolute inset-0 bg-blue/5 pointer-events-none", children: _jsx(m.div, { animate: {
                                     opacity: [0.1, 0.2, 0.1],
                                     scale: [1, 1.05, 1]

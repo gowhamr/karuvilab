@@ -1,12 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import QRCode from "qrcode";
 import { ToolInput } from "@/components/ui/ToolInput";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { useObjectUrlManager } from "@/src/lib/hooks";
 import { Wifi, Lock, Eye, EyeOff, Download, Loader2 } from "lucide-react";
-import { QRCodeLoader } from "@/components/ui/QRCodeLoader";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 
 export default function WifiQrCodeClient() {
@@ -16,7 +14,6 @@ export default function WifiQrCodeClient() {
   const [type, setType] = useState("WPA");
   const [hidden, setHidden] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [isLibLoaded, setIsLibLoaded] = useState(false);
   const [qrBlobUrl, setQrBlobUrl] = useState<string | null>(null);
   const urlToRevokeRef = useRef<string | null>(null);
 
@@ -36,6 +33,7 @@ export default function WifiQrCodeClient() {
     if (wifiData) {
       const generateLocalQr = async () => {
         try {
+          const QRCode = (await import("qrcode")).default || await import("qrcode");
           const dataUrl = await QRCode.toDataURL(wifiData, {
             width: 600,
             margin: 2,
@@ -67,7 +65,7 @@ export default function WifiQrCodeClient() {
     return () => {
       active = false;
     };
-  }, [wifiData, isLibLoaded, createUrl, revokeUrl]);
+  }, [wifiData, createUrl, revokeUrl]);
 
   const downloadQr = async () => {
     if (!qrBlobUrl) return;
@@ -139,12 +137,11 @@ export default function WifiQrCodeClient() {
       }
       output={
         <div className="flex flex-col items-center justify-center h-full space-y-6 min-h-96 relative">
-          <QRCodeLoader onLoad={() => setIsLibLoaded(true)} />
           
           {ssid ? (
             <>
               <div className="p-6 bg-white rounded-3xl shadow-xl relative min-w-52 min-h-52 flex items-center justify-center">
-                {!isLibLoaded || !qrBlobUrl ? (
+                {!qrBlobUrl ? (
                   <div className="flex flex-col items-center gap-2">
                     <Loader2 className="w-8 h-8 animate-spin text-blue/30" />
                     <span className="text-xs font-bold text-text-muted">INITIALIZING...</span>

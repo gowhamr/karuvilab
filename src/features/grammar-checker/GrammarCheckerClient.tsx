@@ -209,6 +209,10 @@ export default function GrammarCheckerClient() {
 
   const applyFix = useCallback((err: any, replacement: string) => {
     if (!editor) return;
+    if (isProcessing) {
+      toast("Please wait for grammar check to finish before applying fixes", "info");
+      return;
+    }
     try {
       const fromPos = textOffsetToPos(editor.state.doc, err.offset);
       const toPos = textOffsetToPos(editor.state.doc, err.offset + err.length);
@@ -223,10 +227,14 @@ export default function GrammarCheckerClient() {
     } catch (e) {
       toast("Could not apply fix automatically", "error");
     }
-  }, [editor, toast]);
+  }, [editor, toast, isProcessing]);
 
   const applyAllFixes = useCallback(() => {
     if (!editor || errors.length === 0) return;
+    if (isProcessing) {
+      toast("Please wait for grammar check to finish before applying fixes", "info");
+      return;
+    }
     
     const fixableErrors = [...errors]
       .filter(err => err.replacements && err.replacements.length > 0)
@@ -253,7 +261,7 @@ export default function GrammarCheckerClient() {
     } catch (e) {
       toast("Failed to apply all fixes", "error");
     }
-  }, [editor, errors, toast]);
+  }, [editor, errors, toast, isProcessing]);
 
   const handleCopy = useCallback(() => {
     if (editor) {

@@ -120,6 +120,11 @@ export default function BarcodeScannerClient() {
         setUsingFallback(true);
         const imageData = getVideoFrameImageData(videoRef.current, canvasRef.current);
         if (imageData) {
+          if ('scheduler' in window && 'yield' in (window as any).scheduler) {
+            await (window as any).scheduler.yield();
+          } else {
+            await new Promise(r => setTimeout(r, 0));
+          }
           const code = jsqr(imageData.data, imageData.width, imageData.height);
           if (code && active) {
             setResult(code.data);
@@ -213,6 +218,11 @@ export default function BarcodeScannerClient() {
       if (ctx) {
         ctx.drawImage(img, 0, 0);
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        if ('scheduler' in window && 'yield' in (window as any).scheduler) {
+          await (window as any).scheduler.yield();
+        } else {
+          await new Promise(r => setTimeout(r, 0));
+        }
         const code = jsqr(imageData.data, imageData.width, imageData.height);
         if (code) {
           setResult(code.data);

@@ -1,6 +1,6 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useState, useMemo, useRef, useCallback } from "react";
+import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { configureMonacoLoader } from "@/src/core/monaco/MonacoLoader";
 configureMonacoLoader();
@@ -43,43 +43,7 @@ function charDiff(a, b) {
     }
     return { a: partsA, b: partsB };
 }
-function computeDiff(a, b, ignoreWs) {
-    const normalize = (s) => ignoreWs ? s.trim() : s;
-    const linesA = a.split("\n");
-    const linesB = b.split("\n");
-    const m = linesA.length;
-    const n = linesB.length;
-    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
-    for (let i = m - 1; i >= 0; i--)
-        for (let j = n - 1; j >= 0; j--)
-            dp[i][j] = normalize(linesA[i]) === normalize(linesB[j])
-                ? dp[i + 1][j + 1] + 1
-                : Math.max(dp[i + 1][j], dp[i][j + 1]);
-    const result = [];
-    let i = 0, j = 0, lineA = 1, lineB = 1;
-    while (i < m && j < n) {
-        if (normalize(linesA[i]) === normalize(linesB[j])) {
-            result.push({ type: "equal", text: linesA[i], lineA: lineA++, lineB: lineB++ });
-            i++;
-            j++;
-        }
-        else if (dp[i + 1][j] >= dp[i][j + 1]) {
-            result.push({ type: "removed", text: linesA[i], lineA: lineA++ });
-            i++;
-        }
-        else {
-            result.push({ type: "added", text: linesB[j], lineB: lineB++ });
-            j++;
-        }
-    }
-    while (i < m) {
-        result.push({ type: "removed", text: linesA[i++], lineA: lineA++ });
-    }
-    while (j < n) {
-        result.push({ type: "added", text: linesB[j++], lineB: lineB++ });
-    }
-    return result;
-}
+import { workerManager } from "@/src/workers/manager";
 function toUnifiedDiff(diff) {
     return diff.map(l => l.type === "added" ? `+ ${l.text}` :
         l.type === "removed" ? `- ${l.text}` :
@@ -120,7 +84,7 @@ function DropArea({ id, label, value, onChange }) {
         reader.onload = ev => handleChange(ev.target?.result ?? "");
         reader.readAsText(file);
     }, [handleChange]);
-    return (_jsxs("div", { className: cn("bg-surface border rounded-2xl p-5 space-y-3 transition-colors", dragging ? "border-blue bg-blue/5" : "border-border"), onDragOver: e => { e.preventDefault(); setDragging(true); }, onDragLeave: () => setDragging(false), onDrop: handleDrop, children: [_jsxs("div", { className: "flex items-center justify-between", children: [_jsx("label", { htmlFor: id, className: "text-sm font-bold text-text-2", children: label }), _jsxs("button", { type: "button", onClick: () => inputRef.current?.click(), className: "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border bg-bg text-text-4 hover:text-blue hover:border-blue/40 text-xs font-bold transition-colors", "aria-label": `Upload file for ${label}`, children: [_jsx(Upload, { className: "w-3 h-3" }), " Upload File"] }), _jsx("input", { ref: inputRef, type: "file", accept: "text/*,.json,.ts,.js,.md,.yaml,.yml,.csv,.xml,.html,.css", className: "hidden", onChange: e => {
+    return (_jsxs("div", { className: cn("bg-surface border rounded-2xl p-5 space-y-3 transition-colors", dragging ? "border-blue bg-blue/5" : "border-border"), onDragOver: e => { e.preventDefault(); setDragging(true); }, onDragLeave: () => setDragging(false), onDrop: handleDrop, children: [_jsxs("div", { className: "flex items-center justify-between", children: [_jsx("label", { htmlFor: id, className: "text-sm font-bold text-text-2", children: label }), _jsxs("div", { className: "flex items-center gap-2", children: [value && (_jsx("button", { type: "button", onClick: () => onChange(""), className: "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border bg-bg text-text-4 hover:text-red-500 hover:border-red-500/40 text-xs font-bold transition-colors", "aria-label": `Clear ${label}`, children: "Clear" })), _jsxs("button", { type: "button", onClick: () => inputRef.current?.click(), className: "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border bg-bg text-text-4 hover:text-blue hover:border-blue/40 text-xs font-bold transition-colors", "aria-label": `Upload file for ${label}`, children: [_jsx(Upload, { className: "w-3 h-3" }), " Upload File"] })] }), _jsx("input", { ref: inputRef, type: "file", accept: "text/*,.json,.ts,.js,.md,.yaml,.yml,.csv,.xml,.html,.css", className: "hidden", onChange: e => {
                             const file = e.target.files?.[0];
                             if (!file)
                                 return;
@@ -136,7 +100,38 @@ export default function DiffCheckerClient() {
     const [viewMode, setViewMode] = useState("split");
     const [showEqual, setShowEqual] = useState(true);
     const [charLevel, setCharLevel] = useState(true);
-    const diff = useMemo(() => (textA || textB) ? computeDiff(textA, textB, ignoreWs) : null, [textA, textB, ignoreWs]);
+    const [diff, setDiff] = useState(null);
+    const [isDiffing, setIsDiffing] = useState(false);
+    const abortControllerRef = useRef(null);
+    const { toast } = useToast();
+    useEffect(() => {
+        if (!textA && !textB) {
+            setDiff(null);
+            return;
+        }
+        abortControllerRef.current?.abort();
+        const abortController = new AbortController();
+        abortControllerRef.current = abortController;
+        setIsDiffing(true);
+        workerManager.computeDiff(textA, textB, ignoreWs, undefined, abortController.signal)
+            .then((res) => {
+            setDiff(res);
+        })
+            .catch((err) => {
+            if (err.name !== 'AbortError' && err.message !== 'Task cancelled') {
+                console.error(err);
+                toast("Failed to compute diff", "error");
+            }
+        })
+            .finally(() => {
+            if (abortControllerRef.current === abortController) {
+                setIsDiffing(false);
+            }
+        });
+        return () => {
+            abortController.abort();
+        };
+    }, [textA, textB, ignoreWs, toast]);
     const stats = useMemo(() => {
         if (!diff)
             return null;

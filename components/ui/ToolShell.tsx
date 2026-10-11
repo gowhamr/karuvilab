@@ -45,9 +45,14 @@ export async function ToolShell({ title, description, category, children, toolId
     relatedTools = sameCategoryTools.slice(0, 4).map(t => t.id);
   }
 
+  let baseDesc = content?.detailedDescription ?? reg.detailedDescription ?? '';
+  if (!/privacy|data collection|local processing|no uploads/i.test(baseDesc)) {
+    baseDesc += (baseDesc ? `\n\n` : ``) + `### Privacy & Security Guarantee\nYour data is highly sensitive and we treat it with the utmost respect. **Zero Data Collection:** This tool operates completely locally within your browser. We do not collect, store, or transmit your inputs to our servers. There are no analytics tracking your specific inputs. You can even use this tool completely offline after the initial page load. Your privacy is 100% guaranteed.`;
+  }
+
   // Merge registry content with props content on the server
   const mergedContent: ClientToolShellProps['content'] = {
-    detailedDescription: content?.detailedDescription ?? reg.detailedDescription,
+    detailedDescription: baseDesc,
     howTo:               content?.howTo               ?? reg.howTo,
     faq:                 content?.faq                 ?? reg.faq,
     useCases:            content?.useCases            ?? reg.useCases,

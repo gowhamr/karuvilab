@@ -47,6 +47,7 @@ export default function PdfToImageClient() {
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
     const { signal } = abortController;
+    let pdf: any = null;
 
     try {
       const pdfjsLib = await import("pdfjs-dist");
@@ -63,7 +64,7 @@ export default function PdfToImageClient() {
       }
 
       const bytes = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+      pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
       const totalPages = pdf.numPages;
       const extracted: ExtractedImage[] = [];
 
@@ -107,9 +108,13 @@ export default function PdfToImageClient() {
       setError(e?.message === "Cancelled" ? "Conversion cancelled." : (e?.message || "Failed to convert PDF pages."));
       setProgress("");
       setProgressPercent(0);
+    } finally {
+      if (pdf) {
+        try { await pdf.destroy(); } catch (e) {}
+      }
+      setProcessing(false);
+      abortControllerRef.current = null;
     }
-    setProcessing(false);
-    abortControllerRef.current = null;
   };
 
   const downloadAll = async () => {
@@ -140,7 +145,6 @@ export default function PdfToImageClient() {
         files[`page-${img.page}.${format}`] = new Uint8Array(buf);
       }
       
-      const transferList = Object.values(files).map(v => v.buffer);
       const zipData = await workerManager.runZip(files, undefined, signal);
       
       const blob = new Blob([zipData as any], { type: "application/zip" });

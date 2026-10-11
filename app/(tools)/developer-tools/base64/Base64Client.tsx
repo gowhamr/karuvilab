@@ -133,7 +133,12 @@ export default function Base64Client() {
     <ToolWorkspace
       tabs={{
         activeId: tab,
-        onChange: (t) => { setTab(t as "encode" | "decode"); setFileResult(null); setFileError(""); },
+        onChange: (t) => { 
+          setTab(t as "encode" | "decode"); 
+          setFileResult(null); 
+          setFileError(""); 
+          setInput(""); 
+        },
         options: [
           { id: "encode", label: "Encode" },
           { id: "decode", label: "Decode" }

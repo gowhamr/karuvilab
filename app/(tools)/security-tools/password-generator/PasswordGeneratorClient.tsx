@@ -162,15 +162,21 @@ export default function PasswordGeneratorClient() {
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Checkbox checked={useUpper} onChange={() => setUseUpper(v => !v)} label="Uppercase (A-Z)" />
-              <Checkbox checked={useLower} onChange={() => setUseLower(v => !v)} label="Lowercase (a-z)" />
-              <Checkbox checked={useNums} onChange={() => setUseNums(v => !v)} label="Numbers (0-9)" />
-              <Checkbox checked={useSyms} onChange={() => setUseSyms(v => !v)} label="Special Characters" />
+              <Checkbox checked={useUpper} onChange={() => { if ([useUpper, useLower, useNums, useSyms].filter(Boolean).length > 1 || !useUpper) setUseUpper(v => !v) }} label="Uppercase (A-Z)" />
+              <Checkbox checked={useLower} onChange={() => { if ([useUpper, useLower, useNums, useSyms].filter(Boolean).length > 1 || !useLower) setUseLower(v => !v) }} label="Lowercase (a-z)" />
+              <Checkbox checked={useNums} onChange={() => { if ([useUpper, useLower, useNums, useSyms].filter(Boolean).length > 1 || !useNums) setUseNums(v => !v) }} label="Numbers (0-9)" />
+              <Checkbox checked={useSyms} onChange={() => { if ([useUpper, useLower, useNums, useSyms].filter(Boolean).length > 1 || !useSyms) setUseSyms(v => !v) }} label="Special Characters" />
             </div>
 
             <button
               onClick={generate}
-              className="w-full py-4 bg-blue text-white text-sm font-black uppercase tracking-widest rounded-xl hover:shadow-lg hover:shadow-blue/20 active:scale-98 transition-all flex items-center justify-center gap-2 group"
+              disabled={[useUpper, useLower, useNums, useSyms].filter(Boolean).length === 0}
+              className={cn(
+                "w-full py-4 text-white text-sm font-black uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2 group",
+                [useUpper, useLower, useNums, useSyms].filter(Boolean).length === 0 
+                  ? "bg-surface-elevated text-text-muted cursor-not-allowed" 
+                  : "bg-blue hover:shadow-lg hover:shadow-blue/20 active:scale-98"
+              )}
             >
               <Zap className="w-4 h-4 group-hover:scale-110 transition-transform" />
               Generate Secure Passwords

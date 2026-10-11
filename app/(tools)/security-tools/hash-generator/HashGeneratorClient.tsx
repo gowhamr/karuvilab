@@ -80,14 +80,18 @@ export default function HashGeneratorClient() {
     try {
       if (mode === "text") {
         if (useHmac) {
-          for (const algo of selectedAlgos) {
+          await Promise.all(selectedAlgos.map(async (algo) => {
             if (algo === "MD5") {
               setHashes(prev => ({ ...prev, [algo]: { algo, value: "", error: "MD5 HMAC not supported" } }));
-              continue;
+              return;
             }
-            const res = await workerManager.generateHmac(text, hmacKey, algo, encoding, undefined, controller.signal);
-            setHashes(prev => ({ ...prev, [algo]: { algo, value: res } }));
-          }
+            try {
+              const res = await workerManager.generateHmac(text, hmacKey, algo, encoding, undefined, controller.signal);
+              setHashes(prev => ({ ...prev, [algo]: { algo, value: res } }));
+            } catch (e: any) {
+              setHashes(prev => ({ ...prev, [algo]: { algo, value: "", error: e.message } }));
+            }
+          }));
         } else {
           const res = await workerManager.generateHashes(text, selectedAlgos, encoding, (p) => setProgress(p), controller.signal);
           const final: Record<string, HashResult> = {};
@@ -97,13 +101,13 @@ export default function HashGeneratorClient() {
           setHashes(final);
         }
       } else if (mode === "file" && file) {
-        for (const algo of selectedAlgos) {
+        await Promise.all(selectedAlgos.map(async (algo) => {
           let value = "";
           try {
             if (useHmac) {
               if (algo === "MD5") {
                 setHashes(prev => ({ ...prev, [algo]: { algo, value: "", error: "MD5 HMAC not supported" } }));
-                continue;
+                return;
               }
               value = await workerManager.generateFileHmac(file, hmacKey, algo, encoding, (p) => setProgress(p), controller.signal);
             } else {
@@ -113,7 +117,7 @@ export default function HashGeneratorClient() {
           } catch (e: any) {
             setHashes(prev => ({ ...prev, [algo]: { algo, value: "", error: e.message } }));
           }
-        }
+        }));
       }
     } catch (err: any) {
       if (err.message !== "Task cancelled") {

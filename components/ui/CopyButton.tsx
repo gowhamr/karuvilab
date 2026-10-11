@@ -42,7 +42,7 @@ export function CopyButton({
       aria-label={copied ? "Copied!" : label.toLowerCase().startsWith("copy") ? label : `Copy ${label}`}
       className={`
         min-h-11 px-3 py-2 text-sm font-bold rounded-lg transition-all border outline-none focus-visible:ring-2 focus-visible:ring-blue/20 cursor-pointer active:scale-95
-        ${copied ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-300 font-extrabold shadow-sm" : "bg-surface border-border hov:border-blue hov:text-blue"}
+        ${copied ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-300 font-extrabold shadow-sm" : "bg-surface border-border hover:border-blue hover:text-blue"}
         ${disabled ? "opacity-40 cursor-not-allowed grayscale" : ""}
         ${className || ""}
       `}

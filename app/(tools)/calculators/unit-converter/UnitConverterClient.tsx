@@ -1,5 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { CATEGORIES } from "@/src/tool-registry";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 
@@ -220,20 +221,31 @@ export default function UnitConverterClient() {
             <tbody>
               {unitKeys.map((k) => {
                 const v = parseFloat(value);
-                if (isNaN(v)) return null;
+                if (isNaN(v)) {
+                  return (
+                    <tr key={k} className="border-b border-border/50 hover:bg-surface">
+                      <td className="px-4 py-3 text-text-2">{category.units[k]!.label || k}</td>
+                      <td className="px-4 py-3 text-right text-text-4 font-bold">—</td>
+                    </tr>
+                  );
+                }
                 const fromUnit = category.units[from]!;
                 const base = fromUnit.toBase(v);
                 const conv = category.units[k]!.fromBase(base);
+                const displayVal = fmtNum(conv);
                 return (
                   <tr
                     key={k}
-                    className={`border-b border-border/50 transition-colors ${
+                    className={`border-b border-border/50 transition-colors group ${
                       k === to ? "bg-blue/5 font-bold" : "hover:bg-surface"
                     }`}
                   >
                     <td className="px-4 py-3 text-text-2">{category.units[k]!.label || k}</td>
-                    <td className={`px-4 py-3 text-right font-bold ${k === to ? "text-blue" : "text-text"}`}>
-                      {fmtNum(conv)}
+                    <td className={`px-4 py-3 text-right font-bold flex items-center justify-end gap-2 ${k === to ? "text-blue" : "text-text"}`}>
+                      <span>{displayVal}</span>
+                      <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                        <CopyButton text={displayVal} />
+                      </div>
                     </td>
                   </tr>
                 );

@@ -1,10 +1,10 @@
 export const jsonFormatter = {
     detailedDescription: `
-<p>The JSON Formatter and Validator is a professional-grade development utility built to simplify the way you work with JSON data. Whether you are dealing with complex API responses, minified configuration files, or debugging data payloads, this tool provides an interactive environment to beautify, minify, and validate your code in real-time. Because it is a browser-first utility, you can handle sensitive data locally without ever worrying about external server uploads.</p>
+<p>The JSON Formatter and Validator is a professional-grade development utility built to simplify the way you work with JSON data. Whether you are dealing with complex API responses, minified configuration files, or debugging data payloads, this tool provides an interactive environment to beautify, minify, lint, and validate your code in real-time. Because it is a browser-first utility, you can handle sensitive data locally without ever worrying about external server uploads.</p>
 
-<p>JSON (JavaScript Object Notation) is the backbone of modern web communication. However, raw JSON often lacks human-readable indentation and is difficult to parse visually. Our Formatter transforms dense, minified JSON into a cleanly structured, human-readable format. Additionally, our intelligent validation engine identifies syntax errors—such as missing quotes, trailing commas, or incorrect braces—and pinpoints their exact location, making it an indispensable debugger for developers and system administrators alike.</p>
+<p>JSON (JavaScript Object Notation) is the backbone of modern web communication. However, raw JSON often lacks human-readable indentation and is difficult to parse visually. Our Formatter transforms dense, minified JSON into a cleanly structured, human-readable format. Additionally, our intelligent linting and validation engine identifies syntax errors—such as missing quotes, trailing commas, or incorrect braces—and pinpoints their exact location. Linting checks ensure that your JSON adheres strictly to standard formatting rules, making it an indispensable debugger for developers, QA engineers, and system administrators alike.</p>
 
-<p>We've integrated an interactive tree view, allowing you to expand and collapse nested objects and arrays. This structural visualization makes exploring deeply nested data structures effortless. By keeping all processing local and providing robust error reporting, KaruviLab's JSON Formatter ensures your development workflow is as secure and efficient as possible.</p>
+<p>We've integrated an interactive tree view, allowing you to expand and collapse nested objects and arrays. This structural visualization makes exploring deeply nested data structures effortless. By keeping all processing local and providing robust error reporting, KaruviLab's JSON Formatter ensures your development workflow is as secure, compliant, and efficient as possible.</p>
 `,
     howTo: [
         "<strong>Input:</strong> Paste your raw JSON payload into the main editor area.",
@@ -30,18 +30,35 @@ export const jsonFormatter = {
             question: "Does KaruviLab store my JSON data?",
             answer: "No. All formatting, minification, and validation logic runs entirely within your browser's local sandbox. Your data remains strictly on your device.",
         },
-    ],
-    useCases: [
-        "Debugging error-prone API responses from backend services.",
-        "Formatting minified JSON output for easier structural inspection.",
-        "Verifying JSON integrity before committing to a version control system (Git).",
-        "Understanding the hierarchical structure of large, unfamiliar data schemas.",
+        {
+            question: "How does the JSON linter and validator work?",
+            answer: "Our built-in JSON validator parses the data character-by-character. When it encounters an invalid token, such as a missing bracket or a trailing comma, it immediately flags the exact line and column number, providing a descriptive error message so you can fix it quickly.",
+        }
     ],
     examples: [
         {
+            label: "Debugging API Responses",
+            input: '{"status": 500, "error": "Internal Server Error", "details": {"code": 1001, "msg": "Database connection failed"}}',
+            output: '{\n  "status": 500,\n  "error": "Internal Server Error",\n  "details": {\n    "code": 1001,\n    "msg": "Database connection failed"\n  }\n}',
+            description: "Debugging error-prone API responses from backend services."
+        },
+        {
+            label: "Formatting Minified JSON",
             input: '{"id":1,"status":"active","tags":["dev","test"]}',
             output: '{\n  "id": 1,\n  "status": "active",\n  "tags": [\n    "dev",\n    "test"\n  ]\n}',
             description: "Demonstrating how the beautifier adds human-readable structure to a compact JSON object."
+        },
+        {
+            label: "Verifying JSON Integrity",
+            input: '{\n  "name": "KaruviLab",\n  "version": "1.0.0",\n}',
+            output: 'SyntaxError: Unexpected token } in JSON at position 42',
+            description: "Verifying JSON integrity before committing to a version control system (Git)."
+        },
+        {
+            label: "Understanding Data Schemas",
+            input: '{"user":{"preferences":{"theme":"dark","notifications":true}}}',
+            output: '{\n  "user": {\n    "preferences": {\n      "theme": "dark",\n      "notifications": true\n    }\n  }\n}',
+            description: "Understanding the hierarchical structure of large, unfamiliar data schemas."
         }
     ],
     commonErrors: [

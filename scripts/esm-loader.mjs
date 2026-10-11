@@ -8,6 +8,11 @@ export async function resolve(specifier, context, nextResolve) {
     return { url: pathToFileURL(shimPath).href, shortCircuit: true };
   }
 
+  if (specifier === 'next/server') {
+    const nextServerPath = path.resolve('./node_modules/next/server.js');
+    return { url: pathToFileURL(nextServerPath).href, shortCircuit: true };
+  }
+
   let target = specifier;
   
   if (target.startsWith('@/')) {

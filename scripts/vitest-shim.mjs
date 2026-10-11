@@ -213,7 +213,20 @@ function createExpect(actual) {
       if (typeof actual === 'function' && Array.isArray(actual.calls)) {
         assert.ok(actual.calls.length > 0, `Expected function to have been called`);
         const lastCall = actual.calls[actual.calls.length - 1];
-        assert.deepStrictEqual(lastCall, args);
+        if (args.some(a => a && (a[Symbol.for('asymmetricMatch')] || typeof a.asymmetricMatch === 'function'))) {
+          assert.strictEqual(lastCall.length, args.length, `Expected ${args.length} arguments, got ${lastCall.length}`);
+          for (let i = 0; i < args.length; i++) {
+            const expectedArg = args[i];
+            const actualArg = lastCall[i];
+            if (expectedArg && typeof expectedArg.asymmetricMatch === 'function') {
+              assert.ok(expectedArg.asymmetricMatch(actualArg), `Argument ${i} mismatch: ${expectedArg} did not match ${JSON.stringify(actualArg)}`);
+            } else {
+              assert.deepStrictEqual(actualArg, expectedArg);
+            }
+          }
+        } else {
+          assert.deepStrictEqual(lastCall, args);
+        }
       } else {
         assert.ok(true);
       }
@@ -300,6 +313,28 @@ export const it = function it(name, optionsOrFn, maybeFn) {
   });
   return currentTestPromise;
 };
+
+createExpect.stringContaining = (expected) => ({
+  [Symbol.for('asymmetricMatch')]: true,
+  asymmetricMatch: (actual) => typeof actual === 'string' && actual.includes(expected),
+  toString: () => `StringContaining "${expected}"`
+});
+
+createExpect.objectContaining = (expected) => ({
+  [Symbol.for('asymmetricMatch')]: true,
+  asymmetricMatch: (actual) => {
+    if (!actual || typeof actual !== 'object') return false;
+    for (const [k, v] of Object.entries(expected)) {
+      if (v && typeof v === 'object' && v[Symbol.for('asymmetricMatch')]) {
+        if (!v.asymmetricMatch(actual[k])) return false;
+      } else if (actual[k] !== v) {
+        return false;
+      }
+    }
+    return true;
+  },
+  toString: () => `ObjectContaining ${JSON.stringify(expected)}`
+});
 
 export const test = it;
 export const expect = createExpect;

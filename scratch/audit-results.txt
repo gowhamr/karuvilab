@@ -1,0 +1,25 @@
+Found 215 SEO content files. Analyzing via regex...
+
+=== SEO CONTENT AUDIT RESULTS ===
+Total Files Checked: 215
+Passed All Criteria: 22
+Failed at least one criteria: 193
+
+Breakdown of Failures:
+- < 200 Words (text-only approx): 96
+- < 4 How-To Steps: 3
+- < 3 Examples/Use Cases: 118
+- < 5 FAQs: 177
+- Missing Privacy Mentions: 95
+
+Top 10 Worst Offenders:
+color-converter: Word count: 125 (< 200 threshold for pure text) | Examples/Use Cases: 0 (<3) | FAQs: 2 (<5) | Missing Privacy statements
+command-cheat-sheet: Word count: 38 (< 200 threshold for pure text) | Examples/Use Cases: 2 (<3) | FAQs: 1 (<5) | Missing Privacy statements
+hash-map-visualizer: Word count: 38 (< 200 threshold for pure text) | Examples/Use Cases: 2 (<3) | FAQs: 1 (<5) | Missing Privacy statements
+luhn-validator: How-To steps: 3 (<4) | Examples/Use Cases: 0 (<3) | FAQs: 2 (<5) | Missing Privacy statements
+swift-mt-mx: How-To steps: 3 (<4) | Examples/Use Cases: 0 (<3) | FAQs: 2 (<5) | Missing Privacy statements
+advanced-rotate: Word count: 131 (< 200 threshold for pure text) | Examples/Use Cases: 0 (<3) | FAQs: 2 (<5)
+aspect-ratio-converter: Word count: 130 (< 200 threshold for pure text) | Examples/Use Cases: 0 (<3) | FAQs: 2 (<5)
+avif-converter: Word count: 133 (< 200 threshold for pure text) | Examples/Use Cases: 0 (<3) | FAQs: 2 (<5)
+banking-tools: Word count: 134 (< 200 threshold for pure text) | Examples/Use Cases: 0 (<3) | FAQs: 2 (<5)
+base64url-converter: Word count: 133 (< 200 threshold for pure text) | Examples/Use Cases: 0 (<3) | FAQs: 2 (<5)

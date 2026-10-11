@@ -70,7 +70,7 @@ export function ToolResultArea({
               </svg>
             </button>
           )}
-          {onDownload && (
+          {(onDownload || (downloadFilename && value)) && (
             <button
               onClick={handleDownload}
               className="min-w-11 min-h-11 flex items-center justify-center text-text-4 hover:text-blue transition-colors rounded-lg focus-visible:ring-2 focus-visible:ring-blue/20 outline-none"

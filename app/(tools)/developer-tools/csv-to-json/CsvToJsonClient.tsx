@@ -61,11 +61,47 @@ function inferType(value: string, options: CSVParseOptions): unknown {
   return value;
 }
 
+function parseCSVRaw(csv: string, delimiter: string): string[][] {
+  const result: string[][] = [];
+  let currentRow: string[] = [];
+  let currentVal = '';
+  let inQuotes = false;
+  
+  for (let i = 0; i < csv.length; i++) {
+    const char = csv[i];
+    if (char === '"') {
+      if (inQuotes && csv[i + 1] === '"') {
+        currentVal += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (char === delimiter && !inQuotes) {
+      currentRow.push(currentVal);
+      currentVal = '';
+    } else if ((char === '\n' || char === '\r') && !inQuotes) {
+      if (char === '\r' && csv[i + 1] === '\n') i++;
+      currentRow.push(currentVal);
+      result.push(currentRow);
+      currentRow = [];
+      currentVal = '';
+    } else {
+      currentVal += char;
+    }
+  }
+  
+  currentRow.push(currentVal);
+  if (currentRow.length > 1 || currentRow[0] !== '') {
+    result.push(currentRow);
+  }
+  return result;
+}
+
 function parseCSV(csv: string, options: CSVParseOptions): ParseResult {
   if (!csv.trim()) return { data: [], headers: [], rowCount: 0, colCount: 0, errors: [], preview: [] };
 
   const actualDelimiter = options.delimiter === 'auto' ? detectDelimiter(csv) : options.delimiter;
-  const rows = csv.split('\n');
+  const rows = parseCSVRaw(csv, actualDelimiter);
   const result: Record<string, unknown>[] = [];
   const errors: { row: number; message: string }[] = [];
   
@@ -73,15 +109,14 @@ function parseCSV(csv: string, options: CSVParseOptions): ParseResult {
   let startIndex = 0;
 
   if (options.hasHeader && rows.length > 0) {
-    headers = (rows[0] || '').split(actualDelimiter).map(h => options.trimValues ? h.trim() : h);
+    headers = (rows[0] || []).map(h => options.trimValues ? h.trim() : h);
     startIndex = 1;
   }
 
   for (let i = startIndex; i < rows.length; i++) {
-    const line = rows[i] || '';
-    if (options.skipEmptyRows && !line.trim()) continue;
+    const values = rows[i] || [];
+    if (options.skipEmptyRows && values.every(v => !v.trim())) continue;
     
-    const values = line.split(actualDelimiter);
     if (!options.hasHeader && headers.length === 0) {
       headers = values.map((_, idx) => `Column${idx + 1}`);
     }
