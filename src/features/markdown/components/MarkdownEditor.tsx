@@ -101,7 +101,8 @@ export function MarkdownEditor() {
   const [hoveredSpellMarker, setHoveredSpellMarker] = useState<SpellMarker | null>(null);
   const [hoverPos, setHoverPos] = useState({ top: 0, left: 0 });
   const spellAbortRef = useRef<AbortController | null>(null);
-  const { ignoredWords, addIgnoredWord } = useGrammarStore();
+  const ignoredWords = useGrammarStore((s) => s.ignoredWords);
+  const addIgnoredWord = useGrammarStore((s) => s.addIgnoredWord);
 
   // Monitor DOM/system dark theme changes
   useEffect(() => {
@@ -1189,7 +1190,7 @@ export function MarkdownEditor() {
             aria-label="Toggle Editor Theme"
           >
             {activeEditorTheme === "karuvi-light" ? (
-              <Sun className="w-4 h-4 text-amber-500" />
+              <Sun className="w-4 h-4 text-warn" />
             ) : (
               <Moon className="w-4 h-4" />
             )}

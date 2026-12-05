@@ -29,6 +29,7 @@ import { useObjectUrlManager, useAsyncSafeState } from "@/src/lib/hooks";
 import { formatError } from "@/src/lib/formatError";
 import { extractGifFrames } from "@/src/format-utils";
 import { blobManager } from "@/src/lib/blob-manager";
+import { useToast } from "@/components/ui/Toast";
 
 interface FrameItem {
   id: number; // 1-indexed
@@ -75,6 +76,7 @@ function getImageDimensions(blob: Blob): Promise<{ width: number; height: number
 
 export default function GifExtractorClient() {
   const { createUrl, revokeUrl } = useObjectUrlManager();
+  const { toast } = useToast();
 
   const [file, setFile] = useAsyncSafeState<File | null>(null);
   const [gifUrl, setGifUrl] = useAsyncSafeState<string | null>(null);

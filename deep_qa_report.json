@@ -1,11 +1,6 @@
 {
   "emptyHandlers": [
     {
-      "file": "app/(tools)/developer-tools/image-seo/ImageSeoClient.tsx",
-      "line": 276,
-      "code": "onProcess={async () => {}}"
-    },
-    {
       "file": "src/features/notes/components/NoteEditor.tsx",
       "line": 237,
       "code": "setEncryptionPassword={() => {}}"
@@ -29,11 +24,6 @@
       "file": "src/features/notes/components/NoteEditor.tsx",
       "line": 252,
       "code": "onCancelUnlock={() => {}}"
-    },
-    {
-      "file": "src/features/seo-tools/components/ImageSeoClient.tsx",
-      "line": 321,
-      "code": "onProcess={async () => {}}"
     }
   ],
   "comingSoonAlerts": [],

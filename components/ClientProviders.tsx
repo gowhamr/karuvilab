@@ -14,7 +14,6 @@ const DeveloperPanel = dynamic(() => import("@/components/system/DeveloperPanel"
 import { FullscreenProvider } from "@/src/contexts/FullscreenContext";
 import { FocusModeControlsProvider } from "@/src/contexts/FocusModeControlsContext";
 import { HtmlPrecacher } from "@/components/system/HtmlPrecacher";
-import { MonacoProvider } from "@/src/core/monaco";
 import { WebMCPInitializer } from "@/src/webmcp/initializer";
 
 function StorageMonitor() {
@@ -87,9 +86,7 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
               <DeveloperPanel />
               <HtmlPrecacher />
               <WebMCPInitializer />
-              <MonacoProvider>
-                {children}
-              </MonacoProvider>
+              {children}
             </FocusModeControlsProvider>
           </FullscreenProvider>
         </ToastProvider>

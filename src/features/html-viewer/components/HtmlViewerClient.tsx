@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback, useId } from "react";
 import dynamic from "next/dynamic";
-import { configureMonacoLoader } from "@/src/core/monaco/MonacoLoader";
+import { configureMonacoLoader, initMonacoEngine } from "@/src/core/monaco/MonacoLoader";
 configureMonacoLoader();
 const Editor = dynamic(() => import("@monaco-editor/react"), { ssr: false });
 import LZString from "lz-string";
@@ -88,10 +88,15 @@ export default function HtmlViewerClient() {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const logIdRef = useRef(0);
 
-  // Initialize Monaco Engine
+  // Initialize Monaco Engine lazily on desktop so EngineLoader's checkMonaco resolves
   useEffect(() => {
-    // Monaco is now configured globally in src/core/monaco/MonacoLoader.ts
-    // The theme is karuvi-dark
+    if (typeof window === "undefined" || window.innerWidth < 768) return;
+    configureMonacoLoader();
+    initMonacoEngine().catch((err) => {
+      if ((err as { type?: string })?.type !== "cancelation") {
+        logger.error("Failed to initialize Monaco engine", { error: err });
+      }
+    });
   }, []);
 
   // Load from URL or LocalStorage

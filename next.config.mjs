@@ -6,9 +6,12 @@ const withAnalyzer = withBundleAnalyzer({
 });
 
 const isGithubPages = process.env.GITHUB_PAGES === 'true' || process.env.GITHUB_ACTIONS === 'true';
+const isTauri = process.env.TAURI === 'true';
+const isStaticExport = isGithubPages || isTauri;
 
 const nextConfig = {
   experimental: {
+    webpackMemoryOptimizations: true,
     optimizePackageImports: [
       'lucide-react',
       'date-fns',
@@ -30,9 +33,11 @@ const nextConfig = {
   basePath: (isGithubPages && !process.env.CUSTOM_DOMAIN) ? '/karuvilab' : '',
   env: {
     NEXT_PUBLIC_BASE_PATH: (isGithubPages && !process.env.CUSTOM_DOMAIN) ? '/karuvilab' : '',
+    NEXT_PUBLIC_API_BASE_URL: isTauri ? (process.env.API_BASE_URL || 'https://karuvilab.com') : '',
+    NEXT_PUBLIC_IS_TAURI: isTauri ? 'true' : 'false',
   },
   images: {
-    unoptimized: isGithubPages,
+    unoptimized: isStaticExport,
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 31536000,
   },
@@ -42,16 +47,16 @@ const nextConfig = {
   reactStrictMode: true,
   trailingSlash: true,
   staticPageGenerationTimeout: 300,
-  ...(isGithubPages ? {} : {
+  ...(isStaticExport ? {} : {
     async headers() {
       const cspHeader = `
         default-src 'self';
-        script-src 'self' 'unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com;
+        script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com;
         style-src 'self' 'unsafe-inline';
         img-src 'self' data: blob:;
         font-src 'self' data:;
         worker-src 'self' blob: https://unpkg.com;
-        connect-src 'self' https://cdn.jsdelivr.net https://unpkg.com https://open.er-api.com https://api.frankfurter.dev https://speed.cloudflare.com https://www.google.com;
+        connect-src 'self' https://cdn.jsdelivr.net https://unpkg.com https://open.er-api.com https://api.frankfurter.dev https://ipapi.co https://speed.cloudflare.com https://cloudflare.com https://www.google.com;
         object-src 'none';
         frame-ancestors 'self';
         base-uri 'self';
@@ -91,7 +96,7 @@ const nextConfig = {
   }),
 
 
-  ...(isGithubPages ? {} : {
+  ...(isStaticExport ? {} : {
     async redirects() {
       return [
         { source: "/tools/calculators/age/:path*",        destination: "/calculators/age-calculator/",       permanent: true },
@@ -148,7 +153,7 @@ const nextConfig = {
   },
 };
 
-if (isGithubPages) {
+if (isStaticExport) {
   nextConfig.output = 'export';
 }
 

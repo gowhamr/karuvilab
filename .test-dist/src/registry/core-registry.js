@@ -36,7 +36,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "aes encrypt decrypt",
             "security"
@@ -148,7 +148,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "audio converter",
             "media"
@@ -196,7 +196,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "banking tools",
             "iso 8583",
@@ -274,7 +274,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "base64url converter",
             "security"
@@ -435,7 +435,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "box shadow generator",
             "developer"
@@ -585,7 +585,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "card masker",
             "security"
@@ -633,7 +633,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "cipher tools",
             "security"
@@ -679,7 +679,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "color converter",
             "developer"
@@ -730,7 +730,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "color palette extractor",
             "image"
@@ -752,7 +752,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "command cheat sheet",
             "developer"
@@ -836,7 +836,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "compress",
             "image"
@@ -858,7 +858,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "contrast checker",
             "developer"
@@ -880,7 +880,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "finacle tools",
             "banking"
@@ -902,7 +902,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "countdown timer",
             "productivity"
@@ -924,7 +924,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "crontab editor",
             "developer"
@@ -970,7 +970,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "csp builder",
             "security"
@@ -992,7 +992,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "csr generator",
             "security"
@@ -1014,7 +1014,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "csv to json",
             "developer"
@@ -1172,7 +1172,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "directory manifest",
             "security"
@@ -1249,7 +1249,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "ecdh key exchange",
             "security"
@@ -1271,7 +1271,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "ecdsa sign",
             "security"
@@ -1353,7 +1353,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "emv tlv tree",
             "banking"
@@ -1651,7 +1651,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "gif creator",
             "media"
@@ -1698,7 +1698,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "glassmorphism generator",
             "developer"
@@ -1720,7 +1720,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "gradient generator",
             "developer"
@@ -1770,7 +1770,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "gratuity calculator",
             "calculators"
@@ -1852,7 +1852,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "hash map visualizer",
             "developer"
@@ -1905,7 +1905,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "hkdf generator",
             "security"
@@ -1927,7 +1927,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "hmac generator",
             "security"
@@ -1949,7 +1949,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "hra calculator",
             "calculators"
@@ -2025,7 +2025,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "iban validator",
             "security"
@@ -2272,7 +2272,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "image seo",
             "seo"
@@ -2344,7 +2344,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "income tax",
             "calculators"
@@ -2466,7 +2466,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "invoice generator",
             "calculators"
@@ -2488,7 +2488,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "iso8583 bitmap decoder",
             "security"
@@ -2510,7 +2510,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "iso8583 message parser",
             "security"
@@ -2622,7 +2622,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "json to xml",
             "xml to json",
@@ -2725,7 +2725,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "log analyzer",
             "developer"
@@ -2747,7 +2747,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "lorem ipsum",
             "developer"
@@ -2769,7 +2769,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "luhn validator",
             "developer"
@@ -2930,7 +2930,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "meta tags",
             "seo"
@@ -3082,7 +3082,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "nanoid generator",
             "developer"
@@ -3104,7 +3104,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "notes",
             "productivity"
@@ -3126,7 +3126,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "nps calculator",
             "calculators"
@@ -3199,7 +3199,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "oauth token decoder",
             "security"
@@ -3244,7 +3244,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "og preview",
             "seo"
@@ -3363,7 +3363,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "pbkdf2 generator",
             "security"
@@ -3570,7 +3570,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "pem viewer",
             "security"
@@ -3651,7 +3651,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "pomodoro timer",
             "productivity"
@@ -3698,7 +3698,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "private key checker",
             "security"
@@ -3720,7 +3720,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "public key inspector",
             "security"
@@ -4006,7 +4006,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "robots txt",
             "seo"
@@ -4075,7 +4075,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "rsa encrypt decrypt",
             "security"
@@ -4097,7 +4097,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "rsa key generator",
             "security"
@@ -4119,7 +4119,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "rsa sign verify",
             "security"
@@ -4201,7 +4201,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "saml decoder",
             "security"
@@ -4223,7 +4223,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "seo title",
             "seo"
@@ -4245,7 +4245,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "seo tools",
             "developer"
@@ -4302,7 +4302,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "sitemap generator",
             "seo"
@@ -4324,7 +4324,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "slug generator",
             "seo"
@@ -4448,7 +4448,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "sql formatter",
             "developer"
@@ -4495,7 +4495,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "stopwatch",
             "productivity"
@@ -4599,7 +4599,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "swift mt mx",
             "banking"
@@ -4670,7 +4670,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "tds calculator",
             "calculators"
@@ -4692,7 +4692,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "text case converter",
             "productivity"
@@ -4885,7 +4885,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "tlv parser",
             "security"
@@ -4907,7 +4907,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "track 2 parser",
             "banking"
@@ -5085,7 +5085,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "uuid generator",
             "developer"
@@ -5131,7 +5131,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "video metadata viewer",
             "media"
@@ -5153,7 +5153,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "video trim",
             "media"
@@ -5249,7 +5249,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "word counter",
             "productivity"
@@ -5303,7 +5303,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "word to pdf",
             "pdf"
@@ -5376,7 +5376,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "x509 viewer",
             "security"
@@ -5398,7 +5398,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "xml formatter",
             "developer"
@@ -5420,7 +5420,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "yaml json converter",
             "developer"
@@ -5442,7 +5442,7 @@ export const CORE_TOOLS = [
         "featured": false,
         "popular": false,
         "status": "new",
-        "lastAdded": "2026-10-11",
+        "lastAdded": "2026-12-05",
         "keywords": [
             "yaml validator",
             "developer"

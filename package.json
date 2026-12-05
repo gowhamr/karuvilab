@@ -5,9 +5,10 @@
   "description": "KaruviLab – fast, private browser tools",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --webpack",
     "predev": "node scripts/generate-registries.mjs",
-    "build": "next build --webpack && node scripts/check-bundle-budgets.mjs",
+    "build": "NODE_OPTIONS=\"--max-old-space-size=4096\" next build --webpack && node scripts/check-bundle-budgets.mjs",
+    "build:tauri": "NODE_OPTIONS=\"--max-old-space-size=4096\" TAURI=true next build --webpack && node scripts/check-bundle-budgets.mjs",
     "check-budgets": "node scripts/check-bundle-budgets.mjs",
     "analyze": "ANALYZE=true next build --webpack",
     "start": "next start",
@@ -16,6 +17,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "test": "node --import ./scripts/register-hooks.mjs scripts/run-unit-tests.mjs",
     "test:ui": "vitest --ui",
+    "tauri": "tauri",
     "postinstall": "node scripts/check-ts-version.mjs && node scripts/sync-workers.mjs",
     "prebuild": "node scripts/generate-registries.mjs && node scripts/sync-workers.mjs"
   },
@@ -28,6 +30,7 @@
     "@next/bundle-analyzer": "16.4.0",
     "@playwright/test": "1.62.1",
     "@tailwindcss/postcss": "^4.2.4",
+    "@tauri-apps/cli": "2.12.4",
     "@tybys/wasm-util": "0.10.3",
     "@types/html2pdf.js": "^0.10.0",
     "@types/marked": "^5.0.2",
@@ -78,7 +81,7 @@
     "decimal.js": "^10.6.0",
     "dictionary-en": "4.0.0",
     "docx": "^9.7.0",
-    "dompurify": "3.4.16",
+    "dompurify": "^3.5.1",
     "fflate": "^0.8.2",
     "framer-motion": "^12.38.0",
     "gifenc": "^1.0.3",
@@ -121,7 +124,7 @@
     "@typescript-eslint/parser": "8.63.1-alpha.11",
     "@typescript-eslint/typescript-estree": "8.63.1-alpha.11",
     "@typescript-eslint/utils": "8.63.1-alpha.11",
-    "dompurify": "3.4.16",
+    "dompurify": "^3.5.1",
     "postcss": "^8.5.14",
     "@apideck/better-ajv-errors": {
       "ajv": "^8.20.0"
@@ -133,7 +136,11 @@
     "undici": "^8.11.2",
     "serialize-javascript": "^7.1.2",
     "katex": "^0.18.2",
-    "prosemirror-view": "^1.42.6"
+    "prosemirror-view": "^1.42.6",
+    "braces": "npm:@franciscosolis/braces@^3.1.1",
+    "mammoth": {
+      "argparse": "^2.0.1"
+    }
   },
   "optionalDependencies": {
     "@rolldown/binding-linux-arm64-gnu": "*",

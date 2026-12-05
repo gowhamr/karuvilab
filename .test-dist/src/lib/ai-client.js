@@ -1,7 +1,8 @@
+import { resolveApiUrl } from '@/src/lib/api-config';
 export class AIClient {
     static async streamCompletion(request, onChunk, abortSignal) {
         try {
-            const res = await fetch('/api/ai', {
+            const res = await fetch(resolveApiUrl('/api/ai'), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(request),

@@ -43,7 +43,7 @@ function charDiff(a, b) {
     }
     return { a: partsA, b: partsB };
 }
-import { workerManager } from "@/src/workers/manager";
+import { computeDiff } from "@/src/lib/diff-utils";
 function toUnifiedDiff(diff) {
     return diff.map(l => l.type === "added" ? `+ ${l.text}` :
         l.type === "removed" ? `- ${l.text}` :
@@ -113,7 +113,7 @@ export default function DiffCheckerClient() {
         const abortController = new AbortController();
         abortControllerRef.current = abortController;
         setIsDiffing(true);
-        workerManager.computeDiff(textA, textB, ignoreWs, undefined, abortController.signal)
+        computeDiff(textA, textB, ignoreWs, undefined, abortController.signal)
             .then((res) => {
             setDiff(res);
         })

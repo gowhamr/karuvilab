@@ -148,25 +148,24 @@ export const useSettingsStore = create<SettingsStore>()(
 );
 
 // SSR Hydration Guard Hook
-import { useState, useEffect } from 'react';
+import { useSyncExternalStore } from 'react';
+
+const subscribeToHydration = (onStoreChange: () => void) => {
+  const unsub = useSettingsStore.persist?.onFinishHydration?.(onStoreChange);
+  return () => {
+    if (typeof unsub === 'function') unsub();
+  };
+};
+
+const getClientHydratedSnapshot = () =>
+  useSettingsStore.persist?.hasHydrated?.() ?? true;
+
+const getServerHydratedSnapshot = () => false;
 
 export function useIsHydrated() {
-  const [hydrated, setHydrated] = useState(() => {
-    return useSettingsStore.persist?.hasHydrated?.() ?? false;
-  });
-
-  useEffect(() => {
-    if (useSettingsStore.persist?.hasHydrated?.()) {
-      setHydrated(true);
-      return;
-    }
-    const unsub = useSettingsStore.persist?.onFinishHydration?.(() => {
-      setHydrated(true);
-    });
-    return () => {
-      if (typeof unsub === 'function') unsub();
-    };
-  }, []);
-
-  return hydrated;
+  return useSyncExternalStore(
+    subscribeToHydration,
+    getClientHydratedSnapshot,
+    getServerHydratedSnapshot
+  );
 }

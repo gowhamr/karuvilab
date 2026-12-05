@@ -5,6 +5,7 @@ import { ThumbsUp, ThumbsDown, Send, Check } from 'lucide-react';
 import { m, AnimatePresence } from 'framer-motion';
 import { cn } from '@/src/lib/utils';
 import { Turnstile } from './Turnstile';
+import { resolveApiUrl } from '@/src/lib/api-config';
 
 interface ToolFeedbackProps {
   toolId: string;
@@ -47,7 +48,7 @@ export function ToolFeedback({ toolId, toolName }: ToolFeedbackProps) {
       setIsSubmitting(true);
       try {
         const effectiveToken = turnstileToken || 'cf-fallback-token';
-        const response = await fetch('/api/send-feedback/', {
+        const response = await fetch(resolveApiUrl('/api/send-feedback/'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -106,7 +107,7 @@ export function ToolFeedback({ toolId, toolName }: ToolFeedbackProps) {
       const finalMessage = `Thumbs Down feedback for tool "${toolName}" (ID: ${toolId})\n\nComment: ${comment.trim()}`;
       const effectiveToken = turnstileToken || 'cf-fallback-token';
       
-      const response = await fetch('/api/send-feedback/', {
+      const response = await fetch(resolveApiUrl('/api/send-feedback/'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

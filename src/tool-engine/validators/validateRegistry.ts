@@ -3,6 +3,7 @@ import { ALL_TOOL_CONFIGS } from "../registry";
 import { SAMPLE_ASSETS } from "@/src/data/sampleAssets";
 import { validateToolSEO } from "@/src/seo/seoValidator";
 import { ALL_TOOLS } from "@/src/tool-registry";
+import { logger } from "@/src/lib/logger";
 import fs from "fs";
 import path from "path";
 
@@ -147,10 +148,10 @@ export function validateRegistry() {
 if (require.main === module || (typeof process !== "undefined" && process.argv[1]?.includes("validateRegistry"))) {
   try {
     validateRegistry();
-    console.log("✅ Registry validation passed.");
+    logger.info("Registry validation passed.");
     process.exit(0);
   } catch (err: any) {
-    console.error(`❌ ${err.message}`);
+    logger.error(`Registry validation failed: ${err.message}`, { error: err });
     process.exit(1);
   }
 }

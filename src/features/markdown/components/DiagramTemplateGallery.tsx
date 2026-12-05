@@ -201,7 +201,7 @@ export function DiagramTemplateGallery({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 12 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-4xl max-h-[90vh] bg-surface border border-border rounded-3xl shadow-2xl flex flex-col overflow-hidden z-10"
+            className="relative w-full max-w-4xl max-h-[90vh] bg-surface border border-border rounded-3xl shadow-2xl flex flex-col overflow-hidden z-content"
           >
             {/* Header */}
             <div className="p-4 sm:p-5 border-b border-border bg-bg/40 flex items-center justify-between shrink-0">

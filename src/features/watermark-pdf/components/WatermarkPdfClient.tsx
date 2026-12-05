@@ -111,8 +111,8 @@ export default function WatermarkPdfClient() {
   useWorkflowInput(handleFiles);
 
   const processAll = useCallback(async () => {
-    if (watermarkType === "text" && !watermarkText.trim()) { alert("Please enter watermark text."); return; }
-    if (watermarkType === "image" && !watermarkImage) { alert("Please select a watermark image."); return; }
+    if (watermarkType === "text" && !watermarkText.trim()) { toast("Please enter watermark text.", "error"); return; }
+    if (watermarkType === "image" && !watermarkImage) { toast("Please select a watermark image.", "error"); return; }
 
     if (processingRef.current || isProcessing) return;
     processingRef.current = true;
@@ -123,7 +123,7 @@ export default function WatermarkPdfClient() {
       setIsProcessing(false);
       processingRef.current = false;
     }
-  }, [isProcessing, startProcessing, processSingle, watermarkType, watermarkText, watermarkImage]);
+  }, [isProcessing, startProcessing, processSingle, watermarkType, watermarkText, watermarkImage, toast]);
 
   const downloadOne = useCallback((item: BatchItem) => {
     if (item.result) {

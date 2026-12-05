@@ -10,6 +10,7 @@ import { cn } from "@/src/lib/utils";
 import { FileUpload } from "./FileUpload";
 import { Turnstile } from "./Turnstile";
 import { supportsBlur } from "@/src/lib/deviceCapability";
+import { resolveApiUrl } from "@/src/lib/api-config";
 
 const FEEDBACK_OPTIONS: { value: FeedbackType; label: string; icon: React.ElementType }[] = [
   { value: "calculation", label: "Calculation Wrong", icon: AlertCircle },
@@ -94,7 +95,7 @@ export function FeedbackModal() {
 
       const effectiveToken = turnstileToken || "cf-fallback-token";
 
-      const response = await fetch('/api/send-feedback/', {
+      const response = await fetch(resolveApiUrl('/api/send-feedback/'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

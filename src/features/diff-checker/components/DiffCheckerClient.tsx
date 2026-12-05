@@ -41,7 +41,7 @@ function charDiff(a: string, b: string): { a: CharPart[]; b: CharPart[] } {
   return { a: partsA, b: partsB };
 }
 
-import { workerManager } from "@/src/workers/manager";
+import { computeDiff } from "@/src/lib/diff-utils";
 
 function toUnifiedDiff(diff: DiffLine[]): string {
   return diff.map(l =>
@@ -173,7 +173,7 @@ export default function DiffCheckerClient() {
     
     setIsDiffing(true);
     
-    workerManager.computeDiff(textA, textB, ignoreWs, undefined, abortController.signal)
+    computeDiff(textA, textB, ignoreWs, undefined, abortController.signal)
       .then((res: any) => {
         setDiff(res);
       })

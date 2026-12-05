@@ -346,7 +346,7 @@
     "hasWrapper": true,
     "hasClient": true,
     "interactiveStats": {
-      "buttons": 6,
+      "buttons": 13,
       "inputs": 3,
       "selects": 1,
       "textareas": 0
@@ -1128,7 +1128,7 @@
     "hasWrapper": true,
     "hasClient": true,
     "interactiveStats": {
-      "buttons": 4,
+      "buttons": 3,
       "inputs": 3,
       "selects": 1,
       "textareas": 2

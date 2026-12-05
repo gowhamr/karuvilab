@@ -276,3 +276,13 @@ This file tracks every new dependency added to the project, its impact on bundle
 - **Why streaming is required**: Processing large files (Multi-GB) requires a bounded memory footprint, iterating via `File.stream()` or chunking without storing the entire file in RAM.
 - **Why dynamic loading is used**: Avoids loading WASM overhead on the main bundle or for algorithms natively supported by Web Crypto (like SHA-256).
 - **Alternatives considered**: `js-sha3`, `blake3` (NPM packages). `hash-wasm` was chosen because it unifies all algorithms under a single streaming WASM interface, simplifying the Web Worker integration.
+
+---
+
+### 2026-10-22 — Tauri 2 Migration (Phase 1)
+
+- **Library:** `@tauri-apps/cli@^2` (devDependency)
+- **Impact:** **Zero production bundle impact** — build-tool only (like `@next/bundle-analyzer`). ~45MB installed on disk (node_modules only).
+- **Purpose:** CLI toolchain for building Tauri 2 desktop applications. Provides `tauri init`, `tauri dev`, `tauri build` commands.
+- **Alternatives:** Electron (~150MB runtime overhead, ships Chromium), Neutralinojs (less mature, smaller ecosystem), Wails (Go-based, smaller community)
+- **Justification:** Enables cross-platform desktop builds (Linux/Windows) using the OS native WebView instead of bundling a browser engine. Zero impact on existing web deployment. Required for Phase 1 of the Tauri + Rust migration plan.
