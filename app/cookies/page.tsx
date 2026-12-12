@@ -31,10 +31,10 @@ export default function CookiePolicy() {
           for the website to function as intended and cannot be switched off in our systems.
         </p>
 
-        <h3 className="text-xl font-bold text-text mt-4">Analytics & Performance Metrics</h3>
+        <h3 className="text-xl font-bold text-text mt-4">Local Performance Metrics</h3>
         <p>
-          We use lightweight, privacy-focused analytics (such as Vercel Speed Insights) to understand how users interact with our tools. 
-          This helps us identify performance bottlenecks and improve page load times. These analytics do not collect personally identifiable information.
+          KaruviLab does not load external analytics SDKs or tracking cookies. Any optional performance and usage metrics
+          shown in the app (such as the Performance Inspector) are computed and stored strictly locally in your browser&apos;s storage.
         </p>
 
         <h3 className="text-xl font-bold text-text mt-4">Zero Advertising Cookies</h3>

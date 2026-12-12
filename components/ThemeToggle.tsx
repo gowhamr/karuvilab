@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Moon, Sun } from "lucide-react";
 import { m, AnimatePresence } from "framer-motion";
 import { flushSync } from "react-dom";
@@ -86,26 +86,25 @@ export function ThemeToggle() {
   };
 
   if (!isHydrated) {
-    return <div className="w-11 h-11 md:w-10 md:h-10 rounded-xl bg-surface border border-border shimmer-wrapper opacity-50" />;
+    return <div className="w-11 h-11 rounded-xl bg-surface border border-border shimmer-wrapper opacity-50" />;
   }
 
   const resolvedTheme = resolveThemeMode(theme);
 
   return (
-    <m.button
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.9, rotate: 15 }}
+    <button
+      type="button"
       onClick={toggleTheme}
-      className="w-11 h-11 md:w-10 md:h-10 flex items-center justify-center rounded-xl bg-surface border border-border hover:border-blue/30 hover:text-blue transition-colors group relative overflow-hidden flex-shrink-0"
+      className="w-11 h-11 flex items-center justify-center rounded-xl bg-surface border border-border text-text-2 hov:border-border-strong hov:bg-surface-elevated hov:text-text active:scale-[0.985] transition-colors duration-150 relative overflow-hidden shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg cursor-pointer"
       aria-label={`Switch to ${resolvedTheme === "light" ? "dark" : "light"} theme`}
     >
       <AnimatePresence mode="wait" initial={false}>
         <m.div
           key={resolvedTheme}
-          initial={{ y: 20, opacity: 0, rotate: -90 }}
-          animate={{ y: 0, opacity: 1, rotate: 0 }}
-          exit={{ y: -20, opacity: 0, rotate: 90 }}
-          transition={{ duration: 0.2, ease: "easeInOut" }}
+          initial={{ y: 6, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: -6, opacity: 0 }}
+          transition={{ duration: 0.15, ease: [0.2, 0.8, 0.2, 1] }}
         >
           {resolvedTheme === "light" ? (
             <Moon className="w-4 h-4 md:w-5 md:h-5" aria-hidden="true" />
@@ -114,6 +113,6 @@ export function ThemeToggle() {
           )}
         </m.div>
       </AnimatePresence>
-    </m.button>
+    </button>
   );
 }

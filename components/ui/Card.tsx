@@ -23,21 +23,19 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
       <div
         ref={ref}
         className={cn(
-          "border transition-all duration-200 overflow-hidden",
+          "border transition-[transform,border-color,background-color,box-shadow] duration-150 overflow-hidden",
           
-          // Radius: Cards 22px (rounded-card)
+          // Radius: Cards 16px (rounded-card)
           "rounded-card",
 
-          // Variants
-          variant === "default" && "bg-surface border-divider",
-          variant === "elevated" && "bg-surface-elevated border-divider shadow-lg shadow-black/20",
-          variant === "glass" && [
-            "bg-surface/60 backdrop-blur-md border-divider/50",
-            "shadow-lg shadow-black/10",
-          ],
+          // Variants (solid flat surfaces, no backdrop-blur)
+          variant === "default" && "bg-surface border-border",
+          variant === "elevated" && "bg-surface-elevated border-border shadow-sm",
+          variant === "glass" && "bg-surface border-border",
           variant === "interactive" && [
-            "bg-surface border-divider hover:border-primary/30 hover:bg-surface-elevated/40",
-            "cursor-pointer active:scale-[0.99]",
+            "bg-surface border-border cursor-pointer",
+            "hov:border-border-strong hov:-translate-y-0.5 hov:shadow-[0_10px_24px_rgba(15,23,42,0.06)]",
+            "active:scale-[0.99]",
           ],
 
           // Padding scale

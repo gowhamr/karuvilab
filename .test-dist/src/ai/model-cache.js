@@ -3,9 +3,11 @@
  * Download models once, cache locally in IDB, offline forever (Rule P-09, Rule P-18)
  */
 import { openDB } from 'idb';
+import { logger } from '../lib/logger';
 const DB_NAME = 'kv-ai-models-v1';
 const DB_VERSION = 1;
 const STORE_NAME = 'models';
+const SHA256_HEX_REGEX = /^[0-9a-f]{64}$/i;
 let dbPromise = null;
 function getDb() {
     if (typeof window === 'undefined') {
@@ -64,28 +66,67 @@ export async function evictLruModelCache(maxStorageBytes) {
         return evictedCount;
     }
     catch (err) {
-        console.warn('[AI ModelCache] Failed to evict LRU model cache:', err);
+        logger.warn('[AI ModelCache] Failed to evict LRU model cache', { error: err });
         return 0;
     }
+}
+/**
+ * Metadata-only cache lookup for UI status badges.
+ * Does NOT return buffer bytes and MUST NOT be treated as proof of cached buffer integrity.
+ */
+export async function getCachedModelMetadata(modelId, version) {
+    try {
+        const db = await getDb();
+        const record = (await db.get(STORE_NAME, modelId));
+        if (record && record.version === version && record.buffer) {
+            return {
+                modelId: record.modelId,
+                version: record.version,
+                byteLength: record.buffer.byteLength,
+                cachedAt: record.cachedAt,
+                ...(record.lastAccessedAt !== undefined ? { lastAccessedAt: record.lastAccessedAt } : {}),
+                ...(record.sha256 !== undefined ? { sha256: record.sha256 } : {}),
+            };
+        }
+        return null;
+    }
+    catch (err) {
+        logger.warn(`[AI ModelCache] Failed to read metadata for model ${modelId}`, { error: err });
+        return null;
+    }
+}
+/**
+ * Convenience metadata check for UI status display.
+ * When expectedSha256 is supplied, requires a valid 64-hex match on stored metadata,
+ * without treating metadata alone as cryptographic proof of the stored ArrayBuffer.
+ */
+export async function hasCachedModelMetadata(modelId, version, expectedSha256) {
+    const meta = await getCachedModelMetadata(modelId, version);
+    if (!meta)
+        return false;
+    if (expectedSha256 !== undefined) {
+        if (!SHA256_HEX_REGEX.test(expectedSha256) || !meta.sha256) {
+            return false;
+        }
+        return meta.sha256.toLowerCase() === expectedSha256.toLowerCase();
+    }
+    return true;
 }
 export async function getCachedModel(modelId, version) {
     try {
         const db = await getDb();
         const record = (await db.get(STORE_NAME, modelId));
         if (record && record.version === version && record.buffer) {
-            // Touch lastAccessedAt asynchronously
-            record.lastAccessedAt = Date.now();
-            db.put(STORE_NAME, record).catch(() => { });
             return record.buffer;
         }
         return null;
     }
     catch (err) {
-        console.warn(`[AI ModelCache] Failed to read model ${modelId} from IndexedDB:`, err);
+        logger.warn(`[AI ModelCache] Failed to read model ${modelId} from IndexedDB`, { error: err });
         return null;
     }
 }
-export async function saveCachedModel(modelId, version, buffer, maxStorageBytes) {
+export async function saveCachedModel(modelId, version, buffer, maxStorageBytes, sha256) {
     try {
         const limit = maxStorageBytes || getDefaultMaxCacheSize();
         await evictLruModelCache(limit);
@@ -95,12 +136,13 @@ export async function saveCachedModel(modelId, version, buffer, maxStorageBytes)
             version,
             buffer,
             cachedAt: Date.now(),
-            lastAccessedAt: Date.now()
+            lastAccessedAt: Date.now(),
+            ...(sha256 ? { sha256 } : {}),
         };
         await db.put(STORE_NAME, record);
     }
     catch (err) {
-        console.warn(`[AI ModelCache] Failed to cache model ${modelId} in IndexedDB:`, err);
+        logger.warn(`[AI ModelCache] Failed to cache model ${modelId} in IndexedDB`, { error: err });
     }
 }
 export async function clearModelCache(modelId) {
@@ -114,7 +156,7 @@ export async function clearModelCache(modelId) {
         }
     }
     catch (err) {
-        console.warn('[AI ModelCache] Failed to clear model cache:', err);
+        logger.warn('[AI ModelCache] Failed to clear model cache', { error: err });
     }
 }
 export async function getAllCachedModelIds() {

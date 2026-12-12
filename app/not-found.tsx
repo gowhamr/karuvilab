@@ -10,10 +10,10 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <div className="min-h-tool-viewport-lg flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-2xl bg-surface/50 border border-border backdrop-blur-md rounded-6xl p-12 text-center shadow-2xl relative overflow-hidden">
+      <div className="w-full max-w-2xl bg-surface/50 border border-border backdrop-blur-md rounded-3xl md:rounded-6xl p-5 sm:p-8 md:p-12 text-center shadow-2xl relative overflow-hidden">
         {/* Decorative background blobs */}
-        <div className="absolute -top-32 -left-32 w-64 h-64 bg-blue/10 rounded-full blur-3xl" aria-hidden="true" />
-        <div className="absolute -bottom-32 -right-32 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl" aria-hidden="true" />
+        <div className="absolute -top-32 -left-32 w-64 h-64 bg-primary/10 rounded-full blur-3xl pointer-events-none" aria-hidden="true" />
+        <div className="absolute -bottom-32 -right-32 w-64 h-64 bg-primary/10 rounded-full blur-3xl pointer-events-none" aria-hidden="true" />
         
         <div className="relative z-content space-y-8">
           <div className="mx-auto w-24 h-24 bg-blue/10 text-blue rounded-full flex items-center justify-center mb-8" aria-hidden="true">

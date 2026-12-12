@@ -1,81 +1,67 @@
 "use client";
 
-import { Shield, EyeOff, ServerOff, HardDrive, ArrowRight } from "lucide-react";
-import { m } from "framer-motion";
+import { EyeOff, Globe, HardDrive, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 const FEATURES = [
   {
     icon: HardDrive,
-    title: "Client-Side Computing",
-    desc: "Your files never leave your machine. All processing happens locally in your browser's sandboxed environment.",
-    color: "blue"
+    title: "Local-first processing",
+    desc: "Core PDF, image, file, and developer tools run directly in your browser without uploading your inputs to KaruviLab servers.",
   },
   {
     icon: EyeOff,
-    title: "Zero Tracking",
-    desc: "We don't use invasive analytics or store your tool inputs. Your workflow is yours and yours alone.",
-    color: "indigo"
+    title: "No account or ad trackers",
+    desc: "Use all 215 utilities without signing in. Saved preferences and tool drafts stay in your browser storage, with zero third-party ad scripts.",
   },
   {
-    icon: ServerOff,
-    title: "Serverless Architecture",
-    desc: "By removing the middleman (the server), we eliminate data breach risks and provide instant performance.",
-    color: "violet"
-  }
+    icon: Globe,
+    title: "Explicit network disclosures",
+    desc: "Tools that connect externally—such as Currency Converter, Internet Speed Test, optional breach prefix checks, API Tester, and feedback forms—clearly state when they do.",
+  },
 ];
 
 export function PrivacyFeatures() {
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {FEATURES.map((f, i) => (
-          <m.div
-            key={i}
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: i * 0.1 }}
-            className="relative flex items-start gap-4 md:flex-col md:items-start p-4 md:p-8 bg-mat-surface border border-mat-border shadow-sm rounded-xl overflow-hidden group hover:border-[--kv-brand-primary]/30 hover:-translate-y-0.5 transition-all duration-300"
+        {FEATURES.map((f) => (
+          <div
+            key={f.title}
+            className="flex items-start gap-4 md:flex-col md:items-start p-5 md:p-6 bg-surface border border-border rounded-card transition-colors duration-150 hov:border-border-strong"
           >
-            <div className="hidden sm:block absolute top-0 right-0 p-6 opacity-[0.03] group-hover:opacity-[0.08] group-hover:scale-110 transition-all duration-700">
-              <f.icon className="w-24 h-24" />
+            <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-accent-text">
+              <f.icon className="w-5 h-5" aria-hidden="true" />
             </div>
-            
-            <div className="w-10 h-10 md:w-12 md:h-12 shrink-0 rounded-xl bg-blue/5 border border-blue/10 flex items-center justify-center text-blue group-hover:bg-blue group-hover:text-text transition-all duration-500">
-              <f.icon className="w-5 h-5 md:w-6 md:h-6" />
-            </div>
-            <div>
-              <h3 className="text-base md:text-xl font-black text-text tracking-tight">{f.title}</h3>
-              <p className="text-sm md:text-sm text-text-muted font-medium mt-1 leading-relaxed">
+            <div className="space-y-1.5">
+              <h3 className="text-base md:text-lg font-medium text-text tracking-tight">
+                {f.title}
+              </h3>
+              <p className="text-sm text-text-2 leading-relaxed">
                 {f.desc}
               </p>
             </div>
-          </m.div>
+          </div>
         ))}
       </div>
-      
-      <m.div 
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        className="bg-gradient-to-br from-blue to-blue-dark rounded-3xl p-6 md:p-12 text-text flex flex-col md:flex-row items-center justify-between gap-4 md:gap-8 shadow-lg shadow-blue/10"
-      >
-        <div className="space-y-2 text-center md:text-left">
-          <h2 className="text-2xl md:text-4xl font-black tracking-tight leading-tight text-white">
-            Security is not a feature, it's our foundation.
+
+      <div className="bg-surface-elevated border border-border rounded-card p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="space-y-2">
+          <h2 className="text-xl md:text-2xl font-medium tracking-tight leading-snug text-text">
+            Built around browser execution and transparent disclosures.
           </h2>
-          <p className="text-white/85 text-sm md:text-base font-medium leading-relaxed max-w-xl">
-            KaruviLab solves privacy concerns with local-first processing. No sign-ups, no cookies, no compromise.
+          <p className="text-sm md:text-base text-text-2 leading-relaxed max-w-2xl">
+            Core tools process files locally and work offline after load. Network-enabled utilities and optional feedback submissions (via Cloudflare Turnstile and Resend) are documented in full.
           </p>
         </div>
-        <Link 
-          href="/privacy" 
-          className="w-full md:w-auto h-13 px-8 bg-white text-slate-900 rounded-xl font-bold text-base hover:bg-white/90 transition-opacity flex items-center justify-center whitespace-nowrap shadow-md"
+        <Link
+          href="/privacy/"
+          className="w-full md:w-auto min-h-11 px-5 bg-primary text-white rounded-btn font-medium text-sm transition-[background-color,transform] duration-150 hov:bg-primary-hover active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-elevated inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
         >
-          View Privacy Policy
+          <span>Read privacy policy</span>
+          <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </Link>
-      </m.div>
+      </div>
     </div>
   );
 }

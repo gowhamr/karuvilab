@@ -264,7 +264,7 @@ export interface WorkerAPI {
   aiRunRmbgPipeline(
     modelId: string,
     imageBitmap: ImageBitmap,
-    options: { threshold?: number; feather?: number; invert?: boolean },
+    options: { threshold?: number; feather?: number; invert?: boolean; refineHair?: boolean },
     preferredBackend?: string,
     onProgress?: ProgressCallback
   ): Promise<{ bitmap: ImageBitmap; tensor: Float32Array }>;

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { ImageItem } from '../types';
-import { formatSize, getReduction } from '../utils';
+import { formatSize, getReduction, getCompressedFilename } from '../utils';
 import { Download, MoveHorizontal, Maximize2 } from 'lucide-react';
 
 export const ComparisonView: React.FC<{ item: ImageItem }> = ({ item }) => {
@@ -46,7 +46,7 @@ export const ComparisonView: React.FC<{ item: ImageItem }> = ({ item }) => {
     if (!item.compressedUrl) return;
     const a = document.createElement('a');
     a.href = item.compressedUrl;
-    a.download = `compressed-${item.file.name}`;
+    a.download = getCompressedFilename(item.file.name, item.settings.format);
     a.click();
   };
 

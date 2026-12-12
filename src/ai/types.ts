@@ -5,6 +5,8 @@
 
 export type ModelBackend = 'webgpu' | 'wasm' | 'webgl' | 'cpu';
 
+export type ModelPrecision = 'int8' | 'fp16' | 'fp32';
+
 export interface ModelTensorConfig {
   width?: number;
   height?: number;
@@ -39,7 +41,7 @@ export interface ModelManifest {
   license?: string;
 
   // Scalability & Quantization Metadata (50+ Model Scaling)
-  quantization?: 'int8' | 'fp16' | 'fp32';
+  quantization?: ModelPrecision;
   chunked?: boolean;
   cdnUrls?: string[];
   fallbackModelId?: string;
@@ -86,9 +88,12 @@ export interface InferenceOptions {
 
 export interface CapabilitiesResult {
   webgpu: boolean;
+  webgpuShaderF16: boolean;
+  wasm: boolean;
   wasmSimd: boolean;
   threads: boolean;
   sharedArrayBuffer: boolean;
+  indexedDB: boolean;
   recommendedBackend: ModelBackend;
 }
 

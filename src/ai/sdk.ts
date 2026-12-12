@@ -5,10 +5,12 @@
  */
 
 import * as Comlink from 'comlink';
-import { ModelBackend, ModelProgress, CapabilitiesResult, AiDiagnosticsMetrics, AiRuntimeStatus } from './types';
+import { ModelBackend, ExtendedModelManifest, ModelProgress, CapabilitiesResult, AiDiagnosticsMetrics, AiRuntimeStatus } from './types';
 import { getModelManifest, AI_MODEL_REGISTRY } from './registry';
 import { detectCapabilities } from './capabilities';
 import { modelManager } from './model-manager';
+import { ModelLoadError } from './errors';
+import { selectModelBackend, selectOptimalBackgroundModel } from './selector';
 
 export interface AiRunOptions {
   model: string;
@@ -123,127 +125,173 @@ class KaruviAiSdk {
     }
   }
 
+  private recordWorkerModelUse(manifest: ExtendedModelManifest): void {
+    this.diagnostics.tensorSizeMB = manifest.sizeMB;
+    if (!this.diagnostics.loadedModels.includes(manifest.id)) {
+      this.diagnostics.loadedModels.push(manifest.id);
+    }
+  }
+
+  private validateWorkerDispatchManifest(modelId: string): ExtendedModelManifest {
+    const manifest = getModelManifest(modelId) as ExtendedModelManifest;
+    if (manifest.available === false) {
+      throw new ModelLoadError(
+        manifest.id,
+        `Model '${manifest.name}' is not yet available in this version of KaruviLab. ` +
+        `The model file requires replacement with a real trained ONNX weight file.`
+      );
+    }
+    return manifest;
+  }
+
   /**
-   * Execute full RMBG pipeline in the worker
+   * Execute full RMBG pipeline in the worker (single-copy worker model buffering)
    */
   public async runRmbgPipeline(
-    options: Omit<AiRunOptions, 'input'> & { imageBitmap: ImageBitmap; threshold?: number; feather?: number; invert?: boolean }
+    options: Omit<AiRunOptions, 'input'> & {
+      imageBitmap: ImageBitmap;
+      threshold?: number;
+      feather?: number;
+      invert?: boolean;
+      refineHair?: boolean;
+    }
   ): Promise<{ bitmap: ImageBitmap; tensor: Float32Array }> {
     const startTime = performance.now();
-    const manifest = getModelManifest(options.model);
-    await modelManager.ensureModelAvailable(manifest, options.onProgress, options.abortSignal);
+    const manifest = this.validateWorkerDispatchManifest(options.model);
+    const resolvedBackend = await selectModelBackend(manifest, options.preferredBackend);
 
     const { workerOrchestrator } = await import('../engine/workers/WorkerOrchestrator');
-    
-    // Transfer ImageBitmap to worker
+
+    // Transfer ImageBitmap to worker; worker exclusively manages ensureModelAvailable()
     const result = await workerOrchestrator.dispatch(
       "aiRunRmbgPipeline",
       [
         options.model,
         options.imageBitmap,
-        { threshold: options.threshold, feather: options.feather, invert: options.invert },
-        options.preferredBackend as string
+        {
+          threshold: options.threshold,
+          feather: options.feather,
+          invert: options.invert,
+          refineHair: options.refineHair,
+        },
+        resolvedBackend
       ],
       [options.imageBitmap],
       options.onProgress ? (p: any) => options.onProgress?.(p) : undefined,
-      options.abortSignal
+      options.abortSignal,
+      false,
+      0
     );
 
     const inferenceTime = performance.now() - startTime;
     this.diagnostics.lastInferenceTimeMs = Math.round(inferenceTime);
-    
+    this.diagnostics.activeBackend = resolvedBackend;
+    this.recordWorkerModelUse(manifest);
+
     return result as { bitmap: ImageBitmap; tensor: Float32Array };
   }
 
   /**
-   * Execute full OCR pipeline in the worker
+   * Execute full OCR pipeline in the worker (single-copy worker model buffering)
    */
   public async runOcrPipeline(
     options: Omit<AiRunOptions, 'input'> & { imageBitmap: ImageBitmap }
   ): Promise<any> {
     const startTime = performance.now();
-    const manifest = getModelManifest(options.model);
-    await modelManager.ensureModelAvailable(manifest, options.onProgress, options.abortSignal);
+    const manifest = this.validateWorkerDispatchManifest(options.model);
+    const resolvedBackend = await selectModelBackend(manifest, options.preferredBackend);
 
     const { workerOrchestrator } = await import('../engine/workers/WorkerOrchestrator');
-    
+
     const result = await workerOrchestrator.dispatch(
       "aiRunOcrPipeline",
       [
         options.model,
         options.imageBitmap,
-        options.preferredBackend as string
+        resolvedBackend
       ],
       [options.imageBitmap],
       options.onProgress ? (p: any) => options.onProgress?.(p) : undefined,
-      options.abortSignal
+      options.abortSignal,
+      false,
+      0
     );
 
     const inferenceTime = performance.now() - startTime;
     this.diagnostics.lastInferenceTimeMs = Math.round(inferenceTime);
-    
+    this.diagnostics.activeBackend = resolvedBackend;
+    this.recordWorkerModelUse(manifest);
+
     return result;
   }
 
   /**
-   * Execute full YOLO Detection pipeline in the worker
+   * Execute full YOLO Detection pipeline in the worker (single-copy worker model buffering)
    */
   public async runYoloPipeline(
     options: Omit<AiRunOptions, 'input'> & { imageBitmap: ImageBitmap; confidenceThreshold?: number }
   ): Promise<any> {
     const startTime = performance.now();
-    const manifest = getModelManifest(options.model);
-    await modelManager.ensureModelAvailable(manifest, options.onProgress, options.abortSignal);
+    const manifest = this.validateWorkerDispatchManifest(options.model);
+    const resolvedBackend = await selectModelBackend(manifest, options.preferredBackend);
 
     const { workerOrchestrator } = await import('../engine/workers/WorkerOrchestrator');
-    
+
     const result = await workerOrchestrator.dispatch(
       "aiRunYoloPipeline",
       [
         options.model,
         options.imageBitmap,
         { confidenceThreshold: options.confidenceThreshold },
-        options.preferredBackend as string
+        resolvedBackend
       ],
       [options.imageBitmap],
       options.onProgress ? (p: any) => options.onProgress?.(p) : undefined,
-      options.abortSignal
+      options.abortSignal,
+      false,
+      0
     );
 
     const inferenceTime = performance.now() - startTime;
     this.diagnostics.lastInferenceTimeMs = Math.round(inferenceTime);
-    
+    this.diagnostics.activeBackend = resolvedBackend;
+    this.recordWorkerModelUse(manifest);
+
     return result;
   }
 
   /**
-   * Execute full ESRGAN Super Resolution pipeline in the worker
+   * Execute full ESRGAN Super Resolution pipeline in the worker (single-copy worker model buffering)
    */
   public async runEsrganPipeline(
     options: Omit<AiRunOptions, 'input'> & { imageBitmap: ImageBitmap; scale: number }
   ): Promise<{ bitmap: ImageBitmap; tensor: Float32Array }> {
     const startTime = performance.now();
-    const manifest = getModelManifest(options.model);
-    await modelManager.ensureModelAvailable(manifest, options.onProgress, options.abortSignal);
+    const manifest = this.validateWorkerDispatchManifest(options.model);
+    const resolvedBackend = await selectModelBackend(manifest, options.preferredBackend);
 
     const { workerOrchestrator } = await import('../engine/workers/WorkerOrchestrator');
-    
+
     const result = await workerOrchestrator.dispatch(
       "aiRunEsrganPipeline",
       [
         options.model,
         options.imageBitmap,
         { scale: options.scale },
-        options.preferredBackend as string
+        resolvedBackend
       ],
       [options.imageBitmap],
       options.onProgress ? (p: any) => options.onProgress?.(p) : undefined,
-      options.abortSignal
+      options.abortSignal,
+      false,
+      0
     );
 
     const inferenceTime = performance.now() - startTime;
     this.diagnostics.lastInferenceTimeMs = Math.round(inferenceTime);
-    
+    this.diagnostics.activeBackend = resolvedBackend;
+    this.recordWorkerModelUse(manifest);
+
     return result as { bitmap: ImageBitmap; tensor: Float32Array };
   }
 
@@ -272,7 +320,7 @@ class KaruviAiSdk {
   }
 
   /**
-   * One-Line Multi-Model Background Removal SDK Entry Point
+   * One-Line Multi-Model Background Removal SDK Entry Point (runs in ai.worker.ts via WorkerOrchestrator)
    */
   public async removeBackground(
     imageSource: HTMLImageElement | File | Blob | ImageBitmap,
@@ -292,96 +340,63 @@ class KaruviAiSdk {
   }> {
     const startTime = performance.now();
 
-    // 1. Convert input to ImageBitmap
-    const bitmap = imageSource instanceof ImageBitmap
-      ? imageSource
-      : await createImageBitmap(imageSource as Blob);
+    if (options.abortSignal?.aborted) {
+      const abortErr = new Error('Background removal aborted');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
 
-    // 2. Select optimal model via selector if modelId not specified
-    const { selectOptimalBackgroundModel } = await import('./selector');
-    const { getModelManifest } = await import('./registry');
-    
+    // 1. Convert input to transferable ImageBitmap (clone even if ImageBitmap so caller bitmap stays intact)
+    const bitmap = await createImageBitmap(imageSource as ImageBitmapSource);
+    const sourceWidth = bitmap.width;
+    const sourceHeight = bitmap.height;
+
+    // 2. Select optimal available model & enforce execution backend
     const manifest = (options.modelId
-      ? getModelManifest(options.modelId)
+      ? this.validateWorkerDispatchManifest(options.modelId)
       : await selectOptimalBackgroundModel({
-          imageWidth: bitmap.width,
-          imageHeight: bitmap.height,
+          imageWidth: sourceWidth,
+          imageHeight: sourceHeight,
           preferredQuality: options.quality || 'auto'
-        })) as import('./types').ExtendedModelManifest;
+        })) as ExtendedModelManifest;
 
-    // 3. Ensure model loaded & verified
-    await this.ensureModel(manifest.id, options.onProgress, options.abortSignal);
+    const resolvedBackend = await selectModelBackend(manifest);
 
-    const modelWidth = manifest.input.width || 320;
-    const modelHeight = manifest.input.height || 320;
-
-    // 4. Preprocess image to model dimensions
-    const { preprocessImage } = await import('@/src/features/background-remover/preprocess');
-    const { tensorData } = await preprocessImage(bitmap, modelWidth, modelHeight);
-
-    // 5. Execute ONNX inference
-    const inferenceResult = await this.run({
+    // 3. Dispatch preprocessing, model load/verify, ONNX inference, and alpha compositing to ai.worker.ts
+    const { bitmap: resultBitmap, tensor: processedTensor } = await this.runRmbgPipeline({
       model: manifest.id,
-      input: { input: tensorData },
-      ...(options.abortSignal ? { abortSignal: options.abortSignal } : {})
+      imageBitmap: bitmap,
+      preferredBackend: resolvedBackend,
+      refineHair: Boolean(options.refineHair && manifest.supportsGuidedFilter),
+      ...(options.onProgress ? { onProgress: options.onProgress } : {}),
+      ...(options.abortSignal ? { abortSignal: options.abortSignal } : {}),
     });
 
-    let rawData: Float32Array;
-    if (inferenceResult) {
-      const outputKey = Object.keys(inferenceResult)[0] || 'output';
-      const outputTensor = (inferenceResult as any)[outputKey] || (inferenceResult as any).output;
-      if (outputTensor?.data instanceof Float32Array) {
-        rawData = outputTensor.data;
-      } else if (outputTensor instanceof Float32Array) {
-        rawData = outputTensor;
-      } else {
-        rawData = new Float32Array(modelWidth * modelHeight);
-      }
-    } else {
-      rawData = new Float32Array(modelWidth * modelHeight);
-    }
-
-    // 6. Postprocess alpha mask with Guided Filter if requested
-    const { createTransparentCanvas } = await import('@/src/features/background-remover/postprocess');
-    
-    let processedTensor = rawData;
-    if (options.refineHair && manifest.supportsGuidedFilter) {
-      const { applyGuidedFilter } = await import('@/src/features/background-remover/guided-filter');
-      // Create temporary guide context
-      const tempCanvas = document.createElement('canvas');
-      tempCanvas.width = modelWidth;
-      tempCanvas.height = modelHeight;
-      const ctx = tempCanvas.getContext('2d');
-      if (ctx) {
-        ctx.drawImage(bitmap, 0, 0, tempCanvas.width, tempCanvas.height);
-        const guideData = ctx.getImageData(0, 0, tempCanvas.width, tempCanvas.height).data;
-        processedTensor = applyGuidedFilter(rawData, guideData, tempCanvas.width, tempCanvas.height);
-      }
-    }
-
-    const resultCanvas = await createTransparentCanvas({
-      outputTensorData: processedTensor,
-      maskWidth: modelWidth,
-      maskHeight: modelHeight,
-      originalImage: bitmap
-    });
-
+    // 4. Encode returned ImageBitmap as PNG Blob using returned bitmap dimensions
+    const targetWidth = resultBitmap.width || sourceWidth;
+    const targetHeight = resultBitmap.height || sourceHeight;
     let blob: Blob;
-    if (resultCanvas instanceof HTMLCanvasElement) {
-      blob = await new Promise<Blob>((resolve) => resultCanvas.toBlob((b) => resolve(b!), 'image/png'));
-    } else if (typeof OffscreenCanvas !== 'undefined' && resultCanvas instanceof OffscreenCanvas) {
-      blob = await (resultCanvas as OffscreenCanvas).convertToBlob({ type: 'image/png' });
-    } else {
+
+    if (typeof document !== 'undefined') {
       const temp = document.createElement('canvas');
-      temp.width = bitmap.width;
-      temp.height = bitmap.height;
+      temp.width = targetWidth;
+      temp.height = targetHeight;
       const ctx = temp.getContext('2d');
-      ctx?.drawImage(resultCanvas as ImageBitmap, 0, 0);
-      blob = await new Promise<Blob>((resolve) => temp.toBlob((b) => resolve(b!), 'image/png'));
+      ctx?.drawImage(resultBitmap, 0, 0);
+      blob = await new Promise<Blob>((resolve, reject) =>
+        temp.toBlob((b) => (b ? resolve(b) : reject(new Error('Failed to encode transparent PNG blob'))), 'image/png')
+      );
+    } else if (typeof OffscreenCanvas !== 'undefined') {
+      const temp = new OffscreenCanvas(targetWidth, targetHeight);
+      const ctx = temp.getContext('2d');
+      ctx?.drawImage(resultBitmap, 0, 0);
+      blob = await temp.convertToBlob({ type: 'image/png' });
+    } else {
+      throw new Error('Canvas encoding is unavailable in this environment.');
     }
 
     return {
-      canvas: resultCanvas,
+      canvas: resultBitmap,
       blob,
       modelUsed: manifest.id,
       inferenceTimeMs: Math.round(performance.now() - startTime),

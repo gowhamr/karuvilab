@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useCallback, ReactNode } from "react";
+import React, { createContext, useContext, useCallback, useEffect, useState, ReactNode } from "react";
 import { toast as sonnerToast, Toaster } from "sonner";
 
 export type ToastType = "success" | "error" | "info" | "warn";
@@ -23,6 +23,22 @@ export function useToast() {
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("dark");
+
+  useEffect(() => {
+    const syncTheme = () => {
+      const attr = document.documentElement.getAttribute("data-theme");
+      setResolvedTheme(attr === "light" ? "light" : "dark");
+    };
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    return () => observer.disconnect();
+  }, []);
+
   const toast = useCallback((message: string, type: ToastType = "success", action?: ToastAction) => {
     const options = action ? {
       action: {
@@ -57,10 +73,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         closeButton
         richColors
         position="bottom-right"
-        theme={typeof document !== 'undefined' ? (document.documentElement.getAttribute('data-theme') as 'light' | 'dark') || 'dark' : 'dark'}
+        theme={resolvedTheme}
         toastOptions={{
           classNames: {
-            toast: "rounded-3xl font-inter",
+            toast: "rounded-card font-sans",
           },
         }}
       />

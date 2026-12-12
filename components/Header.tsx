@@ -2,16 +2,11 @@
 
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Menu, Search, Save } from "lucide-react";
+import { Menu } from "lucide-react";
 import { useSearchStore } from "@/src/store/useSearchStore";
-
-import { m } from "framer-motion";
-import { usePerformanceSettings } from "@/src/lib/hooks";
 import { usePathname } from "next/navigation";
-import { KVLogo } from "@/components/ui/KVLogo";
-import { SearchBar } from "@/components/ui/search/SearchBar";
 import { cn } from "@/src/lib/utils";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 
 import { useFullscreenContext } from '@/src/contexts/FullscreenContext';
 import { useSettingsStore } from '@/src/store/settings/store';
@@ -25,8 +20,6 @@ export function Header() {
   const toggleDesktopSidebar = useSettingsStore(s => s.toggleDesktopSidebar);
 
   const [scrolled, setScrolled] = useState(false);
-  const [hoveredLink, setHoveredLink] = useState<string | null>(null);
-  const themeToggleRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname() || "";
   const [isMobile, setIsMobile] = useState(false);
 
@@ -48,12 +41,12 @@ export function Header() {
   return (
     <header 
       className={cn(
-        "sticky top-0 z-header w-full h-15 md:h-18 bg-mat-base transition-colors duration-300",
-        scrolled ? "border-b border-mat-border" : "border-b border-transparent"
+        "sticky top-0 z-header w-full h-15 md:h-18 bg-bg transition-colors duration-200",
+        scrolled ? "border-b border-border" : "border-b border-border/60"
       )}
     >
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 h-full flex items-center justify-between gap-1.5 sm:gap-4 pt-safe">
-        <div className="flex items-center gap-2 md:gap-8 flex-shrink-0">
+      <div className="max-w-7xl mx-auto px-4 md:px-8 h-full flex items-center justify-between gap-2 sm:gap-4 pt-safe">
+        <div className="flex items-center gap-3 md:gap-8 flex-shrink-0">
           <button
             onClick={() => {
               if (isMobile) {
@@ -63,56 +56,50 @@ export function Header() {
               }
             }}
             className={cn(
-              "min-w-11 min-h-11 -ml-2 text-text-3 hover:text-blue hover:bg-blue/5 rounded-lg transition-all flex items-center justify-center",
+              "min-w-11 min-h-11 -ml-2 text-text-2 hover:text-text hover:bg-surface rounded-lg transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
               desktopSidebarOpen ? "md:hidden" : "flex"
             )}
             aria-label="Toggle sidebar menu"
             aria-expanded={isMobile ? isMobileSidebarOpen : desktopSidebarOpen}
             aria-controls={isMobile ? "mobile-sidebar" : "desktop-sidebar"}
           >
-            <Menu className="w-6 h-6" aria-hidden="true" />
+            <Menu className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <Link href="/" className="min-h-11 flex items-center md:hidden">
-            {/* Mobile: Just the 'KaruviLab' text for maximum space efficiency */}
-            <div className="flex items-center">
-              <span className="font-dm-serif font-black text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-text via-text to-text-3">
-                KaruviLab
-              </span>
-            </div>
+          <Link
+            href="/"
+            className="min-h-11 flex items-center md:hidden rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+          >
+            <span className="brand-wordmark text-xl tracking-tight text-text">
+              KaruviLab
+            </span>
           </Link>
 
           <nav 
-            className="hidden xl:flex items-center gap-1"
+            className="hidden xl:flex items-center gap-6"
             aria-label="Header navigation"
-            onMouseLeave={() => setHoveredLink(null)}
           >
             {[
               { label: "Home", href: "/" },
-              { label: "All Tools", href: "/all-tools" },
+              { label: "All tools", href: "/all-tools" },
               { label: "Workbench", href: "/workbench" },
               { label: "Settings", href: "/settings" },
             ].map((link) => {
               const isActive = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
-              const isHovered = hoveredLink === link.href;
 
               return (
                 <Link 
                   key={link.label}
                   href={link.href}
-                  onMouseEnter={() => setHoveredLink(link.href)}
+                  aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "relative flex items-center h-12 px-3 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors z-content",
-                    isActive || isHovered ? "text-primary" : "text-text-secondary hover:text-text-primary"
+                    "relative inline-flex items-center justify-center min-w-11 h-11 px-2 -mx-2 text-[15px] font-medium transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
+                    "after:content-[''] after:absolute after:left-2 after:right-2 after:bottom-2 after:h-[2px] after:transition-transform after:duration-150 after:origin-left",
+                    isActive
+                      ? "text-text after:bg-primary after:scale-x-100"
+                      : "text-text-2 hover:text-text after:bg-text after:scale-x-0 hov:after:scale-x-100"
                   )}
                 >
-                  {((hoveredLink === link.href) || (!hoveredLink && isActive)) && (
-                    <m.div
-                      layoutId="header-nav-pill"
-                      className="absolute inset-0 bg-primary/5 rounded-lg z-behind"
-                      transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                    />
-                  )}
                   {link.label}
                 </Link>
               );
@@ -120,15 +107,9 @@ export function Header() {
           </nav>
         </div>
 
-
-        <div className="flex items-center gap-1.5 md:gap-4 flex-shrink-0 justify-end">
-
-
-          <div className="h-4 w-px bg-border/50 hidden sm:block" />
-          
+        <div className="flex items-center gap-2 md:gap-3 flex-shrink-0 justify-end">
           <OfflineSyncIndicator />
-
-          <div ref={themeToggleRef} className="flex">
+          <div className="flex">
             <ThemeToggle />
           </div>
         </div>

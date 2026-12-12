@@ -374,12 +374,15 @@ class WorkerOrchestrator {
       if (idx > -1) {
         poolObj.workers.splice(idx, 1);
       }
+      if (task.abortSignal && abortHandler) {
+        task.abortSignal.removeEventListener('abort', abortHandler);
+      }
       if (reason === "Task timed out") {
         task.reject(new Error("TIMEOUT"));
       } else {
         task.reject(new Error(reason));
       }
-      cleanup();
+      this.drainAllQueues(poolType);
     };
 
     if (task.abortSignal?.aborted) {
@@ -412,7 +415,15 @@ class WorkerOrchestrator {
 
       const args = [...task.args];
       if (task.transferables && task.transferables.length > 0) {
-        args[0] = Comlink.transfer(args[0], task.transferables);
+        // Comlink.transfer stores entries in a WeakMap, so attach transferables to the matching object arg
+        // rather than blindly wrapping args[0] (which may be a primitive string such as modelId).
+        const exactIdx = args.findIndex((arg) => task.transferables!.includes(arg as Transferable));
+        const objectIdx = exactIdx >= 0 ? exactIdx : args.findIndex((arg) => arg !== null && typeof arg === 'object');
+        if (objectIdx >= 0) {
+          args[objectIdx] = Comlink.transfer(args[objectIdx], task.transferables);
+          // Transferred ArrayBuffers are detached by postMessage and cannot be re-sent on worker crash
+          task.retriesLeft = 0;
+        }
       }
 
       const method = ((workerEntry.api as any)[task.method] as unknown as (...args: unknown[]) => Promise<unknown>) || (() => new Promise(() => {}));

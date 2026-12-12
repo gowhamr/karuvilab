@@ -2,8 +2,10 @@ export const colors = {
   // Brand color mappings
   primary: {
     DEFAULT: "var(--color-primary)",
+    hover: "var(--color-primary-hover)",
     glow: "var(--color-brand-glow)",
   },
+  "accent-text": "var(--color-accent-text)",
   secondary: "var(--color-secondary)",
   success: "var(--color-success)",
   error: "var(--color-error)",
@@ -32,6 +34,7 @@ export const colors = {
   border: {
     DEFAULT: "var(--color-border)",
     2: "var(--color-border-2)",
+    strong: "var(--color-border-strong)",
     focus: "var(--color-border-focus)",
   },
   

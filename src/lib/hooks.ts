@@ -71,22 +71,41 @@ export function useAsyncSafeState<T>(initialValue: T): [T, (val: T) => void] {
 export function usePersistentState<T extends Record<string, unknown>>(toolId: string, initialState: T) {
   const [state, setState] = useState<T>(initialState);
   const [isLoaded, setIsLoaded] = useState(false);
+  const initialStateRef = useRef(initialState);
 
-  // Load state from IndexedDB on mount
   useEffect(() => {
+    initialStateRef.current = initialState;
+  });
+
+  // Load state from IndexedDB on mount or toolId change
+  useEffect(() => {
+    let active = true;
+    setIsLoaded(false);
+
     async function load() {
       try {
         const saved = await getToolState(toolId);
+        if (!active) return;
         if (saved && saved.state) {
           setState(saved.state as T);
+        } else {
+          setState(initialStateRef.current);
         }
       } catch (err) {
-        console.error(`Failed to load state for ${toolId}:`, err);
+        if (active) {
+          console.error(`Failed to load state for ${toolId}:`, err);
+        }
       } finally {
-        setIsLoaded(true);
+        if (active) {
+          setIsLoaded(true);
+        }
       }
     }
     load();
+
+    return () => {
+      active = false;
+    };
   }, [toolId]);
 
   // Save state to IndexedDB whenever it changes

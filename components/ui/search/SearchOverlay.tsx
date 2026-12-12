@@ -10,7 +10,6 @@ import { ALL_TOOLS } from '@/src/tool-registry';
 import { SearchResults } from './SearchResults';
 import { Search, X, Clipboard } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
-import { supportsBlur } from '@/src/lib/deviceCapability';
 import { cn } from "@/src/lib/utils";
 import { useFocusTrap } from '@/src/lib/a11y/useFocusTrap';
 
@@ -25,7 +24,6 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
   const inputRef = useRef<HTMLInputElement | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   useFocusTrap(containerRef, isOpen);
-  const [blurEnabled, setBlurEnabled] = useState(false);
   
   const [query, setQuery] = useState(initialQuery);
   const [focusedIndex, setFocusedIndex] = useState(-1);
@@ -91,17 +89,20 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
       setTimeout(async () => {
         // Auto-detect based on extension or mime
         const ext = file.name.split('.').pop()?.toLowerCase();
-        let toolId = 'all-tools';
-        if (ext === 'pdf') toolId = 'pdf-tools';
-        else if (['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext || '')) toolId = 'image-tools';
+        let toolId = '';
+        if (ext === 'pdf') toolId = 'merge-pdf';
+        else if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif'].includes(ext || '')) toolId = 'image-resizer';
         else if (ext === 'json') toolId = 'json-formatter';
-        else if (ext === 'csv') toolId = 'csv-json-converter';
+        else if (ext === 'csv') toolId = 'csv-to-json';
         else if (ext === 'xml') toolId = 'xml-formatter';
         else if (ext === 'sql') toolId = 'sql-formatter';
         
-        const tool = ALL_TOOLS.find((t: any) => t.id === toolId || t.href.includes(toolId));
+        const tool = toolId ? ALL_TOOLS.find((t: any) => t.id === toolId) : undefined;
         if (tool) {
            router.push(tool.href);
+           onClose();
+        } else {
+           router.push('/all-tools/');
            onClose();
         }
       }, 500);
@@ -116,7 +117,6 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
   useEffect(() => {
     if (isOpen) {
       Promise.resolve().then(() => {
-        setBlurEnabled(supportsBlur());
         // Seed from initialQuery (e.g. clipboard text from Paste & Detect)
         // If no pending query, start blank as before
         setQuery(initialQuery ?? '');
@@ -234,6 +234,7 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
                 <input
                   ref={inputRef}
                   id="search-overlay-input"
+                  aria-label="Search tools"
                   role="combobox"
                   aria-autocomplete="list"
                   aria-expanded={results.length > 0 || isSystemAction}
@@ -246,7 +247,7 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
                     setFocusedIndex(-1);
                   }}
                   onKeyDown={handleKeyDown}
-                  placeholder="Search 100+ tools..."
+                  placeholder="Search 215 tools..."
                   className="flex-1 h-full bg-transparent border-none outline-none text-base font-medium text-text placeholder:text-text-muted px-3"
                   autoComplete="off"
                   spellCheck={false}
@@ -254,6 +255,7 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
                 />
                 {!query && (
                   <button
+                    type="button"
                     onClick={async () => {
                       try {
                         const text = await navigator.clipboard.readText();
@@ -264,7 +266,7 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
                       } catch {}
                     }}
                     aria-label="Paste from clipboard"
-                    className="flex items-center gap-1 min-h-11 px-2.5 py-1 text-xs font-bold text-blue hover:bg-blue/5 rounded-lg transition-colors mr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+                    className="flex items-center gap-1 min-h-11 px-2.5 py-1 text-[13px] font-medium text-accent-text hov:bg-primary/10 rounded-lg transition-colors mr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                   >
                     <Clipboard className="w-3.5 h-3.5" aria-hidden="true" />
                     <span className="hidden sm:inline">Paste</span>
@@ -272,17 +274,19 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
                 )}
                 {query && (
                   <button
+                    type="button"
                     onClick={() => { setQuery(''); const input = inputRef.current; if(input) input.focus(); }}
-                    className="w-11 h-11 flex items-center justify-center text-text-muted hover:text-text rounded-full transition-colors"
+                    className="w-11 h-11 flex items-center justify-center text-text-muted hov:text-text rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                     aria-label="Clear search query"
                   >
                     <X className="w-4 h-4" aria-hidden="true" />
                   </button>
                 )}
                 <button
+                  type="button"
                   onClick={onClose}
                   aria-label="Cancel search"
-                  className="sm:hidden min-w-11 min-h-11 flex items-center justify-center text-sm font-semibold text-brand-primary ml-1"
+                  className="sm:hidden min-w-11 min-h-11 px-2 flex items-center justify-center text-sm font-semibold text-accent-text ml-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -294,10 +298,12 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
               {/* Results Area */}
               <div className="flex-1 overflow-y-auto overscroll-contain bg-mat-base sm:bg-transparent">
                 {isSystemAction ? (
-                  <div className="py-2" role="listbox">
+                  <div id="search-results-list" className="py-2" role="listbox">
                     {systemActions.map((action, index) => (
                       <button
                         key={action.id}
+                        id={`search-result-${index}`}
+                        type="button"
                         onClick={() => handleSystemAction(action.id)}
                         role="option"
                         aria-selected={index === focusedIndex}

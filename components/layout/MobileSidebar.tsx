@@ -28,11 +28,14 @@ export function MobileSidebar({ children }: MobileSidebarProps) {
   useEffect(() => {
     if (isOpen) {
       animate(x, 0, { type: "spring", damping: 30, stiffness: 300, mass: 0.8 });
-      document.body.style.overflow = "hidden";
+      document.body.classList.add("sidebar-open");
     } else {
       animate(x, -SIDEBAR_WIDTH, { type: "spring", damping: 35, stiffness: 350, mass: 0.8 });
-      document.body.style.overflow = "";
+      document.body.classList.remove("sidebar-open");
     }
+    return () => {
+      document.body.classList.remove("sidebar-open");
+    };
   }, [isOpen, x]);
 
   // Keyboard accessibility
@@ -56,16 +59,7 @@ export function MobileSidebar({ children }: MobileSidebarProps) {
   };
 
   return (
-    <div className={cn("md:hidden fixed inset-0 pointer-events-none", isOpen ? "z-modal" : "z-backdrop")}>
-      <AnimatePresence>
-        {!isOpen && (
-          <div 
-            className="absolute top-15 left-0 bottom-0 w-8 z-backdrop pointer-events-auto touch-none"
-            onPointerDown={(e) => dragControls.start(e)}
-          />
-        )}
-      </AnimatePresence>
-
+    <div className={cn("md:hidden fixed inset-0 pointer-events-none", isOpen ? "z-modal" : "z-base")}>
       <AnimatePresence initial={false}>
         {isOpen && (
           <m.div
@@ -73,7 +67,7 @@ export function MobileSidebar({ children }: MobileSidebarProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             style={{ opacity: backdropOpacity }}
-            className="absolute inset-0 bg-black/40 backdrop-blur-sm z-backdrop pointer-events-auto touch-none"
+            className="absolute inset-0 bg-black/40 z-backdrop pointer-events-auto touch-none"
             onClick={() => setIsOpen(false)}
           />
         )}
@@ -98,7 +92,7 @@ export function MobileSidebar({ children }: MobileSidebarProps) {
         aria-label="Navigation Sidebar"
         id="mobile-sidebar"
         className={cn(
-          "absolute top-0 left-0 bottom-0 w-sidebar bg-surface border-r border-border shadow-2xl z-modal rounded-tr-2xl rounded-br-none flex flex-col touch-none overflow-hidden outline-none pointer-events-auto",
+          "absolute top-0 left-0 bottom-0 w-sidebar bg-surface border-r border-border shadow-xl z-modal flex flex-col touch-none overflow-hidden outline-none pointer-events-auto",
           "will-change-transform"
         )}
       >

@@ -1069,7 +1069,7 @@ const api: Partial<WorkerAPI> = {
     const doc = await PDFDocument.load(file);
     const pages = doc.getPages();
     pages.forEach((page: any, i: number) => {
-      const angle = rotateAll ? allAngle : (pageAngles[i] || 90);
+      const angle = rotateAll ? allAngle : (pageAngles[i] ?? 90);
       const current = page.getRotation().angle;
       page.setRotation(degrees((current + angle) % 360));
     });
@@ -1705,14 +1705,49 @@ const api: Partial<WorkerAPI> = {
     }
   },
 
-  async resizeImage(file, width, height, format, quality, onProgress) {
+  async resizeImage(
+    file: ArrayBuffer,
+    width: number,
+    height: number,
+    modeOrFormat: "fit" | "fill" | "stretch" | string = "fit",
+    formatOrQuality?: string | number,
+    qualityOrProgress?: number | ((p: { percent: number; message: string }) => void),
+    onProgress?: (p: { percent: number; message: string }) => void
+  ) {
     let imgBitmap: ImageBitmap | null = null;
     try {
+      const isLegacyArgs = typeof modeOrFormat === "string" && modeOrFormat.startsWith("image/");
+      const mode = isLegacyArgs ? "stretch" : (modeOrFormat as "fit" | "fill" | "stretch");
+      const format = isLegacyArgs ? modeOrFormat : ((formatOrQuality as string) || "image/jpeg");
+      const quality = isLegacyArgs
+        ? (typeof formatOrQuality === "number" ? formatOrQuality : 92)
+        : (typeof qualityOrProgress === "number" ? qualityOrProgress : 92);
+
       const blob = new Blob([file]);
       imgBitmap = await createImageBitmap(blob);
-      
-      const targetW = Math.max(1, Math.floor(width));
-      const targetH = Math.max(1, Math.floor(height));
+
+      let targetW = Math.max(1, Math.floor(width));
+      let targetH = Math.max(1, Math.floor(height));
+      const origW = imgBitmap.width;
+      const origH = imgBitmap.height;
+      let drawX = 0;
+      let drawY = 0;
+      let drawW = targetW;
+      let drawH = targetH;
+
+      if (mode === "fit") {
+        const ratio = Math.min(targetW / origW, targetH / origH);
+        drawW = Math.max(1, Math.round(origW * ratio));
+        drawH = Math.max(1, Math.round(origH * ratio));
+        targetW = drawW;
+        targetH = drawH;
+      } else if (mode === "fill") {
+        const ratio = Math.max(targetW / origW, targetH / origH);
+        drawW = origW * ratio;
+        drawH = origH * ratio;
+        drawX = (targetW - drawW) / 2;
+        drawY = (targetH - drawH) / 2;
+      }
 
       if (typeof OffscreenCanvas === 'undefined') {
         throw new Error("OffscreenCanvas not supported in this browser.");
@@ -1724,10 +1759,19 @@ const api: Partial<WorkerAPI> = {
 
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(imgBitmap, 0, 0, targetW, targetH);
-      
+      if (format === "image/jpeg") {
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, targetW, targetH);
+      }
+      ctx.drawImage(imgBitmap, drawX, drawY, drawW, drawH);
+
       const compressedBlob = await canvas.convertToBlob({ type: format, quality: quality / 100 });
       if (!compressedBlob) throw new Error("Canvas export failed");
+
+      const progressCb = isLegacyArgs
+        ? (typeof qualityOrProgress === "function" ? qualityOrProgress : onProgress)
+        : onProgress;
+      progressCb?.({ percent: 100, message: "Complete" });
 
       const result = await compressedBlob.arrayBuffer();
       const bytes = new Uint8Array(result);
@@ -2107,7 +2151,7 @@ const api: Partial<WorkerAPI> = {
     }
     
     // Using new Function as a slightly safer eval alternative for trusted math expressions
-    const result = new Function(`return ${expr}`)();
+    const result = new Function("factorial", `return (${expr})`)(factorial);
     if (typeof result !== "number" || !isFinite(result)) {
       throw new Error("Result is not a finite number");
     }
@@ -2541,7 +2585,7 @@ const api: Partial<WorkerAPI> = {
         }
 
         parsedLogs.push({
-          id: i + parsedLogs.length + 1,
+          id: parsedLogs.length + 1,
           raw: line,
           level,
           ip: ipMatch ? ipMatch[0] : undefined,

@@ -2,16 +2,33 @@
  * KaruviLab (KV) AI Model Manager Service
  * Manages model lifecycle: download, SHA-256 integrity verification, IndexedDB storage, version check, deletion.
  */
-import { getCachedModel, saveCachedModel, clearModelCache, getAllCachedModelIds } from './model-cache';
+import { getCachedModel, saveCachedModel, clearModelCache, getAllCachedModelIds, getCachedModelMetadata, hasCachedModelMetadata, } from './model-cache';
 import { AI_MODEL_REGISTRY } from './registry';
 import { ModelLoadError } from './errors';
+import { logger } from '@/src/lib/logger';
+const SHA256_HEX_REGEX = /^[0-9a-f]{64}$/i;
+const defaultCacheAdapter = {
+    getCachedModel,
+    saveCachedModel,
+    clearModelCache,
+    getAllCachedModelIds,
+    getCachedModelMetadata,
+    hasCachedModelMetadata,
+};
+export function isValidSha256Hex(expectedSha256) {
+    return typeof expectedSha256 === 'string' && SHA256_HEX_REGEX.test(expectedSha256);
+}
 export class ModelManagerService {
+    cache;
+    constructor(cacheAdapter = defaultCacheAdapter) {
+        this.cache = cacheAdapter;
+    }
     /**
      * Calculate total IndexedDB storage used by AI models
      */
     async getStorageMetrics() {
         try {
-            const cachedIds = await getAllCachedModelIds();
+            const cachedIds = await this.cache.getAllCachedModelIds();
             const cachedModels = [];
             let totalSizeMB = 0;
             for (const id of cachedIds) {
@@ -43,25 +60,59 @@ export class ModelManagerService {
         }
     }
     /**
-     * Verify SHA-256 checksum of model ArrayBuffer using Web Crypto API
+     * Verify SHA-256 checksum of model ArrayBuffer using Web Crypto API.
+     * Rejects missing, empty, whitespace-only, malformed, or mismatched hashes.
      */
     async verifyModelIntegrity(buffer, expectedSha256) {
-        if (!expectedSha256)
-            return true;
+        if (!isValidSha256Hex(expectedSha256))
+            return false;
         try {
             if (typeof crypto === 'undefined' || !crypto.subtle)
-                return true;
+                return false;
             const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
             const hashArray = Array.from(new Uint8Array(hashBuffer));
             const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
             return hashHex.toLowerCase() === expectedSha256.toLowerCase();
         }
         catch {
-            return true; // Fallback if crypto.subtle is restricted
+            return false;
         }
     }
     /**
-     * Get cached model or download and store with SHA-256 verification
+     * Resolve download candidates paired strictly with their own independent SHA-256 hashes.
+     * Ignores unpinned bare legacy cdnUrls entries.
+     */
+    resolveVerifiedSources(manifest) {
+        const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+        const origin = (typeof window !== 'undefined' && window?.location?.origin)
+            ? window.location.origin
+            : 'http://localhost:3000';
+        const sources = [];
+        const seenUrls = new Set();
+        if (isValidSha256Hex(manifest.sha256) && typeof manifest.file === 'string' && manifest.file.trim().length > 0) {
+            const primaryUrl = manifest.file.startsWith('http')
+                ? manifest.file
+                : `${origin}${basePath}${manifest.file}`;
+            sources.push({ url: primaryUrl, sha256: manifest.sha256 });
+            seenUrls.add(primaryUrl);
+        }
+        const extraSources = manifest.cdnSources;
+        if (Array.isArray(extraSources)) {
+            for (const source of extraSources) {
+                if (source &&
+                    typeof source.url === 'string' &&
+                    source.url.trim().length > 0 &&
+                    !seenUrls.has(source.url) &&
+                    isValidSha256Hex(source.sha256)) {
+                    sources.push({ url: source.url, sha256: source.sha256 });
+                    seenUrls.add(source.url);
+                }
+            }
+        }
+        return sources;
+    }
+    /**
+     * Get cached model or download and store with strict SHA-256 verification
      */
     async ensureModelAvailable(manifest, onProgress, abortSignal) {
         // 0. Reject placeholder / unavailable models immediately — do not attempt download
@@ -70,12 +121,23 @@ export class ModelManagerService {
             throw new ModelLoadError(manifest.id, `Model '${manifest.name}' is not yet available in this version of KaruviLab. ` +
                 `The model file requires replacement with a real trained ONNX weight file.`);
         }
-        // 1. Try loading from IndexedDB cache
+        const candidates = this.resolveVerifiedSources(manifest);
+        if (candidates.length === 0) {
+            throw new ModelLoadError(manifest.id, `Integrity verification failed for model '${manifest.name}': missing or invalid SHA-256 checksum.`);
+        }
+        const acceptedHashes = Array.from(new Set(candidates.map(c => c.sha256.toLowerCase())));
+        // 1. Try loading from IndexedDB cache — always cryptographically verify buffer bytes
         try {
-            const cached = await getCachedModel(manifest.id, manifest.version);
+            const cached = await this.cache.getCachedModel(manifest.id, manifest.version);
             if (cached) {
-                const isValid = await this.verifyModelIntegrity(cached, manifest.sha256);
-                if (isValid) {
+                let cachedValid = false;
+                for (const expectedHash of acceptedHashes) {
+                    if (await this.verifyModelIntegrity(cached, expectedHash)) {
+                        cachedValid = true;
+                        break;
+                    }
+                }
+                if (cachedValid) {
                     if (onProgress) {
                         onProgress({
                             loadedBytes: manifest.sizeMB * 1024 * 1024,
@@ -86,40 +148,23 @@ export class ModelManagerService {
                     }
                     return cached;
                 }
-                else {
-                    // Corrupted cache item; purge
-                    await clearModelCache(manifest.id);
-                }
+                // Corrupted or unverified cache item; purge immediately
+                await this.cache.clearModelCache(manifest.id);
             }
         }
         catch {
-            // Ignore IDB errors in non-browser envs
+            // Fall through to verified network download
         }
-        // 2. Download model binary with multi-source fallback (Local -> CDN Mirrors)
+        // 2. Download model binary and verify SHA-256 per candidate inside fallback loop
         if (onProgress) {
             onProgress({ loadedBytes: 0, totalBytes: manifest.sizeMB * 1024 * 1024, percent: 0, stage: 'downloading' });
         }
         try {
             const fetchOptions = abortSignal ? { signal: abortSignal } : {};
-            const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
-            const origin = (typeof window !== 'undefined' && window?.location?.origin) ? window.location.origin : 'http://localhost:3000';
-            const candidateUrls = [];
-            if (manifest.file.startsWith('http')) {
-                candidateUrls.push(manifest.file);
-            }
-            else {
-                candidateUrls.push(`${origin}${basePath}${manifest.file}`);
-            }
-            if (manifest.cdnUrls && Array.isArray(manifest.cdnUrls)) {
-                for (const url of manifest.cdnUrls) {
-                    if (!candidateUrls.includes(url)) {
-                        candidateUrls.push(url);
-                    }
-                }
-            }
-            let buffer = null;
+            let verifiedBuffer = null;
+            let verifiedSha256 = null;
             let lastError = null;
-            for (const [i, modelUrl] of candidateUrls.entries()) {
+            for (const [i, candidate] of candidates.entries()) {
                 try {
                     if (onProgress && i > 0) {
                         onProgress({
@@ -129,40 +174,46 @@ export class ModelManagerService {
                             stage: 'downloading'
                         });
                     }
-                    const response = await fetch(modelUrl, fetchOptions);
+                    const response = await fetch(candidate.url, fetchOptions);
                     if (!response.ok) {
                         lastError = new ModelLoadError(manifest.id, `Failed to download model '${manifest.name}' from source (${response.status} ${response.statusText})`);
                         continue;
                     }
-                    buffer = await response.arrayBuffer();
+                    const downloadedBuffer = await response.arrayBuffer();
+                    const isValid = await this.verifyModelIntegrity(downloadedBuffer, candidate.sha256);
+                    if (!isValid) {
+                        logger.error(`SHA-256 checksum mismatch for model '${manifest.name}' (${manifest.id}) from ${candidate.url}`);
+                        lastError = new ModelLoadError(manifest.id, `Integrity verification failed for model '${manifest.name}': SHA-256 checksum mismatch.`);
+                        continue;
+                    }
+                    verifiedBuffer = downloadedBuffer;
+                    verifiedSha256 = candidate.sha256;
                     break;
                 }
                 catch (err) {
-                    if (err.name === 'AbortError')
+                    if (err instanceof Error && err.name === 'AbortError')
                         throw err;
-                    lastError = err;
+                    lastError = err instanceof Error ? err : new Error(String(err));
                 }
             }
-            if (!buffer) {
+            if (!verifiedBuffer || !verifiedSha256) {
                 throw lastError || new ModelLoadError(manifest.id, `Failed to download model '${manifest.name}'. Please check internet connection or switch model.`);
             }
-            // Check SHA-256 integrity if checksum is provided
-            if (manifest.sha256) {
-                const isValid = await this.verifyModelIntegrity(buffer, manifest.sha256);
-                if (!isValid && typeof window !== 'undefined') {
-                    // If CDN returned valid buffer without matching exact local hash, allow fallback in browser
-                    console.warn(`SHA-256 checksum differed for model '${manifest.name}' downloaded from CDN source`);
-                }
-            }
             try {
-                await saveCachedModel(manifest.id, manifest.version, buffer);
+                await this.cache.saveCachedModel(manifest.id, manifest.version, verifiedBuffer, undefined, verifiedSha256);
             }
             catch { }
-            return buffer;
+            return verifiedBuffer;
         }
         catch (err) {
-            // Headless test runner fallback
-            if (typeof window === 'undefined' || process.env.NODE_ENV === 'test') {
+            if (err instanceof Error && err.name === 'AbortError') {
+                throw err;
+            }
+            if (err instanceof ModelLoadError && err.message.includes('Integrity verification failed')) {
+                throw err;
+            }
+            // Headless test runner fallback for network unavailability in tests only
+            if (process.env.NODE_ENV === 'test') {
                 const fallbackBuffer = new ArrayBuffer(1024);
                 if (onProgress) {
                     onProgress({
@@ -182,9 +233,9 @@ export class ModelManagerService {
     /**
      * Delete specific model from cache
      */
-    async removeModel(modelId, version) {
+    async removeModel(modelId, _version) {
         try {
-            await clearModelCache(modelId);
+            await this.cache.clearModelCache(modelId);
             return true;
         }
         catch {
@@ -202,7 +253,7 @@ export class ModelManagerService {
      */
     async clearAll() {
         try {
-            await clearModelCache();
+            await this.cache.clearModelCache();
             return true;
         }
         catch {

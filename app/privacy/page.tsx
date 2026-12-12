@@ -14,53 +14,63 @@ export default function PrivacyPolicy() {
       <section className="space-y-4 text-text-2 leading-relaxed">
         <h2 className="text-2xl font-black text-text">1. Introduction & Our Privacy Philosophy</h2>
         <p>
-          Welcome to KaruviLab ("KV", "we", "our", "us"). We are fundamentally committed to your privacy. 
-          Unlike traditional web applications, KaruviLab is built on a <strong>Local-First, Zero-Server-Upload</strong> architecture. 
-          This means the vast majority of our tools process your data (images, PDFs, text, code, financial inputs) 
-          entirely within your web browser. Your sensitive files and inputs are never uploaded to, processed by, 
-          or stored on our servers.
+          Welcome to KaruviLab ("KV", "we", "our", "us"). We are fundamentally committed to your privacy.
+          KaruviLab is built on a <strong>Local-First</strong> architecture: core document, image, PDF, security,
+          calculator, and developer tools process your files and inputs directly inside your web browser without uploading
+          them to KaruviLab servers. Where specific utilities require network requests (such as live currency rates,
+          network speed tests, optional password breach prefix checks, or submitting feedback), those flows are explicitly
+          disclosed below.
         </p>
       </section>
 
       <section className="space-y-4 text-text-2 leading-relaxed">
         <h2 className="text-2xl font-black text-text">2. Information We Do Not Collect</h2>
-        <p>Because of our browser-native architecture, we <strong>do not</strong> collect, store, or have access to:</p>
+        <p>Because core tool processing runs locally in your browser, we <strong>do not</strong> collect, store, or have server-side access to:</p>
         <ul className="list-disc pl-6 space-y-2">
-          <li>The contents of any files (PDFs, Images, Audio, Video) you process.</li>
+          <li>The contents of any files (PDFs, Images, Audio, Video) you process locally.</li>
           <li>Financial data entered into our calculators.</li>
-          <li>Source code or text pasted into our developer tools.</li>
-          <li>Account passwords (as we do not require mandatory account creation).</li>
+          <li>Source code or text pasted into our local developer tools.</li>
+          <li>Account passwords (we do not require account creation).</li>
         </ul>
       </section>
 
       <section className="space-y-4 text-text-2 leading-relaxed">
-        <h2 className="text-2xl font-black text-text">3. Information We Collect</h2>
-        <p>While your tool data remains entirely on your device, we collect limited, non-personally identifiable information to keep the website functional and secure:</p>
+        <h2 className="text-2xl font-black text-text">3. Information Transmitted or Collected</h2>
+        <p>While local tool inputs remain on your device, limited data is transmitted in the following explicit cases:</p>
         <ul className="list-disc pl-6 space-y-2">
-          <li><strong>Technical Data:</strong> Browser type, operating system, network status, and general device information.</li>
-          <li><strong>Analytics Data:</strong> Aggregated, anonymized data regarding page views, tool usage frequency, and error reports to help us improve performance.</li>
-          <li><strong>Contact Data:</strong> If you reach out to us via email for support or feedback, we collect your email address and message contents solely to respond to your inquiry.</li>
+          <li><strong>Feedback & Support Submissions:</strong> If you submit the in-app Feedback modal or email us, we receive your email address, message, category, optional screenshot attachment, and browser/device diagnostic metadata (browser, OS, screen size, timezone, language, theme, app version) to investigate and respond to your report.</li>
+          <li><strong>Bot Verification (Cloudflare Turnstile):</strong> Our feedback form loads Cloudflare Turnstile (<code>challenges.cloudflare.com</code>) to verify submissions and prevent automated spam.</li>
+          <li><strong>Network-Enabled Utilities & Optional Lookups:</strong>
+            <ul className="list-disc pl-6 mt-2 space-y-1">
+              <li><em>Currency Converter:</em> Fetches public exchange rates from <code>cdn.jsdelivr.net</code>, <code>api.exchangerate-api.com</code>, or <code>api.frankfurter.dev</code> without sending your conversion amounts.</li>
+              <li><em>Internet Speed Test:</em> Connects to <code>ipapi.co</code>, <code>speed.cloudflare.com</code>, <code>cdn.jsdelivr.net</code>, and <code>www.google.com</code> to measure latency and bandwidth.</li>
+              <li><em>Password Generator (Optional Breach Check):</em> Uses the k-anonymity model by sending only the first 5 characters of a generated password&apos;s SHA-1 hash to <code>api.pwnedpasswords.com</code>; the full password and full hash never leave your browser.</li>
+              <li><em>User-Directed External Requests:</em> Tools like API Tester and HTML Viewer (when you enable optional CDN presets) fetch only the external URLs you choose.</li>
+            </ul>
+          </li>
+          <li><strong>Local Usage Counters:</strong> Tool usage and performance metrics displayed inside the app (e.g., Performance Inspector) are stored strictly in your browser&apos;s IndexedDB/LocalStorage and are not sent to external analytics servers.</li>
         </ul>
       </section>
 
       <section className="space-y-4 text-text-2 leading-relaxed">
         <h2 className="text-2xl font-black text-text">4. Browser Storage and Local Data Scope</h2>
-        <p>KaruviLab operates as an ad-free, local-first platform. We do not use third-party advertising cookies, do not track your browsing history across external websites, and do not serve advertisements.</p>
+        <p>KaruviLab currently serves no advertisements, does not load third-party advertising scripts, and does not track your browsing history across external websites.</p>
         <ul className="list-disc pl-6 space-y-2">
-          <li><strong>Zero Advertising Trackers:</strong> We do not partner with advertising networks or deploy third-party advertising cookies.</li>
-          <li><strong>No Data Selling or Sharing:</strong> Your file content, tool inputs, and usage behaviors are never monetized, rented, or shared with third parties.</li>
-          <li><strong>Local Storage Scope:</strong> We use your browser's native LocalStorage and IndexedDB strictly on your device to store your app settings (theme, font scaling), starred favorites, saved tool states (such as Notes drafts, calculator scenarios, custom templates, and color palettes), and game high scores. All stored data physically remains on your device.</li>
+          <li><strong>Zero Advertising Trackers:</strong> We do not deploy third-party advertising scripts or behavioral ad tracking cookies.</li>
+          <li><strong>No Data Selling or Sharing:</strong> Your file content, tool inputs, and usage behaviors are never monetized, rented, or shared with data brokers.</li>
+          <li><strong>Local Storage Scope:</strong> We use your browser&apos;s native LocalStorage and IndexedDB strictly on your device to store your app settings (theme, font scaling), starred favorites, saved tool states (such as Notes drafts, calculator scenarios, custom templates, and color palettes), local performance metrics, and game high scores. All stored data physically remains on your device.</li>
         </ul>
       </section>
 
       <section className="space-y-4 text-text-2 leading-relaxed">
         <h2 className="text-2xl font-black text-text">5. Third-Party Infrastructure Services</h2>
-        <p>To deliver a fast, reliable, and secure platform, we utilize essential infrastructure providers:</p>
+        <p>When delivering static assets, optional CDN fallbacks, or feedback emails, the following third-party services may process standard network metadata (such as IP address) or submitted support payloads:</p>
         <ul className="list-disc pl-6 space-y-2">
-          <li><strong>Vercel Speed Insights & Analytics:</strong> Used strictly for measuring aggregate performance and Core Web Vitals anonymously, without collecting personally identifiable information.</li>
-          <li><strong>Vercel / Cloudflare:</strong> Used for global hosting, static asset delivery, and DDoS mitigation.</li>
+          <li><strong>Hosting & Edge Delivery (Vercel / Cloudflare / GitHub Pages):</strong> Used for static asset delivery, server API routes (when hosted on SSR), and DDoS mitigation.</li>
+          <li><strong>Cloudflare Turnstile:</strong> Used for anti-bot verification on feedback submissions.</li>
+          <li><strong>Resend:</strong> Used strictly to deliver optional feedback messages sent via the in-app feedback modal to our support inbox.</li>
+          <li><strong>Public CDNs (jsDelivr / unpkg):</strong> Used only as fallbacks for worker scripts (such as PDF.js) or user-selected library presets in HTML Viewer.</li>
         </ul>
-        <p>These infrastructure providers operate under strict security standards and do not have access to your client-side processed files or tool data.</p>
       </section>
 
       <section className="space-y-4 text-text-2 leading-relaxed">

@@ -1,34 +1,39 @@
-import { ShieldCheck, CloudOff, WifiOff, Wifi, UserMinus } from "lucide-react";
-import { m } from "framer-motion";
+import { Lock, ShieldCheck, UserMinus, Wifi, type LucideIcon } from "lucide-react";
+import { cn } from "@/src/lib/utils";
 
-interface TrustBadgeProps {
+export interface TrustBadgeProps {
   className?: string;
   requiresNetwork?: boolean | undefined;
 }
 
+interface BadgeItem {
+  icon: LucideIcon;
+  label: string;
+  tone: string;
+}
+
 export function TrustBadges({ className = "", requiresNetwork = false }: TrustBadgeProps) {
-  const badges = [
-    { icon: CloudOff, label: "No Uploads", color: "text-blue" },
-    { icon: ShieldCheck, label: "Browser Processing", color: "text-success" },
-    requiresNetwork ? { icon: Wifi, label: "Requires Network", color: "text-blue" } : null,
-    { icon: UserMinus, label: "No Account Required", color: "text-text-4" },
-  ].filter(Boolean) as { icon: any; label: string; color: string }[];
+  const badges: BadgeItem[] = [
+    { icon: Lock, label: "Local-first processing", tone: "text-success" },
+    { icon: ShieldCheck, label: "Browser runtime", tone: "text-accent-text" },
+    ...(requiresNetwork
+      ? [{ icon: Wifi, label: "Uses network requests", tone: "text-accent-text" }]
+      : []),
+    { icon: UserMinus, label: "No account needed", tone: "text-text-2" },
+  ];
 
   return (
-    <div className={`flex flex-wrap items-center gap-4 lg:gap-6 ${className}`}>
-      {badges.map((badge, i) => (
-        <m.div
+    <div className={cn("flex flex-wrap items-center gap-2.5 sm:gap-3", className)}>
+      {badges.map((badge) => (
+        <div
           key={badge.label}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: i * 0.1 }}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-surface/50 border border-border/40 rounded-xl"
+          className="inline-flex items-center gap-2 px-3 py-1.5 bg-surface border border-border rounded-full"
         >
-          <badge.icon className={`w-3.5 h-3.5 ${badge.color}`} />
-          <span className="text-tiny font-bold uppercase tracking-widest-sm text-text-3">
+          <badge.icon className={cn("w-4 h-4 shrink-0", badge.tone)} aria-hidden="true" />
+          <span className="text-[13px] font-medium leading-none text-text-2">
             {badge.label}
           </span>
-        </m.div>
+        </div>
       ))}
     </div>
   );

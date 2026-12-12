@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { ALL_TOOLS, ToolEntry } from "@/src/tool-registry";
-import { Plus, X, Columns, Maximize2, Search, AppWindow } from "lucide-react";
+import { Plus, X, Columns, Search, AppWindow } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 import { ToolIcon } from "@/components/ui/Icons";
 import { m, AnimatePresence } from "framer-motion";
 import { useWorkbenchTouch } from "./useWorkbenchTouch";
+import { useFocusTrap } from "@/src/lib/a11y/useFocusTrap";
 
 interface Tab {
   id: string;
@@ -19,6 +20,17 @@ export default function WorkbenchClient() {
   const [splitTabId, setSplitTabId] = useState<string | null>(null);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const pickerRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(pickerRef, isPickerOpen);
+
+  useEffect(() => {
+    if (!isPickerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsPickerOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isPickerOpen]);
 
   const activeTab = tabs.find(t => t.id === activeTabId);
   const splitTab = tabs.find(t => t.id === splitTabId);
@@ -68,57 +80,68 @@ export default function WorkbenchClient() {
   return (
     <div className="flex flex-col h-[calc(100vh-4rem)] md:h-screen w-full bg-bg overflow-hidden">
       {/* Top Bar */}
-      <div className="h-14 shrink-0 bg-surface border-b border-border flex items-center px-2 gap-2 overflow-x-auto hide-scrollbar">
+      <div className="h-14 shrink-0 bg-surface border-b border-border flex items-center px-3 gap-2 overflow-x-auto no-scrollbar">
         <div className="flex items-center gap-1.5 min-w-max pr-2">
           {tabs.map((tab) => (
-            <button
+            <div
               key={tab.id}
-              onClick={() => setActiveTabId(tab.id)}
               className={cn(
-                "group relative h-10 flex items-center gap-2.5 px-3 rounded-xl text-sm font-semibold transition-all select-none outline-none focus-visible:ring-2 focus-visible:ring-blue",
+                "group relative h-11 flex items-center rounded-btn border transition-colors select-none",
                 activeTabId === tab.id 
-                  ? "bg-blue/10 text-blue shadow-sm" 
-                  : "bg-transparent text-text-4 hover:bg-mat-hover hover:text-text"
+                  ? "bg-primary/10 border-primary/30 text-accent-text" 
+                  : "bg-bg border-border text-text-2 hov:bg-surface-elevated hov:text-text"
               )}
             >
-              <ToolIcon category={tab.tool.category} toolId={tab.tool.id} className="w-4 h-4 shrink-0" />
-              <span className="truncate max-w-[120px]">{tab.tool.name}</span>
+              <button
+                type="button"
+                onClick={() => setActiveTabId(tab.id)}
+                className="h-full flex items-center gap-2 pl-3 pr-2 text-sm font-medium rounded-l-btn outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
+              >
+                <ToolIcon category={tab.tool.category} toolId={tab.tool.id} className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="truncate max-w-[120px]">{tab.tool.name}</span>
+              </button>
               
-              <div className="flex items-center gap-1 shrink-0 ml-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="flex items-center gap-0.5 pr-1 shrink-0">
                 {tabs.length > 1 && (
-                  <div
-                    role="button"
-                    title={splitTabId === tab.id ? "Close Split" : "Split View"}
+                  <button
+                    type="button"
+                    title={splitTabId === tab.id ? "Close split view" : "Split view"}
+                    aria-label={splitTabId === tab.id ? `Close split view for ${tab.tool.name}` : `Open ${tab.tool.name} in split view`}
+                    aria-pressed={splitTabId === tab.id}
                     onClick={(e) => toggleSplit(tab.id, e)}
                     className={cn(
-                      "w-6 h-6 rounded-md flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10",
-                      splitTabId === tab.id && "bg-blue/20 text-blue"
+                      "min-w-8 min-h-9 w-8 h-9 rounded-md flex items-center justify-center hov:bg-surface-elevated transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
+                      splitTabId === tab.id && "bg-primary/15 text-accent-text"
                     )}
                   >
-                    <Columns className="w-3.5 h-3.5" />
-                  </div>
+                    <Columns className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
                 )}
-                <div
-                  role="button"
-                  title="Close Tab"
+                <button
+                  type="button"
+                  title="Close tab"
+                  aria-label={`Close ${tab.tool.name} tab`}
                   onClick={(e) => removeTab(tab.id, e)}
-                  className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-red-500/20 hover:text-red-500"
+                  className="min-w-8 min-h-9 w-8 h-9 rounded-md flex items-center justify-center hov:bg-danger/15 hov:text-danger transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5" />
-                </div>
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
               </div>
               
               {activeTabId === tab.id && (
-                <m.div layoutId="workbench-active" className="absolute bottom-0 left-3 right-3 h-0.5 bg-blue rounded-t-full" />
+                <m.div layoutId="workbench-active" className="absolute bottom-0 left-3 right-3 h-0.5 bg-primary rounded-t-full pointer-events-none" />
               )}
-            </button>
+            </div>
           ))}
 
           <button
+            type="button"
             onClick={() => setIsPickerOpen(true)}
-            className="w-10 h-10 ml-1 flex items-center justify-center rounded-xl border border-dashed border-border text-text-4 hover:border-blue hover:text-blue hover:bg-blue/5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-blue"
+            aria-label="Add tool to workbench"
+            title="Add tool"
+            className="min-w-11 min-h-11 w-11 h-11 ml-1 flex items-center justify-center rounded-btn border border-dashed border-border-strong text-text-2 hov:border-primary hov:text-accent-text hov:bg-primary/5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
           >
-            <Plus className="w-5 h-5" />
+            <Plus className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -129,24 +152,22 @@ export default function WorkbenchClient() {
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
-        {/* Invisible edge swipe zones for mobile */}
-        <div className="absolute top-0 bottom-0 left-0 w-6 z-content md:hidden" />
-        <div className="absolute top-0 bottom-0 right-0 w-6 z-content md:hidden" />
-
         {tabs.length === 0 && !isPickerOpen && (
-          <div className="flex-1 flex flex-col items-center justify-center text-center p-6 opacity-60">
-            <div className="w-20 h-20 bg-surface rounded-3xl flex items-center justify-center shadow-sm mb-6">
-              <AppWindow className="w-10 h-10 text-text-4" />
+          <div className="flex-1 flex flex-col items-center justify-center text-center p-6">
+            <div className="w-16 h-16 bg-surface border border-border rounded-2xl flex items-center justify-center mb-5 text-text-muted">
+              <AppWindow className="w-8 h-8" aria-hidden="true" />
             </div>
-            <h2 className="text-xl font-black mb-2">Workbench Empty</h2>
-            <p className="text-sm font-medium text-text-muted max-w-md">
-              Create a custom workspace with multiple tools. Run them side-by-side without losing your data.
+            <h1 className="text-2xl font-semibold tracking-tight text-text mb-2">Workbench</h1>
+            <p className="text-sm text-text-2 max-w-md leading-relaxed">
+              Open multiple browser tools in tabs or side-by-side split view while keeping state in your browser.
             </p>
             <button 
+              type="button"
               onClick={() => setIsPickerOpen(true)}
-              className="mt-6 px-6 py-3 bg-blue text-white rounded-xl font-bold hover:shadow-lg transition-all flex items-center gap-2"
+              className="mt-6 min-h-11 px-5 py-2.5 bg-primary hov:bg-primary-hover text-white rounded-btn text-sm font-medium transition-colors active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus flex items-center gap-2 cursor-pointer"
             >
-              <Plus className="w-4 h-4" /> Add Tool
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>Add tool</span>
             </button>
           </div>
         )}
@@ -179,38 +200,50 @@ export default function WorkbenchClient() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-surface/80 backdrop-blur-md z-modal flex flex-col p-4 md:p-12"
+              onClick={() => setIsPickerOpen(false)}
+              className="absolute inset-0 bg-black/40 backdrop-blur-sm z-modal flex flex-col p-4 md:p-12"
             >
-              <div className="max-w-3xl w-full mx-auto bg-surface border border-border shadow-2xl rounded-3xl flex flex-col max-h-full overflow-hidden">
+              <div
+                ref={pickerRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Add tool to workbench"
+                onClick={(e) => e.stopPropagation()}
+                className="max-w-3xl w-full mx-auto bg-surface border border-border shadow-2xl rounded-3xl flex flex-col max-h-full overflow-hidden"
+              >
                 <div className="p-4 border-b border-border flex items-center gap-3">
-                  <Search className="w-5 h-5 text-text-4 shrink-0" />
+                  <Search className="w-5 h-5 text-text-muted shrink-0" aria-hidden="true" />
                   <input 
                     autoFocus
+                    aria-label="Search tools to add"
                     placeholder="Search tools to add..."
-                    className="flex-1 bg-transparent outline-none text-lg font-medium"
+                    className="flex-1 bg-transparent outline-none text-base font-medium text-text placeholder:text-text-muted"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
                   <button 
+                    type="button"
+                    aria-label="Close tool picker"
                     onClick={() => setIsPickerOpen(false)}
-                    className="w-8 h-8 rounded-lg hover:bg-mat-hover flex items-center justify-center shrink-0"
+                    className="min-w-11 min-h-11 w-11 h-11 rounded-btn hov:bg-surface-elevated flex items-center justify-center shrink-0 text-text-muted hov:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                   >
-                    <X className="w-5 h-5" />
+                    <X className="w-5 h-5" aria-hidden="true" />
                   </button>
                 </div>
                 <div className="flex-1 overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 content-start">
                   {filteredTools.map(tool => (
                     <button
+                      type="button"
                       key={tool.id}
                       onClick={() => addTab(tool)}
-                      className="flex items-center gap-3 p-3 text-left rounded-xl hover:bg-mat-hover border border-transparent hover:border-border transition-all"
+                      className="min-h-14 flex items-center gap-3 p-3 text-left rounded-card bg-bg hov:bg-surface-elevated border border-border hov:border-border-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                     >
-                      <div className="w-10 h-10 rounded-lg bg-surface border border-border flex items-center justify-center shrink-0">
-                        <ToolIcon category={tool.category} toolId={tool.id} className="w-5 h-5 text-blue" />
+                      <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+                        <ToolIcon category={tool.category} toolId={tool.id} className="w-5 h-5 text-accent-text" aria-hidden="true" />
                       </div>
                       <div className="min-w-0">
-                        <div className="font-bold text-sm truncate">{tool.name}</div>
-                        <div className="text-xs text-text-4 truncate">{tool.desc}</div>
+                        <div className="font-medium text-sm text-text truncate">{tool.name}</div>
+                        <div className="text-[13px] text-text-2 truncate">{tool.desc}</div>
                       </div>
                     </button>
                   ))}

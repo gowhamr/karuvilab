@@ -41,29 +41,31 @@ export function ToolInfoSection({ id, title, preview, isOpen: controlledIsOpen, 
           setInternalIsOpen(newState);
         }
       }}
-      className="group bg-surface border border-border shadow-sm rounded-2xl md:rounded-3xl overflow-hidden transition-all duration-300"
+      className="group bg-surface border border-border shadow-sm rounded-2xl md:rounded-3xl overflow-hidden transition-colors duration-200"
     >
       <summary 
-        className="flex flex-col p-5 md:p-6 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-blue/50 select-none list-none [&::-webkit-details-marker]:hidden"
+        className="flex flex-col p-5 md:p-6 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus select-none list-none [&::-webkit-details-marker]:hidden"
       >
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl md:text-2xl font-bold text-text group-hover:text-blue transition-colors">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl md:text-2xl font-medium tracking-tight text-text group-hov:text-accent-text transition-colors">
             {title}
           </h2>
-          <div className="w-8 h-8 rounded-full bg-surface-2 flex items-center justify-center shrink-0 group-hover:bg-blue/10 transition-colors">
-            <ChevronDown className={cn("w-4 h-4 text-text-4 transition-transform duration-300", isOpen && "rotate-180")} />
+          <div className="w-8 h-8 rounded-full bg-surface-elevated flex items-center justify-center shrink-0 group-hov:bg-primary/10 transition-colors">
+            <ChevronDown className={cn("w-4 h-4 text-text-muted transition-transform duration-300", isOpen && "rotate-180")} aria-hidden="true" />
           </div>
         </div>
         {!isOpen && preview && (
-          <div className="mt-2 text-sm text-text-4 flex items-center gap-2 animate-in fade-in">
+          <div className="mt-2 text-sm text-text-muted flex items-center justify-between gap-3 animate-in fade-in">
             <span className="truncate flex-1">{preview}</span>
-            <span className="text-blue font-bold text-xs shrink-0 flex items-center gap-1">Read more <ChevronDown className="w-3 h-3" /></span>
+            <span className="text-accent-text hov:text-accent-text font-medium text-[13px] shrink-0 inline-flex items-center gap-1">
+              Open guide and FAQ <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+            </span>
           </div>
         )}
       </summary>
       
       {isOpen && (
-        <div className="px-5 pt-5 pb-6 md:px-6 md:pt-6 md:pb-8 border-t border-border/50 animate-in fade-in slide-in-from-top-2 duration-300">
+        <div className="px-5 pt-5 pb-6 md:px-6 md:pt-6 md:pb-8 border-t border-border animate-in fade-in slide-in-from-top-2 duration-300">
           {children}
         </div>
       )}

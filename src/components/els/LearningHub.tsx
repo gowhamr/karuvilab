@@ -26,7 +26,7 @@ export function LearningHub({ title, description, children }: LearningHubProps) 
         )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 min-w-0">
         {children}
       </div>
     </div>
@@ -60,9 +60,9 @@ export function LearningSection({ type = 'general', title, children, className, 
   return (
     <Card 
       variant="glass" 
-      padding="lg" 
+      padding="none" 
       className={cn(
-        "flex flex-col gap-4 shadow-sm relative overflow-hidden", 
+        "flex flex-col gap-4 shadow-sm relative overflow-hidden min-w-0 p-4 sm:p-6 lg:p-8", 
         fullWidth ? "md:col-span-2 lg:col-span-3" : "",
         className
       )}

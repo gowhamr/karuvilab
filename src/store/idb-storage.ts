@@ -61,6 +61,15 @@ export const idbStorage = {
     });
   },
   removeItem: async (key: string): Promise<void> => {
+    if (writeTimeouts.has(key)) {
+      clearTimeout(writeTimeouts.get(key)!);
+      writeTimeouts.delete(key);
+    }
+    const resolves = pendingResolves.get(key);
+    if (resolves) {
+      pendingResolves.delete(key);
+      resolves.forEach((res) => res());
+    }
     if (!dbPromise) return;
     const db = await dbPromise;
     await db.delete(STORE_NAME, key);

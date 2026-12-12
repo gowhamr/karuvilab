@@ -2,25 +2,25 @@ import { Metadata } from "next";
 import HomeClient from "./HomeClient";
 
 export const metadata: Metadata = {
-  title: "KaruviLab — Free Private Browser Tools",
+  title: "KaruviLab — Browser Tools for Files, PDFs, Code, and Images",
   description:
-    "Free browser tools for files, text, images, PDFs and more. " +
-    "100% local processing. No uploads. No account. No tracking.",
+    "215 browser tools for files, text, images, PDFs, calculators, and developer workflows. " +
+    "Core tools run locally without an account; network utilities state connections.",
   alternates: {
     canonical: "https://karuvilab.com/",
   },
   openGraph: {
-    title: "KaruviLab — Free Private Browser Tools",
+    title: "KaruviLab — Browser Tools for Files, PDFs, Code, and Images",
     description:
-      "100+ tools. Process locally. Zero uploads. Zero tracking.",
+      "215 browser utilities with a local-first core and no account required.",
     type: "website",
     url: "https://karuvilab.com/",
     siteName: "KaruviLab",
   },
   twitter: {
     card: "summary_large_image",
-    title: "KaruviLab — Free Private Browser Tools",
-    description: "100+ tools. No uploads. No tracking. No account.",
+    title: "KaruviLab — Browser Tools for Files, PDFs, Code, and Images",
+    description: "215 browser utilities with a local-first core and no account required.",
   },
   keywords: [
     "browser tools",

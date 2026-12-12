@@ -5,29 +5,88 @@
 
 import { CapabilitiesResult, ModelBackend } from './types';
 
+interface GpuAdapterLike {
+  features?: {
+    has?: (feature: string) => boolean;
+  };
+}
+
+interface NavigatorWithGpu {
+  gpu?: {
+    requestAdapter?: () => Promise<GpuAdapterLike | null>;
+  };
+}
+
 let cachedCapabilities: CapabilitiesResult | null = null;
 
-export async function detectCapabilities(): Promise<CapabilitiesResult> {
-  if (cachedCapabilities) {
+export function resetCapabilitiesCache(): void {
+  cachedCapabilities = null;
+}
+
+export async function detectCapabilities(options?: { forceRefresh?: boolean }): Promise<CapabilitiesResult> {
+  if (cachedCapabilities && !options?.forceRefresh) {
     return cachedCapabilities;
   }
 
-  const isServer = typeof window === 'undefined';
+  const runtimeGlobal = globalThis as typeof globalThis & {
+    navigator?: NavigatorWithGpu;
+    indexedDB?: IDBFactory;
+    importScripts?: unknown;
+    WorkerGlobalScope?: unknown;
+    crossOriginIsolated?: boolean;
+  };
 
-  const webgpu = !isServer && 'gpu' in navigator && typeof (navigator as any).gpu?.requestAdapter === 'function';
-  const sharedArrayBuffer = !isServer && typeof SharedArrayBuffer !== 'undefined';
-  const threads = !isServer && sharedArrayBuffer && typeof Worker !== 'undefined';
+  const nav = runtimeGlobal.navigator;
+  const indexedDBAvailable =
+    typeof runtimeGlobal.indexedDB !== 'undefined' &&
+    runtimeGlobal.indexedDB !== null &&
+    typeof runtimeGlobal.indexedDB.open === 'function';
 
-  let wasmSimd = false;
-  if (!isServer && typeof WebAssembly !== 'undefined') {
+  let webgpu = false;
+  let webgpuShaderF16 = false;
+  const gpu = nav?.gpu;
+  if (gpu && typeof gpu.requestAdapter === 'function') {
     try {
-      // Test WASM SIMD support via a minimal SIMD v128 opcode compilation check
+      const adapter = await gpu.requestAdapter();
+      if (adapter) {
+        webgpu = true;
+        webgpuShaderF16 = Boolean(
+          adapter.features &&
+          typeof adapter.features.has === 'function' &&
+          adapter.features.has('shader-f16')
+        );
+      }
+    } catch {
+      webgpu = false;
+      webgpuShaderF16 = false;
+    }
+  }
+
+  const sharedArrayBuffer =
+    typeof SharedArrayBuffer !== 'undefined' &&
+    (!('crossOriginIsolated' in runtimeGlobal) || runtimeGlobal.crossOriginIsolated !== false);
+
+  const canUseWorkers =
+    typeof Worker !== 'undefined' ||
+    typeof runtimeGlobal.WorkerGlobalScope !== 'undefined' ||
+    typeof runtimeGlobal.importScripts === 'function';
+
+  const threads = sharedArrayBuffer && canUseWorkers;
+
+  const wasm = typeof WebAssembly !== 'undefined' && typeof WebAssembly.validate === 'function';
+  let wasmSimd = false;
+  if (wasm) {
+    try {
+      // Test WASM SIMD support via a minimal valid SIMD v128.const opcode module
       wasmSimd = WebAssembly.validate(
         new Uint8Array([
           0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
           0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7b, 0x03,
-          0x02, 0x01, 0x00, 0x0a, 0x0a, 0x01, 0x08, 0x00,
-          0xfd, 0x0c, 0x00, 0x00, 0x00, 0x00, 0x0b
+          0x02, 0x01, 0x00, 0x0a, 0x16, 0x01, 0x14, 0x00,
+          0xfd, 0x0c,
+          0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+          0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+          0x0b
         ])
       );
     } catch {
@@ -35,18 +94,16 @@ export async function detectCapabilities(): Promise<CapabilitiesResult> {
     }
   }
 
-  let recommendedBackend: ModelBackend = 'wasm';
-  if (webgpu) {
-    recommendedBackend = 'webgpu';
-  } else if (wasmSimd) {
-    recommendedBackend = 'wasm';
-  }
+  const recommendedBackend: ModelBackend = webgpu ? 'webgpu' : 'wasm';
 
   cachedCapabilities = {
     webgpu,
+    webgpuShaderF16,
+    wasm,
     wasmSimd,
     threads,
     sharedArrayBuffer,
+    indexedDB: indexedDBAvailable,
     recommendedBackend
   };
 

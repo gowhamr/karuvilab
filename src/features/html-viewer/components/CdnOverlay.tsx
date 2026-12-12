@@ -75,9 +75,9 @@ export function CdnOverlay({
                 <p className="text-xs font-bold text-text-4 uppercase mb-2">Common Presets</p>
                 <div className="flex flex-wrap gap-2">
                   {[
-                    { name: "Tailwind", url: "https://cdn.tailwindcss.com" },
+                    { name: "Tailwind", url: "https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" },
                     { name: "Bootstrap", url: "https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" },
-                    { name: "jQuery", url: "https://code.jquery.com/jquery-3.7.0.min.js" },
+                    { name: "jQuery", url: "https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js" },
                     { name: "React", url: "https://unpkg.com/react@18/umd/react.development.js" }
                   ].map(lib => (
                     <button 

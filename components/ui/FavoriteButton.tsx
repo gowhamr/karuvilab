@@ -19,30 +19,30 @@ export function FavoriteButton({ toolId }: { toolId: string }) {
 
   if (!hydrated) {
     return (
-      <div className="w-12 h-12 bg-surface border border-border rounded-xl shimmer-wrapper opacity-50" />
+      <div className="w-11 h-11 bg-surface border border-border rounded-btn shimmer-wrapper opacity-50" />
     );
   }
 
   const active = favorites.includes(toolId);
 
   return (
-    <m.button
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.9 }}
+    <button
+      type="button"
       onClick={() => toggleFavorite(toolId)}
-      className={`w-12 h-12 p-2 rounded-xl transition-all shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-blue/20 flex items-center justify-center ${
+      className={`min-w-11 min-h-11 w-11 h-11 p-2 rounded-btn transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg flex items-center justify-center active:scale-[0.985] cursor-pointer ${
         active
-          ? "bg-red-500/10 border border-red-500/20 text-red-500"
-          : "bg-surface border border-border text-text-3 hover:text-red-500 hover:border-red-500/30 hover:bg-red-500/5"
+          ? "bg-danger/10 border border-danger/30 text-danger"
+          : "bg-surface border border-border text-text-2 hov:text-danger hov:border-danger/30 hov:bg-danger/5"
       }`}
       aria-label={active ? "Remove from favorites" : "Add to favorites"}
+      aria-pressed={active}
     >
       <m.div
-        animate={active ? { scale: [1, 1.3, 1] } : {}}
-        transition={{ duration: 0.3 }}
+        animate={active ? { scale: [1, 1.2, 1] } : {}}
+        transition={{ duration: 0.25 }}
       >
-        <Heart className={`w-5 h-5 ${active ? "fill-current" : ""}`} />
+        <Heart className={`w-5 h-5 ${active ? "fill-current" : ""}`} aria-hidden="true" />
       </m.div>
-    </m.button>
+    </button>
   );
 }

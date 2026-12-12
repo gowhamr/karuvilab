@@ -1,5 +1,4 @@
-import { describe, it } from 'node:test';
-import assert from 'node:assert/strict';
+import { describe, it, expect } from 'vitest';
 import { extractTableOfContents, generateMarkdownTocText } from '../../features/markdown/utils/toc-extractor';
 
 describe('Markdown TOC Extractor', () => {
@@ -18,24 +17,24 @@ Setup steps.
 `;
 
     const headings = extractTableOfContents(md);
-    assert.equal(headings.length, 4);
+    expect(headings.length).toBe(4);
 
-    assert.equal(headings[0]?.text, 'Main Title');
-    assert.equal(headings[0]?.level, 1);
-    assert.equal(headings[0]?.lineNumber, 1);
-    assert.equal(headings[0]?.slug, 'main-title');
+    expect(headings[0]?.text).toBe('Main Title');
+    expect(headings[0]?.level).toBe(1);
+    expect(headings[0]?.lineNumber).toBe(1);
+    expect(headings[0]?.slug).toBe('main-title');
 
-    assert.equal(headings[1]?.text, 'Section 1: Introduction');
-    assert.equal(headings[1]?.level, 2);
-    assert.equal(headings[1]?.lineNumber, 4);
+    expect(headings[1]?.text).toBe('Section 1: Introduction');
+    expect(headings[1]?.level).toBe(2);
+    expect(headings[1]?.lineNumber).toBe(4);
 
-    assert.equal(headings[2]?.text, 'Subsection 1.1: Architecture');
-    assert.equal(headings[2]?.level, 3);
-    assert.equal(headings[2]?.lineNumber, 7);
+    expect(headings[2]?.text).toBe('Subsection 1.1: Architecture');
+    expect(headings[2]?.level).toBe(3);
+    expect(headings[2]?.lineNumber).toBe(7);
 
-    assert.equal(headings[3]?.text, 'Section 2: Getting Started');
-    assert.equal(headings[3]?.level, 2);
-    assert.equal(headings[3]?.lineNumber, 10);
+    expect(headings[3]?.text).toBe('Section 2: Getting Started');
+    expect(headings[3]?.level).toBe(2);
+    expect(headings[3]?.lineNumber).toBe(10);
   });
 
   it('ignores headings inside fenced code blocks', () => {
@@ -50,18 +49,18 @@ Setup steps.
 `;
 
     const headings = extractTableOfContents(md);
-    assert.equal(headings.length, 2);
-    assert.equal(headings[0]?.text, 'Document Title');
-    assert.equal(headings[1]?.text, 'Real Heading 2');
+    expect(headings.length).toBe(2);
+    expect(headings[0]?.text).toBe('Document Title');
+    expect(headings[1]?.text).toBe('Real Heading 2');
   });
 
   it('cleans markdown formatting from headings', () => {
     const md = `## **Bold Heading** and *Italic* and [Link Title](https://example.com) and \`code\``;
     const headings = extractTableOfContents(md);
 
-    assert.equal(headings.length, 1);
-    assert.equal(headings[0]?.text, 'Bold Heading and Italic and Link Title and code');
-    assert.equal(headings[0]?.level, 2);
+    expect(headings.length).toBe(1);
+    expect(headings[0]?.text).toBe('Bold Heading and Italic and Link Title and code');
+    expect(headings[0]?.level).toBe(2);
   });
 
   it('generates valid markdown Table of Contents text', () => {
@@ -72,14 +71,14 @@ Setup steps.
     ];
 
     const toc = generateMarkdownTocText(headings);
-    assert.ok(toc.includes('## Table of Contents'));
-    assert.ok(toc.includes('- [Overview](#overview)'));
-    assert.ok(toc.includes('  - [Installation](#installation)'));
-    assert.ok(toc.includes('    - [Configuration](#configuration)'));
+    expect(toc).toContain('## Table of Contents');
+    expect(toc).toContain('- [Overview](#overview)');
+    expect(toc).toContain('  - [Installation](#installation)');
+    expect(toc).toContain('    - [Configuration](#configuration)');
   });
 
   it('handles empty markdown safely', () => {
-    assert.deepEqual(extractTableOfContents(''), []);
-    assert.equal(generateMarkdownTocText([]), '');
+    expect(extractTableOfContents('')).toEqual([]);
+    expect(generateMarkdownTocText([])).toBe('');
   });
 });

@@ -1,5 +1,4 @@
-import { describe, it } from 'node:test';
-import assert from 'node:assert/strict';
+import { describe, it, expect } from 'vitest';
 import { parseFrontmatter } from '../../features/markdown/utils/frontmatter-parser';
 
 describe('Markdown Frontmatter Parser', () => {
@@ -17,14 +16,14 @@ This is the article body.
 `;
 
     const result = parseFrontmatter(md);
-    assert.equal(result.hasFrontmatter, true);
-    assert.equal(result.type, 'yaml');
-    assert.equal(result.attributes.title, 'Modern Web Engineering');
-    assert.equal(result.attributes.date, '2026-09-03');
-    assert.equal(result.attributes.author, 'Gowham');
-    assert.equal(result.attributes.draft, false);
-    assert.deepEqual(result.attributes.tags, ['nextjs', 'react', 'markdown']);
-    assert.ok(result.body.includes('# Main Content Here'));
+    expect(result.hasFrontmatter).toBe(true);
+    expect(result.type).toBe('yaml');
+    expect(result.attributes.title).toBe('Modern Web Engineering');
+    expect(result.attributes.date).toBe('2026-09-03');
+    expect(result.attributes.author).toBe('Gowham');
+    expect(result.attributes.draft).toBe(false);
+    expect(result.attributes.tags).toEqual(['nextjs', 'react', 'markdown']);
+    expect(result.body).toContain('# Main Content Here');
   });
 
   it('parses multiline list items in YAML frontmatter', () => {
@@ -39,9 +38,9 @@ Document body
 `;
 
     const result = parseFrontmatter(md);
-    assert.equal(result.hasFrontmatter, true);
-    assert.deepEqual(result.attributes.tags, ['engineering', 'privacy', 'speed']);
-    assert.equal(result.attributes.title, 'Multiline Tags');
+    expect(result.hasFrontmatter).toBe(true);
+    expect(result.attributes.tags).toEqual(['engineering', 'privacy', 'speed']);
+    expect(result.attributes.title).toBe('Multiline Tags');
   });
 
   it('parses TOML frontmatter (+++ ... +++)', () => {
@@ -53,11 +52,11 @@ Hello World
 `;
 
     const result = parseFrontmatter(md);
-    assert.equal(result.hasFrontmatter, true);
-    assert.equal(result.type, 'toml');
-    assert.equal(result.attributes.title, 'Hugo Post');
-    assert.equal(result.attributes.draft, true);
-    assert.ok(result.body.includes('Hello World'));
+    expect(result.hasFrontmatter).toBe(true);
+    expect(result.type).toBe('toml');
+    expect(result.attributes.title).toBe('Hugo Post');
+    expect(result.attributes.draft).toBe(true);
+    expect(result.body).toContain('Hello World');
   });
 
   it('returns hasFrontmatter: false when no frontmatter is present', () => {
@@ -66,9 +65,9 @@ No frontmatter at the top.
 `;
 
     const result = parseFrontmatter(md);
-    assert.equal(result.hasFrontmatter, false);
-    assert.equal(result.type, null);
-    assert.deepEqual(result.attributes, {});
-    assert.equal(result.body, md);
+    expect(result.hasFrontmatter).toBe(false);
+    expect(result.type).toBeNull();
+    expect(result.attributes).toEqual({});
+    expect(result.body).toBe(md);
   });
 });

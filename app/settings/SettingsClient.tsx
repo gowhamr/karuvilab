@@ -45,6 +45,15 @@ export default function SettingsClient() {
   const [searchQuery, setSearchQuery] = useState("");
   const [storageUsage, setStorageUsage] = useState<string>("...");
 
+  useEffect(() => {
+    if (!isHydrated) return;
+    if (activeSection === null && typeof window !== "undefined" && window.innerWidth >= 1024) {
+      Promise.resolve().then(() => {
+        setActiveSection("appearance");
+      });
+    }
+  }, [isHydrated, activeSection]);
+
   // Storage estimation
   useEffect(() => {
     if (!isHydrated) return;
@@ -118,20 +127,24 @@ export default function SettingsClient() {
     <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 min-h-screen pb-[calc(5rem+env(safe-area-inset-bottom,0px))] lg:pb-0">
       
       {/* ── Sidebar Navigation ─────────────────────────────────────────── */}
-      <aside className={cn("w-full lg:w-80 flex-shrink-0 space-y-8", activeSection ? "hidden lg:block" : "block")}>
-        <div className="space-y-6">
-          <div className="px-4 space-y-6">
+      <aside className={cn("w-full lg:w-80 flex-shrink-0 space-y-6", activeSection ? "hidden lg:block" : "block")}>
+        <div className="space-y-5">
+          <div className="space-y-4">
             <Link 
               href="/"
-              className="inline-flex items-center gap-2 text-tiny font-bold uppercase tracking-widest-sm-lg text-text-4 hover:text-blue transition-colors"
+              className="min-h-11 inline-flex items-center gap-2 px-2 -mx-2 text-sm font-medium text-text-2 hov:text-accent-text rounded-btn transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Back to Dashboard
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              <span>Back to dashboard</span>
             </Link>
 
+            {!activeSection && (
+              <h1 className="text-2xl font-semibold tracking-tight text-text lg:hidden">Settings</h1>
+            )}
+
             <div className="relative group">
-              <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-text-4 group-focus-within:text-blue transition-colors">
-                <Search className="w-4 h-4" />
+              <div className="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-text-muted group-focus-within:text-accent-text transition-colors">
+                <Search className="w-4 h-4" aria-hidden="true" />
               </div>
               <input 
                 type="text"
@@ -139,15 +152,15 @@ export default function SettingsClient() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 aria-label="Search settings"
-                className="w-full h-12 pl-11 pr-4 bg-bg border border-border rounded-2xl text-xs font-bold text-text placeholder:text-text-4 focus:border-blue/40 outline-none transition-all"
+                className="w-full min-h-11 h-11 pl-10 pr-4 bg-bg-input border border-border rounded-input text-sm text-text placeholder:text-text-muted focus:border-border-focus focus:ring-2 focus:ring-border-focus/20 outline-none transition-colors"
               />
             </div>
           </div>
           
-          <nav className="space-y-8 lg:max-h-[calc(100vh-250px)] lg:overflow-y-auto no-scrollbar px-1" aria-label="Settings Categories">
+          <nav className="space-y-6 lg:max-h-[calc(100vh-250px)] lg:overflow-y-auto no-scrollbar" aria-label="Settings Categories">
             {Object.entries(groupedItems).map(([group, items]) => (
-              <div key={group} className="space-y-2">
-                <h2 className="text-tiny font-bold uppercase tracking-widest-sm-lg text-text-4 px-4">{group}</h2>
+              <div key={group} className="space-y-1.5">
+                <h2 className="text-[13px] font-medium text-text-muted px-3">{group}</h2>
                 <div className="space-y-1">
                   {items.map((item) => {
                     const indicator = indicators[item.id as keyof typeof indicators];
@@ -155,40 +168,41 @@ export default function SettingsClient() {
                     
                     return (
                       <button
+                        type="button"
                         key={item.id}
                         aria-current={isActive ? 'page' : undefined}
                         onClick={() => setActiveSection(item.id)}
-                        className={`
-                          w-full group flex items-center gap-3 p-3 rounded-2xl transition-all text-left relative
-                          ${isActive 
-                            ? 'bg-blue text-white shadow-md shadow-blue/10' 
-                            : 'hover:bg-blue/5 text-text-2'}
-                        `}
+                        className={cn(
+                          "w-full min-h-14 group flex items-center gap-3 p-3 rounded-card transition-colors text-left relative outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
+                          isActive 
+                            ? "bg-primary text-white" 
+                            : "hov:bg-surface-elevated text-text-2 hov:text-text"
+                        )}
                       >
-                        <div className={`
-                          w-10 h-10 rounded-xl flex items-center justify-center transition-colors
-                          ${isActive ? 'bg-white/20' : 'bg-surface border border-border group-hover:bg-blue/10'}
-                        `}>
-                          <item.icon className="w-5 h-5" />
+                        <div className={cn(
+                          "w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors",
+                          isActive ? "bg-white/20 text-white" : "bg-surface border border-border text-text-2 group-hover:text-accent-text"
+                        )}>
+                          <item.icon className="w-5 h-5" aria-hidden="true" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-2">
-                            <div className="text-tiny font-bold uppercase tracking-widest-sm leading-none">{item.label}</div>
+                            <div className="text-sm font-medium leading-snug">{item.label}</div>
                             {indicator && (
                               <span className={cn(
-                                "text-[10px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded",
-                                isActive ? "bg-white/20 text-white" : "bg-blue/5 text-blue/60 group-hover:text-blue/80"
+                                "text-[13px] font-medium px-2 py-0.5 rounded-full shrink-0",
+                                isActive ? "bg-white/20 text-white" : "bg-primary/10 text-accent-text"
                               )}>
                                 {indicator}
                               </span>
                             )}
                           </div>
-                          <div className={`text-[11px] truncate font-medium mt-1 ${isActive ? 'text-indigo-100' : 'text-text-4'}`}>
+                          <div className={cn("text-[13px] truncate mt-0.5", isActive ? "text-white/90" : "text-text-muted")}>
                             {item.desc}
                           </div>
                         </div>
                         {isActive && (
-                          <ChevronRight className="w-4 h-4 opacity-60" />
+                          <ChevronRight className="w-4 h-4 opacity-80 shrink-0" aria-hidden="true" />
                         )}
                       </button>
                     );
@@ -198,19 +212,19 @@ export default function SettingsClient() {
             ))}
             {filteredItems.length === 0 && (
               <div className="px-4 py-8 text-center space-y-2">
-                <p className="text-xs font-black text-text-4 uppercase tracking-widest">No results found</p>
-                <p className="text-xs text-text-4 opacity-60">Try searching for theme, cache, or privacy.</p>
+                <p className="text-sm font-medium text-text">No results found</p>
+                <p className="text-[13px] text-text-muted">Try searching for theme, cache, or privacy.</p>
               </div>
             )}
           </nav>
         </div>
 
-        <div className="hidden lg:block p-6 bg-gradient-to-br from-blue/5 to-transparent border border-blue/10 rounded-3xl space-y-4">
-           <p className="text-xs font-black text-blue uppercase tracking-widest flex items-center gap-2">
-             <RefreshCw className="w-3 h-3" />
-             Local-First App
+        <div className="hidden lg:block p-5 bg-surface border border-border rounded-card space-y-2">
+           <p className="text-[13px] font-medium text-accent-text flex items-center gap-2">
+             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+             <span>Local-first app</span>
            </p>
-           <p className="text-xs text-text-4 font-bold leading-relaxed">
+           <p className="text-[13px] text-text-2 leading-relaxed">
              Settings are updated instantly and stored strictly on your device.
            </p>
         </div>
@@ -220,9 +234,9 @@ export default function SettingsClient() {
       <div className={cn("flex-1 min-w-0 lg:pb-0", activeSection ? "block" : "hidden lg:block")}>
         <AnimatePresence mode="wait">
           {!activeSection ? (
-            <div key="empty" className="hidden lg:flex flex-col items-center justify-center min-h-128 text-center space-y-4 text-text-4">
-              <Shield className="w-12 h-12 opacity-20" />
-              <p className="font-bold">Select a category to view settings</p>
+            <div key="empty" className="hidden lg:flex flex-col items-center justify-center min-h-128 text-center space-y-4 text-text-muted">
+              <Shield className="w-12 h-12 opacity-30" aria-hidden="true" />
+              <p className="font-medium">Select a category to view settings</p>
             </div>
           ) : (
             <m.div
@@ -230,37 +244,35 @@ export default function SettingsClient() {
               initial={{ opacity: 0, x: 10 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -10 }}
-              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              className="bg-surface border border-border/40 rounded-4xl lg:rounded-6xl p-6 md:p-10 lg:p-16 shadow-premium relative overflow-hidden"
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              className="bg-surface border border-border rounded-2xl lg:rounded-3xl p-4 sm:p-6 lg:p-8 relative overflow-hidden"
             >
-              <div className="absolute -top-24 -right-24 w-64 h-64 bg-blue/5 blur-3xl rounded-full pointer-events-none" />
-              <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-blue/5 blur-3xl rounded-full pointer-events-none" />
-              
-              <header className="mb-6 lg:mb-16 space-y-4 relative z-content">
+              <header className="mb-6 lg:mb-8 space-y-3 relative z-content">
                 <button 
+                  type="button"
                   onClick={() => setActiveSection(null)}
-                  className="lg:hidden inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest-sm text-text-4 hover:text-text mb-4"
+                  className="lg:hidden min-h-11 inline-flex items-center gap-2 px-2 -mx-2 text-sm font-medium text-text-2 hov:text-text rounded-btn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                 >
-                  <ArrowLeft className="w-4 h-4" />
-                  Settings Menu
+                  <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                  <span>Settings menu</span>
                 </button>
                 <div className="flex items-center gap-4">
-                  <div className="hidden lg:flex w-12 h-12 lg:w-16 lg:h-16 rounded-xl lg:rounded-2xl bg-blue/5 items-center justify-center text-blue shadow-inner shadow-blue/10">
+                  <div className="hidden lg:flex w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 items-center justify-center text-accent-text shrink-0">
                      {(() => {
                        const Icon = MENU_ITEMS.find(m => m.id === activeSection)?.icon || Sun;
-                       return <Icon className="w-6 h-6 lg:w-8 lg:h-8" />;
+                       return <Icon className="w-6 h-6" aria-hidden="true" />;
                      })()}
                   </div>
                   <div>
-                    <h1 className="text-xl lg:text-4xl font-black tracking-tight">
+                    <h1 className="text-2xl lg:text-3xl font-semibold tracking-tight text-text">
                       {MENU_ITEMS.find(m => m.id === activeSection)?.label}
                     </h1>
-                    <p className="hidden lg:block text-tiny font-bold uppercase tracking-widest-sm-lg text-text-4 mt-1">
+                    <p className="hidden lg:block text-[13px] font-medium text-text-muted mt-0.5">
                       {MENU_ITEMS.find(m => m.id === activeSection)?.group}
                     </p>
                   </div>
                 </div>
-                <p className="hidden lg:block text-sm text-text-4 font-medium max-w-2xl leading-relaxed pt-2">
+                <p className="hidden lg:block text-sm text-text-2 max-w-2xl leading-relaxed">
                   {MENU_ITEMS.find(m => m.id === activeSection)?.desc}. These preferences are synced across your local sessions automatically.
                 </p>
               </header>

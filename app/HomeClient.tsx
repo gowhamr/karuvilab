@@ -2,16 +2,16 @@
 
 import { useMemo, useEffect, useState, memo, useCallback, useDeferredValue } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { m, AnimatePresence, MotionConfig } from "framer-motion";
 import { ALL_TOOLS, CATEGORIES, getRecentTools, ToolEntry } from "@/src/tool-registry";
 import { ToolCard } from "@/components/ToolCard";
 import { HomeHero } from "./HomeHero";
+import { HomeDetectorPreview } from "@/components/ui/HomeDetectorPreview";
 import { CategoryChips } from "@/components/ui/CategoryChips";
 import dynamic from "next/dynamic";
 
-const QuickActionsDashboard = dynamic(() => import("@/components/ui/QuickActionsDashboard").then(mod => mod.QuickActionsDashboard), { ssr: false, loading: () => <div className="h-64 rounded-3xl bg-surface-2/30 animate-pulse border border-border" /> });
-const CollectionsDashboard = dynamic(() => import("@/components/ui/collections/CollectionsDashboard").then(mod => mod.CollectionsDashboard), { ssr: false, loading: () => <div className="h-96 rounded-3xl bg-surface-2/30 animate-pulse border border-border" /> });
+const QuickActionsDashboard = dynamic(() => import("@/components/ui/QuickActionsDashboard").then(mod => mod.QuickActionsDashboard), { ssr: false, loading: () => <div className="h-64 rounded-card bg-surface border border-border" /> });
+const CollectionsDashboard = dynamic(() => import("@/components/ui/collections/CollectionsDashboard").then(mod => mod.CollectionsDashboard), { ssr: false, loading: () => <div className="h-96 rounded-card bg-surface border border-border" /> });
 
 import { useSearchStore } from "@/src/store/useSearchStore";
 import { useFavoriteStore } from "@/src/store/useFavoriteStore";
@@ -23,7 +23,6 @@ import {
   Heart, FilterX
 } from "lucide-react";
 import { cn } from "@/src/lib/utils";
-import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { CATEGORY_ICONS } from "@/components/ui/Icons";
@@ -116,24 +115,24 @@ const SectionHeader = memo(function SectionHeader({
   title, subtitle, icon: Icon, badge, href, headingId,
 }: SectionHeaderProps) {
   return (
-    <div className="flex items-center justify-between mb-5 md:mb-6">
-      <div className="flex items-center gap-3">
+    <div className="flex items-center justify-between gap-4 mb-5 md:mb-6">
+      <div className="flex items-center gap-3 min-w-0">
         {Icon && (
-          <div className="w-9 h-9 rounded-xl bg-blue/8 border border-blue/12 flex items-center justify-center text-blue shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-accent-text shrink-0">
             <Icon className="w-4 h-4" aria-hidden="true" />
           </div>
         )}
-        <div>
-          <h2 id={headingId} className="text-base md:text-lg font-black tracking-tight text-text flex items-center gap-2">
-            {title}
+        <div className="min-w-0">
+          <h2 id={headingId} className="text-lg md:text-xl font-medium tracking-tight text-text flex items-center gap-2 flex-wrap">
+            <span>{title}</span>
             {badge && (
-              <span className="px-2 py-0.5 rounded-full bg-blue/8 border border-blue/12 text-[10px] font-bold uppercase tracking-widest text-blue">
+              <Badge variant="primary" size="sm">
                 {badge}
-              </span>
+              </Badge>
             )}
           </h2>
           {subtitle && (
-            <p className="text-xs text-text-muted font-medium mt-0.5">{subtitle}</p>
+            <p className="text-sm text-text-2 mt-0.5">{subtitle}</p>
           )}
         </div>
       </div>
@@ -141,9 +140,10 @@ const SectionHeader = memo(function SectionHeader({
         <Link
           href={href}
           aria-label={`Explore all ${title}`}
-          className="flex items-center gap-1 min-h-11 px-3 text-xs font-bold text-blue hover:text-blue-dark hover:bg-blue/5 rounded-lg transition-all uppercase tracking-widest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+          className="flex items-center gap-1 min-h-11 px-3 text-[13px] font-medium text-accent-text hov:text-text hov:bg-surface-elevated rounded-btn transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus shrink-0"
         >
-          See all <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>See all</span>
+          <ChevronRight className="w-4 h-4" aria-hidden="true" />
         </Link>
       )}
     </div>
@@ -159,7 +159,6 @@ const STATIC_RECOMMENDED_TOOLS = ALL_TOOLS.filter(t => CURATED_SUGGESTIONS.inclu
 const STATIC_POPULAR_DEFAULT = (ALL_TOOLS as ToolEntry[]).filter(t => t.popular).slice(0, 10);
 
 export default function HomeClient() {
-  const router = useRouter();
   const activeCategory   = useSearchStore(state => state.activeCategory);
   const setActiveCategory = useSearchStore(state => state.setActiveCategory);
   const isSidebarOpen     = useSearchStore(state => state.isSidebarOpen);
@@ -262,7 +261,7 @@ export default function HomeClient() {
     return (
       <section aria-labelledby="categories-heading" className="space-y-6">
         <SectionHeader
-          title={isFirstTime ? "Browse by Category" : "Popular Categories"}
+          title={isFirstTime ? "Browse by category" : "Popular categories"}
           subtitle="Find specialized toolsets for your tasks"
           icon={LayoutGrid}
           headingId="categories-heading"
@@ -277,44 +276,34 @@ export default function HomeClient() {
               <Link 
                 key={cat.id} 
                 href={cat.href} 
-                className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-card min-h-11"
+                className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg rounded-card min-h-11"
               >
                 <Card 
                   variant="interactive" 
                   padding="md" 
-                  className="h-full flex flex-col justify-between p-3.5 sm:p-5 min-h-[130px] sm:min-h-[140px] group transition-all duration-200 border-l-4"
-                  style={{ 
-                    borderLeftColor: cat.color,
-                  }}
+                  className="h-full flex flex-col justify-between p-4 sm:p-5 min-h-[132px] sm:min-h-[144px] group"
                 >
-                  <div className="space-y-2.5 sm:space-y-3">
-                    <div className="flex items-center justify-between gap-1 flex-wrap">
-                      <div 
-                        className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition-transform duration-200 group-hover:scale-105"
-                        style={{ 
-                          backgroundColor: `${cat.color}10`, 
-                          color: cat.color,
-                          border: `1px solid ${cat.color}20` 
-                        }}
-                      >
-                        <IconComponent className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-accent-text shrink-0">
+                        <IconComponent className="w-5 h-5" aria-hidden="true" />
                       </div>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         {isAiCategory && (
-                          <Badge variant="primary" size="sm" className="bg-primary/10 text-primary border border-primary/20 text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.2">
+                          <Badge variant="primary" size="sm">
                             AI
                           </Badge>
                         )}
-                        <Badge variant="neutral" size="sm" className="bg-surface-elevated/50 text-[10px] font-bold px-1.5 py-0.2">
-                          {count} {count === 1 ? 'tool' : 'tools'}
+                        <Badge variant="neutral" size="sm">
+                          {count} {count === 1 ? "tool" : "tools"}
                         </Badge>
                       </div>
                     </div>
                     <div>
-                      <h3 className="text-caption sm:text-body font-bold text-text-primary group-hover:text-primary transition-colors">
+                      <h3 className="text-base font-medium text-text group-hover:text-accent-text transition-colors">
                         {cat.label}
                       </h3>
-                      <p className="text-[11px] sm:text-caption text-text-secondary mt-0.5 sm:mt-1 line-clamp-2 leading-relaxed">
+                      <p className="text-sm text-text-2 mt-1 line-clamp-2 leading-relaxed">
                         {cat.description}
                       </p>
                     </div>
@@ -354,7 +343,7 @@ export default function HomeClient() {
     return (
       <section aria-labelledby="personal-heading-rec" className="space-y-6">
         <SectionHeader
-          title="Recommended for You"
+          title="Recommended for you"
           subtitle="Hand-picked local tools to get you started"
           icon={Sparkles}
           headingId="personal-heading-rec"
@@ -391,27 +380,35 @@ export default function HomeClient() {
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <button
+                type="button"
                 onClick={() => setShowSmartFilters(!showSmartFilters)}
                 aria-label="Toggle smart filters"
                 aria-expanded={showSmartFilters}
                 aria-controls="smart-filters-panel"
                 className={cn(
-                  "min-h-9 min-w-9 px-2 flex items-center justify-center gap-1 text-xs font-bold hover:bg-surface border rounded-lg transition-colors uppercase tracking-widest",
-                  activeFilters.length > 0 ? "border-brand-primary/50 text-brand-primary bg-brand-primary/5" : "border-border/80 text-text-3"
+                  "min-h-11 min-w-11 px-3 flex items-center justify-center gap-1.5 text-[13px] font-medium border rounded-btn transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
+                  activeFilters.length > 0
+                    ? "border-primary text-accent-text bg-primary/10"
+                    : "border-border-strong bg-surface text-text-2 hov:text-text hov:bg-surface-elevated"
                 )}
               >
-                <SlidersHorizontal className="w-4 h-4" />
-                {activeFilters.length > 0 && <span className="bg-brand-primary text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center">{activeFilters.length}</span>}
+                <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+                {activeFilters.length > 0 && (
+                  <span className="bg-primary text-white text-[13px] font-medium px-1.5 py-0.5 rounded-full leading-none">
+                    {activeFilters.length}
+                  </span>
+                )}
               </button>
 
               {isFiltering && (
                 <button
+                  type="button"
                   onClick={handleClearFilters}
                   aria-label="Clear active filter"
                   title="Clear filters"
-                  className="min-h-9 min-w-9 flex items-center justify-center text-blue hover:text-blue-600 hover:bg-blue/10 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue border border-transparent hover:border-blue/20"
+                  className="min-h-11 min-w-11 flex items-center justify-center text-accent-text hov:text-text hov:bg-surface-elevated rounded-btn transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus border border-border cursor-pointer"
                 >
-                  <FilterX className="w-4 h-4" />
+                  <FilterX className="w-4 h-4" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -423,30 +420,31 @@ export default function HomeClient() {
           {showSmartFilters && (
             <m.div
               id="smart-filters-panel"
-              initial={{ opacity: 0, scaleY: 0 }}
-              animate={{ opacity: 1, scaleY: 1 }}
-              exit={{ opacity: 0, scaleY: 0 }}
-              style={{ transformOrigin: 'top' }}
-              transition={{ duration: 0.2 }}
-              className="w-full bg-surface-2/40 border-b border-border/80 overflow-hidden"
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.15 }}
+              className="w-full bg-surface border-b border-border overflow-hidden"
             >
               <div className="max-w-7xl mx-auto px-4 md:px-8 py-4 space-y-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-text-muted">Smart Categories & Filtering</span>
+                <p className="text-[13px] font-medium text-text-2">Smart categories &amp; filtering</p>
                 <div className="flex flex-wrap gap-2">
                   {SMART_CATEGORIES.map(cat => {
                     const isSelected = activeFilters.includes(cat.id);
                     return (
                       <button
                         key={cat.id}
+                        type="button"
                         onClick={() => toggleSmartFilter(cat.id)}
+                        aria-pressed={isSelected}
                         className={cn(
-                          "px-3 py-2.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 select-none active:scale-95 min-h-11 outline-none focus-visible:ring-2 focus-visible:ring-blue/40",
-                          isSelected 
-                            ? "bg-brand-primary border-brand-primary text-white shadow-md shadow-brand-primary/10" 
-                            : "bg-surface border-border text-text-3 hover:text-text hover:border-text-4/30"
+                          "px-3.5 py-2 rounded-btn border text-[13px] font-medium transition-colors flex items-center gap-1.5 select-none active:scale-[0.985] min-h-11 outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
+                          isSelected
+                            ? "bg-primary border-primary text-white"
+                            : "bg-bg border-border text-text-2 hov:text-text hov:border-border-strong"
                         )}
                       >
-                        <span>{cat.emoji}</span>
+                        <span aria-hidden="true">{cat.emoji}</span>
                         <span>{cat.label}</span>
                       </button>
                     );
@@ -458,31 +456,42 @@ export default function HomeClient() {
         </AnimatePresence>
 
         {/* ── Main Tab Navigation ── */}
-        <div id="tools-tabs-nav" className="max-w-7xl mx-auto px-4 md:px-8 pt-4 flex items-end justify-between border-b border-border/80 gap-x-2">
-          <div className="flex gap-2 md:gap-6 shrink">
+        <div id="tools-tabs-nav" className="max-w-7xl mx-auto px-4 md:px-8 pt-4 flex items-end justify-between border-b border-border gap-x-2">
+          <div role="tablist" aria-label="Home view sections" className="flex gap-2 md:gap-4 shrink">
             <button
+              id="tab-browse"
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "tools"}
+              aria-controls="tool-grid-panel"
               onClick={() => setActiveTab("tools")}
               className={cn(
-                "pb-3 pt-2 text-[10px] sm:text-xs md:text-sm font-black uppercase tracking-widest transition-all relative min-h-11 px-2 md:px-4 flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-blue/40 rounded-t-lg shrink-0",
-                activeTab === "tools" ? "text-text" : "text-text-4 hover:text-text-2"
+                "pb-3 pt-2 text-sm font-medium transition-colors relative min-h-11 px-3 md:px-4 flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-t-lg shrink-0 cursor-pointer",
+                activeTab === "tools" ? "text-text" : "text-text-muted hov:text-text"
               )}
             >
-              Browse Tools
+              <span>Browse tools</span>
               {activeTab === "tools" && (
-                <m.div layoutId="tab-underline" className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-primary" />
+                <m.div layoutId="tab-underline" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
               )}
             </button>
             
             <button
+              id="tab-collections"
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "collections"}
+              aria-controls="collections-panel"
               onClick={() => setActiveTab("collections")}
               className={cn(
-                "pb-3 pt-2 text-[10px] sm:text-xs md:text-sm font-black uppercase tracking-widest transition-all relative flex items-center justify-center gap-1 sm:gap-1.5 min-h-11 px-2 md:px-4 outline-none focus-visible:ring-2 focus-visible:ring-blue/40 rounded-t-lg shrink-0",
-                activeTab === "collections" ? "text-text" : "text-text-4 hover:text-text-2"
+                "pb-3 pt-2 text-sm font-medium transition-colors relative flex items-center justify-center gap-1.5 min-h-11 px-3 md:px-4 outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-t-lg shrink-0 cursor-pointer",
+                activeTab === "collections" ? "text-text" : "text-text-muted hov:text-text"
               )}
             >
-              <FolderHeart className="w-3 h-3 sm:w-4 sm:h-4 hidden xs:block" /> Tool Collections
+              <FolderHeart className="w-4 h-4 hidden xs:block" aria-hidden="true" />
+              <span>Tool collections</span>
               {activeTab === "collections" && (
-                <m.div layoutId="tab-underline" className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-primary" />
+                <m.div layoutId="tab-underline" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
               )}
             </button>
           </div>
@@ -494,7 +503,7 @@ export default function HomeClient() {
             <div
               id="tool-grid-panel"
               role="tabpanel"
-              aria-labelledby={activeCategory ? `tab-${activeCategory}` : "tab-all"}
+              aria-labelledby="tab-browse"
               className="max-w-7xl mx-auto px-4 md:px-8 pt-6 md:pt-8 space-y-10 md:space-y-12"
             >
               <AnimatePresence mode="wait">
@@ -510,18 +519,25 @@ export default function HomeClient() {
                     aria-live="polite"
                   >
                     <SectionHeader
-                      title={activeCategory ? (CATEGORIES.find(c => c.id === activeCategory)?.label ?? "Tools") : "Smart Search Results"}
+                      title={activeCategory ? (CATEGORIES.find(c => c.id === activeCategory)?.label ?? "Tools") : "Smart search results"}
                       subtitle={`${filteredTools.length} tools match active filters`}
                       icon={LayoutGrid}
                     />
                     
                     {filteredTools.length === 0 ? (
-                      <div className="text-center py-20 bg-surface-2/10 border border-dashed border-border rounded-3xl flex flex-col items-center gap-3">
-                        <SlidersHorizontal className="w-8 h-8 text-text-4" />
+                      <div className="text-center py-14 px-4 bg-surface border border-border rounded-card flex flex-col items-center gap-4">
+                        <SlidersHorizontal className="w-8 h-8 text-text-muted" aria-hidden="true" />
                         <div>
-                          <p className="text-sm font-bold text-text">No tools match selected filter combination</p>
-                          <p className="text-xs text-text-muted mt-1">Try clearing some of the active filters.</p>
+                          <p className="text-base font-medium text-text">No tools match selected filter combination</p>
+                          <p className="text-sm text-text-2 mt-1">Try clearing some of the active filters.</p>
                         </div>
+                        <button
+                          type="button"
+                          onClick={handleClearFilters}
+                          className="min-h-11 px-4 rounded-btn bg-primary text-white text-sm font-medium hov:bg-primary-hover active:scale-[0.985] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
+                        >
+                          Clear all filters
+                        </button>
                       </div>
                     ) : (
                       <div className="space-y-12">
@@ -533,17 +549,14 @@ export default function HomeClient() {
                             return acc;
                           }, {} as Record<string, typeof filteredTools>)
                         ).map(([groupName, groupTools]) => (
-                          <m.section
+                          <section
                             key={groupName}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.3 }}
-                            className="space-y-6"
+                            className="space-y-5"
                           >
-                            <h2 className="text-xl font-black uppercase tracking-widest text-blue flex items-center gap-3">
-                              <span className="w-8 h-px bg-blue/20" />
-                              {groupName}
-                            </h2>
+                            <h3 className="text-base font-medium text-text flex items-center gap-3">
+                              <span className="w-6 h-px bg-border-strong" aria-hidden="true" />
+                              <span>{groupName}</span>
+                            </h3>
                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4 min-h-20 content-start">
                               {groupTools.map(tool => (
                                 <div key={tool.id} className="flex flex-col h-full">
@@ -551,7 +564,7 @@ export default function HomeClient() {
                                 </div>
                               ))}
                             </div>
-                          </m.section>
+                          </section>
                         ))}
                       </div>
                     )}
@@ -565,8 +578,8 @@ export default function HomeClient() {
                     className="space-y-10 md:space-y-12"
                   >
                     {/* 1. QuickActionsDashboard (Returning only) */}
-                    {hydrated && isReturning && (
-                      <AnimatePresence>
+                    <AnimatePresence>
+                      {hydrated && isReturning && (
                         <m.section
                           key="quick-actions"
                           initial={{ opacity: 0, y: 10 }}
@@ -582,57 +595,56 @@ export default function HomeClient() {
                             suggestedTools={suggestedTools}
                           />
                         </m.section>
-                      </AnimatePresence>
-                    )}
+                      )}
+                    </AnimatePresence>
 
-                    {/* 2. Popular Categories */}
+                    {/* 2. Input detector & launcher */}
+                    <HomeDetectorPreview />
+
+                    {/* 3. Popular Categories */}
                     {renderCategoriesSection(!isReturning)}
 
-                    {/* 3. Popular Tools */}
+                    {/* 4. Popular Tools */}
                     <section aria-labelledby="popular-heading">
                       <SectionHeader
                         title={t("common.popular")}
                         subtitle={isReturning ? "Most-used across all users" : "Most-used starter tools"}
                         icon={TrendingUp}
-                        badge="Hot"
+                        badge="Popular"
                         headingId="popular-heading"
                       />
-                      <m.div
-                        initial={false}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true, margin: "-60px" }}
-                        transition={{ duration: 0.4 }}
-                        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4"
-                      >
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4">
                         {popularTools.map(tool => (
                           <div key={tool.id} className="flex flex-col h-full">
                             <ToolCard tool={tool} compact />
                           </div>
                         ))}
-                      </m.div>
+                      </div>
                     </section>
 
-                    {/* 4. Personal or Recommended Tools */}
+                    {/* 5. Personal or Recommended Tools */}
                     {renderPersonalSection()}
 
-                    {/* 5. Discover More Promo Banner */}
-                    <div
-                      className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue/10 via-indigo-500/8 to-purple-500/10 border border-blue/15 p-6 md:p-8 flex flex-col sm:flex-row items-center justify-between gap-4"
-                    >
-                      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue/5 to-transparent" />
-                      <div className="relative flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-blue/15 border border-blue/20 flex items-center justify-center text-blue shrink-0">
-                          <Sparkles className="w-6 h-6" aria-hidden="true" />
+                    {/* 6. Browse All Tools Band */}
+                    <div className="rounded-card bg-surface-elevated border border-border p-6 md:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                      <div className="flex items-start sm:items-center gap-4">
+                        <div className="w-11 h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-accent-text shrink-0">
+                          <LayoutGrid className="w-5 h-5" aria-hidden="true" />
                         </div>
                         <div>
-                          <p className="font-black text-text text-base leading-tight">Discover 150+ free tools</p>
-                          <p className="text-sm text-text-muted mt-0.5">All local. No sign-up. No data sent to servers.</p>
+                          <p className="font-medium tracking-tight text-text text-base md:text-lg leading-snug">
+                            Browse 215 browser tools
+                          </p>
+                          <p className="text-sm text-text-2 mt-1 max-w-2xl">
+                            Local-first execution for files, text, images, and code, with explicit disclosures where tools use the network.
+                          </p>
                         </div>
                       </div>
-                      <Link href="/all-tools" passHref legacyBehavior>
-                        <Button variant="primary" size="md" className="min-w-[160px] cursor-pointer min-h-11 flex items-center justify-center">
-                          Browse All Tools
-                        </Button>
+                      <Link
+                        href="/all-tools/"
+                        className="inline-flex items-center justify-center font-medium tracking-tight transition-[transform,background-color] duration-150 outline-none select-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-elevated rounded-btn min-h-11 h-11 px-5 text-sm gap-2 bg-primary text-white hov:bg-primary-hover active:scale-[0.985] min-w-[160px] shrink-0"
+                      >
+                        Browse all tools
                       </Link>
                     </div>
                   </m.div>
@@ -641,7 +653,12 @@ export default function HomeClient() {
             </div>
           </>
         ) : (
-          <div className="max-w-7xl mx-auto px-4 md:px-8 pt-6 md:pt-8">
+          <div
+            id="collections-panel"
+            role="tabpanel"
+            aria-labelledby="tab-collections"
+            className="max-w-7xl mx-auto px-4 md:px-8 pt-6 md:pt-8"
+          >
             <CollectionsDashboard />
           </div>
         )}

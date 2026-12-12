@@ -2,10 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import * as Popover from '@radix-ui/react-popover';
-import { m, AnimatePresence } from 'framer-motion';
 import { Wifi, WifiOff, Shield, Activity, HardDrive, Database, Gauge } from 'lucide-react';
 import { useNetworkQuality } from '@/src/lib/hooks';
-import { ALL_TOOLS, findToolByPath } from '@/src/tool-registry';
+import { findToolByPath } from '@/src/tool-registry';
 import { usePathname } from 'next/navigation';
 import { useSettingsStore } from '@/src/store/settings/store';
 
@@ -32,7 +31,7 @@ export function OfflineSyncIndicator() {
 
   const currentTool = findToolByPath(pathname);
   const requiresNetwork = currentTool?.requiresNetwork;
-  
+
   const isFullyOnline = isOnline && trueInternet;
 
   let status: 'online' | 'degraded' | 'cached' | 'offline' = 'online';
@@ -48,11 +47,9 @@ export function OfflineSyncIndicator() {
     }
   }
 
-  const networkTools = ALL_TOOLS.filter(t => t.requiresNetwork);
-
   if (!mounted) {
     return (
-      <div className="w-11 h-11 md:w-10 md:h-10 rounded-xl bg-surface border border-border shimmer-wrapper opacity-50" />
+      <div className="w-11 h-11 rounded-xl bg-surface border border-border shimmer-wrapper opacity-50" />
     );
   }
 
@@ -61,29 +58,29 @@ export function OfflineSyncIndicator() {
       dotColor: 'bg-success',
       label: 'Online',
       icon: Wifi,
-      title: 'Online — Fully Operational',
-      desc: 'You have a stable internet connection. All tools and real-time APIs are ready.',
+      title: 'Online — Ready',
+      desc: 'Internet connection detected. Both local tools and network-enabled utilities are ready.',
     },
     degraded: {
-      dotColor: 'bg-amber-500',
+      dotColor: 'bg-warn',
       label: 'Limited',
       icon: WifiOff,
-      title: 'Connected, but no Internet',
-      desc: 'Your device is connected to a network, but we cannot reach the internet. Only offline tools will work.',
+      title: 'Connected without internet',
+      desc: 'Connected to a network, but external internet is unreachable. Local tools continue working.',
     },
     cached: {
-      dotColor: 'bg-amber-500',
+      dotColor: 'bg-warn',
       label: 'Cached',
       icon: WifiOff,
-      title: 'Offline — Using Local Data',
-      desc: 'Operating offline. Core utilities remain fully functional and private on your device.',
+      title: 'Offline — Local cache active',
+      desc: 'Working offline. Core browser tools remain available from your local cache.',
     },
     offline: {
       dotColor: 'bg-error',
       label: 'Offline',
       icon: WifiOff,
-      title: 'Offline — Degraded Mode',
-      desc: 'No connection. The current tool requires a live network and is currently unavailable.',
+      title: 'Offline — Network required',
+      desc: 'No connection detected. This tool requires a live network connection to run.',
     },
   };
 
@@ -96,25 +93,26 @@ export function OfflineSyncIndicator() {
         <Popover.Trigger asChild>
           <button
             className={`
-              w-11 h-11 md:w-auto md:h-10
-              flex items-center justify-center gap-2 
-              px-0 md:px-3 rounded-xl 
-              bg-surface border border-border 
-              hover:bg-mat-hover hover:text-blue transition-colors
+              w-11 h-11 md:w-auto md:min-h-11
+              flex items-center justify-center gap-2
+              px-0 md:px-3 rounded-xl
+              bg-surface border border-border
+              hov:bg-surface-elevated hov:border-border-strong transition-colors
               relative overflow-hidden group outline-none
-              ${status === 'online' ? 'text-text hover:border-success/30' : 'text-amber-500 hover:border-warn/30'}
+              focus-visible:ring-2 focus-visible:ring-border-focus
+              ${status === 'online' ? 'text-text hov:text-accent-text' : 'text-warn'}
             `}
             title={current.title}
-            aria-label={`Connection status: ${status}`}
+            aria-label={`Connection status: ${current.label}`}
           >
-            <span className="relative flex h-2 w-2">
+            <span className="relative flex h-2 w-2" aria-hidden="true">
               {status !== 'online' && (
                 <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${current.dotColor}`} />
               )}
               <span className={`relative inline-flex rounded-full h-2 w-2 ${current.dotColor}`} />
             </span>
-            <Icon className="w-4 h-4" />
-            <span className="hidden md:inline text-tiny font-bold uppercase tracking-widest-sm">{current.label}</span>
+            <Icon className="w-4 h-4" aria-hidden="true" />
+            <span className="hidden md:inline text-[13px] font-medium">{current.label}</span>
           </button>
         </Popover.Trigger>
 
@@ -122,65 +120,65 @@ export function OfflineSyncIndicator() {
           <Popover.Content
             align="end"
             sideOffset={8}
-            className="z-modal w-[340px] bg-surface border border-border rounded-3xl shadow-2xl p-5 space-y-4 animate-in fade-in zoom-in-95 duration-200 outline-none"
+            className="z-modal w-[340px] max-w-[calc(100vw-2rem)] bg-surface border border-border rounded-card shadow-lg p-5 space-y-4 outline-none"
           >
             {/* Header Status */}
             <div className="space-y-2">
-              <div className="flex items-center gap-2 text-tiny font-bold uppercase tracking-widest-sm text-text-4">
-                <span className={`w-2 h-2 rounded-full ${current.dotColor}`} />
-                Sync Status
+              <div className="flex items-center gap-2 text-[13px] font-medium text-text-muted">
+                <span className={`w-2 h-2 rounded-full ${current.dotColor}`} aria-hidden="true" />
+                <span>Sync status</span>
               </div>
-              <h3 className="text-sm font-black text-text tracking-tight">{current.title}</h3>
-              <p className="text-xs text-text-3 leading-relaxed">{current.desc}</p>
+              <h3 className="text-base font-medium text-text tracking-tight">{current.title}</h3>
+              <p className="text-[13px] text-text-2 leading-relaxed">{current.desc}</p>
             </div>
 
-            <div className="h-px bg-border/50" />
+            <div className="h-px bg-border" />
 
             {/* Current Tool Context & Cache Status */}
             <div className="grid grid-cols-2 gap-2">
-              <div className="p-3 bg-bg border border-border/50 rounded-xl space-y-1">
+              <div className="p-3 bg-bg border border-border rounded-lg space-y-1">
                 <div className="flex items-center gap-1.5 text-success">
-                  <Database className="w-4 h-4" />
-                  <span className="text-tiny font-bold uppercase tracking-widest-sm">Local Storage</span>
+                  <Database className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="text-[13px] font-medium">Local storage</span>
                 </div>
-                <p className="text-xs text-text-3">{storageUsage || "Measuring..."}</p>
+                <p className="text-[13px] text-text-2">{storageUsage || "Measuring..."}</p>
               </div>
-              
-              <div className="p-3 bg-bg border border-border/50 rounded-xl space-y-1">
-                <div className="flex items-center gap-1.5 text-blue">
-                  <HardDrive className="w-4 h-4" />
-                  <span className="text-tiny font-bold uppercase tracking-widest-sm">{currentTool ? "Current Tool" : "Current Page"}</span>
+
+              <div className="p-3 bg-bg border border-border rounded-lg space-y-1">
+                <div className="flex items-center gap-1.5 text-accent-text">
+                  <HardDrive className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="text-[13px] font-medium">{currentTool ? "Current tool" : "Current page"}</span>
                 </div>
-                <p className="text-xs text-text-3">
-                  {currentTool ? (requiresNetwork ? "Requires Network" : "Browser Isolated") : "Browser Isolated"}
+                <p className="text-[13px] text-text-2">
+                  {currentTool ? (requiresNetwork ? "Uses network" : "Runs locally") : "Local shell"}
                 </p>
               </div>
             </div>
 
             {/* Network Quality Metrics */}
             {isFullyOnline && (effectiveType || downlink !== null || rtt !== null) && (
-              <div className="p-3 bg-bg border border-border/50 rounded-xl space-y-2">
-                 <div className="flex items-center gap-1.5 text-text-2">
-                  <Activity className="w-4 h-4" />
-                  <span className="text-tiny font-bold uppercase tracking-widest-sm">Network Quality</span>
+              <div className="p-3 bg-bg border border-border rounded-lg space-y-2">
+                <div className="flex items-center gap-1.5 text-text-2">
+                  <Activity className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="text-[13px] font-medium">Network quality</span>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   {effectiveType && (
                     <div>
-                      <div className="text-[10px] text-text-4 font-bold uppercase tracking-wider mb-0.5">Type</div>
-                      <div className="text-xs font-mono text-text">{effectiveType.toUpperCase()}</div>
+                      <div className="text-[13px] text-text-muted font-medium mb-0.5">Type</div>
+                      <div className="text-[13px] font-mono text-text">{effectiveType.toUpperCase()}</div>
                     </div>
                   )}
                   {downlink !== null && (
                     <div>
-                      <div className="text-[10px] text-text-4 font-bold uppercase tracking-wider mb-0.5">Speed</div>
-                      <div className="text-xs font-mono text-text">{downlink} Mbps</div>
+                      <div className="text-[13px] text-text-muted font-medium mb-0.5">Speed</div>
+                      <div className="text-[13px] font-mono text-text">{downlink} Mbps</div>
                     </div>
                   )}
                   {rtt !== null && (
                     <div>
-                      <div className="text-[10px] text-text-4 font-bold uppercase tracking-wider mb-0.5">Latency</div>
-                      <div className="text-xs font-mono text-text">{rtt} ms</div>
+                      <div className="text-[13px] text-text-muted font-medium mb-0.5">Latency</div>
+                      <div className="text-[13px] font-mono text-text">{rtt} ms</div>
                     </div>
                   )}
                 </div>
@@ -188,12 +186,12 @@ export function OfflineSyncIndicator() {
             )}
 
             {/* Privacy Note */}
-            <div className="flex items-start gap-3 p-3 bg-bg border border-border/50 rounded-2xl">
-              <Shield className="w-4 h-4 text-success shrink-0 mt-0.5" />
-              <div className="space-y-0.5">
-                <h4 className="text-tiny font-bold uppercase tracking-widest-sm text-text-2">100% Client-Side</h4>
-                <p className="text-xs text-text-3 leading-normal">
-                  KaruviLab processes all sensitive data in-browser. Your inputs are never transmitted to external servers.
+            <div className="flex items-start gap-3 p-3 bg-bg border border-border rounded-lg">
+              <Shield className="w-4 h-4 text-success shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-1">
+                <h4 className="text-[13px] font-medium text-text">Local-first core</h4>
+                <p className="text-[13px] text-text-2 leading-relaxed">
+                  Core file, PDF, image, and developer tools run locally in your browser. Network-enabled utilities and optional feedback submissions disclose when they connect.
                 </p>
               </div>
             </div>
@@ -209,12 +207,12 @@ export function OfflineSyncIndicator() {
               window.dispatchEvent(new CustomEvent('toggle-developer-panel'));
             }
           }}
-          className="w-11 h-11 md:w-auto md:h-10 flex items-center justify-center gap-1.5 px-0 md:px-3 rounded-xl bg-surface border border-blue/40 hover:border-blue text-blue hover:bg-blue/10 transition-colors outline-none cursor-pointer"
+          className="w-11 h-11 md:w-auto md:min-h-11 flex items-center justify-center gap-1.5 px-0 md:px-3 rounded-xl bg-surface border border-border hov:border-border-strong text-accent-text hov:bg-surface-elevated transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
           title="Performance Inspector (Developer Mode)"
           aria-label="Open Performance Inspector"
         >
-          <Gauge className="w-4 h-4 text-blue animate-pulse" />
-          <span className="hidden md:inline text-tiny font-bold uppercase tracking-widest-sm">Inspector</span>
+          <Gauge className="w-4 h-4 text-accent-text" aria-hidden="true" />
+          <span className="hidden md:inline text-[13px] font-medium">Inspector</span>
         </button>
       )}
     </div>

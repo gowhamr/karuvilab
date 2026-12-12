@@ -53,3 +53,28 @@ export async function getSupportedFormats(): Promise<string[]> {
   const results = await Promise.all(formats.map(isFormatSupported));
   return formats.filter((_, i) => results[i]);
 }
+
+const MIME_EXTENSION_MAP: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/avif': 'avif',
+  'image/bmp': 'bmp',
+  'image/gif': 'gif',
+};
+
+/**
+ * Builds the compressed output filename with an extension matching the encoded MIME type.
+ */
+export function getCompressedFilename(originalName: string, mimeType: string): string {
+  const normalizedMime = mimeType.toLowerCase().trim();
+  const mappedExt = MIME_EXTENSION_MAP[normalizedMime];
+  const baseName = originalName.replace(/\.[^.]+$/, '') || 'image';
+  if (mappedExt) {
+    return `compressed-${baseName}.${mappedExt}`;
+  }
+  const origExtMatch = originalName.match(/\.([^.]+)$/);
+  const fallbackExt = origExtMatch ? origExtMatch[1]!.toLowerCase() : 'png';
+  return `compressed-${baseName}.${fallbackExt}`;
+}

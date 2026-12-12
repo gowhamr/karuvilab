@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { useFavoriteStore } from "@/src/store/useFavoriteStore";
-import { Grid, List, Search, ArrowUpDown, Sparkles } from "lucide-react";
+import { Grid, List, Search, ArrowUpDown } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 
 type SortOption = "alphabetical" | "popular" | "newest" | "favorites";
@@ -102,18 +102,18 @@ export default function AllToolsClient() {
     <div className="max-w-7xl mx-auto px-4 md:px-8 pt-6 pb-20 md:pb-12 space-y-8">
       {/* ── Header ── */}
       <div className="space-y-4">
-        <Breadcrumbs title="All Tools" />
-        <h1 className="text-h1 font-black font-poppins tracking-tight text-text-primary">Universal Toolkit</h1>
-        <p className="text-text-secondary text-body max-w-3xl leading-relaxed">
-          Explore our complete collection of privacy-first tools. No uploads, no accounts, just pure browser-side power.
+        <Breadcrumbs title="All browser tools" />
+        <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-text">All browser tools</h1>
+        <p className="text-text-2 text-base max-w-3xl leading-relaxed">
+          215 utilities for files, PDFs, images, code, and math. Core tools run locally in your browser without an account; network tools state when they connect.
         </p>
       </div>
 
       {/* ── Toolbar / Controls ── */}
-      <Card variant="glass" padding="sm" className="flex flex-col md:flex-row gap-4 items-center justify-between shadow-sm">
+      <Card variant="default" padding="sm" className="flex flex-col md:flex-row gap-4 items-center justify-between">
         {/* Search */}
         <div className="relative w-full md:w-80">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" aria-hidden="true" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" aria-hidden="true" />
           <input
             id="all-tools-search"
             type="search"
@@ -121,45 +121,48 @@ export default function AllToolsClient() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Search all tools"
-            className="w-full pl-10 pr-4 py-2 bg-surface border border-divider rounded-input text-caption text-text-primary placeholder:text-text-secondary/50 outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all h-10"
+            className="w-full min-h-11 h-11 pl-10 pr-4 py-2 bg-bg-input border border-border rounded-input text-sm text-text placeholder:text-text-muted outline-none focus:border-border-focus focus:ring-2 focus:ring-border-focus/20 transition-colors"
           />
         </div>
 
         {/* Sort & View Mode */}
         <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
           <div className="flex items-center gap-2">
-            <ArrowUpDown className="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true" />
+            <ArrowUpDown className="w-4 h-4 text-text-muted shrink-0" aria-hidden="true" />
             <select
+              aria-label="Sort tools"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="bg-surface border border-divider rounded-lg px-3 py-1.5 text-caption font-bold text-text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 cursor-pointer h-10"
+              className="min-h-11 h-11 bg-bg-input border border-border rounded-btn px-3 py-2 text-sm font-medium text-text outline-none focus:border-border-focus focus:ring-2 focus:ring-border-focus/20 cursor-pointer"
             >
-              <option value="popular">Popular First</option>
-              <option value="newest">Newest Added</option>
+              <option value="popular">Popular first</option>
+              <option value="newest">Newest added</option>
               <option value="alphabetical">Alphabetical</option>
-              <option value="favorites">Favorites Pinned</option>
+              <option value="favorites">Favorites pinned</option>
             </select>
           </div>
 
-          <div className="flex items-center border border-divider rounded-lg overflow-hidden bg-surface h-10">
+          <div className="flex items-center border border-border rounded-btn overflow-hidden bg-surface-elevated min-h-11">
             <button
+              type="button"
               onClick={() => setViewMode("grid")}
               aria-label="Switch to grid view"
               aria-pressed={viewMode === "grid"}
               className={cn(
-                "p-2 text-text-secondary hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                viewMode === "grid" ? "bg-primary/10 text-primary" : ""
+                "min-w-11 min-h-11 flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
+                viewMode === "grid" ? "bg-primary text-white" : "text-text-muted hov:text-text hov:bg-surface"
               )}
             >
               <Grid className="w-4 h-4" aria-hidden="true" />
             </button>
             <button
+              type="button"
               onClick={() => setViewMode("list")}
               aria-label="Switch to list view"
               aria-pressed={viewMode === "list"}
               className={cn(
-                "p-2 text-text-secondary hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                viewMode === "list" ? "bg-primary/10 text-primary" : ""
+                "min-w-11 min-h-11 flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
+                viewMode === "list" ? "bg-primary text-white" : "text-text-muted hov:text-text hov:bg-surface"
               )}
             >
               <List className="w-4 h-4" aria-hidden="true" />
@@ -173,17 +176,17 @@ export default function AllToolsClient() {
         <Button
           variant={activeCategory === "all" ? "primary" : "secondary"}
           size="sm"
-          className="rounded-full shrink-0 font-poppins"
+          className="rounded-full shrink-0"
           onClick={() => setActiveCategory("all")}
         >
-          All Categories
+          All categories
         </Button>
         {CATEGORIES.map((cat) => (
           <Button
             key={cat.id}
             variant={activeCategory === cat.id ? "primary" : "secondary"}
             size="sm"
-            className="rounded-full shrink-0 font-poppins"
+            className="rounded-full shrink-0"
             onClick={() => setActiveCategory(cat.id)}
           >
             {cat.label}
@@ -193,12 +196,12 @@ export default function AllToolsClient() {
 
       {/* ── Main Grid / List ── */}
       {sortedTools.length === 0 ? (
-        <Card variant="glass" padding="lg" className="text-center space-y-3">
-          <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto">
-            <Search className="w-6 h-6" />
+        <Card variant="default" padding="lg" className="text-center space-y-3">
+          <div className="w-12 h-12 rounded-full bg-primary/10 text-accent-text flex items-center justify-center mx-auto">
+            <Search className="w-6 h-6" aria-hidden="true" />
           </div>
-          <h2 className="text-title font-bold text-text-primary font-poppins">No tools match your criteria</h2>
-          <p className="text-caption text-text-secondary max-w-sm mx-auto">
+          <h2 className="text-xl font-semibold tracking-tight text-text">No tools match your criteria</h2>
+          <p className="text-sm text-text-muted max-w-sm mx-auto">
             Try resetting your search query or choosing a different category.
           </p>
         </Card>
@@ -206,8 +209,8 @@ export default function AllToolsClient() {
         <div className="space-y-12">
           {groupedTools.map(group => (
             <section key={group.title} className="space-y-6">
-              <h2 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-3">
-                <span className="w-8 h-px bg-primary/20" />
+              <h2 className="text-xl font-semibold tracking-tight text-text flex items-center gap-3">
+                <span className="w-6 h-px bg-border-strong" aria-hidden="true" />
                 {group.title}
               </h2>
               {viewMode === "grid" ? (
@@ -219,24 +222,28 @@ export default function AllToolsClient() {
               ) : (
                 <div className="space-y-2 max-w-4xl">
                   {group.tools.map(tool => (
-                    <Link key={tool.id} href={tool.href}>
-                      <Card variant="interactive" padding="sm" className="flex items-center justify-between gap-4 mb-2 group">
+                    <Link
+                      key={tool.id}
+                      href={tool.href}
+                      className="block rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                    >
+                      <Card variant="interactive" padding="sm" className="flex items-center justify-between gap-4 mb-2 group min-h-14">
                         <div className="flex items-center gap-3.5 min-w-0">
-                          <div className="w-10 h-10 rounded-lg bg-primary/5 border border-primary/10 flex items-center justify-center text-primary group-hover:scale-105 transition-transform shrink-0">
+                          <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-accent-text group-hov:scale-105 transition-transform shrink-0">
                             <ToolIcon toolId={tool.id} category={tool.category} className="w-5 h-5" />
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <h4 className="text-body font-bold text-text-primary group-hover:text-primary transition-colors truncate">
+                              <h3 className="text-base font-medium text-text group-hov:text-accent-text transition-colors truncate">
                                 {tool.name}
-                              </h4>
+                              </h3>
                               {isNewTool(tool) && (
-                                <Badge variant="primary" size="sm" className="text-[9px]">
+                                <Badge variant="primary" size="sm">
                                   New
                                 </Badge>
                               )}
                             </div>
-                            <p className="text-caption text-text-secondary truncate max-w-xl hidden sm:block">
+                            <p className="text-sm text-text-2 truncate max-w-xl hidden sm:block">
                               {tool.desc}
                             </p>
                           </div>
@@ -244,12 +251,12 @@ export default function AllToolsClient() {
 
                         <div className="flex items-center gap-2 shrink-0">
                           {activeCategory === "all" && (
-                            <Badge variant="neutral" size="sm" className="text-[10px]">
+                            <Badge variant="neutral" size="sm" className="capitalize">
                               {tool.category}
                             </Badge>
                           )}
                           {!tool.requiresNetwork && (
-                            <Badge variant="success" size="sm" className="text-[10px] hidden sm:inline-flex">
+                            <Badge variant="success" size="sm" className="hidden sm:inline-flex">
                               Offline
                             </Badge>
                           )}

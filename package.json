@@ -15,7 +15,7 @@
     "lint": "eslint .",
     "generate-tool": "node scripts/scaffold-tool.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
-    "test": "node --import ./scripts/register-hooks.mjs scripts/run-unit-tests.mjs",
+    "test": "vitest run",
     "test:ui": "vitest --ui",
     "tauri": "tauri",
     "postinstall": "node scripts/check-ts-version.mjs && node scripts/sync-workers.mjs",

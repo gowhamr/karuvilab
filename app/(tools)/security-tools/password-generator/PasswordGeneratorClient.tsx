@@ -169,10 +169,11 @@ export default function PasswordGeneratorClient() {
             </div>
 
             <button
+              type="button"
               onClick={generate}
               disabled={[useUpper, useLower, useNums, useSyms].filter(Boolean).length === 0}
               className={cn(
-                "w-full py-4 text-white text-sm font-black uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2 group",
+                "w-full min-h-11 py-4 text-white text-sm font-black uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2 group outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
                 [useUpper, useLower, useNums, useSyms].filter(Boolean).length === 0 
                   ? "bg-surface-elevated text-text-muted cursor-not-allowed" 
                   : "bg-blue hover:shadow-lg hover:shadow-blue/20 active:scale-98"
@@ -259,15 +260,17 @@ export default function PasswordGeneratorClient() {
                       )}
                     >
                       <span className="font-mono text-sm sm:text-base text-text break-all flex-1 selection:bg-blue/20">{pw}</span>
-                      <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity">
                          <button 
+                          type="button"
                           onClick={() => {
                             checkBreach(pw);
                           }}
-                          className="p-2 text-text-muted hover:text-blue transition-colors"
+                          className="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-text-muted hover:text-blue transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                           title="Analyze this password"
+                          aria-label="Analyze this password"
                          >
-                           <Info className="w-4 h-4" />
+                           <Info className="w-4 h-4" aria-hidden="true" />
                          </button>
                          <CopyButton text={pw} />
                       </div>
@@ -318,13 +321,15 @@ export default function PasswordGeneratorClient() {
                   {history.map((pw, i) => (
                     <div key={i} className="flex items-center justify-between gap-3 p-2 rounded-lg hover:bg-bg transition-colors group">
                       <span className="font-mono text-xs text-text-muted break-all flex-1 truncate">{pw}</span>
-                      <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity">
                          <button 
+                          type="button"
                           onClick={() => checkBreach(pw)}
-                          className="p-1 hover:text-blue transition-colors"
+                          className="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-text-muted hover:text-blue transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                           title="Check for breaches"
+                          aria-label="Check password for breaches"
                          >
-                           <AlertTriangle className="w-3 h-3" />
+                           <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                          </button>
                          <CopyButton text={pw} />
                       </div>

@@ -2,7 +2,7 @@
 
 import React, { memo } from 'react';
 import { useImageCompressStore } from '../store';
-import { formatSize, getReduction } from '../utils';
+import { formatSize, getReduction, getCompressedFilename } from '../utils';
 import { X, CheckCircle2, AlertCircle, Download, RefreshCw, Image as ImageIcon, RotateCcw } from 'lucide-react';
 import { m, AnimatePresence } from 'framer-motion';
 
@@ -101,7 +101,7 @@ const ImageQueueItemComponent = memo(({ item, removeFile, compressItem }: any) =
             </button>
             <a 
               href={item.compressedUrl!} 
-              download={`compressed-${item.file.name}`}
+              download={getCompressedFilename(item.file.name, item.settings.format)}
               aria-label="Download individual image"
               className="w-10 h-10 rounded-xl bg-blue/10 text-blue flex items-center justify-center hover:bg-blue hover:text-white transition-all shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-blue"
             >

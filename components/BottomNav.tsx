@@ -30,8 +30,7 @@ export const BottomNav = memo(function BottomNav() {
 
   return (
     <nav
-      className="fixed left-4 right-4 z-nav md:hidden bg-surface/80 backdrop-blur-lg border border-divider rounded-fab py-2 px-3 shadow-xl shadow-black/20"
-      style={{ bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
+      className="fixed left-4 right-4 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-nav md:hidden bg-surface border border-border rounded-fab py-1.5 px-3 shadow-md"
       aria-label="Mobile navigation"
     >
       <div className="flex items-center justify-between max-w-md mx-auto">
@@ -43,11 +42,12 @@ export const BottomNav = memo(function BottomNav() {
             return (
               <button
                 key={item.label}
+                type="button"
                 onClick={handleSearch}
-                className="relative flex flex-col items-center justify-center text-text-secondary hover:text-primary transition-colors w-12 h-12 outline-none rounded-full focus-visible:ring-2 focus-visible:ring-primary"
-                aria-label="Search"
+                className="relative flex flex-col items-center justify-center text-text-2 hov:text-text hov:bg-surface-elevated transition-colors w-12 h-12 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-[0.985] cursor-pointer"
+                aria-label="Search tools"
               >
-                <Icon className="w-5 h-5" strokeWidth={2} />
+                <Icon className="w-5 h-5" strokeWidth={1.8} aria-hidden="true" />
                 <span className="sr-only">Search</span>
               </button>
             );
@@ -59,14 +59,15 @@ export const BottomNav = memo(function BottomNav() {
               href={item.href!}
               aria-label={item.label}
               aria-current={isActive ? "page" : undefined}
-              className="relative flex flex-col items-center justify-center w-12 h-12 outline-none rounded-full focus-visible:ring-2 focus-visible:ring-primary group"
+              className="relative flex flex-col items-center justify-center w-12 h-12 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface hov:bg-surface-elevated transition-colors group"
             >
-              <div className="relative flex items-center justify-center transition-transform active:scale-95">
+              <div className="relative flex items-center justify-center transition-transform active:scale-[0.985]">
                 <Icon 
                   className={`w-5 h-5 transition-colors duration-150 ${
-                    isActive ? "text-primary" : "text-text-secondary group-hover:text-text-primary"
+                    isActive ? "text-accent-text" : "text-text-2 group-hover:text-text"
                   }`} 
-                  strokeWidth={2} 
+                  strokeWidth={isActive ? 2.2 : 1.8}
+                  aria-hidden="true"
                 />
                 
                 <AnimatePresence>
@@ -74,7 +75,7 @@ export const BottomNav = memo(function BottomNav() {
                     <m.span 
                       layoutId="mobile-nav-dot"
                       className="absolute -bottom-1.5 w-1 h-1 rounded-full bg-primary"
-                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                      transition={{ duration: 0.18 }}
                     />
                   )}
                 </AnimatePresence>

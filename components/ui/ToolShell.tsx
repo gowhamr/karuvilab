@@ -46,8 +46,17 @@ export async function ToolShell({ title, description, category, children, toolId
   }
 
   let baseDesc = content?.detailedDescription ?? reg.detailedDescription ?? '';
+  const hasOptionalNetwork =
+    Boolean(currentTool?.requiresNetwork) ||
+    currentTool?.id === 'password-generator' ||
+    currentTool?.id === 'html-viewer' ||
+    currentTool?.id === 'qa-workbench';
   if (!/privacy|data collection|local processing|no uploads/i.test(baseDesc)) {
-    baseDesc += (baseDesc ? `\n\n` : ``) + `### Privacy & Security Guarantee\nYour data is highly sensitive and we treat it with the utmost respect. **Zero Data Collection:** This tool operates completely locally within your browser. We do not collect, store, or transmit your inputs to our servers. There are no analytics tracking your specific inputs. You can even use this tool completely offline after the initial page load. Your privacy is 100% guaranteed.`;
+    if (hasOptionalNetwork) {
+      baseDesc += (baseDesc ? `\n\n` : ``) + `### Privacy & Network Disclosure\nCore calculations and formatting run in your browser, while this tool performs targeted external network requests (such as fetching public reference data or user-specified URLs). See our Privacy Policy for full details.`;
+    } else {
+      baseDesc += (baseDesc ? `\n\n` : ``) + `### Privacy & Security Guarantee\nYour data is highly sensitive and we treat it with the utmost respect. **Local Browser Processing:** This tool processes your inputs locally within your browser without uploading files to KaruviLab servers. You can use this tool offline after the initial page load (optional feedback forms transmit only what you explicitly submit).`;
+    }
   }
 
   // Merge registry content with props content on the server

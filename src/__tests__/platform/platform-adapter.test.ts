@@ -1,4 +1,13 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
+
+vi.mock('@/src/store/idb-storage', () => ({
+  idbStorage: {
+    getItem: vi.fn().mockResolvedValue(null),
+    setItem: vi.fn().mockResolvedValue(undefined),
+    removeItem: vi.fn().mockResolvedValue(undefined),
+  },
+}));
 import {
   detectPlatform,
   detectOS,
@@ -103,17 +112,26 @@ describe('Platform Adapter Layer', () => {
       const originalCreate = URL.createObjectURL;
       const originalRevoke = URL.revokeObjectURL;
       let created = false;
+      let revoked = false;
       URL.createObjectURL = () => {
         created = true;
         return 'blob:test-p01';
       };
-      URL.revokeObjectURL = () => {};
+      URL.revokeObjectURL = (url: string) => {
+        if (url === 'blob:test-p01') revoked = true;
+      };
 
+      vi.useFakeTimers();
       try {
         const ops = new PlatformFileOperations();
         await ops.saveFile('sample.txt', 'test content', 'text/plain');
         expect(created).toBe(true);
+        expect(revoked).toBe(false);
+
+        vi.advanceTimersByTime(10000);
+        expect(revoked).toBe(true);
       } finally {
+        vi.useRealTimers();
         URL.createObjectURL = originalCreate;
         URL.revokeObjectURL = originalRevoke;
       }

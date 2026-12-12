@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { ToolInput } from "@/components/ui/ToolInput";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { useObjectUrlManager } from "@/src/lib/hooks";
+import { dataUrlToBlob } from "@/src/lib/utils";
 import { Wifi, Lock, Eye, EyeOff, Download, Loader2 } from "lucide-react";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 
@@ -15,6 +16,7 @@ export default function WifiQrCodeClient() {
   const [hidden, setHidden] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [qrBlobUrl, setQrBlobUrl] = useState<string | null>(null);
+  const [qrError, setQrError] = useState<string | null>(null);
   const urlToRevokeRef = useRef<string | null>(null);
 
   const wifiData = ssid ? `WIFI:S:${ssid};T:${type};P:${password};${hidden ? 'H:true' : ''};;` : "";
@@ -33,6 +35,7 @@ export default function WifiQrCodeClient() {
     if (wifiData) {
       const generateLocalQr = async () => {
         try {
+          setQrError(null);
           const QRCode = (await import("qrcode")).default || await import("qrcode");
           const dataUrl = await QRCode.toDataURL(wifiData, {
             width: 600,
@@ -40,8 +43,7 @@ export default function WifiQrCodeClient() {
             color: { dark: "#000000", light: "#ffffff" }
           });
           if (!active) return;
-          const res = await fetch(dataUrl);
-          const blob = await res.blob();
+          const blob = dataUrlToBlob(dataUrl);
           const url = createUrl(blob);
           
           if (urlToRevokeRef.current) {
@@ -49,12 +51,19 @@ export default function WifiQrCodeClient() {
           }
           urlToRevokeRef.current = url;
           setQrBlobUrl(url);
-        } catch (err) {
-          console.error("QR Generation failed:", err);
+        } catch {
+          if (!active) return;
+          if (urlToRevokeRef.current) {
+            revokeUrl(urlToRevokeRef.current);
+            urlToRevokeRef.current = null;
+          }
+          setQrBlobUrl(null);
+          setQrError("Unable to generate WiFi QR code.");
         }
       };
       generateLocalQr();
     } else {
+      setQrError(null);
       if (urlToRevokeRef.current) {
         revokeUrl(urlToRevokeRef.current);
         urlToRevokeRef.current = null;
@@ -141,7 +150,11 @@ export default function WifiQrCodeClient() {
           {ssid ? (
             <>
               <div className="p-6 bg-white rounded-3xl shadow-xl relative min-w-52 min-h-52 flex items-center justify-center">
-                {!qrBlobUrl ? (
+                {qrError ? (
+                  <div role="alert" className="text-sm font-semibold text-error text-center px-4">
+                    {qrError}
+                  </div>
+                ) : !qrBlobUrl ? (
                   <div className="flex flex-col items-center gap-2">
                     <Loader2 className="w-8 h-8 animate-spin text-blue/30" />
                     <span className="text-xs font-bold text-text-muted">INITIALIZING...</span>

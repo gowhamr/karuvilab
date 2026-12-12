@@ -59,28 +59,28 @@ export const ToolCard = memo(function ToolCard({ tool, compact, hideCategory }: 
         aria-label={tool.name}
         onMouseEnter={handlePreload}
         onTouchStart={handlePreload}
-        className="block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-card transition-transform duration-150 active:scale-[0.98]"
+        className="block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg rounded-card"
       >
         <Card
           variant="interactive"
           padding={compact ? "sm" : "md"}
           className={cn(
-            "flex flex-col h-full gap-3 select-none justify-between transition-all duration-150 group-active:border-primary/40 group-active:bg-primary/5",
-            compact ? "min-h-[105px]" : "min-h-[160px]"
+            "flex flex-col h-full gap-3 select-none justify-between",
+            compact ? "min-h-[112px]" : "min-h-[160px]"
           )}
         >
           <div className="space-y-3">
-            <div className="flex items-start justify-between">
-              <div className="w-10 h-10 rounded-xl bg-primary/5 border border-primary/10 flex items-center justify-center text-primary group-hover:scale-105 transition-transform duration-200">
+            <div className="flex items-start justify-between pr-10">
+              <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-accent-text shrink-0">
                 <ToolIcon toolId={tool.id} category={tool.category} className="w-5 h-5" />
               </div>
             </div>
 
             <div className="space-y-1">
-              <h3 className="text-body font-bold text-text-primary group-hover:text-primary transition-colors line-clamp-1">
+              <h3 className="text-base font-medium text-text group-hover:text-accent-text transition-colors line-clamp-1">
                 {tool.name}
               </h3>
-              <p className="text-sm text-text-secondary line-clamp-2 leading-relaxed">
+              <p className="text-sm text-text-2 line-clamp-2 leading-relaxed">
                 {tool.desc}
               </p>
             </div>
@@ -88,7 +88,7 @@ export const ToolCard = memo(function ToolCard({ tool, compact, hideCategory }: 
 
           {!hideCategory && (
             <div className="flex items-center gap-1.5 flex-wrap mt-auto">
-              <Badge variant="neutral" size="sm" className="bg-surface-elevated/50 text-xs">
+              <Badge variant="neutral" size="sm" className="capitalize">
                 {tool.category}
               </Badge>
             </div>
@@ -100,11 +100,10 @@ export const ToolCard = memo(function ToolCard({ tool, compact, hideCategory }: 
         <button
           onClick={handleFavClick}
           className={cn(
-            "absolute top-3 right-3 z-content p-2 rounded-full border transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-90",
-            "before:absolute before:-inset-2 before:content-['']",
+            "absolute top-2.5 right-2.5 z-content w-11 h-11 flex items-center justify-center rounded-full border transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-border-focus active:scale-95",
             isFavorite
-              ? "bg-danger/10 border-danger/20 text-danger"
-              : "bg-surface border-divider text-text-secondary hover:text-danger hover:border-danger/30 hover:bg-danger/5"
+              ? "bg-danger/10 border-danger/30 text-danger"
+              : "bg-bg border-border text-text-muted hov:text-danger hov:border-danger/30 hov:bg-danger/5"
           )}
           aria-label={isFavorite ? `Remove ${tool.name} from favorites` : `Add ${tool.name} to favorites`}
           aria-pressed={isFavorite}

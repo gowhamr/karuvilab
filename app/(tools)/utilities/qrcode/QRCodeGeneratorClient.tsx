@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useWorkflowStore } from "@/src/store/workflowStore";
 import { useObjectUrlManager } from "@/src/lib/hooks";
+import { dataUrlToBlob } from "@/src/lib/utils";
 import { SliderField } from "@/components/ui/SliderField";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 
@@ -43,6 +44,7 @@ export default function QRCodeGeneratorClient() {
   const [ecc, setEcc] = useState("M");
   const [downloading, setDownloading] = useState(false);
   const [qrBlobUrl, setQrBlobUrl] = useState<string | null>(null);
+  const [qrError, setQrError] = useState<string | null>(null);
   const { createUrl, revokeUrl } = useObjectUrlManager();
 
   useEffect(() => {
@@ -123,37 +125,48 @@ export default function QRCodeGeneratorClient() {
   ]);
 
   useEffect(() => {
+    let active = true;
     const finalInput = getFinalString();
-    
+
     if (finalInput) {
       const generateLocalQr = async () => {
         try {
+          setQrError(null);
           const QRCode = (await import("qrcode")).default || await import("qrcode");
           const dataUrl = await QRCode.toDataURL(finalInput, {
             width: size * 2,
             margin: 4,
-            errorCorrectionLevel: ecc as any,
+            errorCorrectionLevel: ecc as "L" | "M" | "Q" | "H",
             color: { dark: "#000000", light: "#ffffff" }
           });
-          const res = await fetch(dataUrl);
-          const blob = await res.blob();
+          if (!active) return;
+          const blob = dataUrlToBlob(dataUrl);
           const url = createUrl(blob);
-          
+
           setQrBlobUrl(prev => {
             if (prev) revokeUrl(prev);
             return url;
           });
-        } catch (err) {
-          console.error("QR Generation failed:", err);
+        } catch {
+          if (!active) return;
+          setQrBlobUrl(prev => {
+            if (prev) revokeUrl(prev);
+            return null;
+          });
+          setQrError("Unable to generate QR code for the provided input.");
         }
       };
       generateLocalQr();
     } else if (!finalInput) {
+      setQrError(null);
       setQrBlobUrl(prev => {
         if (prev) revokeUrl(prev);
         return null;
       });
     }
+    return () => {
+      active = false;
+    };
   }, [getFinalString, size, ecc, createUrl, revokeUrl]);
 
   const handleDownload = async () => {
@@ -394,6 +407,10 @@ export default function QRCodeGeneratorClient() {
                 <span className="text-sm font-medium text-text-muted/60 text-center px-4 relative z-content">
                   Enter data above<br/>to generate QR code
                 </span>
+              ) : qrError ? (
+                <div role="alert" className="text-sm font-semibold text-error text-center px-4 relative z-content">
+                  {qrError}
+                </div>
               ) : qrBlobUrl ? (
                 <img
                   src={qrBlobUrl}

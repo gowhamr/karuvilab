@@ -5,13 +5,16 @@
  */
 
 import * as Comlink from 'comlink';
-import { ModelManifest, ModelBackend, CapabilitiesResult, AiRuntimeStatus, ModelProgress } from '../ai/types';
+import { ModelManifest, ExtendedModelManifest, ModelBackend, CapabilitiesResult, AiRuntimeStatus, ModelProgress } from '../ai/types';
 import { detectCapabilities } from '../ai/capabilities';
 import { modelManager } from '../ai/model-manager';
 import { createAiSession, type AiSession } from '../ai/runtime';
-import { ModelNotFoundError, InferenceFailedError } from '../ai/errors';
+import { AI_MODEL_REGISTRY, getModelManifest } from '../ai/registry';
+import { selectModelBackend } from '../ai/selector';
+import { AiError, ModelNotFoundError, InferenceFailedError } from '../ai/errors';
 import { preprocessImage } from '../features/background-remover/preprocess';
 import { createTransparentCanvas } from '../features/background-remover/postprocess';
+import { applyGuidedFilter } from '../features/background-remover/guided-filter';
 import { preprocessOcrImage } from '../features/ocr/preprocess';
 import { decodeCtcOutput } from '../features/ocr/postprocess';
 import { preprocessDetectionImage } from '../features/detection/preprocess';
@@ -19,22 +22,170 @@ import { processDetectionOutputs } from '../features/detection/postprocess';
 import { preprocessSuperResImage } from '../features/super-resolution/preprocess';
 import { createUpscaledCanvas } from '../features/super-resolution/postprocess';
 
-class AiWorkerEngine {
+const fp32ScratchUint32 = new Uint32Array(1);
+const fp32ScratchFloat = new Float32Array(fp32ScratchUint32.buffer);
+
+export class UnsupportedTensorTypeError extends AiError {
+  constructor(modelId: string, actualType: string) {
+    super(
+      `[UNSUPPORTED_TENSOR_TYPE] Model "${modelId}" produced unsupported tensor data type "${actualType}".`,
+      'UNSUPPORTED_TENSOR_TYPE'
+    );
+    this.name = 'UnsupportedTensorTypeError';
+  }
+}
+
+function isFloat16ArrayView(value: unknown): value is ArrayBufferView {
+  const float16Ctor = (globalThis as { Float16Array?: abstract new (...args: never[]) => ArrayBufferView }).Float16Array;
+  return typeof float16Ctor === 'function' && value instanceof float16Ctor;
+}
+
+/**
+ * Decode a single IEEE-754 binary16 value (unsigned 16-bit integer) into an IEEE-754 binary32 JS number.
+ * Preserves signed zero (+0 / -0), normals, subnormals, +-Infinity, and NaN payloads.
+ */
+export function decodeHalfFloatBits(halfBits: number): number {
+  const h = halfBits & 0xFFFF;
+  const sign = (h >>> 15) & 0x1;
+  const exp = (h >>> 10) & 0x1F;
+  const frac = h & 0x03FF;
+
+  let bits32: number;
+  if (exp === 0) {
+    if (frac === 0) {
+      bits32 = sign << 31;
+    } else {
+      let mantissa = frac;
+      let exp32 = 127 - 14;
+      while ((mantissa & 0x0400) === 0) {
+        mantissa <<= 1;
+        exp32 -= 1;
+      }
+      bits32 = (sign << 31) | (exp32 << 23) | ((mantissa & 0x03FF) << 13);
+    }
+  } else if (exp === 0x1F) {
+    if (frac === 0) {
+      bits32 = (sign << 31) | 0x7F800000;
+    } else {
+      bits32 = (sign << 31) | 0x7FC00000 | (frac << 13);
+    }
+  } else {
+    bits32 = (sign << 31) | ((exp + (127 - 15)) << 23) | (frac << 13);
+  }
+
+  fp32ScratchUint32[0] = bits32 >>> 0;
+  return fp32ScratchFloat[0]!;
+}
+
+/**
+ * Decode an array of IEEE-754 binary16 values stored in a Uint16Array into a Float32Array.
+ */
+export function decodeFloat16ToFloat32(data: Uint16Array): Float32Array {
+  const output = new Float32Array(data.length);
+  for (let i = 0; i < data.length; i++) {
+    output[i] = decodeHalfFloatBits(data[i]!);
+  }
+  return output;
+}
+
+function describeUnknownValue(value: unknown): string {
+  if (value === null) return 'null';
+  if (ArrayBuffer.isView(value)) return value.constructor.name;
+  return typeof value;
+}
+
+/**
+ * Extract a Float32Array from an ONNX Runtime Web output tensor.
+ * Preserves FP32 buffers without copying, decodes FP16 Uint16Array/Float16Array buffers,
+ * and rejects unsupported tensor data types with UnsupportedTensorTypeError.
+ */
+export function extractFloat32TensorData(modelId: string, outputVal: unknown): Float32Array {
+  if (outputVal instanceof Float32Array) {
+    return outputVal;
+  }
+
+  if (outputVal && typeof outputVal === 'object' && 'data' in outputVal) {
+    const tensor = outputVal as { data: unknown; type?: unknown };
+    const declaredType = typeof tensor.type === 'string' ? tensor.type : undefined;
+
+    if (declaredType !== undefined && declaredType !== 'float32' && declaredType !== 'float16') {
+      throw new UnsupportedTensorTypeError(modelId, declaredType);
+    }
+
+    const rawData = tensor.data;
+    if (rawData instanceof Float32Array) {
+      if (declaredType === 'float16') {
+        throw new UnsupportedTensorTypeError(modelId, 'float16 (Float32Array buffer mismatch)');
+      }
+      return rawData;
+    }
+
+    if (rawData instanceof Uint16Array) {
+      if (declaredType === 'float32') {
+        throw new UnsupportedTensorTypeError(modelId, 'float32 (Uint16Array buffer mismatch)');
+      }
+      return decodeFloat16ToFloat32(rawData);
+    }
+
+    if (isFloat16ArrayView(rawData)) {
+      if (declaredType === 'float32') {
+        throw new UnsupportedTensorTypeError(modelId, 'float32 (Float16Array buffer mismatch)');
+      }
+      return decodeFloat16ToFloat32(
+        new Uint16Array(rawData.buffer, rawData.byteOffset, rawData.byteLength / Uint16Array.BYTES_PER_ELEMENT)
+      );
+    }
+
+    throw new UnsupportedTensorTypeError(modelId, declaredType || describeUnknownValue(rawData));
+  }
+
+  throw new UnsupportedTensorTypeError(modelId, describeUnknownValue(outputVal));
+}
+
+function toWorkerSafeError(modelId: string, err: unknown): Error {
+  if (err instanceof UnsupportedTensorTypeError) {
+    return err;
+  }
+  if (err instanceof AiError) {
+    if (!err.message.includes(`[${err.code}]`)) {
+      err.message = `[${err.code}] ${err.message}`;
+    }
+    return err;
+  }
+  const wrapped = new InferenceFailedError(modelId, err);
+  if (!wrapped.message.includes(`[${wrapped.code}]`)) {
+    wrapped.message = `[${wrapped.code}] ${wrapped.message}`;
+  }
+  return wrapped;
+}
+
+export class AiWorkerEngine {
   private sessions = new Map<string, { session: AiSession; lastUsed: number }>();
   private manifests = new Map<string, ModelManifest>();
   private activeTasks = new Map<string, AbortController>();
   private activeTasksCount = 0;
   private readonly MAX_SESSIONS = 2;
 
-  private async getOrCreateSession(modelId: string, preferredBackend?: ModelBackend): Promise<AiSession> {
+  private async getOrCreateSession(
+    modelId: string,
+    preferredBackend?: ModelBackend,
+    onProgress?: (progress: ModelProgress) => void
+  ): Promise<AiSession> {
     const existing = this.sessions.get(modelId);
     if (existing) {
       existing.lastUsed = Date.now();
       return existing.session;
     }
 
-    const manifest = this.manifests.get(modelId);
-    if (!manifest) throw new ModelNotFoundError(modelId);
+    let manifest = this.manifests.get(modelId);
+    if (!manifest) {
+      try {
+        manifest = getModelManifest(modelId);
+        this.manifests.set(modelId, manifest);
+      } catch {
+        throw new ModelNotFoundError(modelId);
+      }
+    }
 
     // LRU Eviction: enforce memory limits (PERF-05)
     if (this.sessions.size >= this.MAX_SESSIONS) {
@@ -51,8 +202,9 @@ class AiWorkerEngine {
       }
     }
 
-    const buffer = await modelManager.ensureModelAvailable(manifest);
-    const session = await createAiSession(manifest, buffer, preferredBackend);
+    const resolvedBackend = await selectModelBackend(manifest as ExtendedModelManifest, preferredBackend);
+    const buffer = await modelManager.ensureModelAvailable(manifest, onProgress);
+    const session = await createAiSession(manifest, buffer, resolvedBackend);
     this.sessions.set(modelId, { session, lastUsed: Date.now() });
     
     return session;
@@ -92,7 +244,8 @@ class AiWorkerEngine {
         abortController.signal
       );
 
-      const session = await createAiSession(manifest, buffer);
+      const resolvedBackend = await selectModelBackend(manifest as ExtendedModelManifest);
+      const session = await createAiSession(manifest, buffer, resolvedBackend);
       this.sessions.set(manifest.id, { session, lastUsed: Date.now() });
       return true;
     } finally {
@@ -131,7 +284,7 @@ class AiWorkerEngine {
       
       return Comlink.transfer(result, transferables);
     } catch (err) {
-      throw new InferenceFailedError(modelId, err);
+      throw toWorkerSafeError(modelId, err);
     } finally {
       this.activeTasks.delete(taskId);
       this.activeTasksCount = Math.max(0, this.activeTasksCount - 1);
@@ -141,10 +294,14 @@ class AiWorkerEngine {
   public async runRmbgPipeline(
     modelId: string,
     imageBitmap: ImageBitmap,
-    options: { threshold?: number; feather?: number; invert?: boolean } = {},
-    preferredBackend?: ModelBackend
+    options: { threshold?: number; feather?: number; invert?: boolean; refineHair?: boolean } = {},
+    preferredBackend?: ModelBackend,
+    onProgress?: (progress: ModelProgress) => void
   ): Promise<{ bitmap: ImageBitmap; tensor: Float32Array }> {
-    const session = await this.getOrCreateSession(modelId, preferredBackend);
+    const session = await this.getOrCreateSession(modelId, preferredBackend, onProgress);
+    const manifest = (this.manifests.get(modelId) ?? AI_MODEL_REGISTRY[modelId]) as ExtendedModelManifest | undefined;
+    const maskWidth = manifest?.input.width || 1024;
+    const maskHeight = manifest?.input.height || 1024;
 
     const taskId = `rmbg-${modelId}-${Date.now()}`;
     const abortController = new AbortController();
@@ -154,16 +311,14 @@ class AiWorkerEngine {
     try {
       if (abortController.signal.aborted) throw new Error('Task cancelled');
 
-      // 1. Preprocess inside worker
-      const pre = await preprocessImage(imageBitmap, 1024, 1024);
+      // 1. Preprocess inside worker using manifest-declared input dimensions (e.g., 320x320 or 1024x1024)
+      const pre = await preprocessImage(imageBitmap, maskWidth, maskHeight);
 
       // 2. Run inference
       const feeds: Record<string, unknown> = { input: pre.tensorData };
       const out = await session.run(feeds);
 
       // 3. Extract real model output tensor from ONNX inference result
-      // RMBG-2.0 / BiRefNet outputs a single-channel probability map [1, 1, 1024, 1024]
-      // The output key varies by export; try 'output', then fall back to first available key.
       const outputKey = Object.prototype.hasOwnProperty.call(out, 'output')
         ? 'output'
         : Object.keys(out)[0];
@@ -173,22 +328,10 @@ class AiWorkerEngine {
       }
 
       const outputVal = (out as Record<string, unknown>)[outputKey];
+      const outputTensor = extractFloat32TensorData(modelId, outputVal);
 
-      // ONNX Runtime Web returns tensors as { data: Float32Array, dims: number[], ... }
-      let outputTensor: Float32Array;
-      if (outputVal && typeof outputVal === 'object' && 'data' in outputVal) {
-        const rawData = (outputVal as { data: unknown }).data;
-        outputTensor = rawData instanceof Float32Array
-          ? rawData
-          : new Float32Array(rawData as ArrayBufferLike);
-      } else if (outputVal instanceof Float32Array) {
-        outputTensor = outputVal;
-      } else {
-        throw new InferenceFailedError(modelId, new Error(`Unexpected output tensor type: ${typeof outputVal}`));
-      }
-
-      // Verify tensor length matches expected mask size (1 * 1024 * 1024)
-      const expectedSize = 1024 * 1024;
+      // Verify tensor length matches expected mask size (1 * maskWidth * maskHeight)
+      const expectedSize = maskWidth * maskHeight;
       if (outputTensor.length !== expectedSize) {
         throw new InferenceFailedError(
           modelId,
@@ -196,19 +339,30 @@ class AiWorkerEngine {
         );
       }
 
+      let processedTensor = outputTensor;
+      if (options.refineHair && manifest?.supportsGuidedFilter && typeof OffscreenCanvas !== 'undefined') {
+        const guideCanvas = new OffscreenCanvas(maskWidth, maskHeight);
+        const guideCtx = guideCanvas.getContext('2d', { willReadFrequently: true });
+        if (guideCtx) {
+          guideCtx.drawImage(imageBitmap, 0, 0, maskWidth, maskHeight);
+          const guideData = guideCtx.getImageData(0, 0, maskWidth, maskHeight).data;
+          processedTensor = applyGuidedFilter(outputTensor, guideData, maskWidth, maskHeight);
+        }
+      }
+
       const resultBitmap = await createTransparentCanvas({
-        outputTensorData: outputTensor,
-        maskWidth: 1024,
-        maskHeight: 1024,
+        outputTensorData: processedTensor,
+        maskWidth,
+        maskHeight,
         originalImage: imageBitmap,
         threshold: options.threshold ?? 0.5,
         feather: options.feather ?? 2,
         invert: options.invert ?? false
       });
 
-      return Comlink.transfer({ bitmap: resultBitmap, tensor: outputTensor }, [resultBitmap, outputTensor.buffer]);
+      return Comlink.transfer({ bitmap: resultBitmap, tensor: processedTensor }, [resultBitmap, processedTensor.buffer]);
     } catch (err) {
-      throw new InferenceFailedError(modelId, err);
+      throw toWorkerSafeError(modelId, err);
     } finally {
       this.activeTasks.delete(taskId);
       this.activeTasksCount = Math.max(0, this.activeTasksCount - 1);
@@ -222,9 +376,10 @@ class AiWorkerEngine {
   public async runOcrPipeline(
     modelId: string,
     imageBitmap: ImageBitmap,
-    preferredBackend?: ModelBackend
+    preferredBackend?: ModelBackend,
+    onProgress?: (progress: ModelProgress) => void
   ): Promise<any> {
-    const session = await this.getOrCreateSession(modelId, preferredBackend);
+    const session = await this.getOrCreateSession(modelId, preferredBackend, onProgress);
 
     const taskId = `ocr-${modelId}-${Date.now()}`;
     const abortController = new AbortController();
@@ -238,11 +393,12 @@ class AiWorkerEngine {
       const feeds: Record<string, unknown> = { input: pre.tensorData };
       const out = await session.run(feeds);
       
-      const outputKey = Object.keys(out)[0] || 'output';
+      const outputKey = Object.keys(out)[0];
+      if (!outputKey) {
+        throw new InferenceFailedError(modelId, new Error('Model produced no output tensors'));
+      }
       const outputVal = out[outputKey];
-      const outputTensor = (outputVal && typeof outputVal === 'object' && 'data' in outputVal)
-        ? (outputVal as any).data as Float32Array
-        : (outputVal as Float32Array || new Float32Array(0));
+      const outputTensor = extractFloat32TensorData(modelId, outputVal);
 
       const dictResponse = await fetch('/lib/dictionary/ppocr_keys_v1.txt');
       const dict = await dictResponse.text();
@@ -250,7 +406,7 @@ class AiWorkerEngine {
       const result = decodeCtcOutput(outputTensor, dictArr);
       return result;
     } catch (err) {
-      throw new InferenceFailedError(modelId, err);
+      throw toWorkerSafeError(modelId, err);
     } finally {
       this.activeTasks.delete(taskId);
       this.activeTasksCount = Math.max(0, this.activeTasksCount - 1);
@@ -264,9 +420,10 @@ class AiWorkerEngine {
     modelId: string,
     imageBitmap: ImageBitmap,
     options: { confidenceThreshold?: number } = {},
-    preferredBackend?: ModelBackend
+    preferredBackend?: ModelBackend,
+    onProgress?: (progress: ModelProgress) => void
   ): Promise<any> {
-    const session = await this.getOrCreateSession(modelId, preferredBackend);
+    const session = await this.getOrCreateSession(modelId, preferredBackend, onProgress);
     const taskId = `yolo-${modelId}-${Date.now()}`;
     const abortController = new AbortController();
     this.activeTasks.set(taskId, abortController);
@@ -279,11 +436,12 @@ class AiWorkerEngine {
       const feeds: Record<string, unknown> = { input: pre.tensorData };
       const out = await session.run(feeds);
       
-      const outputKey = Object.keys(out)[0] || 'output';
+      const outputKey = Object.keys(out)[0];
+      if (!outputKey) {
+        throw new InferenceFailedError(modelId, new Error('Model produced no output tensors'));
+      }
       const outputVal = out[outputKey];
-      const outputTensor = (outputVal && typeof outputVal === 'object' && 'data' in outputVal)
-        ? (outputVal as any).data as Float32Array
-        : (outputVal as Float32Array || new Float32Array(0));
+      const outputTensor = extractFloat32TensorData(modelId, outputVal);
 
       const boxes = processDetectionOutputs(
         outputTensor, 
@@ -293,7 +451,7 @@ class AiWorkerEngine {
       );
       return boxes;
     } catch (err) {
-      throw new InferenceFailedError(modelId, err);
+      throw toWorkerSafeError(modelId, err);
     } finally {
       this.activeTasks.delete(taskId);
       this.activeTasksCount = Math.max(0, this.activeTasksCount - 1);
@@ -305,9 +463,10 @@ class AiWorkerEngine {
     modelId: string,
     imageBitmap: ImageBitmap,
     options: { scale: number } = { scale: 2 },
-    preferredBackend?: ModelBackend
+    preferredBackend?: ModelBackend,
+    onProgress?: (progress: ModelProgress) => void
   ): Promise<any> {
-    const session = await this.getOrCreateSession(modelId, preferredBackend);
+    const session = await this.getOrCreateSession(modelId, preferredBackend, onProgress);
     const taskId = `esrgan-${modelId}-${Date.now()}`;
     const abortController = new AbortController();
     this.activeTasks.set(taskId, abortController);
@@ -320,11 +479,12 @@ class AiWorkerEngine {
       const feeds: Record<string, unknown> = { input: pre.tensorData };
       const out = await session.run(feeds);
       
-      const outputKey = Object.keys(out)[0] || 'output';
+      const outputKey = Object.keys(out)[0];
+      if (!outputKey) {
+        throw new InferenceFailedError(modelId, new Error('Model produced no output tensors'));
+      }
       const outputVal = out[outputKey];
-      const outputTensor = (outputVal && typeof outputVal === 'object' && 'data' in outputVal)
-        ? (outputVal as any).data as Float32Array
-        : (outputVal as Float32Array || new Float32Array(0));
+      const outputTensor = extractFloat32TensorData(modelId, outputVal);
 
       const resultBitmap = await createUpscaledCanvas({
         outputTensorData: outputTensor,
@@ -336,7 +496,7 @@ class AiWorkerEngine {
 
       return Comlink.transfer({ bitmap: resultBitmap, tensor: outputTensor }, [resultBitmap, outputTensor.buffer]);
     } catch (err) {
-      throw new InferenceFailedError(modelId, err);
+      throw toWorkerSafeError(modelId, err);
     } finally {
       this.activeTasks.delete(taskId);
       this.activeTasksCount = Math.max(0, this.activeTasksCount - 1);
@@ -403,30 +563,54 @@ class AiWorkerEngine {
   }
 }
 
-const aiEngine = new AiWorkerEngine();
+export const aiEngine = new AiWorkerEngine();
 
 // Bridge adapter: WorkerAPI expects ai-prefixed method names (aiLoadModel, aiRunInference, etc.)
 // but AiWorkerEngine uses unprefixed names (loadModel, runInference, etc.)
-const aiWorkerAdapter = {
+export const aiWorkerAdapter = {
   aiInitialize: () => aiEngine.initialize(),
   aiLoadModel: (manifest: any, onProgress?: any) => aiEngine.loadModel(manifest, onProgress),
   aiRunInference: (modelId: string, feeds: Record<string, unknown>, preferredBackend?: string) =>
     aiEngine.runInference(modelId, feeds, preferredBackend as any),
   aiCancelTask: (taskId: string) => aiEngine.cancelTask(taskId),
-  aiRunRmbgPipeline: (modelId: string, imageBitmap: ImageBitmap, options?: any, preferredBackend?: string) => 
-    aiEngine.runRmbgPipeline(modelId, imageBitmap, options, preferredBackend as any),
-  aiRunOcrPipeline: (modelId: string, imageBitmap: ImageBitmap, preferredBackend?: string) => 
-    aiEngine.runOcrPipeline(modelId, imageBitmap, preferredBackend as any),
-  aiRunYoloPipeline: (modelId: string, imageBitmap: ImageBitmap, options?: any, preferredBackend?: string) => 
-    aiEngine.runYoloPipeline(modelId, imageBitmap, options, preferredBackend as any),
-  aiRunEsrganPipeline: (modelId: string, imageBitmap: ImageBitmap, options?: any, preferredBackend?: string) => 
-    aiEngine.runEsrganPipeline(modelId, imageBitmap, options, preferredBackend as any),
+  aiRunRmbgPipeline: (
+    modelId: string,
+    imageBitmap: ImageBitmap,
+    options?: any,
+    preferredBackend?: string,
+    onProgress?: (p: any) => void
+  ) => aiEngine.runRmbgPipeline(modelId, imageBitmap, options, preferredBackend as any, onProgress),
+  aiRunOcrPipeline: (
+    modelId: string,
+    imageBitmap: ImageBitmap,
+    preferredBackend?: string,
+    onProgress?: (p: any) => void
+  ) => aiEngine.runOcrPipeline(modelId, imageBitmap, preferredBackend as any, onProgress),
+  aiRunYoloPipeline: (
+    modelId: string,
+    imageBitmap: ImageBitmap,
+    options?: any,
+    preferredBackend?: string,
+    onProgress?: (p: any) => void
+  ) => aiEngine.runYoloPipeline(modelId, imageBitmap, options, preferredBackend as any, onProgress),
+  aiRunEsrganPipeline: (
+    modelId: string,
+    imageBitmap: ImageBitmap,
+    options?: any,
+    preferredBackend?: string,
+    onProgress?: (p: any) => void
+  ) => aiEngine.runEsrganPipeline(modelId, imageBitmap, options, preferredBackend as any, onProgress),
   aiDisposeModel: (modelId: string) => aiEngine.disposeModel(modelId),
   aiDisposeAll: () => aiEngine.disposeAllModels(),
   aiGetCapabilities: () => aiEngine.getCapabilities(),
   aiGetStatus: () => aiEngine.getStatus(),
 };
 
-Comlink.expose(aiWorkerAdapter);
+if (
+  typeof globalThis !== 'undefined' &&
+  typeof (globalThis as { addEventListener?: unknown }).addEventListener === 'function'
+) {
+  Comlink.expose(aiWorkerAdapter);
+}
 
 export type AiWorkerEngineType = typeof aiWorkerAdapter;

@@ -1018,7 +1018,7 @@ export function MarkdownEditor() {
         }
 
         exportContainer = document.createElement("div");
-        exportContainer.className = "markdown-body";
+        exportContainer.className = "markdown-body z-behind";
         exportContainer.style.position = "fixed";
         exportContainer.style.left = "-9999px";
         exportContainer.style.top = "0";
@@ -1027,7 +1027,6 @@ export function MarkdownEditor() {
         exportContainer.style.backgroundColor = "#ffffff";
         exportContainer.style.color = "#24292e";
         exportContainer.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
-        exportContainer.style.zIndex = "-1000";
         exportContainer.style.visibility = "visible";
         
         const style = document.createElement("style");

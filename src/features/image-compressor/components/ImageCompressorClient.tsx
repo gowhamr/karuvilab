@@ -78,19 +78,19 @@ export default function ImageCompressorClient() {
       </div>
 
       {/* Trust & Features */}
-      <div className="flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-border bg-surface border border-border rounded-2xl overflow-hidden shadow-sm">
+      <div className="flex flex-col lg:flex-row divide-y lg:divide-y-0 lg:divide-x divide-border bg-surface border border-border rounded-2xl overflow-hidden shadow-sm min-w-0">
         {[
-          { title: "Privacy First", desc: "No images are uploaded. All processing stays local.", icon: <ShieldCheck className="w-5 h-5 text-blue" /> },
-          { title: "Fast Engine", desc: "Worker-powered compression for peak performance.", icon: <Zap className="w-5 h-5 text-blue" /> },
-          { title: "Universal", desc: "Supports JPEG, PNG, WebP, and next-gen AVIF.", icon: <ImageIcon className="w-5 h-5 text-blue" /> },
+          { title: "Privacy First", desc: "No images are uploaded. All processing stays local.", icon: <ShieldCheck className="w-5 h-5 text-accent-text" aria-hidden="true" /> },
+          { title: "Fast Engine", desc: "Worker-powered compression for peak performance.", icon: <Zap className="w-5 h-5 text-accent-text" aria-hidden="true" /> },
+          { title: "Universal", desc: "Supports JPEG, PNG, WebP, and next-gen AVIF.", icon: <ImageIcon className="w-5 h-5 text-accent-text" aria-hidden="true" /> },
         ].map((f, i) => (
-          <div key={i} className="flex-1 p-5 flex items-start gap-4 hover:bg-blue/5 transition-colors group">
-            <div className="w-10 h-10 rounded-xl bg-blue/10 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+          <div key={i} className="flex-1 min-w-0 p-4 sm:p-5 flex items-start gap-4 hov:bg-surface-elevated transition-colors group">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
               {f.icon}
             </div>
-            <div>
-              <h3 className="text-sm font-bold tracking-wide mb-1">{f.title}</h3>
-              <p className="text-xs text-text-3 leading-relaxed">{f.desc}</p>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-text mb-1">{f.title}</h2>
+              <p className="text-[13px] text-text-2 leading-relaxed">{f.desc}</p>
             </div>
           </div>
         ))}

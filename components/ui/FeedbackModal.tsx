@@ -144,24 +144,24 @@ export function FeedbackModal() {
           // Mobile: Bottom Sheet
           "bottom-0 left-0 right-0 rounded-t-4xl max-h-[90vh] animate-in slide-in-from-bottom-full md:slide-in-from-bottom-0",
           // Desktop: Centered Modal
-          "md:bottom-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:rounded-4xl md:max-h-[85vh]"
+          "md:bottom-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:max-w-lg md:rounded-4xl md:max-h-[85vh]"
         )}>
           {/* Header */}
-          <div className="flex items-center justify-between px-8 py-6 border-b border-border/50">
+          <div className="flex items-center justify-between px-5 sm:px-6 py-4 sm:py-5 border-b border-border">
             <div>
-              <Dialog.Title className="text-xl font-black tracking-tight">
-                {isSuccess ? "Thank You!" : "Feedback"}
+              <Dialog.Title className="text-lg sm:text-xl font-semibold tracking-tight text-text">
+                {isSuccess ? "Thank you" : "Feedback"}
               </Dialog.Title>
-              <Dialog.Description className="text-tiny font-bold uppercase tracking-widest-sm text-text-4">
-                {isSuccess ? "We've received your report" : "Help us improve KV"}
+              <Dialog.Description className="text-[13px] text-text-muted mt-0.5">
+                {isSuccess ? "We've received your report" : "Help us improve KaruviLab"}
               </Dialog.Description>
             </div>
-            <Dialog.Close className="p-2 hover:bg-bg rounded-xl text-text-4 transition-all active:scale-90" aria-label="Close feedback dialog">
-              <X className="w-5 h-5" />
+            <Dialog.Close className="min-w-11 min-h-11 w-11 h-11 flex items-center justify-center hov:bg-surface-elevated rounded-btn text-text-muted hov:text-text transition-colors active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer" aria-label="Close feedback dialog">
+              <X className="w-5 h-5" aria-hidden="true" />
             </Dialog.Close>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-8 space-y-6 no-scrollbar">
+          <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 no-scrollbar">
             <AnimatePresence mode="wait">
               {isSuccess ? (
                 <m.div 
@@ -252,10 +252,10 @@ export function FeedbackModal() {
 
                   {/* Screenshot */}
                   <div className="space-y-2">
-                    <label className="text-tiny font-bold uppercase tracking-widest-sm text-text-4 ml-1">Attach Screenshot (Optional)</label>
+                    <span className="block text-[13px] font-medium text-text-2 ml-0.5">Attach screenshot (optional)</span>
                     <FileUpload 
                       onFileSelect={setScreenshot}
-                      className="group relative w-full h-20 border-2 border-dashed border-mat-border rounded-2xl flex items-center justify-center bg-mat-base/50 hover:bg-mat-surface hover:border-brand-primary/30 transition-colors cursor-pointer"
+                      className="group relative w-full h-20 border-2 border-dashed border-border rounded-card flex items-center justify-center bg-bg hov:bg-surface-elevated hov:border-border-strong transition-colors"
                     />
                   </div>
 
@@ -287,9 +287,13 @@ export function FeedbackModal() {
 
                   {/* Error Message */}
                   {errorMessage && (
-                    <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-3 text-red-500">
-                      <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                      <p className="text-xs font-bold">{errorMessage}</p>
+                    <div
+                      role="alert"
+                      aria-live="assertive"
+                      className="p-4 bg-danger/10 border border-danger/25 rounded-2xl flex items-center gap-3 text-danger"
+                    >
+                      <AlertCircle className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+                      <p className="text-[13px] font-medium">{errorMessage}</p>
                     </div>
                   )}
 
@@ -301,18 +305,19 @@ export function FeedbackModal() {
                     <button 
                       disabled={isSubmitting}
                       type="submit"
-                      className="w-full h-16 bg-brand-primary text-white rounded-xl font-black uppercase tracking-widest text-xs flex items-center justify-center gap-3 shadow-md shadow-brand-primary/10 hover:scale-102 active:scale-95 transition-all disabled:opacity-50 disabled:hover:scale-100 cursor-pointer"
-                     aria-label="Submit Feedback">
+                      className="w-full min-h-12 h-12 bg-primary hov:bg-primary-hover text-white rounded-btn font-medium text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.985] disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
+                      aria-label="Submit feedback"
+                    >
                       {isSubmitting ? (
-                        <div className="w-5 h-5 border border-white/30 border-t-white rounded-full animate-spin" />
+                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" aria-hidden="true" />
                       ) : (
                         <>
-                          <Send className="w-4 h-4" />
-                          Submit Feedback
+                          <Send className="w-4 h-4" aria-hidden="true" />
+                          <span>Submit feedback</span>
                         </>
                       )}
                     </button>
-                    <p className="text-xs text-center font-bold text-text-4">
+                    <p className="text-[13px] text-center text-text-muted">
                       Your message will be transmitted securely to our support team. No file contents are ever included.
                     </p>
                   </div>

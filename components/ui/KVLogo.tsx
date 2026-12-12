@@ -1,6 +1,5 @@
 "use client";
 
-import { m } from "framer-motion";
 import { cn } from "@/src/lib/utils";
 import Image from "next/image";
 
@@ -36,13 +35,9 @@ export function KVLogo({
       aria-label={!withText ? "KaruviLab Home" : undefined}
       role={!withText ? "img" : undefined}
     >
-      <m.div
-        whileHover={{
-          scale: 1.05,
-          rotate: 5,
-        }}
+      <div
         className={cn(
-          "relative flex items-center justify-center transition-all duration-500",
+          "relative flex items-center justify-center shrink-0",
           size === "sm" ? "w-8 h-8" : 
           size === "md" ? "w-10 h-10" : 
           size === "lg" ? "w-14 h-14" : "w-20 h-20"
@@ -56,26 +51,12 @@ export function KVLogo({
           className="object-contain w-full h-full"
           priority={loading === "eager"}
         />
-        
-        {/* Animated Glow Effect */}
-        <m.div 
-          animate={{
-            opacity: [0.1, 0.2, 0.1],
-            scale: [1, 1.1, 1]
-          }}
-          transition={{
-            repeat: Infinity,
-            duration: 3,
-            ease: "easeInOut"
-          }}
-          className="absolute inset-0 bg-brand-glow blur-xl rounded-full z-behind"
-        />
-      </m.div>
+      </div>
 
       {withText && (
         <div className="flex flex-col">
           <span className={cn(
-            "font-dm-serif font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-text via-text to-text-3",
+            "brand-wordmark tracking-tight text-text leading-none",
             size === "sm" ? "text-lg" : 
             size === "md" ? "text-2xl" : 
             size === "lg" ? "text-4xl" : "text-6xl"

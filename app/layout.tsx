@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, DM_Serif_Display, Poppins } from "next/font/google";
+import { Geist, DM_Serif_Display } from "next/font/google";
 import "./globals.css";
 import { metadata } from "./metadata";
 import { PWARegistration } from "@/components/PWARegistration";
@@ -9,17 +9,10 @@ import { RecoveryBanner } from "@/components/system/RecoveryBanner";
 import { StructuredData } from "@/src/lib/seo";
 import Script from "next/script";
 
-const inter = Inter({
+const geist = Geist({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-inter",
-});
-
-const poppins = Poppins({
-  weight: ["400", "600", "700"],
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-poppins",
+  variable: "--font-sans",
 });
 
 const dmSerif = DM_Serif_Display({
@@ -37,8 +30,8 @@ export const viewport: Viewport = {
   maximumScale: 5,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F8FAFC" },
-    { media: "(prefers-color-scheme: dark)", color: "#020617" },
+    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
+    { media: "(prefers-color-scheme: dark)", color: "#090D16" },
   ],
 };
 
@@ -48,7 +41,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${poppins.variable} ${dmSerif.variable} preload`}>
+    <html lang="en" suppressHydrationWarning className={`${geist.variable} ${dmSerif.variable} preload`}>
       <head>
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -126,12 +119,12 @@ export default function RootLayout({
         />
         <link rel="llms-txt" href="/llms.txt" />
       </head>
-      <body suppressHydrationWarning className={`${inter.className} antialiased bg-bg text-text min-h-screen selection:bg-blue/20 selection:text-blue`}>
+      <body suppressHydrationWarning className={`${geist.className} antialiased bg-bg text-text min-h-screen selection:bg-blue/20 selection:text-accent-text`}>
         <a 
           href="#main-content" 
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-dropdown focus:px-6 focus:py-3 focus:bg-blue focus:text-white focus:rounded-xl focus:font-black focus:uppercase focus:tracking-widest focus:shadow-2xl focus:shadow-blue/50 outline-none"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-dropdown focus:px-5 focus:py-3 focus:bg-primary focus:text-white focus:rounded-xl focus:font-semibold focus:text-sm focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-border-focus focus:ring-offset-2 focus:ring-offset-bg"
         >
-          Skip to Content
+          Skip to content
         </a>
         <ClientProviders>
           <RecoveryBanner />

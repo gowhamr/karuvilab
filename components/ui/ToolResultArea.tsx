@@ -51,17 +51,18 @@ export function ToolResultArea({
   };
 
   return (
-    <div className={cn("space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-300 flex flex-col h-full", className)}>
-      <div className="flex items-center justify-between">
-        <div className="text-sm font-bold text-text-2 flex items-center gap-2">
-          {label}
-          {language && <span className="px-2 py-1 bg-blue/10 text-blue text-xs uppercase font-black tracking-widest rounded-lg">{language}</span>}
+    <div className={cn("space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-300 flex flex-col h-full min-w-0", className)}>
+      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+        <div className="text-sm font-semibold text-text-2 flex flex-wrap items-center gap-2 min-w-0">
+          <span>{label}</span>
+          {language && <span className="px-2 py-0.5 bg-primary/10 text-accent-text text-[13px] font-medium rounded-md">{language}</span>}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
           {onClear && (
             <button
+              type="button"
               onClick={onClear}
-              className="min-w-11 min-h-11 flex items-center justify-center text-text-4 hover:text-red-500 transition-colors rounded-lg focus-visible:ring-2 focus-visible:ring-red-500/20 outline-none"
+              className="min-w-11 min-h-11 flex items-center justify-center text-text-muted hov:text-danger transition-colors rounded-btn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
               title="Clear"
               aria-label={`Clear ${label}`}
             >
@@ -72,8 +73,9 @@ export function ToolResultArea({
           )}
           {(onDownload || (downloadFilename && value)) && (
             <button
+              type="button"
               onClick={handleDownload}
-              className="min-w-11 min-h-11 flex items-center justify-center text-text-4 hover:text-blue transition-colors rounded-lg focus-visible:ring-2 focus-visible:ring-blue/20 outline-none"
+              className="min-w-11 min-h-11 flex items-center justify-center text-text-muted hov:text-accent-text transition-colors rounded-btn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
               title="Download"
               aria-label={`Download ${label}`}
             >

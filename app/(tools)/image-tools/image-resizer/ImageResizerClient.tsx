@@ -26,6 +26,7 @@ export default function ImageResizerClient() {
   const [mode, setMode] = useState<Mode>("fit");
   const [resizedUrl, setResizedUrl] = useState<string | null>(null);
   const [resizedSize, setResizedSize] = useState("");
+  const [resizeError, setResizeError] = useState<string | null>(null);
   const [processing, setProcessing] = useAsyncSafeState(false);
 
   const handleFile = (selectedFile: File) => {
@@ -36,6 +37,7 @@ export default function ImageResizerClient() {
     setFileName(selectedFile.name.replace(/\.[^.]+$/, ""));
     if (resizedUrl) revokeUrl(resizedUrl);
     setResizedUrl(null);
+    setResizeError(null);
     
     const img = new Image();
     img.onload = () => {
@@ -70,6 +72,7 @@ export default function ImageResizerClient() {
     if (isNaN(w) || isNaN(h) || w <= 0 || h <= 0) return;
 
     setProcessing(true);
+    setResizeError(null);
 
     const result = await safeImageProcess(async () => {
       const buffer = await file.arrayBuffer();
@@ -86,7 +89,7 @@ export default function ImageResizerClient() {
       setResizedUrl(result.data.url);
       setResizedSize(result.data.size);
     } else {
-      console.error(result.error);
+      setResizeError(result.error || "Failed to resize image. Please try another file or dimensions.");
     }
 
     setProcessing(false);
@@ -171,6 +174,11 @@ export default function ImageResizerClient() {
       output={
         <>
           <h2 className="font-black text-text-2 text-sm uppercase tracking-widest mb-2">Result</h2>
+          {resizeError && (
+            <div role="alert" className="mb-3 p-3 rounded-xl bg-error/10 border border-error/20 text-xs font-semibold text-error">
+              {resizeError}
+            </div>
+          )}
           {resizedUrl ? (
             <div className="space-y-4">
               <img src={resizedUrl} alt="Resized" className="mx-auto max-h-64 rounded-xl object-contain border border-border" />

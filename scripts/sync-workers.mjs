@@ -34,13 +34,71 @@ const WORKERS = [
   }
 ];
 
-function updateCacheNames() {
+const ORT_DIST_DIR = 'node_modules/onnxruntime-web/dist';
+const ORT_DEST_DIR = 'public/lib/ort';
+const ORT_ARTIFACTS = [
+  'ort-wasm-simd-threaded.jsep.wasm',
+  'ort-wasm-simd-threaded.jsep.mjs',
+];
+
+function getVerifiedOrtVersion() {
+  const pkgPath = path.join(process.cwd(), 'node_modules/onnxruntime-web/package.json');
+  if (!fs.existsSync(pkgPath)) {
+    throw new Error(`Missing onnxruntime-web package manifest at ${pkgPath}`);
+  }
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+  if (!pkg?.version || typeof pkg.version !== 'string') {
+    throw new Error('Unable to read onnxruntime-web version from package.json');
+  }
+  for (const filename of ORT_ARTIFACTS) {
+    const artifactPath = path.join(process.cwd(), ORT_DIST_DIR, filename);
+    if (!fs.existsSync(artifactPath)) {
+      throw new Error(`Missing required ORT ${pkg.version} artifact: ${artifactPath}`);
+    }
+  }
+  return pkg.version;
+}
+
+function syncOrtArtifacts(ortVersion) {
+  const destDir = path.join(process.cwd(), ORT_DEST_DIR);
+  fs.mkdirSync(destDir, { recursive: true });
+
+  const allowed = new Set(ORT_ARTIFACTS);
+  for (const existing of fs.readdirSync(destDir)) {
+    if (!allowed.has(existing)) {
+      fs.rmSync(path.join(destDir, existing), { recursive: true, force: true });
+    }
+  }
+
+  for (const filename of ORT_ARTIFACTS) {
+    const srcPath = path.join(process.cwd(), ORT_DIST_DIR, filename);
+    const destPath = path.join(destDir, filename);
+    const srcStat = fs.statSync(srcPath);
+    const needsCopy =
+      !fs.existsSync(destPath) || fs.statSync(destPath).size !== srcStat.size;
+    if (needsCopy) {
+      fs.copyFileSync(srcPath, destPath);
+    }
+    if (destPath.endsWith('.mjs')) {
+      const content = fs.readFileSync(destPath, 'utf8');
+      if (content.includes('sourceMappingURL=')) {
+        fs.writeFileSync(destPath, content.replace(/\/\/#\s*sourceMappingURL=[^\r\n]+/g, ''), 'utf8');
+      }
+    }
+    console.log(`✅ Synced ORT ${ortVersion}: ${ORT_DIST_DIR}/${filename} -> ${ORT_DEST_DIR}/${filename}`);
+  }
+}
+
+function updateCacheNames(ortVersion) {
   const swPath = path.join(process.cwd(), 'public', 'sw.js');
   if (fs.existsSync(swPath)) {
     try {
       let content = fs.readFileSync(swPath, 'utf8');
       const buildHash = Date.now().toString();
-      const updated = content.replace(/karuvilab-(static|images|pages)-(v\d+|[a-f0-9]+|\d+)/g, 'karuvilab-$1-' + buildHash);
+      let updated = content.replace(/karuvilab-(static|images|pages)-(v\d+|[a-f0-9]+|\d+)/g, 'karuvilab-$1-' + buildHash);
+      if (ortVersion) {
+        updated = updated.replace(/karuvilab-ort-[0-9A-Za-z._-]+/g, `karuvilab-ort-${ortVersion}`);
+      }
       fs.writeFileSync(swPath, updated, 'utf8');
       console.log(`✅ Automatically updated sw.js cache names with build hash: ${buildHash}`);
     } catch (err) {
@@ -105,6 +163,9 @@ async function sync() {
     }
   }
 
+  const ortVersion = getVerifiedOrtVersion();
+  syncOrtArtifacts(ortVersion);
+
   try {
     const { copyWorkboxLibraries } = await import('workbox-build');
     await copyWorkboxLibraries('public/lib/workbox');
@@ -113,7 +174,7 @@ async function sync() {
     console.error(`❌ Failed to sync Workbox libraries:`, err);
   }
 
-  updateCacheNames();
+  updateCacheNames(ortVersion);
 }
 
 sync();

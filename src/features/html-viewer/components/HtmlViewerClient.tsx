@@ -157,8 +157,18 @@ export default function HtmlViewerClient() {
   }, []);
 
   const getCompiledDoc = useCallback(() => {
-    const cssLinks = cdns.filter(url => url.endsWith(".css")).map(url => `<link rel="stylesheet" href="${url}">`).join("\n");
-    const jsLinks = cdns.filter(url => !url.endsWith(".css")).map(url => `<script src="${url}"></script>`).join("\n");
+    const safeCdns = cdns.filter(url => {
+      try {
+        const parsed = new URL(url);
+        return parsed.protocol === "https:";
+      } catch {
+        return false;
+      }
+    });
+    const escapeAttr = (val: string) =>
+      val.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const cssLinks = safeCdns.filter(url => url.endsWith(".css")).map(url => `<link rel="stylesheet" href="${escapeAttr(url)}">`).join("\n");
+    const jsLinks = safeCdns.filter(url => !url.endsWith(".css")).map(url => `<script src="${escapeAttr(url)}"></script>`).join("\n");
     const sanitizedHtml = sanitizeHtml(html);
     const sanitizedCss = sanitizeHtml(css); 
 

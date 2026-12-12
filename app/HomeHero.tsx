@@ -1,37 +1,15 @@
 "use client";
 
 import { memo } from "react";
-import { Sparkles, CloudOff, Lock, UserMinus, Zap, ArrowRight, Calendar } from "lucide-react";
+import { Lock, UserMinus, WifiOff, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { cn } from "@/src/lib/utils";
 import { SearchBar } from "@/components/ui/search/SearchBar";
-import { Button } from "@/components/ui/Button";
-import { m, AnimatePresence } from "framer-motion";
+import { m } from "framer-motion";
 
 const TRUST_ITEMS = [
-  { icon: CloudOff, text: "No Uploads" },
-  { icon: Lock,     text: "100% Private" },
-  { icon: UserMinus,text: "No Accounts" },
-  { icon: Zap,      text: "Instant" },
-];
-
-function getGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
-
-function getFormattedDate(): string {
-  const options: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' };
-  return new Date().toLocaleDateString('en-US', options);
-}
-
-const TIPS = [
-  "KaruviLab processes 100% of your data inside your browser. No files are ever uploaded.",
-  "Use Ctrl+K or Cmd+K anytime to quickly search and switch between 150+ tools.",
-  "Drag & drop files directly onto supported tools for instant execution.",
-  "Favorite your frequently used tools to pin them to your personal dashboard."
+  { icon: Lock, text: "Local-first core" },
+  { icon: UserMinus, text: "No account required" },
+  { icon: WifiOff, text: "Offline-capable PWA" },
 ];
 
 interface HomeHeroProps {
@@ -39,79 +17,59 @@ interface HomeHeroProps {
 }
 
 export const HomeHero = memo(function HomeHero({ isReturning = false }: HomeHeroProps) {
-  const greeting = getGreeting();
-  const dateStr = getFormattedDate();
-  const todayTip = TIPS[new Date().getDay() % TIPS.length];
-
   return (
     <section
-      aria-label="Welcome to KaruviLab"
-      className="relative flex flex-col items-center text-center px-4 pt-6 md:pt-10 pb-4 overflow-hidden"
+      aria-label="KaruviLab overview"
+      className="bg-bg border-b border-border"
     >
-      {/* ── Ambient glows ── */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-[-10%] left-1/2 -translate-x-1/2 w-screen h-72 scale-x-[1.4] scale-y-125 bg-gradient-to-r from-blue/10 via-indigo-500/8 to-purple-500/10 rounded-full blur-[100px] z-behind"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-[30%] left-[10%] w-48 h-48 bg-blue/5 rounded-full blur-[60px] z-behind"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-[20%] right-[8%] w-40 h-40 bg-purple-500/5 rounded-full blur-[60px] z-behind"
-      />
+      <div className="max-w-7xl mx-auto px-4 md:px-8 pt-8 pb-8 md:pt-12 md:pb-10">
+        <m.div
+          initial={{ y: 8 }}
+          animate={{ y: 0 }}
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          className="max-w-3xl space-y-5"
+        >
+          {/* Headline (LCP Element — plain category + user framing, weight 500) */}
+          <h1 className="font-medium tracking-[-0.03em] text-text text-balance text-3xl sm:text-4xl md:text-[2.75rem] lg:text-[3.25rem] leading-[1.08]">
+            Browser tools for files, code, PDFs, and images
+          </h1>
 
-      {/* ── Tag pill ── */}
-      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue/5 border border-blue/15 text-xs font-bold uppercase tracking-widest text-blue shadow-sm mb-4">
-        <Sparkles className="w-3 h-3" aria-hidden="true" />
-        <span>Every Tool Teaches</span>
-      </div>
+          {/* Sub-copy with verified hard fact & accurate network scope */}
+          <p className="text-base sm:text-lg text-text-2 max-w-2xl leading-relaxed font-normal">
+            {isReturning
+              ? "215 utilities ready in your browser without an account. Resume a tool below or search by file type and task."
+              : "215 utilities built to run in your browser without an account. Core file, PDF, image, and developer tools process locally; network-enabled utilities state when they connect."}
+          </p>
 
-      {/* ── Headline (LCP Element) ── */}
-      <h1 className="font-black tracking-tighter text-text mx-auto text-balance text-4xl md:text-5xl lg:text-6xl leading-[1.1] max-w-xl mb-4 font-poppins min-h-[80px] md:min-h-[120px] flex flex-col justify-center">
-        <span>
-          Tools that help you understand,{" "}
-          <span className="bg-gradient-to-r from-primary via-indigo-500 to-purple-500 bg-clip-text text-transparent">
-            not just use.
-          </span>
-        </span>
-      </h1>
+          {/* Primary action + Search bar */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+            <Link
+              href="/all-tools/"
+              className="inline-flex items-center justify-center gap-2 min-h-12 h-12 px-5 rounded-btn bg-primary text-white text-base font-medium tracking-tight transition-[transform,background-color] duration-150 hov:bg-primary-hover hov:-translate-y-px active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg shrink-0"
+            >
+              <span>Browse all tools</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
 
-      {/* ── Sub-copy ── */}
-      <p className="text-sm sm:text-base text-text-secondary max-w-xl mx-auto leading-relaxed font-medium mb-6">
-        Empowering you to learn technology through practical tools. Browser-native, completely private, and free for everyone.
-      </p>
-
-      {/* ── Search Bar ── */}
-      <div className="w-full max-w-2xl mx-auto relative z-content mb-6">
-        <SearchBar variant="hero" />
-      </div>
-
-      {/* ── Trust strip ── */}
-      <div
-        role="list"
-        aria-label="Key features"
-        className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2"
-      >
-        {TRUST_ITEMS.map((item) => (
-          <div
-            key={item.text}
-            role="listitem"
-            className="flex items-center gap-1.5"
-          >
-            <item.icon className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
-            <span className="text-xs font-bold uppercase tracking-widest text-text-secondary">
-              {item.text}
-            </span>
+            <div className="flex-1 max-w-md">
+              <SearchBar variant="hero" />
+            </div>
           </div>
-        ))}
-      </div>
 
-      <div
-        aria-hidden="true"
-        className="w-full max-w-5xl mx-auto bg-gradient-to-r from-transparent via-divider to-transparent transition-all duration-500 mt-8 h-px opacity-100"
-      />
+          {/* Factual trust indicators */}
+          <ul
+            aria-label="Platform capabilities"
+            className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-[13px] font-medium text-text-muted"
+          >
+            {TRUST_ITEMS.map((item) => (
+              <li key={item.text} className="flex items-center gap-2">
+                <item.icon className="w-4 h-4 text-accent-text shrink-0" aria-hidden="true" />
+                <span>{item.text}</span>
+              </li>
+            ))}
+          </ul>
+        </m.div>
+      </div>
     </section>
   );
 });

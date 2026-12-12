@@ -10,7 +10,6 @@ import { useSearchStore } from "@/src/store/useSearchStore";
 import { useSettingsStore } from "@/src/store/settings/store";
 import { ToolIcon } from "./Icons";
 import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
 
 interface QuickActionsProps {
   continueTool: ToolEntry | null | undefined;
@@ -107,14 +106,14 @@ export function QuickActionsDashboard({
 
   if (isEmpty) {
     return (
-      <Card variant="glass" padding="lg" className="space-y-6 shadow-sm">
+      <Card variant="default" padding="lg" className="space-y-6">
         <div className="text-center flex flex-col items-center justify-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
-            <Sparkles className="w-6 h-6" />
+          <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-accent-text">
+            <Sparkles className="w-6 h-6" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-lg font-black text-text-primary">Start exploring your toolkit</h2>
-            <p className="text-sm text-text-secondary mt-1 max-w-sm mx-auto">
+            <h2 className="text-lg font-medium tracking-tight text-text">Start exploring your toolkit</h2>
+            <p className="text-sm text-text-2 mt-1 max-w-sm mx-auto">
               Choose a popular starter tool below or browse the full collection to get started.
             </p>
           </div>
@@ -126,14 +125,14 @@ export function QuickActionsDashboard({
             <Link
               key={tool.id}
               href={tool.href}
-              className="flex flex-col items-center justify-center text-center gap-2 group min-h-[88px] rounded-card border border-divider bg-surface hover:border-primary/30 hover:bg-surface-elevated/40 transition-colors cursor-pointer active:scale-[0.99] overflow-hidden p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="flex flex-col items-center justify-center text-center gap-2.5 group min-h-[88px] rounded-card border border-border bg-bg hov:border-border-strong hov:bg-surface-elevated transition-colors cursor-pointer active:scale-[0.985] overflow-hidden p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
-              <div className="w-10 h-10 rounded-xl bg-primary/5 border border-primary/10 flex items-center justify-center text-primary shrink-0 transition-transform group-hover:scale-105">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-accent-text shrink-0">
                 <ToolIcon toolId={tool.id} category={tool.category} className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-bold text-text-primary truncate max-w-[140px]">{tool.name}</p>
-                <p className="text-xs text-text-secondary truncate max-w-[140px] mt-0.5">{tool.desc}</p>
+                <p className="text-sm font-medium text-text truncate max-w-[140px]">{tool.name}</p>
+                <p className="text-[13px] text-text-2 truncate max-w-[140px] mt-0.5">{tool.desc}</p>
               </div>
             </Link>
           ))}
@@ -143,56 +142,58 @@ export function QuickActionsDashboard({
   }
 
   return (
-    <Card variant="default" padding="md" className="space-y-8 shadow-sm">
+    <Card variant="default" padding="md" className="space-y-6">
       
       {/* ── Smart Quick Actions Strip (only when user enables in Settings) ── */}
       {showQuickActions && (
-        <section aria-label="Smart Quick Actions">
-          <div className="flex items-center gap-2 mb-3 px-1">
-            <Zap className="w-3.5 h-3.5 text-primary" />
-            <h2 className="text-sm font-bold uppercase tracking-widest text-text-secondary">Smart Quick Actions</h2>
+        <section aria-label="Smart quick actions">
+          <div className="flex items-center gap-2 mb-3 px-0.5">
+            <Zap className="w-4 h-4 text-accent-text" aria-hidden="true" />
+            <h2 className="text-[13px] font-medium text-text-2">Smart quick actions</h2>
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-3">
             {/* Slot 1: Resume if session active, otherwise Paste & Detect */}
             {continueTool ? (
               <Link
                 href={continueTool.href}
-                className="flex items-center gap-2.5 p-3 min-h-[56px] rounded-md bg-primary/10 border border-primary/20 hover:bg-primary/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="flex items-center gap-3 p-3.5 min-h-[56px] rounded-card bg-bg border border-border hov:border-border-strong hov:bg-surface-elevated transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
-                <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center text-text-primary shrink-0 shadow-sm">
-                  <Play className="w-4 h-4 fill-current ml-0.5" />
+                <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center text-white shrink-0">
+                  <Play className="w-4 h-4 fill-current ml-0.5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-text-primary truncate">Resume</p>
-                  <p className="text-xs text-text-secondary truncate">{continueTool.name}</p>
+                  <p className="text-sm font-medium text-text truncate">Resume</p>
+                  <p className="text-[13px] text-text-2 truncate">{continueTool.name}</p>
                 </div>
               </Link>
             ) : (
               <button
+                type="button"
                 onClick={handlePasteDetect}
-                className="flex items-center gap-2.5 p-3 min-h-[56px] rounded-md bg-bg border border-divider hover:border-primary/30 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="flex items-center gap-3 p-3.5 min-h-[56px] rounded-card bg-bg border border-border hov:border-border-strong hov:bg-surface-elevated transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
               >
-                <div className="w-8 h-8 rounded-md bg-secondary/10 flex items-center justify-center text-secondary shrink-0">
-                  <Clipboard className="w-4 h-4" />
+                <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-accent-text shrink-0">
+                  <Clipboard className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-text-primary truncate">Paste &amp; Detect</p>
-                  <p className="text-xs text-text-secondary truncate">Auto tool match</p>
+                  <p className="text-sm font-medium text-text truncate">Paste &amp; detect</p>
+                  <p className="text-[13px] text-text-2 truncate">Auto tool match</p>
                 </div>
               </button>
             )}
 
             {/* Slot 2: Upload File — always present */}
             <button
+              type="button"
               onClick={handleUploadClick}
-              className="flex items-center gap-2.5 p-3 min-h-[56px] rounded-md bg-bg border border-divider hover:border-primary/30 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="flex items-center gap-3 p-3.5 min-h-[56px] rounded-card bg-bg border border-border hov:border-border-strong hov:bg-surface-elevated transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
             >
-              <div className="w-8 h-8 rounded-md bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                <Upload className="w-4 h-4" />
+              <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-accent-text shrink-0">
+                <Upload className="w-4 h-4" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-bold text-text-primary truncate">Upload File</p>
-                <p className="text-xs text-text-secondary truncate">Jump to right tool</p>
+                <p className="text-sm font-medium text-text truncate">Upload file</p>
+                <p className="text-[13px] text-text-2 truncate">Jump to right tool</p>
               </div>
             </button>
             <input
@@ -209,31 +210,31 @@ export function QuickActionsDashboard({
 
       {/* ── Continue Working Detailed Card ── */}
       {continueTool && (
-        <section aria-label="Continue Working">
-          <div className="flex items-center gap-2 mb-3 px-1">
-            <Play className="w-3.5 h-3.5 text-primary" />
-            <h3 className="text-sm font-bold uppercase tracking-widest text-text-secondary">Continue Working</h3>
+        <section aria-label="Continue working">
+          <div className="flex items-center gap-2 mb-3 px-0.5">
+            <Play className="w-4 h-4 text-accent-text" aria-hidden="true" />
+            <h2 className="text-[13px] font-medium text-text-2">Continue working</h2>
           </div>
           {/* STD-02: Link renders <a> natively — Card classes moved to Link to avoid invalid <a><div> */}
           <Link
             href={continueTool.href}
-            className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-card border border-divider bg-surface hover:border-primary/30 hover:bg-surface-elevated/40 transition-colors cursor-pointer active:scale-[0.99] overflow-hidden p-6 min-h-[64px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-card border border-border bg-bg hov:border-border-strong hov:bg-surface-elevated transition-colors cursor-pointer active:scale-[0.985] overflow-hidden p-5 min-h-[64px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-bg border border-divider flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-                <ToolIcon category={continueTool.category} className="w-6 h-6 text-text-primary" />
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                <ToolIcon category={continueTool.category} className="w-5 h-5 text-accent-text" />
               </div>
               <div>
-                <h4 className="text-body font-bold text-text-primary group-hover:text-primary transition-colors">
+                <h3 className="text-base font-medium text-text group-hover:text-accent-text transition-colors">
                   {continueTool.name}
-                </h4>
-                <p className="text-sm text-text-secondary mt-0.5">
+                </h3>
+                <p className="text-sm text-text-2 mt-0.5">
                   Last active tool in your session
                 </p>
               </div>
             </div>
             {/* QA-02: span styled as button — <button> inside <a> is invalid HTML */}
-            <span className="mt-auto sm:mt-0 sm:w-auto w-full inline-flex items-center justify-center px-4 py-2 bg-primary text-white text-sm font-bold rounded-lg group-hover:shadow-md transition-colors">
+            <span className="mt-auto sm:mt-0 sm:w-auto w-full min-h-11 inline-flex items-center justify-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-btn hov:bg-primary-hover transition-colors">
               Resume
             </span>
           </Link>
@@ -243,19 +244,19 @@ export function QuickActionsDashboard({
       {/* ── Favorites (Pinned) ── */}
       {favoriteTools.length > 0 && (
         <section aria-label="Favorites">
-          <div className="flex items-center gap-2 mb-3 px-1">
-            <Heart className="w-3.5 h-3.5 text-danger fill-current" />
-            <h3 className="text-sm font-bold uppercase tracking-widest text-text-secondary">Favorites</h3>
+          <div className="flex items-center gap-2 mb-3 px-0.5">
+            <Heart className="w-4 h-4 text-danger fill-current" aria-hidden="true" />
+            <h2 className="text-[13px] font-medium text-text-2">Favorites</h2>
           </div>
-          <div className="flex items-center gap-3 overflow-x-auto hide-scrollbar pb-2 -mx-2 px-2 snap-x">
+          <div className="flex items-center gap-2.5 overflow-x-auto hide-scrollbar pb-1 -mx-1 px-1 snap-x">
             {favoriteTools.map(tool => (
               <Link
                 key={`fav-${tool.id}`}
                 href={tool.href}
-                className="group flex items-center gap-2.5 min-w-[140px] min-h-[44px] px-3.5 py-3 rounded-md bg-bg border border-divider hover:border-primary/30 hover:bg-surface-elevated transition-colors shrink-0 snap-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="group flex items-center gap-2.5 min-w-[140px] min-h-11 px-3.5 py-2.5 rounded-btn bg-bg border border-border hov:border-border-strong hov:bg-surface-elevated transition-colors shrink-0 snap-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
-                <ToolIcon category={tool.category} className="w-4 h-4 text-text-secondary group-hover:text-danger transition-colors" />
-                <span className="text-sm font-semibold text-text-primary truncate">{tool.name}</span>
+                <ToolIcon category={tool.category} className="w-4 h-4 text-text-muted group-hover:text-danger transition-colors shrink-0" />
+                <span className="text-sm font-medium text-text truncate">{tool.name}</span>
               </Link>
             ))}
           </div>
@@ -264,22 +265,20 @@ export function QuickActionsDashboard({
 
       {/* ── Recent Tools ── */}
       {recentTools.length > 0 && (
-        <section aria-label="Recently Used">
-          <div className="flex items-center gap-2 mb-3 px-1">
-            <Clock className="w-3.5 h-3.5 text-text-secondary" />
-            <h3 className="text-sm font-bold uppercase tracking-widest text-text-secondary">Recently Used</h3>
+        <section aria-label="Recently used">
+          <div className="flex items-center gap-2 mb-3 px-0.5">
+            <Clock className="w-4 h-4 text-text-muted" aria-hidden="true" />
+            <h2 className="text-[13px] font-medium text-text-2">Recently used</h2>
           </div>
-          <div className="flex items-center gap-3 overflow-x-auto hide-scrollbar pb-2 -mx-2 px-2 snap-x">
+          <div className="flex items-center gap-2.5 overflow-x-auto hide-scrollbar pb-1 -mx-1 px-1 snap-x">
             {recentTools.slice(0, 10).map(tool => (
               <Link
                 key={`rec-${tool.id}`}
                 href={tool.href}
-                className="group flex items-center gap-2.5 min-w-[140px] min-h-[44px] px-3.5 py-3 rounded-md bg-bg border border-divider hover:border-primary/30 hover:bg-surface-elevated transition-colors shrink-0 snap-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="group flex items-center gap-2.5 min-w-[140px] min-h-11 px-3.5 py-2.5 rounded-btn bg-bg border border-border hov:border-border-strong hov:bg-surface-elevated transition-colors shrink-0 snap-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
-                <div className="w-6 h-6 rounded-md bg-surface border border-divider flex items-center justify-center shrink-0 group-hover:border-primary/30 transition-colors">
-                  <ToolIcon category={tool.category} className="w-3.5 h-3.5 text-text-secondary group-hover:text-primary" />
-                </div>
-                <span className="text-sm font-medium text-text-secondary group-hover:text-text-primary truncate">{tool.name}</span>
+                <ToolIcon category={tool.category} className="w-4 h-4 text-text-muted group-hover:text-accent-text transition-colors shrink-0" />
+                <span className="text-sm font-medium text-text truncate">{tool.name}</span>
               </Link>
             ))}
           </div>
@@ -288,22 +287,20 @@ export function QuickActionsDashboard({
 
       {/* ── Frequently Used Tools ── */}
       {frequentlyUsedTools.length > 0 && (
-        <section aria-label="Frequently Used">
-          <div className="flex items-center gap-2 mb-3 px-1">
-            <TrendingUp className="w-3.5 h-3.5 text-success" />
-            <h3 className="text-sm font-bold uppercase tracking-widest text-text-secondary">Frequently Used</h3>
+        <section aria-label="Frequently used">
+          <div className="flex items-center gap-2 mb-3 px-0.5">
+            <TrendingUp className="w-4 h-4 text-success" aria-hidden="true" />
+            <h2 className="text-[13px] font-medium text-text-2">Frequently used</h2>
           </div>
-          <div className="flex items-center gap-3 overflow-x-auto hide-scrollbar pb-2 -mx-2 px-2 snap-x">
+          <div className="flex items-center gap-2.5 overflow-x-auto hide-scrollbar pb-1 -mx-1 px-1 snap-x">
             {frequentlyUsedTools.slice(0, 10).map(tool => (
               <Link
                 key={`freq-${tool.id}`}
                 href={tool.href}
-                className="group flex items-center gap-2.5 min-w-[140px] min-h-[44px] px-3.5 py-3 rounded-md bg-bg border border-divider hover:border-success/30 hover:bg-success/5 transition-colors shrink-0 snap-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success"
+                className="group flex items-center gap-2.5 min-w-[140px] min-h-11 px-3.5 py-2.5 rounded-btn bg-bg border border-border hov:border-border-strong hov:bg-surface-elevated transition-colors shrink-0 snap-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
-                <div className="w-6 h-6 rounded-md bg-surface border border-divider flex items-center justify-center shrink-0 group-hover:border-success/30 transition-colors">
-                  <ToolIcon category={tool.category} className="w-3.5 h-3.5 text-text-secondary group-hover:text-success" />
-                </div>
-                <span className="text-sm font-medium text-text-secondary group-hover:text-text-primary truncate">{tool.name}</span>
+                <ToolIcon category={tool.category} className="w-4 h-4 text-success shrink-0" />
+                <span className="text-sm font-medium text-text truncate">{tool.name}</span>
               </Link>
             ))}
           </div>
@@ -312,10 +309,10 @@ export function QuickActionsDashboard({
 
       {/* ── Suggested for You ── */}
       {suggestedTools.length > 0 && (
-        <section aria-label="Suggested for You">
-          <div className="flex items-center gap-2 mb-3 px-1">
-            <Sparkles className="w-3.5 h-3.5 text-warning" />
-            <h3 className="text-sm font-bold uppercase tracking-widest text-text-secondary">Suggested for You</h3>
+        <section aria-label="Suggested for you">
+          <div className="flex items-center gap-2 mb-3 px-0.5">
+            <Sparkles className="w-4 h-4 text-accent-text" aria-hidden="true" />
+            <h2 className="text-[13px] font-medium text-text-2">Suggested for you</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             {/* STD-02: Link renders <a> natively — Card classes moved to Link */}
@@ -323,14 +320,14 @@ export function QuickActionsDashboard({
               <Link
                 key={`sugg-${tool.id}`}
                 href={tool.href}
-                className="flex items-center gap-3 group min-h-[64px] rounded-card border border-divider bg-surface hover:border-primary/30 hover:bg-surface-elevated/40 transition-colors cursor-pointer active:scale-[0.99] overflow-hidden p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="flex items-center gap-3 group min-h-[64px] rounded-card border border-border bg-bg hov:border-border-strong hov:bg-surface-elevated transition-colors cursor-pointer active:scale-[0.985] overflow-hidden p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
-                <div className="w-10 h-10 rounded-lg bg-surface border border-divider flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                  <ToolIcon category={tool.category} className="w-5 h-5 text-warning" />
+                <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                  <ToolIcon category={tool.category} className="w-5 h-5 text-accent-text" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-text-primary truncate group-hover:text-warning transition-colors">{tool.name}</p>
-                  <p className="text-xs text-text-secondary truncate">Based on recent workflow</p>
+                  <p className="text-sm font-medium text-text truncate group-hover:text-accent-text transition-colors">{tool.name}</p>
+                  <p className="text-[13px] text-text-2 truncate">Based on recent workflow</p>
                 </div>
               </Link>
             ))}

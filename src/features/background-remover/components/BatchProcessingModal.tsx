@@ -1,7 +1,7 @@
 "use client";
 import { blobManager } from "@/src/lib/blob-manager";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { BatchItem } from "../types";
 import { zip } from "fflate";
 import { 
@@ -36,8 +36,22 @@ export function BatchProcessingModal({ isOpen, onClose, initialFiles = [] }: Bat
   const [isProcessingAll, setIsProcessingAll] = useState(false);
   const [selectedEngine, setSelectedEngine] = useState<'canvas' | 'u2netp'>('u2netp');
   const abortRef = useRef(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current = true;
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   if (!isOpen) return null;
+
+  const handleClose = () => {
+    abortRef.current = true;
+    abortControllerRef.current?.abort();
+    onClose();
+  };
 
   const handleAddFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
@@ -82,10 +96,13 @@ export function BatchProcessingModal({ isOpen, onClose, initialFiles = [] }: Bat
           throw res.error || new Error('Canvas processing failed');
         }
       } else {
-        // U2-NetP AI
+        // U2-NetP AI (worker-backed with AbortSignal propagation)
         const { ai } = await import('@/src/ai/sdk');
+        const controller = abortControllerRef.current ?? new AbortController();
+        abortControllerRef.current = controller;
         const { blob, inferenceTimeMs } = await ai.removeBackground(item.file, {
           modelId: 'u2netp-mobile',
+          abortSignal: controller.signal,
           onProgress: (p) => {
             setItems(prev => prev.map(i => i.id === item.id ? {
               ...i,
@@ -114,6 +131,8 @@ export function BatchProcessingModal({ isOpen, onClose, initialFiles = [] }: Bat
   const handleStartBatch = async () => {
     setIsProcessingAll(true);
     abortRef.current = false;
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = new AbortController();
 
     const pending = items.filter(i => i.status !== 'done');
     for (const item of pending) {
@@ -121,6 +140,7 @@ export function BatchProcessingModal({ isOpen, onClose, initialFiles = [] }: Bat
       await processSingleItem(item);
     }
 
+    abortControllerRef.current = null;
     setIsProcessingAll(false);
     toast('Batch processing complete!', 'success');
   };
@@ -174,7 +194,7 @@ export function BatchProcessingModal({ isOpen, onClose, initialFiles = [] }: Bat
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="p-1.5 hover:bg-surface-elevated rounded-xl text-text-muted hover:text-text transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -304,7 +324,7 @@ export function BatchProcessingModal({ isOpen, onClose, initialFiles = [] }: Bat
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               className="px-4 py-2 rounded-xl border border-border text-xs font-bold text-text-muted hover:text-text transition-colors cursor-pointer"
             >
               Close

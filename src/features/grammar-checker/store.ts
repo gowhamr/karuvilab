@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { idbStorage } from '@/src/store/idb-storage';
 
 export type ToneSetting = 'standard' | 'formal' | 'casual' | 'academic';
 
@@ -24,6 +25,22 @@ export const useGrammarStore = create<GrammarState>()(
       })),
       setTone: (tone) => set({ tone }),
     }),
-    { name: 'kv-grammar-dictionary', version: 1 }
+    {
+      name: 'kv-grammar-dictionary',
+      version: 1,
+      storage: createJSONStorage(() => idbStorage),
+      migrate: (persistedState: unknown, version: number): GrammarState => {
+        const state = (persistedState && typeof persistedState === 'object'
+          ? persistedState
+          : {}) as Partial<GrammarState>;
+        if (version === 0) {
+          return {
+            ignoredWords: Array.isArray(state.ignoredWords) ? state.ignoredWords : [],
+            tone: state.tone ?? 'standard',
+          } as GrammarState;
+        }
+        return state as GrammarState;
+      },
+    }
   )
 );

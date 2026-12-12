@@ -18,9 +18,11 @@ if (typeof workbox !== 'undefined') {
 
   // Cache names
   const CACHE_NAMES = {
-    static: 'karuvilab-static-1796448750129',
-    images: 'karuvilab-images-1796448750129',
-    pages: 'karuvilab-pages-1796448750129',
+    static: 'karuvilab-static-1797012526237',
+    images: 'karuvilab-images-1797012526237',
+    pages: 'karuvilab-pages-1797012526237',
+    ort: 'karuvilab-ort-1.27.0',
+    models: 'karuvilab-models-v1',
     googleFonts: 'google-fonts',
   };
 
@@ -57,6 +59,44 @@ if (typeof workbox !== 'undefined') {
         new ExpirationPlugin({
           maxEntries: 200,
           maxAgeSeconds: 30 * 24 * 60 * 60, // 30 days
+        }),
+      ],
+    })
+  );
+
+  // 3b. Cache ONNX Runtime Web JSEP WASM/MJS binaries (bounded runtime CacheFirst; registered before generic .mjs)
+  registerRoute(
+    ({ url }) =>
+      url.pathname.includes('/lib/ort/') &&
+      (url.pathname.endsWith('.wasm') || url.pathname.endsWith('.mjs')),
+    new CacheFirst({
+      cacheName: CACHE_NAMES.ort,
+      plugins: [
+        new CacheableResponsePlugin({
+          statuses: [0, 200],
+        }),
+        new ExpirationPlugin({
+          maxEntries: 10,
+          maxAgeSeconds: 30 * 24 * 60 * 60, // 30 days
+          purgeOnQuotaError: true,
+        }),
+      ],
+    })
+  );
+
+  // 3c. Cache local ONNX model artifacts lazily at runtime (never in APP_SHELL precache)
+  registerRoute(
+    ({ url }) => url.pathname.includes('/models/') && url.pathname.endsWith('.onnx'),
+    new CacheFirst({
+      cacheName: CACHE_NAMES.models,
+      plugins: [
+        new CacheableResponsePlugin({
+          statuses: [0, 200],
+        }),
+        new ExpirationPlugin({
+          maxEntries: 6,
+          maxAgeSeconds: 30 * 24 * 60 * 60, // 30 days
+          purgeOnQuotaError: true,
         }),
       ],
     })
@@ -104,7 +144,6 @@ if (typeof workbox !== 'undefined') {
   const APP_SHELL = [
     './',
     './offline/',
-    './offline',
     './manifest.json',
     './favicon.ico',
     './pdf.min.mjs',

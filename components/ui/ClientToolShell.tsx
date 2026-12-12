@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { ALL_TOOLS, CategoryEntry } from '@/src/tool-registry';
-import { Check, ArrowUpRight, ChevronRight, FileText, Share2 } from 'lucide-react';
+import { Check, ArrowRight, ChevronDown, ChevronRight, FileText, Share2 } from 'lucide-react';
 import { ToolIcon } from '@/components/ui/Icons';
 import { ErrorBoundary } from './ErrorBoundary';
 import { FavoriteButton } from './FavoriteButton';
@@ -79,11 +79,14 @@ function UseCasesList({ useCases, visibleExamples = 2 }: { useCases: string[], v
         ))}
       </div>
       {showMoreButton && (
-        <button 
+        <button
+          type="button"
+          aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
-          className="text-sm font-bold text-blue hover:underline py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue rounded-sm"
+          className="min-h-11 inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-accent-text hov:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-md cursor-pointer"
         >
-          {expanded ? "Show Less ▴" : "Show More ▾"}
+          <span>{expanded ? "Show less" : "Show more"}</span>
+          <ChevronDown className={cn("w-4 h-4 transition-transform", expanded && "rotate-180")} aria-hidden="true" />
         </button>
       )}
     </div>
@@ -106,20 +109,23 @@ function FAQList({ faq }: { faq: { question: string, answer: string }[] }) {
               !expanded && i >= visibleCount ? "hidden" : "block"
             )}
           >
-            <h4 className="font-bold text-text">{item.question}</h4>
+            <h3 className="font-semibold text-base text-text tracking-tight">{item.question}</h3>
             <div 
-              className="text-text-3 text-sm leading-relaxed prose prose-sm prose-slate dark:prose-invert max-w-none"
+              className="text-text-2 text-sm leading-relaxed prose prose-sm prose-slate dark:prose-invert max-w-none"
               dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.answer) }}
             />
           </div>
         ))}
       </div>
       {showMoreButton && (
-        <button 
+        <button
+          type="button"
+          aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
-          className="text-sm font-bold text-blue hover:underline py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue rounded-sm"
+          className="min-h-11 inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-accent-text hov:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-md cursor-pointer"
         >
-          {expanded ? "View Less FAQs ▴" : "View All FAQs ▾"}
+          <span>{expanded ? "Show fewer FAQs" : "Show all FAQs"}</span>
+          <ChevronDown className={cn("w-4 h-4 transition-transform", expanded && "rotate-180")} aria-hidden="true" />
         </button>
       )}
     </div>
@@ -246,18 +252,18 @@ export function ClientToolShell({ title, description, category, children, toolId
         <header className="space-y-4 relative z-above">
           <Breadcrumbs category={category} title={title} />
           
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-divider pb-6">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-primary/5 border border-primary/10 flex items-center justify-center text-primary shrink-0">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-border pb-6 min-w-0">
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-accent-text shrink-0">
                 <ToolIcon toolId={finalToolId} category={category?.id} className="w-6 h-6" />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-2xl md:text-3xl font-black tracking-tight leading-none text-text-primary">
+                  <h1 className="text-2xl md:text-3xl font-semibold tracking-tight leading-tight text-text">
                     {title}
                   </h1>
                   {category && (
-                    <Badge variant="primary" size="sm" className="bg-primary/10 text-primary border border-primary/20">
+                    <Badge variant="primary" size="sm">
                       {category.label}
                     </Badge>
                   )}
@@ -274,21 +280,21 @@ export function ClientToolShell({ title, description, category, children, toolId
                   )}
                 </div>
                 {description && (
-                  <p className="text-sm text-text-muted max-w-2xl leading-relaxed">
+                  <p className="text-sm text-text-2 max-w-2xl leading-relaxed">
                     {description}
                   </p>
                 )}
                 {(currentTool?.version || currentTool?.lastVerified) && (
-                  <div className="flex flex-wrap items-center gap-3 pt-2 text-xs text-text-4 font-mono">
+                  <div className="flex flex-wrap items-center gap-3 pt-2 text-[13px] text-text-muted font-mono">
                     {currentTool.version && (
                       <span className="flex items-center gap-1">
-                        <span className="opacity-60">v</span>{currentTool.version}
+                        <span className="opacity-70">v</span>{currentTool.version}
                       </span>
                     )}
-                    {currentTool.version && currentTool.lastVerified && <span className="opacity-30">•</span>}
+                    {currentTool.version && currentTool.lastVerified && <span className="opacity-40">•</span>}
                     {currentTool.lastVerified && (
                       <span className="flex items-center gap-1">
-                        <span className="opacity-60">Verified:</span> {currentTool.lastVerified}
+                        <span className="opacity-70">Verified:</span> {currentTool.lastVerified}
                       </span>
                     )}
                   </div>
@@ -301,10 +307,10 @@ export function ClientToolShell({ title, description, category, children, toolId
                 variant="secondary"
                 size="sm"
                 onClick={handleShare}
-                className="h-10 px-3 flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-primary font-bold"
+                className="px-3.5 flex items-center gap-1.5"
                 aria-label="Share this tool"
               >
-                <Share2 className="w-4 h-4" />
+                <Share2 className="w-4 h-4" aria-hidden="true" />
                 <span>Share</span>
               </Button>
               {currentTool && <FavoriteButton toolId={currentTool.id} />}
@@ -315,14 +321,15 @@ export function ClientToolShell({ title, description, category, children, toolId
       )}
 
       {!isEmbed && related.length > 0 && (
-        <div className="flex border-b border-divider gap-6" role="tablist" aria-label="Tool views">
+        <div className="flex border-b border-border gap-6" role="tablist" aria-label="Tool views">
           <button
+            type="button"
             onClick={() => setActiveTab('tool')}
             className={cn(
-              "pb-3 font-bold text-sm border-b-2 transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xs relative px-1 cursor-pointer",
+              "min-w-11 min-h-11 pb-3 pt-2 px-3 text-sm border-b-2 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-xs relative cursor-pointer",
               activeTab === 'tool'
-                ? "border-primary text-text-primary font-black"
-                : "border-transparent text-text-secondary hover:text-text-primary"
+                ? "border-primary text-text font-semibold"
+                : "border-transparent text-text-muted font-medium hov:text-text"
             )}
             role="tab"
             aria-selected={activeTab === 'tool'}
@@ -332,19 +339,20 @@ export function ClientToolShell({ title, description, category, children, toolId
             Tool
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('related')}
             className={cn(
-              "pb-3 font-bold text-sm border-b-2 transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xs relative px-1 cursor-pointer",
+              "min-w-11 min-h-11 pb-3 pt-2 px-3 text-sm border-b-2 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-xs relative cursor-pointer",
               activeTab === 'related'
-                ? "border-primary text-text-primary font-black"
-                : "border-transparent text-text-secondary hover:text-text-primary"
+                ? "border-primary text-text font-semibold"
+                : "border-transparent text-text-muted font-medium hov:text-text"
             )}
             role="tab"
             aria-selected={activeTab === 'related'}
             aria-controls="tabpanel-related"
             id="tab-related"
           >
-            Related Tools ({related.length})
+            Related tools ({related.length})
           </button>
         </div>
       )}
@@ -376,7 +384,7 @@ export function ClientToolShell({ title, description, category, children, toolId
                   <ToolInfoSection 
                     toolId={finalToolId} 
                     id="learn-more" 
-                    title="📚 Learn More"
+                    title="Guide and documentation"
                     preview="Quick guide, tips, FAQ, deep dive, and documentation."
                     isOpen={openSectionId === 'learn-more'}
                     onToggle={(isOpen) => handleSectionToggle('learn-more', isOpen)}
@@ -384,11 +392,11 @@ export function ClientToolShell({ title, description, category, children, toolId
                     <div className="space-y-10">
                       {finalParsedContent.howTo && finalParsedContent.howTo.length > 0 && (
                         <div className="space-y-4">
-                          <h2 className="text-xl font-black text-text tracking-tight">How to use</h2>
-                          <div className="space-y-3">
+                          <h2 className="text-xl font-semibold text-text tracking-tight">How to use</h2>
+                          <ol className="space-y-3">
                             {finalParsedContent.howTo.map((step, i) => (
                               <li key={i} className="flex gap-4 group">
-                                <span className="flex-shrink-0 w-6 h-6 rounded-lg bg-blue/10 text-blue flex items-center justify-center text-xs font-bold">
+                                <span className="flex-shrink-0 w-6 h-6 rounded-lg bg-primary/10 text-accent-text flex items-center justify-center text-[13px] font-medium">
                                   {i + 1}
                                 </span>
                                 <div 
@@ -397,29 +405,29 @@ export function ClientToolShell({ title, description, category, children, toolId
                                 />
                               </li>
                             ))}
-                          </div>
+                          </ol>
                         </div>
                       )}
 
                       {content?.useCases && content.useCases.length > 0 && (
                         <section>
-                          <h2 className="text-lg font-bold text-text mb-4">Tips & Use Cases</h2>
+                          <h2 className="text-lg font-semibold text-text tracking-tight mb-4">Tips and use cases</h2>
                           <UseCasesList useCases={content.useCases} visibleExamples={visibleExamples} />
                         </section>
                       )}
 
                       {finalParsedContent.faq && finalParsedContent.faq.length > 0 && (
                         <div className="space-y-4">
-                          <h2 className="text-xl font-black text-text tracking-tight">Frequently Asked Questions</h2>
+                          <h2 className="text-xl font-semibold text-text tracking-tight">Frequently asked questions</h2>
                           <FAQList faq={finalParsedContent.faq} />
                         </div>
                       )}
 
                       {finalParsedContent.detailedDescription && (
                         <div className="space-y-4">
-                          <h2 className="text-xl font-black text-text tracking-tight">About this tool</h2>
+                          <h2 className="text-xl font-semibold text-text tracking-tight">About this tool</h2>
                           <div 
-                            className="prose prose-sm prose-slate dark:prose-invert max-w-none text-text-2 leading-relaxed prose-p:leading-relaxed prose-p:my-3 prose-headings:font-bold prose-headings:text-text prose-a:text-blue hover:prose-a:underline prose-code:bg-surface-2 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-xs"
+                            className="prose prose-sm prose-slate dark:prose-invert max-w-none text-text-2 leading-relaxed prose-p:leading-relaxed prose-p:my-3 prose-headings:font-semibold prose-headings:text-text prose-a:text-accent-text hov:prose-a:underline prose-code:bg-surface-elevated prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-[13px]"
                             dangerouslySetInnerHTML={{ 
                               __html: sanitizeHtml(
                                 finalParsedContent.detailedDescription
@@ -434,15 +442,15 @@ export function ClientToolShell({ title, description, category, children, toolId
 
                       {currentTool?.changelog && currentTool.changelog.length > 0 && (
                         <div className="space-y-4">
-                          <h2 className="text-xl font-black text-text tracking-tight">Version History & Changelog</h2>
+                          <h2 className="text-xl font-semibold text-text tracking-tight">Version history and changelog</h2>
                           <div className="space-y-4 border-l-2 border-border pl-4">
                             {currentTool.changelog.map((log, idx) => (
                               <div key={idx} className="space-y-1">
                                 <div className="flex items-center gap-2">
-                                  <span className="font-bold text-sm text-text">v{log.version}</span>
-                                  <span className="text-xs text-text-4">{log.date}</span>
+                                  <span className="font-semibold text-sm text-text">v{log.version}</span>
+                                  <span className="text-[13px] text-text-muted">{log.date}</span>
                                 </div>
-                                <ul className="list-disc pl-4 space-y-1 text-sm text-text-3">
+                                <ul className="list-disc pl-4 space-y-1 text-sm text-text-2">
                                   {log.changes.map((change, cIdx) => (
                                     <li key={cIdx}>{change}</li>
                                   ))}
@@ -454,15 +462,15 @@ export function ClientToolShell({ title, description, category, children, toolId
                       )}
 
                       <section>
-                        <h2 className="text-lg font-bold text-text mb-4">Documentation & Help</h2>
+                        <h2 className="text-lg font-semibold text-text tracking-tight mb-4">Documentation and help</h2>
                         <div className="grid grid-cols-1 gap-4">
-                          <Link href="/help" className="flex items-center gap-3 p-4 bg-surface-elevated border border-border rounded-xl hover:border-blue transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue">
-                            <div className="w-8 h-8 rounded-lg bg-blue/10 flex items-center justify-center shrink-0">
-                              <FileText className="w-4 h-4 text-blue group-hover:scale-110 transition-transform" />
+                          <Link href="/help" className="flex items-center gap-3 p-4 bg-surface-elevated border border-border rounded-xl hov:border-border-strong transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus">
+                            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                              <FileText className="w-4 h-4 text-accent-text group-hov:scale-110 transition-transform" aria-hidden="true" />
                             </div>
                             <div>
-                              <h3 className="font-bold text-sm text-text">Documentation & Help</h3>
-                              <p className="text-xs text-text-4">Read the full manual and troubleshooting guides</p>
+                              <h3 className="font-medium text-sm text-text">Documentation and help</h3>
+                              <p className="text-[13px] text-text-muted">Read the full manual and troubleshooting guides</p>
                             </div>
                           </Link>
                         </div>
@@ -475,11 +483,11 @@ export function ClientToolShell({ title, description, category, children, toolId
                 {suggestions.length > 0 && (
                   <section className="pt-12 border-t border-border space-y-8">
                     <div className="flex items-center justify-between">
-                      <h2 className="text-2xl font-bold flex items-center gap-2">
-                        <span className="w-8 h-8 rounded-full bg-blue/10 flex items-center justify-center">
-                          ✨
+                      <h2 className="text-2xl font-semibold tracking-tight text-text flex items-center gap-2.5">
+                        <span className="w-8 h-8 rounded-full bg-primary/10 text-accent-text flex items-center justify-center shrink-0">
+                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
                         </span>
-                        Suggested Next Steps
+                        Suggested next steps
                       </h2>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -487,14 +495,14 @@ export function ClientToolShell({ title, description, category, children, toolId
                         <Link
                           key={tool.id}
                           href={tool.href}
-                          className="flex items-center gap-4 p-4 bg-surface-elevated border border-border shadow-sm rounded-2xl hover:border-blue/50 hover:bg-blue/5 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+                          className="flex items-center gap-4 p-4 bg-surface-elevated border border-border shadow-sm rounded-2xl hov:border-border-strong hov:bg-surface transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                         >
                           <div className="w-10 h-10 rounded-xl bg-surface flex items-center justify-center shrink-0">
-                            <ToolIcon toolId={tool.id} category={tool.category} className="w-5 h-5 text-blue" />
+                            <ToolIcon toolId={tool.id} category={tool.category} className="w-5 h-5 text-accent-text" />
                           </div>
                           <div className="min-w-0">
-                            <h3 className="font-bold text-sm truncate group-hover:text-blue transition-colors">{tool.name}</h3>
-                            <p className="text-xs text-text-4 truncate">Based on your workflow</p>
+                            <h3 className="font-medium text-sm text-text truncate group-hov:text-accent-text transition-colors">{tool.name}</h3>
+                            <p className="text-[13px] text-text-muted truncate">Based on your workflow</p>
                           </div>
                         </Link>
                       ))}
@@ -508,9 +516,13 @@ export function ClientToolShell({ title, description, category, children, toolId
           related.length > 0 && (
             <section className="space-y-6 pt-2" aria-live="polite" role="tabpanel" id="tabpanel-related" aria-labelledby="tab-related">
               <div className="flex items-center justify-between">
-                <h2 className="text-xl font-black text-text-primary">Related Tools in {category?.label}</h2>
-                <Link href="/all-tools" className="text-xs font-bold uppercase tracking-widest text-blue hover:underline">
-                  Browse all <ChevronRight className="inline w-3 h-3" />
+                <h2 className="text-xl font-semibold tracking-tight text-text">Related tools in {category?.label}</h2>
+                <Link
+                  href="/all-tools"
+                  className="min-h-11 inline-flex items-center gap-1 px-2 text-sm font-medium text-accent-text hov:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-md"
+                >
+                  <span>Browse all</span>
+                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </div>
               <div className="flex gap-4 overflow-x-auto no-scrollbar pb-6 -mx-4 px-4 snap-x">

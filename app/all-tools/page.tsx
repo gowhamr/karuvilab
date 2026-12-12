@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import AllToolsClientWrapper from "./AllToolsClientWrapper";
 
 export const metadata: Metadata = {
-  title: "All Tools — Professional Browser-Side Toolkit | KaruviLab",
-  description: "Browse 100+ free, private online tools — calculators, image processors, PDF editors, developer tools, and more. 100% local processing.",
-  keywords: ["online tools", "free tools", "private tools", "calculators", "image editor", "pdf editor"],
+  title: "All browser tools — KaruviLab",
+  description: "215 utilities for files, PDFs, images, code, and math. Core tools run locally in your browser without an account; network tools state when they connect.",
+  keywords: ["browser tools", "online utilities", "calculators", "image editor", "pdf editor", "developer tools"],
   alternates: {
     canonical: "https://karuvilab.com/all-tools/",
   },

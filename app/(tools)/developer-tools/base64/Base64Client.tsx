@@ -8,6 +8,7 @@ import { ToolResultArea } from "@/components/ui/ToolResultArea";
 import { b64EncodeUtf8, b64DecodeUtf8 } from "@/src/utils";
 import { DropZone } from "@/components/ui/DropZone";
 import { useObjectUrlManager } from "@/src/lib/hooks";
+import { base64ToBlob } from "@/src/lib/utils";
 import { FileText, Download, Loader2, AlertCircle, FileCode } from "lucide-react";
 
 function toBase64(text: string, urlSafe: boolean): string {
@@ -95,26 +96,15 @@ export default function Base64Client() {
         setFileResult({ blob, name: file.name + ".b64.txt" });
       } else {
         const text = await file.text();
-        let cleaned = text.replace(/\s+/g, "");
-        // Convert url-safe back to standard
-        cleaned = cleaned.replace(/-/g, "+").replace(/_/g, "/");
-        // Pad with equals if necessary
-        while (cleaned.length % 4 !== 0) {
-          cleaned += "=";
-        }
-        
-        const res = await fetch(`data:application/octet-stream;base64,${cleaned}`);
-        if (!res.ok) throw new Error("Invalid Base64 data");
-        const blob = await res.blob();
+        const blob = base64ToBlob(text, "application/octet-stream");
         
         let outName = file.name.replace(/\.b64\.txt$|\.txt$/, "");
         if (outName === file.name) outName += ".decoded.bin";
         
         setFileResult({ blob, name: outName });
       }
-    } catch (err: any) {
-      console.error(err);
-      setFileError(err.message || "File processing failed");
+    } catch (err: unknown) {
+      setFileError(err instanceof Error ? err.message : "File processing failed");
     } finally {
       setIsProcessing(false);
     }
@@ -147,7 +137,7 @@ export default function Base64Client() {
       optionsPanel={
         <div className="space-y-6">
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-text-2 uppercase tracking-wider">Input Mode</h3>
+            <h2 className="text-sm font-semibold text-text-2">Input mode</h2>
             <SegmentedControl
               options={[
                 { id: "text", label: "Text" },
@@ -155,23 +145,30 @@ export default function Base64Client() {
               ]}
               activeId={inputType}
               onChange={(id) => setInputType(id as "text" | "file")}
+              aria-label="Input mode"
             />
           </div>
 
-          <label className="flex items-center gap-3 cursor-pointer select-none group w-fit">
-            <div
-              onClick={() => setUrlSafe(v => !v)}
-              className={`w-6 h-6 rounded-lg border flex items-center justify-center transition-all group-hover:scale-110 ${urlSafe ? "bg-blue border-blue shadow-md shadow-blue/10" : "border-border bg-bg"}`}
+          <label className="flex items-center gap-3 min-h-11 cursor-pointer select-none group w-fit">
+            <input
+              type="checkbox"
+              checked={urlSafe}
+              onChange={(e) => setUrlSafe(e.target.checked)}
+              className="sr-only peer"
+            />
+            <span
+              aria-hidden="true"
+              className={`w-6 h-6 rounded-sm border flex items-center justify-center transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-border-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface ${urlSafe ? "bg-primary border-primary text-white" : "border-border-strong bg-bg"}`}
             >
               {urlSafe && (
-                <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={4} d="M5 13l4 4L19 7" />
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                 </svg>
               )}
-            </div>
+            </span>
             <div className="space-y-0.5">
-              <span className="text-sm font-bold text-text-2">URL-safe Base64</span>
-              <p className="text-xs text-text-muted font-medium uppercase tracking-tighter">+→-, /→_, no padding</p>
+              <span className="text-sm font-medium text-text">URL-safe Base64</span>
+              <p className="text-[13px] text-text-muted">+→-, /→_, no padding</p>
             </div>
           </label>
         </div>
@@ -208,24 +205,25 @@ export default function Base64Client() {
             />
 
             {fileError && (
-              <div className="p-4 bg-error/5 border border-error/10 rounded-2xl flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-error shrink-0 mt-0.5" />
-                <p className="text-sm font-bold text-error">{fileError}</p>
+              <div role="alert" className="p-4 bg-danger/10 border border-danger/25 rounded-card flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-danger shrink-0 mt-0.5" aria-hidden="true" />
+                <p className="text-sm font-medium text-danger">{fileError}</p>
               </div>
             )}
 
             <button
+              type="button"
               onClick={handleFileProcess}
               disabled={!file || isProcessing}
-              className="w-full py-4 bg-blue text-white font-black uppercase tracking-widest rounded-2xl hover:opacity-90 active:scale-95 transition-all disabled:opacity-40 disabled:scale-100 shadow-lg shadow-blue/20 flex items-center justify-center gap-2"
+              className="w-full min-h-12 py-3 bg-primary hov:bg-primary-hover text-white font-medium text-sm rounded-btn active:scale-[0.985] transition-colors disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus flex items-center justify-center gap-2 cursor-pointer"
             >
               {isProcessing ? (
                 <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  Processing...
+                  <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+                  <span>Processing...</span>
                 </>
               ) : (
-                tab === "encode" ? "Encode File" : "Decode File"
+                tab === "encode" ? "Encode file" : "Decode file"
               )}
             </button>
           </div>
@@ -246,19 +244,21 @@ export default function Base64Client() {
             <div className="flex flex-col h-full justify-center animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
                 <div className="flex items-center gap-4 w-full sm:w-auto min-w-0">
-                  <div className="w-12 h-12 shrink-0 bg-success/10 rounded-2xl flex items-center justify-center">
-                    <FileCode className="w-6 h-6 text-success" />
+                  <div className="w-12 h-12 shrink-0 bg-success/10 rounded-xl flex items-center justify-center">
+                    <FileCode className="w-6 h-6 text-success" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-black text-text uppercase tracking-widest text-sm truncate">Processing Complete</h3>
-                    <p className="text-xs font-bold text-text-muted uppercase tracking-tighter truncate">{fileResult.name}</p>
+                    <h2 className="font-semibold text-text text-base truncate">Processing complete</h2>
+                    <p className="text-[13px] text-text-muted truncate">{fileResult.name}</p>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={handleFileDownload}
-                  className="flex w-full sm:w-auto items-center justify-center gap-2 px-6 py-3 bg-success text-white rounded-2xl font-black uppercase tracking-widest text-xs hover:opacity-90 transition-all shadow-lg shadow-success/20 shrink-0"
+                  className="flex w-full sm:w-auto min-h-11 items-center justify-center gap-2 px-5 py-2.5 bg-success text-white rounded-btn font-medium text-sm hov:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus shrink-0 cursor-pointer"
                 >
-                  <Download className="w-4 h-4" /> Download
+                  <Download className="w-4 h-4" aria-hidden="true" />
+                  <span>Download</span>
                 </button>
               </div>
             </div>

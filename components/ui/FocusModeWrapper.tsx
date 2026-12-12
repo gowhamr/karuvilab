@@ -29,7 +29,6 @@ export function FocusModeWrapper({
   const isThisToolFullscreen = isFullscreen && activeToolId === toolId;
   const isDashboard = displayMode === 'dashboard' && activeToolId === toolId;
 
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
 
   // Keyboard navigation / Focus Trap
@@ -47,13 +46,6 @@ export function FocusModeWrapper({
       useSettingsStore.getState().updateFocusMode({ lastUsedToolId: toolId });
     }
   }, [isThisToolFullscreen, toolId]);
-
-  // Return focus on exit
-  useEffect(() => {
-    if (!isThisToolFullscreen && triggerRef.current) {
-      triggerRef.current.focus();
-    }
-  }, [isThisToolFullscreen]);
 
   // Announce fullscreen entry to screen readers
   useEffect(() => {
@@ -78,43 +70,6 @@ export function FocusModeWrapper({
     }
   }, [isThisToolFullscreen, toolName]);
 
-  // Focus trap inside the fullscreen overlay
-  useEffect(() => {
-    if (!isThisToolFullscreen) return;
-
-    function handleTab(e: KeyboardEvent) {
-      if (e.key !== 'Tab') return;
-      const el = overlayRef.current;
-      if (!el) return;
-
-      const focusableSelectors = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
-      const focusables = Array.from(el.querySelectorAll<HTMLElement>(focusableSelectors))
-        .filter(i => !i.hasAttribute('disabled') && i.offsetParent !== null);
-        
-      if (focusables.length === 0) return;
-
-      const first = focusables[0]!;
-      const last = focusables[focusables.length - 1]!;
-
-      if (e.shiftKey) {
-        if (document.activeElement === first) {
-          last.focus();
-          e.preventDefault();
-        }
-      } else {
-        if (document.activeElement === last) {
-          first.focus();
-          e.preventDefault();
-        }
-      }
-    }
-
-    window.addEventListener('keydown', handleTab);
-    return () => window.removeEventListener('keydown', handleTab);
-  }, [isThisToolFullscreen]);
-
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-
   return (
     <div
       ref={overlayRef}
@@ -127,35 +82,33 @@ export function FocusModeWrapper({
           : "relative group/focus"
       }
     >
-      {/* Normal mode — show enter buttons */}
+      {/* Normal mode — show enter buttons (desktop/keyboard; mobile exposes Fullscreen in ToolMoreMenu) */}
       {!isThisToolFullscreen && showTrigger && (
         <div className={`
-            absolute z-content
-            ${triggerPosition === 'top-right' ? '-top-10 right-0' : 'bottom-3 right-3'}
-            flex items-center gap-1.5 opacity-0 pointer-events-none group-hover/focus:opacity-100 group-hover/focus:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto transition-all duration-150
+            hidden sm:flex absolute z-content
+            ${triggerPosition === 'top-right' ? '-top-12 right-0' : 'bottom-3 right-3'}
+            items-center gap-1.5 opacity-0 pointer-events-none group-hover/focus:opacity-100 group-hover/focus:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto transition-opacity duration-150
         `}>
           <button
+            type="button"
             onClick={() => enterFocus(toolId)}
             aria-label="Enter focus mode (f)"
             title="Focus mode (f)"
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-2/80 backdrop-blur-sm border border-border text-text-3 hover:text-text hover:bg-surface text-xs font-medium cursor-pointer"
+            className="min-h-11 min-w-11 flex items-center gap-1.5 px-3 py-2 rounded-btn bg-surface border border-border text-text-2 hov:text-text hov:bg-surface-elevated text-[13px] font-medium cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
-            <span className="hidden sm:inline">Focus</span>
-            {!isMobile && (
-              <kbd className="hidden md:inline text-tiny px-1 py-0.5 bg-surface border border-border rounded font-mono">F</kbd>
-            )}
+            <span>Focus</span>
+            <kbd className="hidden md:inline text-[13px] px-1.5 py-0.5 bg-bg border border-border rounded font-mono text-text-muted">F</kbd>
           </button>
           <button
+            type="button"
             onClick={() => enterDashboard(toolId)}
             aria-label="Enter dashboard mode (F11)"
             title="Dashboard mode (F11)"
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-2/80 backdrop-blur-sm border border-border text-text-3 hover:text-text hover:bg-surface text-xs font-medium cursor-pointer"
+            className="min-h-11 min-w-11 flex items-center gap-1.5 px-3 py-2 rounded-btn bg-surface border border-border text-text-2 hov:text-text hov:bg-surface-elevated text-[13px] font-medium cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
-            <Maximize2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Dashboard</span>
-            {!isMobile && (
-              <kbd className="hidden md:inline text-tiny px-1 py-0.5 bg-surface border border-border rounded font-mono">F11</kbd>
-            )}
+            <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Dashboard</span>
+            <kbd className="hidden md:inline text-[13px] px-1.5 py-0.5 bg-bg border border-border rounded font-mono text-text-muted">F11</kbd>
           </button>
         </div>
       )}
@@ -177,16 +130,15 @@ export function FocusModeWrapper({
       {/* Floating Exit Button for Dashboard Mode */}
       {isDashboard && (
         <button
+          type="button"
           onClick={exit}
           aria-label="Exit dashboard mode (Esc or F11)"
           title="Exit fullscreen (Esc or F11)"
-          className="fixed top-3 right-3 z-dropdown flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-2/80 backdrop-blur-sm border border-border text-text-3 hover:text-text hover:bg-surface text-xs font-medium shadow-md opacity-70 hover:opacity-100 transition-all cursor-pointer"
+          className="fixed top-3 right-3 z-dropdown min-h-11 min-w-11 flex items-center gap-1.5 px-3 py-2 rounded-btn bg-surface border border-border text-text-2 hov:text-text hov:bg-surface-elevated text-[13px] font-medium shadow-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
         >
-          <Maximize2 className="w-3.5 h-3.5 rotate-180" />
-          <span className="hidden sm:inline">Exit Fullscreen</span>
-          {!isMobile && (
-            <kbd className="hidden md:inline text-tiny px-1 py-0.5 bg-surface border border-border rounded font-mono">Esc</kbd>
-          )}
+          <Maximize2 className="w-3.5 h-3.5 rotate-180" aria-hidden="true" />
+          <span className="hidden sm:inline">Exit fullscreen</span>
+          <kbd className="hidden md:inline text-[13px] px-1.5 py-0.5 bg-bg border border-border rounded font-mono text-text-muted">Esc</kbd>
         </button>
       )}
 

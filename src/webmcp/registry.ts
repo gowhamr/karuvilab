@@ -16,7 +16,6 @@ class WebMCPRegistry {
    */
   register(contract: ToolContract) {
     if (this.tools.has(contract.name)) {
-      console.warn(`[WebMCP] Tool ${contract.name} is already registered.`);
       return;
     }
     

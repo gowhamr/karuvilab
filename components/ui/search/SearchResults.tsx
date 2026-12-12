@@ -161,7 +161,7 @@ export const SearchResults = memo(function SearchResults({
   // relying on the searchEngine's sorting.
 
   return (
-    <div className="py-2 h-full overflow-hidden" role="listbox">
+    <div id="search-results-list" className="py-2 h-full overflow-hidden" role="listbox">
       <VirtualList
         items={results}
         itemHeight={64}
@@ -170,6 +170,7 @@ export const SearchResults = memo(function SearchResults({
           <SearchResultItem
             key={result.tool.id}
             result={result}
+            index={index}
             isFocused={index === focusedIndex}
             onSelect={() => onSelect(result.tool.id)}
             query={query}

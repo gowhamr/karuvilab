@@ -351,8 +351,8 @@ export default function JSONFormatterClient() {
   return (
     <div className="w-full">
       <div className="space-y-12 w-full">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        <div className="lg:col-span-2 space-y-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start min-w-0">
+        <div className="lg:col-span-2 space-y-8 min-w-0">
           <div className="bg-surface border border-border rounded-4xl p-6 sm:p-8 shadow-sm space-y-8 relative overflow-hidden">
             {isProcessing && (
               <div className="absolute top-0 left-0 w-full h-1 bg-blue/10 overflow-hidden">
@@ -399,10 +399,11 @@ export default function JSONFormatterClient() {
                   {([2, 4, "tab"] as Indent[]).map(v => (
                     <button
                       key={String(v)}
+                      type="button"
                       onClick={() => setIndent(v)}
                       aria-pressed={indent === v}
                       className={cn(
-                        "px-4 py-2 rounded-xl text-xs font-bold transition-all border",
+                        "min-h-11 min-w-11 px-4 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                         indent === v 
                           ? "bg-blue border-blue text-white shadow-lg" 
                           : "bg-mat-hover border-border text-text-2 hover:border-blue/30"
@@ -418,10 +419,11 @@ export default function JSONFormatterClient() {
             <div className="space-y-2">
               <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-3">Transform</p>
               <button
+                type="button"
                 onClick={() => setSortKeys(!sortKeys)}
                 aria-pressed={sortKeys}
                 className={cn(
-                  "w-full flex items-center justify-between px-4 py-2.5 rounded-xl border text-xs font-bold transition-all",
+                  "w-full min-h-11 flex items-center justify-between px-4 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                   sortKeys ? "bg-blue/10 border-blue text-blue" : "bg-bg border-border text-text-2 hover:border-blue/30"
                 )}
               >
@@ -444,9 +446,9 @@ export default function JSONFormatterClient() {
         </aside>
       </div>
 
-      <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3 flex-wrap">
+      <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 min-w-0">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
+          <div className="flex items-center gap-3 flex-wrap min-w-0">
             <h2 className="text-sm font-black uppercase tracking-widest-lg text-blue flex items-center gap-3">
               <Code className="w-4 h-4" />
               Output
@@ -454,7 +456,7 @@ export default function JSONFormatterClient() {
             <StatusBadge status={isProcessing ? "processing" : error ? "error" : result.output ? "complete" : "idle"} />
             <PrivacyBadge message="Local processing" className="hidden sm:inline-flex" />
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 min-w-0 max-w-full">
             <SegmentedControl
               aria-label="Output View"
               options={[

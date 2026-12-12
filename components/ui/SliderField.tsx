@@ -50,45 +50,26 @@ export function SliderField({ label, id, min, max, step = 1, value, onChange, fo
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <label htmlFor={id} className={cn("text-sm font-bold", error ? "text-error" : "text-text-2")}>{label}</label>
-        {isEditing ? (
-          <input
-            id={id}
-            type="text"
-            inputMode="decimal"
-            autoFocus
-            className={cn(
-              "w-32 bg-surface border rounded-lg px-2 py-1 text-sm font-black text-text text-right focus:outline-none focus:ring-1",
-              error ? "border-error/50 focus:ring-error" : "border-border hover:border-blue/50 focus:border-blue/50 focus:ring-blue"
-            )}
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            onBlur={handleBlur}
-            onKeyDown={handleKeyDown}
-          />
-        ) : (
-          <div className="flex items-center gap-2">
-            <input
-              id={id}
-              type="text"
-              inputMode="decimal"
-              className={cn(
-                "w-28 bg-surface border rounded-lg px-2 py-1 text-sm font-black text-text text-right focus:outline-none focus:ring-1 hover:bg-surface-2 transition-colors",
-                error ? "border-error/50 focus:ring-error" : "border-border hover:border-blue/50 focus:border-blue/50 focus:ring-blue"
-              )}
-              value={isEditing ? inputValue : display}
-              onFocus={() => {
-                setInputValue(String(value));
-                setIsEditing(true);
-              }}
-              onChange={(e) => setInputValue(e.target.value)}
-              onBlur={handleBlur}
-              onKeyDown={handleKeyDown}
-              aria-label={`Edit ${label}`}
-            />
-          </div>
-        )}
+        <input
+          id={id}
+          type="text"
+          inputMode="decimal"
+          className={cn(
+            "w-28 focus:w-32 min-h-11 bg-surface border rounded-lg px-2.5 py-2 text-sm font-black text-text text-right outline-none focus-visible:ring-2 hover:bg-surface-2 transition-all",
+            error ? "border-error/50 focus-visible:ring-error" : "border-border hover:border-blue/50 focus:border-blue/50 focus-visible:ring-border-focus"
+          )}
+          value={isEditing ? inputValue : display}
+          onFocus={() => {
+            setInputValue(String(value));
+            setIsEditing(true);
+          }}
+          onChange={(e) => setInputValue(e.target.value)}
+          onBlur={handleBlur}
+          onKeyDown={handleKeyDown}
+          aria-label={`Edit ${label}`}
+        />
       </div>
 
       <Slider.Root

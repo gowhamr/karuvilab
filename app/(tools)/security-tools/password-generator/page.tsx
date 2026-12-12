@@ -47,7 +47,7 @@ export default function Page() {
 
         <LearningSection type="api" title="Browser Crypto API">
           <p>
-            This tool uses <code>window.crypto.getRandomValues()</code> to fetch true secure randomness from the browser's CSPRNG. We then use modular arithmetic to map those random bytes securely onto the requested character sets.
+            This tool uses <code className="break-all">window.crypto.getRandomValues()</code> to fetch true secure randomness from the browser's CSPRNG. We then use modular arithmetic to map those random bytes securely onto the requested character sets.
           </p>
         </LearningSection>
 

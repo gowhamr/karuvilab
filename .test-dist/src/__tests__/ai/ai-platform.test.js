@@ -4,7 +4,8 @@
 import { describe, it, expect } from 'vitest';
 import { AI_MODEL_REGISTRY, getModelManifest } from '@/src/ai/registry';
 import { ai } from '@/src/ai/sdk';
-import { modelManager } from '@/src/ai/model-manager';
+import { modelManager, ModelManagerService } from '@/src/ai/model-manager';
+import { getCachedModelMetadata, hasCachedModelMetadata } from '@/src/ai/model-cache';
 describe('AI Platform Governance Suite', () => {
     it('should validate all registered model manifests contain valid SHA-256 checksums and metadata', () => {
         const models = Object.values(AI_MODEL_REGISTRY);
@@ -17,11 +18,13 @@ describe('AI Platform Governance Suite', () => {
             expect(model.inputFormats.length).toBeGreaterThan(0);
             expect(model.outputFormats.length).toBeGreaterThan(0);
         }
-        // Available (non-placeholder) models MUST have a valid 64-char SHA-256
+        // Available (non-placeholder) models MUST have a valid 64-char hex SHA-256 and zero unpinned cdnUrls
         const availableModels = models.filter(m => m.available !== false);
         for (const model of availableModels) {
             expect(model.sha256, `Model '${model.id}' is marked available but has no valid sha256`).toBeDefined();
             expect(model.sha256?.length, `Model '${model.id}' sha256 must be 64 hex chars`).toBe(64);
+            expect(model.sha256).toMatch(/^[0-9a-f]{64}$/i);
+            expect(model.cdnUrls).toBeUndefined();
         }
         // Unavailable (placeholder) models must be explicitly flagged
         const unavailableModels = models.filter(m => m.available === false);
@@ -51,6 +54,144 @@ describe('AI Platform Governance Suite', () => {
         expect(isValid).toBe(true);
         const isInvalid = await modelManager.verifyModelIntegrity(dummyBuffer, 'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff');
         expect(isInvalid).toBe(false);
+        // TD-050: Reject missing, empty, whitespace-only, padded, and malformed hashes
+        expect(await modelManager.verifyModelIntegrity(dummyBuffer, undefined)).toBe(false);
+        expect(await modelManager.verifyModelIntegrity(dummyBuffer, '')).toBe(false);
+        expect(await modelManager.verifyModelIntegrity(dummyBuffer, '   \t\n')).toBe(false);
+        expect(await modelManager.verifyModelIntegrity(dummyBuffer, ' 74f81fe167d99b4cb41d6d0ccda82278caee9f3e2f25d5e5a3936ff3dcec60d0 ')).toBe(false);
+        expect(await modelManager.verifyModelIntegrity(dummyBuffer, 'a'.repeat(63))).toBe(false);
+        expect(await modelManager.verifyModelIntegrity(dummyBuffer, 'g'.repeat(64))).toBe(false);
+        // Return false when Web Crypto subtle is unavailable
+        const cryptoDesc = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+        try {
+            Object.defineProperty(globalThis, 'crypto', { value: undefined, configurable: true });
+            expect(await modelManager.verifyModelIntegrity(dummyBuffer, '74f81fe167d99b4cb41d6d0ccda82278caee9f3e2f25d5e5a3936ff3dcec60d0')).toBe(false);
+        }
+        finally {
+            if (cryptoDesc)
+                Object.defineProperty(globalThis, 'crypto', cryptoDesc);
+        }
+        // Metadata-only cache helpers reject invalid hashes cleanly without loading buffer into callers
+        expect(await getCachedModelMetadata('u2netp-mobile', '1.0')).toBeNull();
+        expect(await hasCachedModelMetadata('u2netp-mobile', '1.0', '')).toBe(false);
+    });
+    it('should reject missing, empty, whitespace, or malformed manifest SHA-256 without caching bytes', async () => {
+        const store = new Map();
+        let saveCalls = 0;
+        const cacheAdapter = {
+            getCachedModel: async (id, ver) => {
+                const rec = store.get(id);
+                return rec && rec.version === ver ? rec.buffer : null;
+            },
+            saveCachedModel: async (id, ver, buf, _max, sha256) => {
+                saveCalls++;
+                store.set(id, { version: ver, buffer: buf, ...(sha256 ? { sha256 } : {}) });
+            },
+            clearModelCache: async (id) => {
+                if (id)
+                    store.delete(id);
+                else
+                    store.clear();
+            },
+            getAllCachedModelIds: async () => Array.from(store.keys()),
+        };
+        const mgr = new ModelManagerService(cacheAdapter);
+        const badHashes = [undefined, '', '   ', 'a'.repeat(63), 'z'.repeat(64)];
+        for (const badHash of badHashes) {
+            const baseManifest = { ...getModelManifest('u2netp-mobile') };
+            if (badHash === undefined) {
+                delete baseManifest.sha256;
+            }
+            else {
+                baseManifest.sha256 = badHash;
+            }
+            await expect(mgr.ensureModelAvailable(baseManifest)).rejects.toThrow('Integrity verification failed');
+        }
+        expect(saveCalls).toBe(0);
+        expect(store.size).toBe(0);
+    });
+    it('should verify downloaded bytes inside fallback loop and ignore unpinned bare cdnUrls', async () => {
+        const validBytes = new Uint8Array([1, 2, 3, 4, 5]).buffer;
+        const validSha256 = '74f81fe167d99b4cb41d6d0ccda82278caee9f3e2f25d5e5a3936ff3dcec60d0';
+        const mirrorBytes = new Uint8Array([9, 8, 7]).buffer;
+        // SHA-256 of [9, 8, 7] computed via subtle
+        const digest = await crypto.subtle.digest('SHA-256', mirrorBytes);
+        const mirrorSha256 = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+        const store = new Map();
+        const cacheAdapter = {
+            getCachedModel: async (id, ver) => {
+                const rec = store.get(id);
+                return rec && rec.version === ver ? rec.buffer : null;
+            },
+            saveCachedModel: async (id, ver, buf, _max, sha256) => {
+                store.set(id, { version: ver, buffer: buf, ...(sha256 ? { sha256 } : {}) });
+            },
+            clearModelCache: async (id) => {
+                if (id)
+                    store.delete(id);
+                else
+                    store.clear();
+            },
+            getAllCachedModelIds: async () => Array.from(store.keys()),
+        };
+        const mgr = new ModelManagerService(cacheAdapter);
+        const originalFetch = globalThis.fetch;
+        const fetchedUrls = [];
+        try {
+            // 1. Primary returns tampered bytes; legacy bare cdnUrls must NEVER be tried; nothing cached
+            globalThis.fetch = (async (url) => {
+                fetchedUrls.push(String(url));
+                return { ok: true, arrayBuffer: async () => new Uint8Array([0, 0, 0]).buffer };
+            });
+            const bareFallbackManifest = {
+                ...getModelManifest('u2netp-mobile'),
+                sha256: validSha256,
+                cdnUrls: ['https://unverified.example.com/model.onnx'],
+            };
+            await expect(mgr.ensureModelAvailable(bareFallbackManifest)).rejects.toThrow('Integrity verification failed');
+            expect(fetchedUrls).toHaveLength(1);
+            expect(store.size).toBe(0);
+            // 2. Primary tampered, verified cdnSources mirror succeeds with its own independent SHA-256
+            fetchedUrls.length = 0;
+            globalThis.fetch = (async (url) => {
+                fetchedUrls.push(String(url));
+                if (String(url).includes('mirror-valid')) {
+                    return { ok: true, arrayBuffer: async () => mirrorBytes };
+                }
+                return { ok: true, arrayBuffer: async () => new Uint8Array([0, 0, 0]).buffer };
+            });
+            const mirrorManifest = {
+                ...getModelManifest('u2netp-mobile'),
+                sha256: validSha256,
+                cdnSources: [
+                    { url: 'https://bad-mirror.example.com/nohash.onnx', sha256: '' },
+                    { url: 'https://mirror-valid.example.com/model.onnx', sha256: mirrorSha256 },
+                ],
+            };
+            const resolved = await mgr.ensureModelAvailable(mirrorManifest);
+            expect(resolved.byteLength).toBe(3);
+            expect(fetchedUrls.some(u => u.includes('nohash.onnx'))).toBe(false);
+            expect(store.get('u2netp-mobile')?.sha256).toBe(mirrorSha256);
+            // 3. Corrupted cached bytes are purged and re-downloaded from valid source
+            store.set('u2netp-mobile', {
+                version: '1.0',
+                buffer: new Uint8Array([99, 99, 99]).buffer,
+                sha256: validSha256,
+            });
+            globalThis.fetch = (async () => ({
+                ok: true,
+                arrayBuffer: async () => validBytes,
+            }));
+            const reVerified = await mgr.ensureModelAvailable({
+                ...getModelManifest('u2netp-mobile'),
+                sha256: validSha256,
+            });
+            expect(reVerified.byteLength).toBe(5);
+            expect(store.get('u2netp-mobile')?.buffer.byteLength).toBe(5);
+        }
+        finally {
+            globalThis.fetch = originalFetch;
+        }
     });
     it('should execute ai.run() and support releaseSession()', async () => {
         const mockSession = { run: async () => ({ output: new Float32Array([1, 2, 3]) }), release: async () => { } };

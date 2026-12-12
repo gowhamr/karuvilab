@@ -6,6 +6,26 @@
 import { ModelBackend, ModelManifest } from './types';
 import { detectCapabilities } from './capabilities';
 import { InferenceFailedError } from './errors';
+import { resolveModelOrigin } from './model-manager';
+
+export function resolveOrtWasmPaths(
+  origin: string | null = resolveModelOrigin(),
+  rawBasePath: string = process.env.NEXT_PUBLIC_BASE_PATH || ''
+): string {
+  const cleanedBase = rawBasePath.trim().replace(/^\/+|\/+$/g, '');
+  const normalizedBase = cleanedBase ? `/${cleanedBase}` : '';
+  const pathPrefix = `${normalizedBase}/lib/ort/`;
+  return origin ? `${origin}${pathPrefix}` : pathPrefix;
+}
+
+export function configureOrtEnvironment(
+  ort: { env?: { wasm?: { wasmPaths?: unknown } } }
+): string | null {
+  if (!ort?.env?.wasm) return null;
+  const wasmPaths = resolveOrtWasmPaths();
+  ort.env.wasm.wasmPaths = wasmPaths;
+  return wasmPaths;
+}
 
 export interface AiSession {
   modelId: string;
@@ -31,6 +51,7 @@ export async function createAiSession(
   let ort: any;
   try {
     ort = await import('onnxruntime-web');
+    configureOrtEnvironment(ort);
   } catch {
     throw new InferenceFailedError(manifest.id, 'ONNX Runtime Web module is not available in the current environment.');
   }

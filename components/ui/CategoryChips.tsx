@@ -1,9 +1,8 @@
 "use client";
 
-import { memo, useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useEffect } from "react";
 import { CATEGORIES } from "@/src/tool-registry";
 import { ToolIcon } from "./Icons";
-import { m } from "framer-motion";
 import { useDragScroll } from "@/src/hooks/useDragScroll";
 
 interface CategoryChipsProps {
@@ -15,7 +14,7 @@ export const CategoryChips = memo(function CategoryChips({ activeCategory, onCat
   const { containerRef, events, dragged } = useDragScroll<HTMLDivElement>();
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent, currentIndex: number) => {
-      const items = containerRef.current?.querySelectorAll('[role="tab"]');
+      const items = containerRef.current?.querySelectorAll('button[data-chip]');
       if (!items) return;
 
       let nextIndex = currentIndex;
@@ -59,19 +58,19 @@ export const CategoryChips = memo(function CategoryChips({ activeCategory, onCat
   }, [activeCategory, containerRef]);
 
   return (
-    <div className="relative group/wrapper w-auto overflow-hidden">
+    <div className="relative group/wrapper w-full overflow-hidden">
       <div 
         ref={containerRef}
-        role="tablist"
-        aria-label="Filter by category"
+        role="group"
+        aria-label="Filter tools by category"
         {...events}
-        className="flex items-center gap-3 overflow-x-auto no-scrollbar py-3 px-4 md:px-8 snap-x snap-mandatory scroll-smooth w-full relative z-content select-none"
+        className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-2 pr-10 snap-x snap-mandatory scroll-smooth w-full relative z-content select-none"
       >
         <button
-          role="tab"
+          type="button"
+          data-chip="all"
           id="tab-all"
-          aria-selected={!activeCategory}
-          aria-controls="tool-grid-panel"
+          aria-pressed={!activeCategory}
           onClick={(e) => {
             if (dragged) {
               e.preventDefault();
@@ -80,31 +79,22 @@ export const CategoryChips = memo(function CategoryChips({ activeCategory, onCat
             onCategoryChange(null);
           }}
           onKeyDown={(e) => handleKeyDown(e, 0)}
-          tabIndex={!activeCategory ? 0 : -1}
           className={`
-            relative flex-shrink-0 min-h-11 py-2 px-4 rounded-full text-tiny font-bold uppercase tracking-widest-sm transition-all snap-start flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-blue/40
-            hover:scale-105 hover:-translate-y-px active:scale-95
+            relative flex-shrink-0 min-h-11 py-2 px-4 rounded-full text-sm font-medium transition-colors duration-150 snap-start flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-border-focus active:scale-[0.985] cursor-pointer border
             ${!activeCategory 
-              ? "text-white shadow-md shadow-blue/15" 
-              : "text-text-muted hover:text-text hover:bg-mat-hover bg-mat-surface shadow-sm"}
+              ? "bg-primary text-white border-primary" 
+              : "bg-surface text-text-2 border-border hov:text-text hov:border-border-strong hov:bg-surface-elevated"}
           `}
         >
-          {!activeCategory && (
-            <m.div 
-              layoutId="active-cat"
-              className="absolute inset-0 bg-blue rounded-full z-behind shadow-md shadow-blue/20"
-              transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-            />
-          )}
-          <span className="relative z-base">All</span>
+          <span>All</span>
         </button>
         {CATEGORIES.map((cat, index) => (
           <button
+            type="button"
+            data-chip={cat.id}
             key={cat.id}
-            role="tab"
             id={`tab-${cat.id}`}
-            aria-selected={activeCategory === cat.id}
-            aria-controls="tool-grid-panel"
+            aria-pressed={activeCategory === cat.id}
             onClick={(e) => {
               if (dragged) {
                 e.preventDefault();
@@ -113,32 +103,24 @@ export const CategoryChips = memo(function CategoryChips({ activeCategory, onCat
               onCategoryChange(cat.id);
             }}
             onKeyDown={(e) => handleKeyDown(e, index + 1)}
-            tabIndex={activeCategory === cat.id ? 0 : -1}
             className={`
-              relative flex-shrink-0 min-h-11 flex items-center gap-2.5 py-2 px-4 rounded-full text-tiny font-bold uppercase tracking-widest-sm transition-all snap-start outline-none focus-visible:ring-2 focus-visible:ring-blue/40
-              hover:scale-105 hover:-translate-y-px active:scale-95
+              relative flex-shrink-0 min-h-11 flex items-center gap-2 py-2 px-4 rounded-full text-sm font-medium transition-colors duration-150 snap-start outline-none focus-visible:ring-2 focus-visible:ring-border-focus active:scale-[0.985] cursor-pointer border
               ${activeCategory === cat.id 
-                ? "text-white" 
-                : "text-text-muted hover:text-text hover:bg-mat-hover bg-mat-surface shadow-sm"}
+                ? "bg-primary text-white border-primary" 
+                : "bg-surface text-text-2 border-border hov:text-text hov:border-border-strong hov:bg-surface-elevated"}
             `}
           >
-            {activeCategory === cat.id && (
-              <m.div 
-                layoutId="active-cat"
-                className="absolute inset-0 rounded-full z-behind shadow-md shadow-black/10"
-                style={{ 
-                  backgroundColor: cat.color
-                }}
-                transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-              />
-            )}
-            <ToolIcon category={cat.id} className={`relative z-base w-3.5 h-3.5 ${activeCategory === cat.id ? "text-white" : "text-text-4 group-hover:text-text"}`} aria-hidden="true" />
-            <span className="relative z-base whitespace-nowrap">{cat.label}</span>
+            <ToolIcon category={cat.id} className={`w-4 h-4 ${activeCategory === cat.id ? "text-white" : "text-text-muted"}`} aria-hidden="true" />
+            <span className="whitespace-nowrap">{cat.label}</span>
           </button>
         ))}
-        {/* Large spacer for right gutter to ensure last item clears the fade and feels spacious */}
-        <div className="w-12 md:w-32 shrink-0 pointer-events-none" aria-hidden="true" />
+        {/* Right gutter spacer so last item clears the fade mask */}
+        <div className="w-8 shrink-0 pointer-events-none" aria-hidden="true" />
       </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 w-10 z-above bg-gradient-to-l from-bg via-bg/80 to-transparent"
+      />
     </div>
   );
 });

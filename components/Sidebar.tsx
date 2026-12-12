@@ -15,7 +15,7 @@ import { MobileSidebar } from "./layout/MobileSidebar";
 import {
   Home, Info, HelpCircle, Settings, Shield, FileWarning,
   X, Clock, Search, Command, LayoutGrid, Heart, LucideIcon,
-  ChevronRight, PanelLeftClose, Newspaper, Save
+  PanelLeftClose, Newspaper
 } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 import { useFullscreenContext } from "@/src/contexts/FullscreenContext";
@@ -41,38 +41,34 @@ interface SidebarItemProps {
   onClick: () => void;
   icon?: LucideIcon;
   label: string;
-  color?: string;
   category?: string;
   toolId?: string;
   /** compact = small tool links in favorites/recent */
   compact?: boolean;
-  isHoverable?: boolean;
 }
 
 const SidebarItem = memo(function SidebarItem({
   href, isActive, onClick, icon: Icon, label,
-  color, category, toolId, compact = false, isHoverable = true,
+  category, toolId, compact = false,
 }: SidebarItemProps) {
 
   const commonClasses = cn(
-    "group relative flex items-center gap-3 w-full text-left rounded-btn transition-all duration-150 outline-none",
-    "focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
+    "group relative flex items-center gap-3 w-full text-left rounded-lg transition-colors duration-150 outline-none",
+    "focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
     compact
-      ? "h-10 px-3 text-caption font-semibold"
-      : "h-11 px-3 text-body font-semibold",
+      ? "min-h-11 px-3 py-1.5 text-sm font-medium"
+      : "min-h-11 px-3 py-1.5 text-[15px] font-medium",
     isActive
-      ? "bg-primary/10 text-primary"
-      : "text-text-secondary hover:text-text-primary hover:bg-surface-elevated"
+      ? "bg-primary/10 text-accent-text"
+      : "text-text-2 hover:text-text hover:bg-surface-elevated"
   );
 
   const innerContent = (
     <>
       {/* Active indicator bar */}
       {isActive && (
-        <m.span
-          layoutId="sidebar-active-pill"
-          className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-primary"
-          transition={{ type: "spring", stiffness: 400, damping: 30 }}
+        <span
+          className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-primary"
           aria-hidden="true"
         />
       )}
@@ -80,26 +76,25 @@ const SidebarItem = memo(function SidebarItem({
       {/* Icon container */}
       <div
         className={cn(
-          "flex items-center justify-center shrink-0 rounded-lg transition-all duration-150",
-          compact ? "w-7 h-7" : "w-9 h-9",
+          "flex items-center justify-center shrink-0 rounded-md transition-colors duration-150",
+          compact ? "w-7 h-7" : "w-8 h-8",
           isActive
-            ? "bg-primary/15 text-primary"
-            : "bg-surface-elevated text-text-secondary group-hover:bg-primary/8 group-hover:text-primary"
+            ? "bg-primary/15 text-accent-text"
+            : "bg-surface-elevated text-text-2 group-hover:text-text"
         )}
-        style={color && !isActive ? { background: `${color}15`, color } : undefined}
         aria-hidden="true"
       >
         {Icon
-          ? <Icon className={compact ? "w-3.5 h-3.5" : "w-4 h-4"} />
-          : <ToolIcon category={category} toolId={toolId} className={compact ? "w-3.5 h-3.5" : "w-4 h-4"} />
+          ? <Icon className={compact ? "w-4 h-4" : "w-4 h-4"} />
+          : <ToolIcon category={category} toolId={toolId} className="w-4 h-4" />
         }
       </div>
 
-      <span className="flex-1 truncate leading-none">{label}</span>
+      <span className="flex-1 truncate leading-snug">{label}</span>
     </>
   );
 
-  const content = href ? (
+  return href ? (
     <Link
       href={href}
       onClick={onClick}
@@ -110,24 +105,13 @@ const SidebarItem = memo(function SidebarItem({
     </Link>
   ) : (
     <button
+      type="button"
       onClick={onClick}
       aria-current={isActive ? "page" : undefined}
       className={commonClasses}
     >
       {innerContent}
     </button>
-  );
-
-  if (!isHoverable) return content;
-
-  return (
-    <m.div
-      whileHover={{ x: 2 }}
-      whileTap={{ scale: 0.98 }}
-      transition={{ type: "spring", stiffness: 400, damping: 28 }}
-    >
-      {content}
-    </m.div>
   );
 });
 
@@ -138,9 +122,9 @@ function SectionLabel({ icon: Icon, children }: { icon?: LucideIcon; children: R
     <p
       role="group"
       aria-label={typeof children === 'string' ? children : undefined}
-      className="px-3 mb-2 flex items-center gap-2 text-[10px] font-black text-text-4 uppercase tracking-widest"
+      className="px-3 mb-2 flex items-center gap-2 text-[13px] font-medium text-text-muted"
     >
-      {Icon && <Icon className="w-3 h-3 shrink-0" aria-hidden="true" />}
+      {Icon && <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
       <span>{children}</span>
     </p>
   );
@@ -149,8 +133,8 @@ function SectionLabel({ icon: Icon, children }: { icon?: LucideIcon; children: R
 // ── Core Links (Home) ─────────────────────────────────────────────────────────
 
 const CoreLinks = memo(function CoreLinks({
-  pathname, setIsOpen, isHoverable,
-}: { pathname: string; setIsOpen: () => void; isHoverable: boolean }) {
+  pathname, setIsOpen,
+}: { pathname: string; setIsOpen: () => void }) {
   const t = useI18n(s => s.t);
   return (
     <>
@@ -160,7 +144,6 @@ const CoreLinks = memo(function CoreLinks({
         onClick={setIsOpen}
         label={t("common.home")}
         icon={Home}
-        isHoverable={isHoverable}
       />
       <SidebarItem
         href="/favorites"
@@ -168,7 +151,6 @@ const CoreLinks = memo(function CoreLinks({
         onClick={setIsOpen}
         label="Favorites"
         icon={Heart}
-        isHoverable={isHoverable}
       />
       <SidebarItem
         href="/workbench"
@@ -176,7 +158,6 @@ const CoreLinks = memo(function CoreLinks({
         onClick={setIsOpen}
         label="Workbench"
         icon={LayoutGrid}
-        isHoverable={isHoverable}
       />
 
     </>
@@ -186,8 +167,8 @@ const CoreLinks = memo(function CoreLinks({
 // ── Categories ────────────────────────────────────────────────────────────────
 
 const CategoriesList = memo(function CategoriesList({
-  pathname, setIsOpen, isHoverable,
-}: { pathname: string; setIsOpen: () => void; isHoverable: boolean }) {
+  pathname, setIsOpen,
+}: { pathname: string; setIsOpen: () => void }) {
   return (
     <div className="space-y-0.5">
       <SectionLabel icon={LayoutGrid}>Tools</SectionLabel>
@@ -198,9 +179,7 @@ const CategoriesList = memo(function CategoriesList({
           isActive={pathname.startsWith(cat.href.replace(/\/$/, ""))}
           onClick={setIsOpen}
           label={cat.label}
-          color={cat.color}
           category={cat.id}
-          isHoverable={isHoverable}
         />
       ))}
       <SidebarItem
@@ -209,7 +188,6 @@ const CategoriesList = memo(function CategoriesList({
         onClick={setIsOpen}
         label="All Tools"
         icon={LayoutGrid}
-        isHoverable={isHoverable}
       />
     </div>
   );
@@ -218,8 +196,8 @@ const CategoriesList = memo(function CategoriesList({
 // ── Support Links ─────────────────────────────────────────────────────────────
 
 const SupportLinks = memo(function SupportLinks({
-  pathname, setIsOpen, isHoverable,
-}: { pathname: string; setIsOpen: () => void; isHoverable: boolean }) {
+  pathname, setIsOpen,
+}: { pathname: string; setIsOpen: () => void }) {
   const t = useI18n(s => s.t);
   return (
     <div className="space-y-0.5 pt-6 mt-4 border-t border-border/60">
@@ -231,12 +209,11 @@ const SupportLinks = memo(function SupportLinks({
           isActive={pathname === link.href}
           onClick={setIsOpen}
           label={(() => {
-            const translated = t(link.key as any) as string;
+            const translated = t(link.key);
             return (!translated || translated === link.key) ? link.label : translated;
           })()}
           icon={link.icon}
           compact
-          isHoverable={isHoverable}
         />
       ))}
     </div>
@@ -246,13 +223,12 @@ const SupportLinks = memo(function SupportLinks({
 // ── Sidebar Content (shared between desktop and mobile) ───────────────────────
 
 const SidebarContent = memo(function SidebarContent({
-  pathname, recent, favorites, setIsOpen, isHoverable,
+  pathname, recent, favorites, setIsOpen,
 }: {
   pathname: string;
   recent: ToolEntry[];
   favorites: ToolEntry[];
   setIsOpen: () => void;
-  isHoverable: boolean;
 }) {
   const t = useI18n(s => s.t);
   const [showAllFavorites, setShowAllFavorites] = useState(false);
@@ -269,20 +245,21 @@ const SidebarContent = memo(function SidebarContent({
       {/* ── Search shortcut (always visible) ── */}
       <div className="px-3 pt-3 pb-2 shrink-0">
         <button
+          type="button"
           onClick={handleSearchClick}
           aria-label="Search tools (⌘K)"
           aria-haspopup="dialog"
           className={cn(
-            "w-full h-10 flex items-center gap-2.5 px-3 rounded-xl",
-            "bg-mat-base border border-border text-text-4 text-xs font-medium",
-            "hover:border-blue/30 hover:bg-blue/5 hover:text-text-3 transition-all duration-150",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+            "w-full min-h-11 flex items-center gap-2.5 px-3 rounded-lg cursor-pointer",
+            "bg-bg border border-border text-text-muted text-sm font-normal",
+            "hover:border-border-strong hover:text-text transition-colors duration-150",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           )}
         >
-          <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          <span className="flex-1 text-left">{t("common.search").split("...")[0]}…</span>
-          <kbd className="hidden md:flex items-center gap-0.5 px-1.5 py-0.5 bg-surface border border-border rounded-md text-[10px] font-mono">
-            <Command className="w-2.5 h-2.5" aria-hidden="true" />K
+          <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span className="flex-1 text-left truncate">{t("common.search").split("...")[0]}…</span>
+          <kbd className="hidden md:flex items-center gap-0.5 px-1.5 py-0.5 bg-surface border border-border rounded text-[13px] font-mono text-text-muted">
+            <Command className="w-3 h-3" aria-hidden="true" />K
           </kbd>
         </button>
       </div>
@@ -295,22 +272,22 @@ const SidebarContent = memo(function SidebarContent({
       >
         {/* Home */}
         <div className="space-y-0.5 pt-1">
-          <CoreLinks pathname={pathname} setIsOpen={setIsOpen} isHoverable={isHoverable} />
+          <CoreLinks pathname={pathname} setIsOpen={setIsOpen} />
         </div>
 
         {/* Categories */}
-        <CategoriesList pathname={pathname} setIsOpen={setIsOpen} isHoverable={isHoverable} />
+        <CategoriesList pathname={pathname} setIsOpen={setIsOpen} />
 
         {/* Favorites */}
         <AnimatePresence initial={false}>
           {favorites.length > 0 && (
             <m.div
               key="favorites"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-0.5 overflow-hidden"
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.15 }}
+              className="space-y-0.5"
             >
               <SectionLabel icon={Heart}>{t("common.favorites")}</SectionLabel>
               {visibleFavorites.map(tool => (
@@ -323,13 +300,13 @@ const SidebarContent = memo(function SidebarContent({
                   toolId={tool.id}
                   category={tool.category}
                   compact
-                  isHoverable={isHoverable}
                 />
               ))}
               {favorites.length > 5 && (
                 <button
+                  type="button"
                   onClick={() => setShowAllFavorites(prev => !prev)}
-                  className="group relative flex items-center justify-center gap-2 w-full h-8 mt-1 rounded-btn text-[11px] font-bold uppercase tracking-widest text-text-4 hover:text-text-3 hover:bg-surface-elevated transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                  className="group relative flex items-center justify-center gap-2 w-full min-h-11 mt-1 rounded-lg text-[13px] font-medium text-text-muted hover:text-text hover:bg-surface-elevated transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                 >
                   {showAllFavorites ? "Show less" : `Show all (${favorites.length})`}
                 </button>
@@ -343,11 +320,11 @@ const SidebarContent = memo(function SidebarContent({
           {recent.length > 0 && (
             <m.div
               key="recent"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-0.5 overflow-hidden"
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.15 }}
+              className="space-y-0.5"
             >
               <SectionLabel icon={Clock}>{t("common.recent")}</SectionLabel>
               {recent.map(tool => (
@@ -360,7 +337,6 @@ const SidebarContent = memo(function SidebarContent({
                   toolId={tool.id}
                   category={tool.category}
                   compact
-                  isHoverable={isHoverable}
                 />
               ))}
             </m.div>
@@ -368,7 +344,7 @@ const SidebarContent = memo(function SidebarContent({
         </AnimatePresence>
 
         {/* Support / utility links */}
-        <SupportLinks pathname={pathname} setIsOpen={setIsOpen} isHoverable={isHoverable} />
+        <SupportLinks pathname={pathname} setIsOpen={setIsOpen} />
       </nav>
     </div>
   );
@@ -409,23 +385,12 @@ export function Sidebar() {
 
   if (isFullscreen) return null;
 
-  const sharedContent = (
+  const sidebarContent = (
     <SidebarContent
       pathname={pathname}
       recent={recent}
       favorites={favorites}
       setIsOpen={closeSidebar}
-      isHoverable={false}
-    />
-  );
-
-  const desktopContent = (
-    <SidebarContent
-      pathname={pathname}
-      recent={recent}
-      favorites={favorites}
-      setIsOpen={closeSidebar}
-      isHoverable={true}
     />
   );
 
@@ -438,24 +403,25 @@ export function Sidebar() {
           <Link
             href="/"
             onClick={closeSidebar}
-            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue rounded-lg"
+            className="min-h-11 inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-lg"
             aria-label="KaruviLab home"
           >
             <KVLogo withText size="sm" loading="eager" />
           </Link>
           <button
+            type="button"
             className={cn(
-              "w-11 h-11 shrink-0 flex items-center justify-center rounded-xl mr-1",
-              "text-text-4 hover:text-text hover:bg-mat-hover",
-              "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+              "w-11 h-11 shrink-0 flex items-center justify-center rounded-xl mr-1 cursor-pointer",
+              "text-text-muted hover:text-text hover:bg-surface-elevated",
+              "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             )}
             onClick={closeSidebar}
             aria-label="Close sidebar"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
-        {sharedContent}
+        {sidebarContent}
       </MobileSidebar>
 
       {/* ── Desktop fixed sidebar ── */}
@@ -466,34 +432,34 @@ export function Sidebar() {
             "hidden md:flex fixed top-0 left-0 bottom-0 w-sidebar z-sidebar",
             "flex-col overflow-hidden",
             "bg-surface border-r border-border",
-            "rounded-r-3xl",
           )}
           style={{ contain: "layout style" }}
           aria-label="Main sidebar navigation"
         >
           {/* Logo header */}
-          <div className="h-18 shrink-0 flex items-center justify-between px-6 border-b border-border/60">
+          <div className="h-18 shrink-0 flex items-center justify-between px-5 border-b border-border">
             <Link
               href="/"
-              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue rounded-lg"
+              className="min-h-11 inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-lg"
               aria-label="KaruviLab home"
             >
               <KVLogo withText size="md" loading="eager" />
             </Link>
             <button
+              type="button"
               className={cn(
-                "w-9 h-9 shrink-0 flex items-center justify-center rounded-lg -mr-2",
-                "text-text-4 hover:text-text hover:bg-mat-hover",
-                "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+                "w-11 h-11 shrink-0 flex items-center justify-center rounded-lg -mr-2 cursor-pointer",
+                "text-text-muted hover:text-text hover:bg-surface-elevated",
+                "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               )}
               onClick={toggleDesktopSidebar}
               aria-label="Close sidebar"
             >
-              <PanelLeftClose className="w-5 h-5" />
+              <PanelLeftClose className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
 
-          {desktopContent}
+          {sidebarContent}
 
         </aside>
       )}

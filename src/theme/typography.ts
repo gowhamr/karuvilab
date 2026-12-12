@@ -1,15 +1,15 @@
 export const typography = {
-  // Spec typography scale
-  h1: ["2rem", { lineHeight: "2.5rem" }], // 32px
-  h2: ["1.75rem", { lineHeight: "2.25rem" }], // 28px
-  h3: ["1.375rem", { lineHeight: "1.75rem" }], // 22px
-  title: ["1.125rem", { lineHeight: "1.5rem" }], // 18px
-  body: ["0.9375rem", { lineHeight: "1.375rem" }], // 15px
-  caption: ["0.8125rem", { lineHeight: "1.125rem" }], // 13px
-  tiny: ["0.6875rem", { lineHeight: "0.9375rem" }], // 11px
+  // Spec typography scale (13px minimum label floor)
+  h1: ["2.5rem", { lineHeight: "2.875rem", letterSpacing: "-0.03em" }], // 40px
+  h2: ["1.875rem", { lineHeight: "2.375rem", letterSpacing: "-0.025em" }], // 30px
+  h3: ["1.375rem", { lineHeight: "1.875rem", letterSpacing: "-0.015em" }], // 22px
+  title: ["1.25rem", { lineHeight: "1.75rem", letterSpacing: "-0.015em" }], // 20px
+  body: ["1rem", { lineHeight: "1.5rem" }], // 16px
+  caption: ["0.875rem", { lineHeight: "1.25rem" }], // 14px
+  tiny: ["0.8125rem", { lineHeight: "1.125rem" }], // 13px
 
-  // Legacy mappings for compatibility
-  micro: ["0.75rem", { lineHeight: "1rem" }], // 12px
+  // Legacy mappings for compatibility (13px floor)
+  micro: ["0.8125rem", { lineHeight: "1.125rem" }], // 13px
   xs: ["0.8125rem", { lineHeight: "1.125rem" }], // 13px
   sm: ["0.875rem", { lineHeight: "1.25rem" }], // 14px
   base: ["1rem", { lineHeight: "1.5rem" }], // 16px

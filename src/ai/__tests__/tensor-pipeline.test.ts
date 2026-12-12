@@ -2,7 +2,7 @@
  * KaruviLab (KV) AI Platform v1.0 - Tensor Pipeline & SDK Unit Tests
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { 
   createFloat32Tensor, 
   normalizePixels, 
@@ -50,7 +50,7 @@ describe('AI Platform v1.0 - Generic Tensor Pipeline', () => {
     const probs = new Float32Array([0.1, 0.7, 0.2]);
     const result = findArgmax(probs);
     expect(result.maxIndex).toBe(1);
-    expect(result.confidence).toBe(0.7);
+    expect(result.confidence).toBeCloseTo(0.7, 2);
   });
 
   it('should generate overlapping image tile bounds', () => {
@@ -62,20 +62,21 @@ describe('AI Platform v1.0 - Generic Tensor Pipeline', () => {
 
   it('should ensure model availability via high-level SDK ai.ensureModel()', async () => {
     const { AI_MODEL_REGISTRY } = await import('../registry');
+    const { modelManager } = await import('../model-manager');
     const modelManifest = AI_MODEL_REGISTRY['background-removal-rmbg']!;
     const originalAvailable = modelManifest.available;
     modelManifest.available = true;
 
-    const originalFetch = globalThis.fetch;
-    globalThis.fetch = (async () => ({
-      ok: true,
-      arrayBuffer: async () => new ArrayBuffer(1024),
-    })) as any;
+    const ensureSpy = vi
+      .spyOn(modelManager, 'ensureModelAvailable')
+      .mockResolvedValueOnce(new Uint8Array([1, 2, 3]).buffer);
+
     try {
       const ok = await ai.ensureModel('background-removal-rmbg');
       expect(ok).toBe(true);
+      expect(ensureSpy).toHaveBeenCalledTimes(1);
     } finally {
-      globalThis.fetch = originalFetch;
+      ensureSpy.mockRestore();
       modelManifest.available = originalAvailable ?? false;
     }
   });

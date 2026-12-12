@@ -218,7 +218,7 @@ const api = {
     }
     
     // Using new Function as a slightly safer eval alternative for trusted math expressions
-    const result = new Function(`return ${expr}`)();
+    const result = new Function("factorial", `return (${expr})`)(factorial);
     if (typeof result !== "number" || !isFinite(result)) {
       throw new Error("Result is not a finite number");
     }

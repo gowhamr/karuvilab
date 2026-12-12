@@ -94,9 +94,9 @@ export const PrivacySection = memo(function PrivacySection() {
       {/* --- Essential Processing Notice --- */}
       <SettingRow 
         label="Local-First Processing" 
-        description="All tool logic runs strictly in your browser. This setting cannot be disabled."
+        description="Core tool processing runs locally in your browser. Network-enabled tools and optional feedback submissions are disclosed in the Privacy Policy."
         icon={Shield}
-        helpText="This is our core promise. We don't have a backend that sees your files or data. Everything happens in your browser's memory and workers."
+        helpText="Document, image, PDF, calculator, and developer tools execute in your browser's memory and workers. Specific utilities (such as Currency Converter, Internet Speed Test, optional Password Breach prefix check, and Feedback submission) make targeted network requests."
       >
         <div className="flex items-center gap-2 px-3 py-1.5 bg-blue/5 border border-blue/10 rounded-lg text-blue">
           <Shield className="w-3.5 h-3.5" />

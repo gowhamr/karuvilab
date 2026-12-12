@@ -1,0 +1,19 @@
+{
+  "timestamp": "2026-10-28T03:30:57.097Z",
+  "filesScanned": 1886,
+  "totalFindings": 1,
+  "summary": {
+    "CURSOR_POINTER_WITHOUT_ONCLICK": 1
+  },
+  "findings": [
+    {
+      "file": "components/ui/FeedbackModal.tsx",
+      "line": 256,
+      "severity": "MEDIUM",
+      "type": "CURSOR_POINTER_WITHOUT_ONCLICK",
+      "element": "FileUpload",
+      "detail": "<FileUpload className=\"...cursor-pointer...\"> has pointer styling but no onClick handler or interactive semantics",
+      "snippet": "255:                     <label className=\"text-tiny font-bold uppercase tracking-widest-sm text-text-4 ml-1\">Attach Screenshot (Optional)</label>\n256:                     <FileUpload \n257:                       onFileSelect={setScreenshot}"
+    }
+  ]
+}

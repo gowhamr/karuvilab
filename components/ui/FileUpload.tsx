@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { Upload, X, Image as ImageIcon } from "lucide-react";
 
 interface FileUploadProps {
-  onFileSelect: (file: File) => void;
+  onFileSelect: (file: File | null) => void;
   className?: string;
 }
 
@@ -32,41 +32,50 @@ export function FileUpload({ onFileSelect, className }: FileUploadProps) {
   };
 
   return (
-    <div 
+    <div
       className={className}
-      onClick={() => fileInputRef.current?.click()}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
     >
-      <input 
-        type="file" 
-        ref={fileInputRef} 
-        onChange={handleFileChange} 
-        accept="image/*" 
-        className="hidden" 
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileChange}
+        accept="image/*"
+        className="hidden"
+        aria-hidden="true"
+        tabIndex={-1}
       />
       {fileName ? (
-        <div className="flex items-center gap-3">
-          <ImageIcon className="w-6 h-6 text-blue" />
-          <span className="text-xs font-bold text-text truncate">{fileName}</span>
-          <button 
-            onClick={(e) => {
-              e.stopPropagation();
+        <div className="flex items-center justify-center gap-3 px-4 w-full">
+          <ImageIcon className="w-5 h-5 text-accent-text shrink-0" aria-hidden="true" />
+          <span className="text-[13px] font-medium text-text truncate">{fileName}</span>
+          <button
+            type="button"
+            onClick={() => {
               setFileName(null);
-              onFileSelect(null as any);
+              if (fileInputRef.current) {
+                fileInputRef.current.value = "";
+              }
+              onFileSelect(null);
             }}
-            className="p-1 hover:bg-bg rounded-full text-text-4"
+            aria-label="Remove selected file"
+            className="min-w-11 min-h-11 flex items-center justify-center rounded-full text-text-muted hover:text-text hover:bg-surface-elevated transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
           >
-            <X size={14} />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-1">
-          <Upload className="w-4 h-4 text-text-4 group-hover:text-blue transition-colors" />
-          <span className="text-tiny font-bold text-text-4 uppercase tracking-widest">
-            Click to upload or drag & drop
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          className="w-full h-full flex flex-col items-center justify-center gap-1 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
+        >
+          <Upload className="w-4 h-4 text-text-muted group-hover:text-accent-text transition-colors" aria-hidden="true" />
+          <span className="text-[13px] font-medium text-text-muted">
+            Click to upload or drag and drop
           </span>
-        </div>
+        </button>
       )}
     </div>
   );

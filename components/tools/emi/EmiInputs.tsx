@@ -215,10 +215,10 @@ export function EmiInputs() {
           <button
             type="button"
             onClick={handleResetDefaults}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-text-muted hover:text-text transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 px-3 py-2 rounded-lg text-xs font-semibold text-text-muted hover:text-text hover:bg-surface-2 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             title="Reset to default home loan"
           >
-            <RotateCcw className="w-3 h-3" />
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Reset</span>
           </button>
         </div>
@@ -279,11 +279,12 @@ export function EmiInputs() {
             <button
               key={preset.label}
               type="button"
+              aria-pressed={inputs.loanAmount === preset.value}
               onClick={() => {
                 setLocalAmount(String(preset.value));
                 setInputs({ loanAmount: preset.value });
               }}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer border ${
+              className={`min-h-11 min-w-11 px-3 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer border outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                 inputs.loanAmount === preset.value
                   ? "bg-blue text-white border-blue shadow-sm"
                   : "bg-surface-2 text-text-muted hover:text-text border-border hover:border-border/80"
@@ -310,11 +311,12 @@ export function EmiInputs() {
             <button
               key={preset.label}
               type="button"
+              aria-pressed={inputs.interestRate === preset.value}
               onClick={() => {
                 setLocalRate(String(preset.value));
                 setInputs({ interestRate: preset.value });
               }}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer border ${
+              className={`min-h-11 min-w-11 px-3 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer border outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                 inputs.interestRate === preset.value
                   ? "bg-blue text-white border-blue shadow-sm"
                   : "bg-surface-2 text-text-muted hover:text-text border-border hover:border-border/80"
@@ -382,13 +384,14 @@ export function EmiInputs() {
             <button
               key={preset.label}
               type="button"
+              aria-pressed={inputs.tenureMonths === preset.months}
               onClick={() => {
                 const yr = preset.months / 12;
                 setLocalMonths(String(preset.months));
                 setLocalYears(String(yr % 1 === 0 ? yr : parseFloat(yr.toFixed(2))));
                 setInputs({ tenureMonths: preset.months });
               }}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer border ${
+              className={`min-h-11 min-w-11 px-3 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer border outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                 inputs.tenureMonths === preset.months
                   ? "bg-blue text-white border-blue shadow-sm"
                   : "bg-surface text-text-muted hover:text-text border-border hover:border-border/80"
