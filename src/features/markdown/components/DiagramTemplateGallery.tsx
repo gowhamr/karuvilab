@@ -9,6 +9,8 @@ import {
   Copy, Check, ArrowRight
 } from "lucide-react";
 import { DIAGRAM_SNIPPETS } from "../constants";
+import { copyToClipboard } from "@/src/lib/clipboard";
+import { ClipboardFallbackModal } from "@/components/ui/ClipboardFallbackModal";
 
 export interface DiagramTemplate {
   id: keyof typeof DIAGRAM_SNIPPETS;
@@ -156,6 +158,7 @@ export function DiagramTemplateGallery({
   const [activeCategory, setActiveCategory] = useState<typeof CATEGORIES[number]>("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [clipboardFallbackText, setClipboardFallbackText] = useState<string | null>(null);
 
   // Close on Escape
   useEffect(() => {
@@ -181,11 +184,15 @@ export function DiagramTemplateGallery({
     });
   }, [activeCategory, searchQuery]);
 
-  const handleCopy = (id: string, snippet: string, e: React.MouseEvent) => {
+  const handleCopy = async (id: string, snippet: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    navigator.clipboard.writeText(snippet);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 1500);
+    const ok = await copyToClipboard(snippet);
+    if (ok) {
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1500);
+    } else {
+      setClipboardFallbackText(snippet);
+    }
   };
 
   return (
@@ -222,7 +229,7 @@ export function DiagramTemplateGallery({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 rounded-xl hover:bg-surface text-text-4 hover:text-text transition-colors cursor-pointer"
+                className="min-h-11 min-w-11 flex items-center justify-center p-2 rounded-xl hover:bg-surface text-text-4 hover:text-text transition-colors cursor-pointer"
                 aria-label="Close dialog"
               >
                 <X className="w-5 h-5" />
@@ -238,7 +245,7 @@ export function DiagramTemplateGallery({
                     key={cat}
                     type="button"
                     onClick={() => setActiveCategory(cat)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                    className={`min-h-11 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
                       activeCategory === cat
                         ? "bg-blue text-white shadow-xs"
                         : "bg-surface text-text-3 hover:text-text hover:bg-surface-2 border border-border"
@@ -310,7 +317,7 @@ export function DiagramTemplateGallery({
                           <button
                             type="button"
                             onClick={(e) => handleCopy(tpl.id, tpl.snippet, e)}
-                            className="flex items-center gap-1 text-[11px] font-semibold text-text-4 hover:text-text transition-colors px-2 py-1 rounded-lg hover:bg-bg cursor-pointer"
+                            className="min-h-11 flex items-center gap-1 text-[11px] font-semibold text-text-4 hover:text-text transition-colors px-3 py-1 rounded-lg hover:bg-bg cursor-pointer"
                           >
                             {copiedId === tpl.id ? (
                               <>
@@ -331,7 +338,7 @@ export function DiagramTemplateGallery({
                               onSelectTemplate(tpl.snippet);
                               onClose();
                             }}
-                            className="flex items-center gap-1.5 px-3 py-1.5 bg-blue text-white rounded-xl text-xs font-bold hover:bg-blue/90 transition-all shadow-xs cursor-pointer ml-auto"
+                            className="min-h-11 flex items-center gap-1.5 px-3.5 py-1.5 bg-blue text-white rounded-xl text-xs font-bold hover:bg-blue/90 transition-all shadow-xs cursor-pointer ml-auto"
                           >
                             <span>Insert Diagram</span>
                             <ArrowRight className="w-3 h-3" />
@@ -346,6 +353,12 @@ export function DiagramTemplateGallery({
           </m.div>
         </div>
       )}
+      <ClipboardFallbackModal
+        isOpen={clipboardFallbackText !== null}
+        text={clipboardFallbackText ?? ""}
+        title="Copy Diagram Template"
+        onClose={() => setClipboardFallbackText(null)}
+      />
     </AnimatePresence>
   );
 }

@@ -47,7 +47,7 @@ export function DocumentOutline({
         <button
           type="button"
           onClick={onClose}
-          className="p-1 rounded-lg hover:bg-hover text-text-4 hover:text-text transition-all cursor-pointer shrink-0"
+          className="min-h-11 min-w-11 flex items-center justify-center p-1 rounded-lg hover:bg-hover text-text-4 hover:text-text transition-all cursor-pointer shrink-0"
           title="Close Outline"
           aria-label="Close Outline"
         >
@@ -112,16 +112,16 @@ export function DocumentOutline({
                 type="button"
                 onClick={() => onSelectHeading(heading)}
                 className={cn(
-                  "w-full flex items-center justify-between gap-1.5 py-1.5 pr-2 rounded-xl text-xs text-left hover:bg-hover hover:text-blue transition-all cursor-pointer group",
+                  "min-h-11 w-full flex items-center justify-between gap-1.5 py-2 pr-2 rounded-xl text-xs text-left hover:bg-hover hover:text-blue transition-all cursor-pointer group",
                   indentClass
                 )}
                 title={`Jump to line ${heading.lineNumber}: ${heading.text}`}
               >
                 <div className="flex items-center gap-1.5 min-w-0 truncate">
                   <span className={cn(
-                    "px-1 py-0.2 rounded text-[9px] font-mono font-bold shrink-0 uppercase",
+                    "px-1.5 py-0.5 rounded text-[9px] font-mono font-bold shrink-0 uppercase",
                     heading.level === 1 ? "bg-blue/15 text-blue" :
-                    heading.level === 2 ? "bg-purple-500/15 text-purple-400" :
+                    heading.level === 2 ? "bg-surface-2 text-text-2 border border-border" :
                     "bg-border text-text-4"
                   )}>
                     H{heading.level}
@@ -143,7 +143,7 @@ export function DocumentOutline({
           <button
             type="button"
             onClick={() => onInsertTocText(generateMarkdownTocText(headings))}
-            className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 bg-surface hover:bg-blue/10 border border-border hover:border-blue/30 text-text-3 hover:text-blue rounded-xl text-xs font-bold transition-all cursor-pointer"
+            className="min-h-11 w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-surface hover:bg-blue/10 border border-border hover:border-blue/30 text-text-3 hover:text-blue rounded-xl text-xs font-bold transition-all cursor-pointer"
             title="Insert a Markdown Table of Contents at the current cursor position"
           >
             <Plus className="w-3.5 h-3.5" />

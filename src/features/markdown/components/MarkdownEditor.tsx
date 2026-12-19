@@ -3,10 +3,10 @@
 import React, { useState, useCallback, useMemo, useRef, useEffect } from "react";
 import { 
   FileText, Upload, Code2, Download, Search, 
-  RefreshCw, CheckCircle2, X, ChevronRight,
+  RefreshCw, X,
   FileCode, FileEdit, Type, Eye, Columns,
-  Settings2, Copy, AlignLeft, Hash, Sliders,
-  Sparkles, Trash2, Check, Sun, Moon, Monitor, SpellCheck, Loader2,
+  Settings2, Copy, AlignLeft, Hash,
+  Sparkles, Sun, Moon, Monitor, SpellCheck, Loader2,
   ListTree, Clock, History, Save
 } from "lucide-react";
 import { m, AnimatePresence } from "framer-motion";
@@ -17,21 +17,27 @@ import { useProgress } from "@/src/contexts/ProgressContext";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { DropZone } from "@/components/ui/DropZone";
 import { useToast } from "@/components/ui/Toast";
+import { ClipboardFallbackModal } from "@/components/ui/ClipboardFallbackModal";
 import { blobManager } from "@/src/lib/blob-manager";
+import { copyToClipboard } from "@/src/lib/clipboard";
+import { logger } from "@/src/lib/logger";
 
-import { MarkdownService } from "../MarkdownService";
+import { MarkdownService, MarkdownParseStatus } from "../MarkdownService";
 import { documentRevision } from "../DocumentRevision";
 import { workerManager } from "@/src/workers/manager";
 import { useGrammarStore } from "@/src/features/grammar-checker/store";
 import { tokenizeMarkdownForSpellCheck } from "../utils/markdown-spell-tokenizer";
-import { applySpellMarkers, clearSpellMarkers, SpellMarker } from "../utils/markdown-spell-markers";
+import { applySpellMarkers, clearSpellMarkers, SpellMarker, SpellError } from "../utils/markdown-spell-markers";
 import { extractTableOfContents, TocHeading } from "../utils/toc-extractor";
-import { isImageFile, extractImagesFromDataTransfer, optimizeImageToDataUrl } from "../utils/image-paste-handler";
-import Editor from "@monaco-editor/react";
-import { configureMonacoLoader } from "@/src/core/monaco/MonacoLoader";
+import { extractImagesFromDataTransfer, isImageFile, optimizeImageToDataUrl } from "../utils/image-paste-handler";
+import {
+  buildExportHtmlDocument,
+  resolveMermaidPlaceholdersInHtml,
+  sanitizeExportBaseName,
+} from "../utils/markdown-html-export";
+import Editor, { type Monaco } from "@monaco-editor/react";
+import type { editor as MonacoEditorNS } from "monaco-editor";
 import { defineMonacoThemes } from "@/src/core/monaco/MonacoTheme";
-
-configureMonacoLoader();
 import { StatBar } from "./StatBar";
 import { Toolbar } from "./Toolbar";
 import { FindBar } from "./FindBar";
@@ -44,24 +50,33 @@ import { MermaidExportBarrier } from "../mermaid/export-barrier";
 import { waitForDocumentReady } from "../mermaid/utils/export-barrier";
 
 type EditorTab = "split" | "write" | "visual" | "preview";
+type EditorMode = "editor" | "upload";
+
+type YieldingScheduler = {
+  yield?: () => Promise<void>;
+};
 
 async function yieldToMain(): Promise<void> {
-  if (typeof window !== "undefined" && "scheduler" in window && typeof (window as any).scheduler?.yield === "function") {
-    await (window as any).scheduler.yield();
-  } else {
-    await new Promise((resolve) => setTimeout(resolve, 30));
+  if (typeof window !== "undefined") {
+    const win = window as unknown as { scheduler?: YieldingScheduler };
+    if (typeof win.scheduler?.yield === "function") {
+      await win.scheduler.yield();
+      return;
+    }
   }
+  await new Promise((resolve) => setTimeout(resolve, 30));
 }
 
 export function MarkdownEditor() {
   const { toast } = useToast();
   const { startProcessing, setStage, setProgress, finishProcessing } = useProgress();
   const [exportingFormat, setExportingFormat] = useState<"html" | "pdf" | "word" | null>(null);
-  const [mode, setMode] = useState<"editor" | "upload">("editor");
+  const [mode, setMode] = useState<EditorMode>("editor");
   const [activeTab, setActiveTab] = useState<EditorTab>("write");
   const [md, setMd] = useState(SAMPLE_MARKDOWN);
   const [uploadMd, setUploadMd] = useState("");
   const [fileName, setFileName] = useState("");
+  const [clipboardFallback, setClipboardFallback] = useState<{ title: string; text: string } | null>(null);
   const [fontSize, setFontSize] = useState(14);
   const [wordWrap, setWordWrap] = useState(true);
   const [showLineNumbers, setShowLineNumbers] = useState(true);
@@ -132,9 +147,32 @@ export function MarkdownEditor() {
   const { isFullscreen, activeToolId } = useFullscreenContext();
   const isThisToolFullscreen = isFullscreen && activeToolId === "markdown";
 
-  const editorRef = useRef<any>(null);
+  const editorRef = useRef<MonacoEditorNS.IStandaloneCodeEditor | null>(null);
+  const monacoRef = useRef<Monaco | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const uploadPreviewRef = useRef<HTMLDivElement>(null);
+  const isScrollingRef = useRef<"textarea" | "preview" | null>(null);
+  const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const editorCleanupRef = useRef<(() => void) | null>(null);
+  const parseSeqRef = useRef(0);
+  const toastRef = useRef(toast);
+  useEffect(() => {
+    toastRef.current = toast;
+  }, [toast]);
+
+  // Clean up scroll timer and Monaco listeners on unmount
+  useEffect(() => {
+    return () => {
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current);
+        scrollTimeoutRef.current = null;
+      }
+      if (editorCleanupRef.current) {
+        editorCleanupRef.current();
+        editorCleanupRef.current = null;
+      }
+    };
+  }, []);
 
   // Re-layout Monaco editor when fullscreen state, active tab, or mode changes
   useEffect(() => {
@@ -167,36 +205,70 @@ export function MarkdownEditor() {
 
   const activeMd = mode === "editor" ? md : uploadMd;
   const [html, setHtml] = useState("");
+  const [parseStatus, setParseStatus] = useState<MarkdownParseStatus>("initializing");
+  const [parseError, setParseError] = useState<string | null>(null);
   
   useEffect(() => {
     documentRevision.bump();
-    let active = true;
+    const seq = ++parseSeqRef.current;
+    const abortController = new AbortController();
+
+    if (!activeMd.trim()) {
+      setHtml("");
+      setParseError(null);
+      setParseStatus("empty");
+      return () => {
+        abortController.abort();
+      };
+    }
+
+    setParseError(null);
+    setParseStatus((prev) => (prev === "initializing" ? "initializing" : "parsing"));
     const debounceMs = activeMd.length > 50000 ? 150 : 0;
     
-    const timer = setTimeout(() => {
-      MarkdownService.parse(activeMd).then(res => {
-        if (active) setHtml(res);
-      });
+    const timer = setTimeout(async () => {
+      try {
+        const res = await MarkdownService.parseDocument(activeMd, abortController.signal);
+        if (abortController.signal.aborted || parseSeqRef.current !== seq) return;
+        if (res.status === "error") {
+          setHtml("");
+          setParseError(res.error || "Unknown parse error");
+          setParseStatus("error");
+        } else if (res.status === "empty") {
+          setHtml("");
+          setParseError(null);
+          setParseStatus("empty");
+        } else {
+          setHtml(res.html);
+          setParseError(null);
+          setParseStatus("ready");
+        }
+      } catch (err) {
+        if (abortController.signal.aborted || parseSeqRef.current !== seq) return;
+        if (err instanceof Error && err.name === "AbortError") return;
+        setHtml("");
+        setParseError(err instanceof Error ? err.message : "Failed to parse Markdown");
+        setParseStatus("error");
+      }
     }, debounceMs);
 
     return () => { 
-      active = false;
       clearTimeout(timer);
-      if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+      abortController.abort();
     };
   }, [activeMd]);
 
   // Spell check logic
   useEffect(() => {
     if (!spellCheckEnabled || !editorRef.current || mode !== "editor") {
-      clearSpellMarkers((window as any).monaco, editorRef.current);
+      clearSpellMarkers(monacoRef.current, editorRef.current);
       setSpellMarkers([]);
       setHoveredSpellMarker(null);
       return;
     }
 
     if (activeMd.length > 500000) { // Limit to 500KB
-      clearSpellMarkers((window as any).monaco, editorRef.current);
+      clearSpellMarkers(monacoRef.current, editorRef.current);
       return;
     }
 
@@ -216,27 +288,33 @@ export function MarkdownEditor() {
         if (!documentRevision.isCurrent(rev)) return;
         if (abortController.signal.aborted) return;
         
-        const spellingErrors = res.errors.filter((e: any) => e.type === 'spelling');
-        const markers = applySpellMarkers((window as any).monaco, editorRef.current, spellingErrors, tokenized);
+        const spellingErrors = (res.errors as SpellError[]).filter((e) => e.type === 'spelling');
+        const markers = applySpellMarkers(monacoRef.current, editorRef.current, spellingErrors, tokenized);
         setSpellMarkers(markers);
-      } catch (err: any) {
-        if (err.name !== 'AbortError') {
+      } catch (err: unknown) {
+        if (!(err instanceof Error && err.name === 'AbortError')) {
           console.error("Spell check error:", err);
         }
       }
     }, 500);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      abortController.abort();
+      if (spellAbortRef.current === abortController) {
+        spellAbortRef.current = null;
+      }
+    };
   }, [activeMd, spellCheckEnabled, ignoredWords, mode]);
 
   const spellMarkersRef = useRef<SpellMarker[]>([]);
   useEffect(() => { spellMarkersRef.current = spellMarkers; }, [spellMarkers]);
 
   const handleApplySpellFix = useCallback((marker: SpellMarker, replacement: string) => {
-    if (!editorRef.current) return;
+    if (!editorRef.current || !monacoRef.current) return;
     const model = editorRef.current.getModel();
     if (!model) return;
-    const monaco = (window as any).monaco;
+    const monaco = monacoRef.current;
 
     editorRef.current.executeEdits("spell-check", [{
       range: new monaco.Range(marker.startLineNumber, marker.startColumn, marker.endLineNumber, marker.endColumn),
@@ -390,14 +468,21 @@ export function MarkdownEditor() {
     const selection = editor.getSelection();
     const selectedText = selection ? model.getValueInRange(selection) : "";
     const text = insert || (before + selectedText + after);
+    const monaco = monacoRef.current;
+    const fallbackRange = monaco ? new monaco.Range(1, 1, 1, 1) : { startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 1 };
 
     editor.executeEdits("insertAtCursor", [{
-      range: selection || new (window as any).monaco.Range(1, 1, 1, 1),
+      range: selection || fallbackRange,
       text,
       forceMoveMarkers: true,
     }]);
     editor.focus();
   }, []);
+
+  const insertAtCursorRef = useRef(insertAtCursor);
+  useEffect(() => {
+    insertAtCursorRef.current = insertAtCursor;
+  }, [insertAtCursor]);
 
   // Download Markdown file (.md)
   const handleDownloadMd = useCallback(() => {
@@ -406,36 +491,44 @@ export function MarkdownEditor() {
       toast("Nothing to download", "error");
       return;
     }
-    const name = fileName ? fileName.replace(/\.md$/i, "") : "document";
+    const baseName = sanitizeExportBaseName(fileName || "document");
     const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
-    const url = blobManager.create(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${name}.md`;
-    a.click();
-    blobManager.revoke(url);
+    blobManager.download(blob, `${baseName}.md`);
     toast("Downloaded markdown file (.md)");
   }, [mode, md, uploadMd, fileName, toast]);
 
+  const handleDownloadMdRef = useRef(handleDownloadMd);
+  useEffect(() => {
+    handleDownloadMdRef.current = handleDownloadMd;
+  }, [handleDownloadMd]);
+
   // Copy raw Markdown
-  const handleCopyMd = useCallback(() => {
+  const handleCopyMd = useCallback(async () => {
     const content = mode === "editor" ? md : uploadMd;
     if (!content.trim()) {
       toast("Nothing to copy", "error");
       return;
     }
-    navigator.clipboard.writeText(content);
-    toast("Markdown copied to clipboard!");
+    const ok = await copyToClipboard(content);
+    if (ok) {
+      toast("Markdown copied to clipboard!");
+    } else {
+      setClipboardFallback({ title: "Copy Markdown Source", text: content });
+    }
   }, [mode, md, uploadMd, toast]);
 
   // Copy rendered HTML
-  const handleCopyHtml = useCallback(() => {
+  const handleCopyHtml = useCallback(async () => {
     if (!html.trim()) {
       toast("Nothing to copy", "error");
       return;
     }
-    navigator.clipboard.writeText(html);
-    toast("Rendered HTML copied to clipboard!");
+    const ok = await copyToClipboard(html);
+    if (ok) {
+      toast("Rendered HTML copied to clipboard!");
+    } else {
+      setClipboardFallback({ title: "Copy Rendered HTML", text: html });
+    }
   }, [html, toast]);
 
   // Copy formatted Rich Text (HTML / WYSIWYG) to clipboard for Google Docs, Notion, Slack, Word
@@ -462,9 +555,7 @@ export function MarkdownEditor() {
       try {
         const container = document.createElement("div");
         container.innerHTML = html;
-        container.style.position = "fixed";
-        container.style.left = "-9999px";
-        container.style.opacity = "0";
+        container.className = "fixed -left-[9999px] top-0 opacity-0 pointer-events-none";
         document.body.appendChild(container);
         const selection = window.getSelection();
         const range = document.createRange();
@@ -478,62 +569,71 @@ export function MarkdownEditor() {
         }
         document.body.removeChild(container);
       } catch {
-        toast("Failed to copy rich text", "error");
+        setClipboardFallback({ title: "Copy Markdown Source", text: content });
       }
     }
   }, [mode, md, uploadMd, html, toast]);
 
-  // Monaco handles Tab / indentation natively. This registers Ctrl shortcuts via the editor's addAction API
-  // and is wired via the onMount callback — no separate keydown handler needed on a DOM element.
-  // The handleEditorMount function registers these actions when the Monaco editor mounts.
-  const handleEditorMount = useCallback((editor: any, monaco: any) => {
+  // Monaco handles Tab / indentation natively. Registers Ctrl shortcuts & cleans up listeners on remount/unmount.
+  const handleEditorMount = useCallback((editor: MonacoEditorNS.IStandaloneCodeEditor, monaco: Monaco) => {
+    if (editorCleanupRef.current) {
+      editorCleanupRef.current();
+      editorCleanupRef.current = null;
+    }
+
     editorRef.current = editor;
+    monacoRef.current = monaco;
+
+    const disposables: Array<{ dispose: () => void }> = [];
 
     // Register Ctrl+B / Ctrl+I / Ctrl+K shortcuts inside Monaco
-    editor.addAction({
+    disposables.push(editor.addAction({
       id: "kv-bold", label: "Bold", keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyB],
-      run: () => insertAtCursor("**", "**"),
-    });
-    editor.addAction({
+      run: () => insertAtCursorRef.current("**", "**"),
+    }));
+    disposables.push(editor.addAction({
       id: "kv-italic", label: "Italic", keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyI],
-      run: () => insertAtCursor("*", "*"),
-    });
-    editor.addAction({
+      run: () => insertAtCursorRef.current("*", "*"),
+    }));
+    disposables.push(editor.addAction({
       id: "kv-link", label: "Link", keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyK],
-      run: () => insertAtCursor("[", "](url)"),
-    });
-    editor.addAction({
+      run: () => insertAtCursorRef.current("[", "](url)"),
+    }));
+    disposables.push(editor.addAction({
       id: "kv-find", label: "Find & Replace", keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyF],
       run: () => setShowFind(prev => !prev),
-    });
-    editor.addAction({
+    }));
+    disposables.push(editor.addAction({
       id: "kv-save", label: "Download Markdown", keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS],
-      run: () => handleDownloadMd(),
-    });
+      run: () => handleDownloadMdRef.current(),
+    }));
 
     // Paste listener for clipboard images (Ctrl+V screenshot insertion)
     const domNode = editor.getDomNode();
+    let removePasteListener: (() => void) | null = null;
     if (domNode) {
-      const pasteListener = async (ev: ClipboardEvent) => {
-        if (!ev.clipboardData) return;
-        const images = extractImagesFromDataTransfer(ev.clipboardData);
+      const pasteListener = async (ev: Event) => {
+        const clipEv = ev as ClipboardEvent;
+        if (!clipEv.clipboardData) return;
+        const images = extractImagesFromDataTransfer(clipEv.clipboardData);
         if (images.length > 0 && images[0]) {
-          ev.preventDefault();
-          ev.stopPropagation();
+          clipEv.preventDefault();
+          clipEv.stopPropagation();
           try {
             const optimized = await optimizeImageToDataUrl(images[0]);
-            insertAtCursor(`\n![${optimized.fileName}](${optimized.dataUrl})\n`);
-            toast(`Pasted image (${optimized.fileName})`);
+            insertAtCursorRef.current(`\n![${optimized.fileName}](${optimized.dataUrl})\n`);
+            toastRef.current(`Pasted image (${optimized.fileName})`);
           } catch {
-            toast("Failed to paste image", "error");
+            toastRef.current("Failed to paste image", "error");
           }
         }
       };
-      domNode.addEventListener("paste", pasteListener as any, true);
+      domNode.addEventListener("paste", pasteListener, true);
+      removePasteListener = () => domNode.removeEventListener("paste", pasteListener, true);
     }
 
     // Scroll sync: editor → preview
-    editor.onDidScrollChange((e: any) => {
+    disposables.push(editor.onDidScrollChange((e) => {
       if (!scrollSync || activeTab !== "split" || isScrollingRef.current === "preview") return;
       isScrollingRef.current = "textarea";
       if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
@@ -546,9 +646,9 @@ export function MarkdownEditor() {
           previewRef.current.scrollTop = (e.scrollTop / maxScrollEditor) * maxScrollPreview;
         }
       }
-    });
+    }));
 
-    editor.onDidChangeCursorPosition((e: any) => {
+    disposables.push(editor.onDidChangeCursorPosition((e) => {
       const pos = e.position;
       const marker = spellMarkersRef.current.find(m => 
         pos.lineNumber >= m.startLineNumber && pos.lineNumber <= m.endLineNumber &&
@@ -563,8 +663,13 @@ export function MarkdownEditor() {
       } else {
         setHoveredSpellMarker(null);
       }
-    });
-  }, [insertAtCursor, handleDownloadMd, scrollSync, activeTab, toast]);
+    }));
+
+    editorCleanupRef.current = () => {
+      removePasteListener?.();
+      disposables.forEach((d) => d.dispose());
+    };
+  }, [scrollSync, activeTab]);
 
   // Find & Replace logic — uses Monaco model API
   const handleFind = useCallback((query: string, focusEditor = false) => {
@@ -585,7 +690,7 @@ export function MarkdownEditor() {
       const firstMatch = matches[0];
       const pos = model.getPositionAt(firstMatch);
       const endPos = model.getPositionAt(firstMatch + query.length);
-      const monaco = (window as any).monaco;
+      const monaco = monacoRef.current;
       if (monaco?.Range) {
         editorRef.current.setSelection(new monaco.Range(pos.lineNumber, pos.column, endPos.lineNumber, endPos.column));
       }
@@ -609,7 +714,7 @@ export function MarkdownEditor() {
     const qLen = query ? query.length : 1;
     const pos = model.getPositionAt(matchPos);
     const endPos = model.getPositionAt(matchPos + qLen);
-    const monaco = (window as any).monaco;
+    const monaco = monacoRef.current;
     if (monaco?.Range) {
       editorRef.current.setSelection(new monaco.Range(pos.lineNumber, pos.column, endPos.lineNumber, endPos.column));
     }
@@ -636,10 +741,6 @@ export function MarkdownEditor() {
     setMd(nextText);
     handleFind(query, false);
   }, [findState, handleFind, toast]);
-
-  // Synchronized scrolling
-  const isScrollingRef = useRef<"textarea" | "preview" | null>(null);
-  const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Preview → Editor reverse scroll sync (Editor → Preview is handled in handleEditorMount via onDidScrollChange)
   const handlePreviewScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
@@ -730,210 +831,70 @@ export function MarkdownEditor() {
 
     setExportingFormat(format);
     try {
-      // Ensure all active Mermaid diagram rendering, fonts, and images are ready before exporting
-      try {
-        const { waitForDocumentReady } = await import("../mermaid/utils/export-barrier");
-        const targetElement = (mode === "editor" ? previewRef : uploadPreviewRef).current;
-        const readiness = await waitForDocumentReady(targetElement);
-        if (readiness.revisionChanged) {
+      const capturedRev = documentRevision.capture();
+      const baseName = sanitizeExportBaseName(fileName || "document");
+
+      // Ensure latest parsed HTML is ready if user triggered export while parse debounce is pending
+      let currentHtml = html;
+      if (!currentHtml.trim() || parseStatus === "parsing" || parseStatus === "initializing") {
+        const fresh = await MarkdownService.parseDocument(content);
+        if (fresh.status === "error") {
+          toast(fresh.error || "Cannot export document with parse errors.", "error");
+          return;
+        }
+        currentHtml = fresh.html;
+      }
+
+      if (format === "html") {
+        const { mermaidManager } = await import("../mermaid/MermaidRenderManager");
+        const { MermaidPreflightAnalyzer } = await import("../mermaid/MermaidPreflight");
+        const exportTheme = activeEditorTheme === "karuvi-dark" ? "dark" : "light";
+
+        const resolvedBodyHtml = await resolveMermaidPlaceholdersInHtml(
+          currentHtml,
+          async (source, idx) => {
+            const hash = MermaidPreflightAnalyzer.computeHash(source, exportTheme);
+            const block = {
+              id: `mmd-html-${hash.substring(0, 8)}-${idx}`,
+              source,
+              hash,
+              index: idx,
+              lang: "mermaid",
+            };
+            const res = await mermaidManager.renderDiagram(block, {
+              priority: "immediate",
+              theme: exportTheme,
+            });
+            return res.svg ? { svg: res.svg } : { error: res.error || "Render failed" };
+          }
+        );
+
+        if (!documentRevision.isCurrent(capturedRev)) {
           toast("Document was modified during export preparation. Please try again.", "error");
           return;
         }
-      } catch {
-        // Non-blocking fallback
-      }
 
-      const name = fileName ? fileName.replace(/\.md$/i, "") : "document";
-
-      if (format === "html") {
-      const fullHtml = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${name}</title>
-  <style>
-    :root {
-      --bg: #ffffff;
-      --text: #1f2328;
-      --border: #d0d7de;
-      --code-bg: #f6f8fa;
-      --header-bg: #f6f8fa;
-      --link: #0969da;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0d1117;
-        --text: #e6edf3;
-        --border: #30363d;
-        --code-bg: #161b22;
-        --header-bg: #161b22;
-        --link: #4493f8;
-      }
-    }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
-      line-height: 1.6;
-      color: var(--text);
-      background-color: var(--bg);
-      max-width: 860px;
-      margin: 40px auto;
-      padding: 0 24px;
-    }
-    h1, h2, h3, h4, h5, h6 { margin-top: 24px; margin-bottom: 16px; font-weight: 600; line-height: 1.25; }
-    h1 { font-size: 2em; border-bottom: 1px solid var(--border); padding-bottom: 0.3em; }
-    h2 { font-size: 1.5em; border-bottom: 1px solid var(--border); padding-bottom: 0.3em; }
-    a { color: var(--link); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    pre {
-      position: relative;
-      background: var(--code-bg);
-      padding: 16px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      overflow-x: auto;
-      font-size: 85%;
-    }
-    code {
-      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-      background: var(--code-bg);
-      padding: 0.2em 0.4em;
-      border-radius: 4px;
-      font-size: 85%;
-    }
-    pre code { background: transparent; padding: 0; }
-    blockquote {
-      border-left: 4px solid var(--border);
-      margin: 16px 0;
-      padding: 0 16px;
-      color: #656d76;
-    }
-    table {
-      border-collapse: collapse;
-      width: 100%;
-      margin: 16px 0;
-      display: block;
-      overflow-x: auto;
-    }
-    th, td {
-      border: 1px solid var(--border);
-      padding: 8px 14px;
-      text-align: left;
-    }
-    th {
-      background-color: var(--header-bg);
-      font-weight: 600;
-    }
-    img { max-width: 100%; height: auto; border-radius: 8px; }
-    hr { height: 1px; background-color: var(--border); border: 0; margin: 24px 0; }
-    .mermaid-box {
-      margin: 20px 0;
-      padding: 16px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--code-bg);
-      display: flex;
-      justify-content: center;
-      overflow-x: auto;
-    }
-    .mermaid-box foreignObject div, .mermaid-box foreignObject span, .mermaid-box foreignObject p {
-      margin: 0 !important;
-      padding: 0 !important;
-      line-height: 1.3 !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      text-align: center !important;
-    }
-    .copy-btn {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      padding: 4px 8px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text);
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      cursor: pointer;
-      opacity: 0.8;
-      transition: opacity 0.2s;
-    }
-    .copy-btn:hover { opacity: 1; border-color: var(--link); color: var(--link); }
-  </style>
-</head>
-<body>
-  ${html}
-
-  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
-  <script>
-    document.addEventListener("DOMContentLoaded", function() {
-      // Initialize Code Copy Buttons
-      document.querySelectorAll("pre").forEach(function(pre) {
-        var btn = document.createElement("button");
-        btn.className = "copy-btn";
-        btn.textContent = "Copy";
-        btn.onclick = function() {
-          var code = pre.querySelector("code") ? pre.querySelector("code").innerText : pre.innerText;
-          navigator.clipboard.writeText(code).then(function() {
-            btn.textContent = "Copied!";
-            setTimeout(function() { btn.textContent = "Copy"; }, 2000);
-          });
-        };
-        pre.appendChild(btn);
-      });
-
-      // Initialize Mermaid Diagrams
-      if (typeof mermaid !== "undefined") {
-        var exportTheme = "${activeEditorTheme === "karuvi-dark" ? "dark" : activeEditorTheme === "karuvi-light" ? "default" : "auto"}";
-        var isDark = exportTheme === "dark" || (exportTheme === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-        mermaid.initialize({
-          startOnLoad: false,
-          theme: isDark ? "dark" : "default",
-          securityLevel: "loose"
+        const fullHtml = buildExportHtmlDocument({
+          title: fileName ? fileName.replace(/\.(md|markdown|txt)$/i, "") : "Document",
+          bodyHtml: resolvedBodyHtml,
+          theme: exportTheme,
         });
 
-        document.querySelectorAll(".mermaid-placeholder").forEach(function(ph, idx) {
-          var src = decodeURIComponent(ph.getAttribute("data-src") || "");
-          var container = document.createElement("div");
-          container.className = "mermaid-box";
-          var mDiv = document.createElement("div");
-          mDiv.className = "mermaid";
-          mDiv.textContent = src;
-          container.appendChild(mDiv);
-          ph.replaceWith(container);
-        });
+        const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+        blobManager.download(blob, `${baseName}.html`);
+        toast("HTML exported!");
+      } else if (format === "pdf") {
+        let tempContainer: HTMLDivElement | null = null;
+        let exportContainer: HTMLDivElement | null = null;
 
-        mermaid.run();
-      }
-    });
-  </script>
-</body>
-</html>`;
-      const blob = new Blob([fullHtml], { type: "text/html" });
-      const url = blobManager.create(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${name}.html`;
-      a.click();
-      blobManager.revoke(url);
-      toast("HTML exported!");
-    } else if (format === "pdf") {
-      let tempContainer: HTMLDivElement | null = null;
-      let exportContainer: HTMLDivElement | null = null;
+        startProcessing("heavy");
+        setStage("Preparing document for PDF export...");
+        setProgress(15);
+        await yieldToMain();
 
-      startProcessing("heavy");
-      setStage("Preparing document for PDF export...");
-      setProgress(15);
-      await yieldToMain();
-
-      try {
-        let element: HTMLElement | null = mode === "editor" ? previewRef.current : uploadPreviewRef.current;
-
-        if (!element) {
-          // If the user is on the Write or Visual tab, previewRef.current is not mounted in the DOM.
-          // Render the current parsed HTML into an off-screen container.
+        try {
+          // Build a complete, clean export clone from canonical HTML so ALL diagrams
+          // (including below-the-fold diagrams in Split/Preview) render reliably.
           tempContainer = document.createElement("div");
           tempContainer.className = "markdown-body";
           tempContainer.style.position = "fixed";
@@ -941,180 +902,171 @@ export function MarkdownEditor() {
           tempContainer.style.top = "0";
           tempContainer.style.width = "794px";
           tempContainer.style.visibility = "visible";
-          tempContainer.innerHTML = html;
+          tempContainer.innerHTML = currentHtml;
           document.body.appendChild(tempContainer);
-          element = tempContainer;
-        }
 
-        if (!element) {
+          setStage("Rendering Mermaid diagrams & typography...");
+          setProgress(35);
+          await yieldToMain();
+
+          const clone = tempContainer.cloneNode(true) as HTMLElement;
+          clone.querySelectorAll(".copy-code-btn, .mmd-copy, button, .flex.items-center.justify-between").forEach((el) => el.remove());
+
+          const unrenderedPlaceholders = Array.from(clone.querySelectorAll<HTMLElement>(".mermaid-placeholder"));
+          if (unrenderedPlaceholders.length > 0) {
+            const { mermaidManager } = await import("../mermaid/MermaidRenderManager");
+            const { MermaidPreflightAnalyzer } = await import("../mermaid/MermaidPreflight");
+            const theme = activeEditorTheme === "karuvi-dark" ? "dark" : "light";
+
+            await Promise.all(
+              unrenderedPlaceholders.map(async (ph, idx) => {
+                const src = decodeURIComponent(ph.getAttribute("data-src") || "");
+                const hash = MermaidPreflightAnalyzer.computeHash(src, theme);
+                const block = {
+                  id: `mmd-pdf-${hash.substring(0, 8)}-${idx}`,
+                  source: src,
+                  hash,
+                  index: idx,
+                  lang: ph.getAttribute("data-lang") || "mermaid",
+                };
+                const res = await mermaidManager.renderDiagram(block, { priority: "immediate", theme });
+                if (res.svg) {
+                  const wrapper = document.createElement("div");
+                  wrapper.className = "mermaid-container";
+                  wrapper.innerHTML = res.svg;
+                  ph.replaceWith(wrapper);
+                }
+              })
+            );
+          }
+
+          const readiness = await waitForDocumentReady(clone, 8000);
+          if (readiness.revisionChanged || !documentRevision.isCurrent(capturedRev)) {
+            finishProcessing(false);
+            toast("Document modified during export preparation. Please retry.", "error");
+            return;
+          }
+
+          setStage("Rasterizing vector diagrams & structure...");
+          setProgress(55);
+          await yieldToMain();
+
+          await MermaidExportBarrier.adaptForPdf(clone, 2);
+          await yieldToMain();
+
+          const allElements = [clone, ...Array.from(clone.querySelectorAll("*"))];
+          for (const el of allElements) {
+            const cls = el.getAttribute("class");
+            if (cls) {
+              const cleaned = cls
+                .replace(/\b(bg|text|border|shadow|ring|backdrop|from|to|via)-[^\s]+/g, "")
+                .trim();
+              el.setAttribute("class", cleaned);
+            }
+          }
+
+          exportContainer = document.createElement("div");
+          exportContainer.setAttribute("data-kv-pdf-root", "true");
+          exportContainer.className = "markdown-body z-behind";
+          exportContainer.style.position = "fixed";
+          exportContainer.style.left = "-9999px";
+          exportContainer.style.top = "0";
+          exportContainer.style.width = "794px";
+          exportContainer.style.padding = "20px";
+          exportContainer.style.backgroundColor = "#ffffff";
+          exportContainer.style.color = "#24292e";
+          exportContainer.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
+          exportContainer.style.visibility = "visible";
+
+          const style = document.createElement("style");
+          style.textContent = `
+            * { box-sizing: border-box !important; color: #24292e !important; border-color: #d0d7de !important; }
+            .markdown-body { font-size: 14px !important; line-height: 1.6 !important; background: #ffffff !important; padding: 0 !important; }
+            .markdown-body h1 { font-size: 2em !important; margin-bottom: 16px !important; font-weight: 600 !important; border-bottom: 1px solid #eaecef !important; padding-bottom: 0.3em !important; }
+            .markdown-body h2 { font-size: 1.5em !important; margin-top: 24px !important; margin-bottom: 16px !important; font-weight: 600 !important; border-bottom: 1px solid #eaecef !important; padding-bottom: 0.3em !important; }
+            .markdown-body h3 { font-size: 1.25em !important; margin-top: 24px !important; margin-bottom: 16px !important; font-weight: 600 !important; }
+            .markdown-body p { margin-top: 0 !important; margin-bottom: 16px !important; }
+            .markdown-body pre { background-color: #f6f8fa !important; border: 1px solid #d0d7de !important; border-radius: 6px !important; padding: 16px !important; margin-bottom: 16px !important; white-space: pre-wrap !important; word-break: break-all !important; }
+            .markdown-body code { font-family: "SFMono-Regular", Consolas, Menlo, monospace !important; background-color: #f1f3f5 !important; border-radius: 3px !important; padding: 0.2em 0.4em !important; font-size: 85% !important; }
+            .markdown-body pre code { background-color: transparent !important; padding: 0 !important; font-size: 100% !important; }
+            .markdown-body blockquote { border-left: 0.25em solid #dfe2e5 !important; color: #6a737d !important; padding: 0 1em !important; margin: 0 0 16px 0 !important; }
+            .markdown-body table { border-collapse: collapse !important; width: 100% !important; margin-bottom: 16px !important; table-layout: fixed !important; word-break: break-word !important; }
+            .markdown-body th, .markdown-body td { border: 1px solid #dfe2e5 !important; padding: 6px 13px !important; text-align: left !important; }
+            .markdown-body th { background-color: #f6f8fa !important; font-weight: 600 !important; }
+            .markdown-body img { max-width: 100% !important; background-color: #ffffff !important; }
+            .markdown-body svg { max-width: 100% !important; height: auto !important; }
+            .markdown-body ul, .markdown-body ol { padding-left: 2em !important; margin-bottom: 16px !important; }
+          `;
+          exportContainer.appendChild(style);
+          exportContainer.appendChild(clone);
+          document.body.appendChild(exportContainer);
+
+          setStage("Generating PDF layout & pages...");
+          setProgress(75);
+          await yieldToMain();
+
+          const html2pdf = (await import("html2pdf.js")).default;
+          const activeExportEl = exportContainer;
+
+          const opt = {
+            margin: [10, 10, 10, 10] as [number, number, number, number],
+            filename: `${baseName}.pdf`,
+            image: { type: "jpeg" as const, quality: 0.95 },
+            html2canvas: {
+              scale: 1.5,
+              useCORS: true,
+              letterRendering: true,
+              logging: false,
+              scrollY: 0,
+              windowWidth: 794,
+              // Skip cloning Monaco Editor and host app chrome while preserving html2pdf's cloned overlay root
+              ignoreElements: (el: Element) =>
+                el.parentElement === document.body &&
+                el !== activeExportEl &&
+                !el.hasAttribute("data-kv-pdf-root") &&
+                !el.querySelector('[data-kv-pdf-root="true"]'),
+            },
+            jsPDF: { unit: "mm" as const, format: "a4" as const, orientation: "portrait" as const },
+            pagebreak: { mode: ["avoid-all", "css", "legacy"] }
+          };
+
+          setStage("Compiling PDF binary file...");
+          setProgress(90);
+          await yieldToMain();
+
+          await html2pdf().set(opt).from(exportContainer).save();
+
+          setProgress(100);
+          finishProcessing(true);
+          toast("PDF exported successfully!");
+        } catch (err) {
+          logger.error("Markdown PDF export failed", { error: err });
           finishProcessing(false);
-          toast("Preview not ready", "error");
-          return;
-        }
-
-        // 1. Wait for document readiness: Mermaid rendering queue, web fonts, and images
-        setStage("Rendering Mermaid diagrams & typography...");
-        setProgress(35);
-        await yieldToMain();
-
-        const readiness = await waitForDocumentReady(element, 8000);
-        if (readiness.revisionChanged) {
-          finishProcessing(false);
-          toast("Document modified during export preparation. Please retry.", "error");
-          return;
-        }
-
-        setStage("Rasterizing vector diagrams & structure...");
-        setProgress(55);
-        await yieldToMain();
-
-        const rawContent = element.querySelector(".markdown-body") || element;
-        const clone = rawContent.cloneNode(true) as HTMLElement;
-        
-        // Remove interactive UI buttons
-        clone.querySelectorAll(".copy-code-btn, .mmd-copy, button, .flex.items-center.justify-between").forEach(el => el.remove());
-
-        // Resolve any unrendered .mermaid-placeholder elements inside the clone
-        const unrenderedPlaceholders = Array.from(clone.querySelectorAll<HTMLElement>('.mermaid-placeholder'));
-        if (unrenderedPlaceholders.length > 0) {
-          const { mermaidManager } = await import('../mermaid/MermaidRenderManager');
-          const { MermaidPreflightAnalyzer } = await import('../mermaid/MermaidPreflight');
-          const isDark = activeEditorTheme === "karuvi-dark";
-          const theme = isDark ? 'dark' : 'light';
-
-          await Promise.all(
-            unrenderedPlaceholders.map(async (ph, idx) => {
-              const src = decodeURIComponent(ph.getAttribute('data-src') || '');
-              const hash = MermaidPreflightAnalyzer.computeHash(src, theme);
-              const block = {
-                id: `mmd-pdf-${hash.substring(0, 8)}-${idx}`,
-                source: src,
-                hash,
-                index: idx,
-                lang: ph.getAttribute('data-lang') || 'mermaid',
-              };
-              const res = await mermaidManager.renderDiagram(block, { priority: 'immediate', theme });
-              if (res.svg) {
-                const wrapper = document.createElement('div');
-                wrapper.className = 'mermaid-container';
-                wrapper.innerHTML = res.svg;
-                ph.replaceWith(wrapper);
-              }
-            })
-          );
-        }
-
-        // 2. Utilize specialized MermaidExporter to convert all complex SVG diagrams to high-DPI raster PNGs
-        await MermaidExportBarrier.adaptForPdf(clone, 2);
-        await yieldToMain();
-
-        const allElements = [clone, ...Array.from(clone.querySelectorAll("*"))];
-        for (const el of allElements) {
-          if (el instanceof HTMLElement) {
-            el.className = el.className
-              .replace(/\b(bg|text|border|shadow|ring|backdrop|from|to|via)-[^\s]+/g, "")
-              .trim();
+          toast("PDF export failed", "error");
+        } finally {
+          if (exportContainer && exportContainer.parentNode) {
+            exportContainer.parentNode.removeChild(exportContainer);
+          }
+          if (tempContainer && tempContainer.parentNode) {
+            tempContainer.parentNode.removeChild(tempContainer);
           }
         }
-
-        exportContainer = document.createElement("div");
-        exportContainer.className = "markdown-body z-behind";
-        exportContainer.style.position = "fixed";
-        exportContainer.style.left = "-9999px";
-        exportContainer.style.top = "0";
-        exportContainer.style.width = "794px"; // A4 pixel width at 96 DPI
-        exportContainer.style.padding = "20px";
-        exportContainer.style.backgroundColor = "#ffffff";
-        exportContainer.style.color = "#24292e";
-        exportContainer.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
-        exportContainer.style.visibility = "visible";
-        
-        const style = document.createElement("style");
-        style.innerHTML = `
-          * { box-sizing: border-box !important; color: #24292e !important; border-color: #d0d7de !important; }
-          .markdown-body { font-size: 14px !important; line-height: 1.6 !important; background: #ffffff !important; padding: 0 !important; }
-          .markdown-body h1 { font-size: 2em !important; margin-bottom: 16px !important; font-weight: 600 !important; border-bottom: 1px solid #eaecef !important; padding-bottom: 0.3em !important; }
-          .markdown-body h2 { font-size: 1.5em !important; margin-top: 24px !important; margin-bottom: 16px !important; font-weight: 600 !important; border-bottom: 1px solid #eaecef !important; padding-bottom: 0.3em !important; }
-          .markdown-body h3 { font-size: 1.25em !important; margin-top: 24px !important; margin-bottom: 16px !important; font-weight: 600 !important; }
-          .markdown-body p { margin-top: 0 !important; margin-bottom: 16px !important; }
-          .markdown-body pre { background-color: #f6f8fa !important; border: 1px solid #d0d7de !important; border-radius: 6px !important; padding: 16px !important; margin-bottom: 16px !important; white-space: pre-wrap !important; word-break: break-all !important; }
-          .markdown-body code { font-family: "SFMono-Regular", Consolas, Menlo, monospace !important; background-color: #f1f3f5 !important; border-radius: 3px !important; padding: 0.2em 0.4em !important; font-size: 85% !important; }
-          .markdown-body pre code { background-color: transparent !important; padding: 0 !important; font-size: 100% !important; }
-          .markdown-body blockquote { border-left: 0.25em solid #dfe2e5 !important; color: #6a737d !important; padding: 0 1em !important; margin: 0 0 16px 0 !important; }
-          .markdown-body table { border-collapse: collapse !important; width: 100% !important; margin-bottom: 16px !important; table-layout: fixed !important; word-break: break-word !important; }
-          .markdown-body th, .markdown-body td { border: 1px solid #dfe2e5 !important; padding: 6px 13px !important; text-align: left !important; }
-          .markdown-body th { background-color: #f6f8fa !important; font-weight: 600 !important; }
-          .markdown-body img { max-width: 100% !important; background-color: #ffffff !important; }
-          .markdown-body svg { max-width: 100% !important; height: auto !important; }
-          .markdown-body ul, .markdown-body ol { padding-left: 2em !important; margin-bottom: 16px !important; }
-        `;
-        exportContainer.appendChild(style);
-        exportContainer.appendChild(clone);
-        document.body.appendChild(exportContainer);
-
-        setStage("Generating PDF layout & pages...");
-        setProgress(75);
-        await yieldToMain();
-
-        const html2pdf = (await import("html2pdf.js")).default;
-        
-        const opt = {
-          margin: [10, 10, 10, 10] as [number, number, number, number],
-          filename: `${name}.pdf`,
-          image: { type: "jpeg" as const, quality: 0.95 },
-          html2canvas: { 
-            scale: 1.5, 
-            useCORS: true, 
-            letterRendering: true,
-            logging: false,
-            scrollY: 0,
-            windowWidth: 794
-          },
-          jsPDF: { unit: "mm" as const, format: "a4" as const, orientation: "portrait" as const },
-          pagebreak: { mode: ["avoid-all", "css", "legacy"] }
-        };
-
-        setStage("Compiling PDF binary file...");
-        setProgress(90);
-        await yieldToMain();
-
-        await html2pdf().set(opt).from(exportContainer).save();
-        
-        setProgress(100);
-        finishProcessing(true);
-        toast("PDF exported successfully!");
-      } catch (err) {
-        finishProcessing(false);
-        toast("PDF export failed", "error");
-      } finally {
-        if (exportContainer && exportContainer.parentNode) {
-          exportContainer.parentNode.removeChild(exportContainer);
-        }
-        if (tempContainer && tempContainer.parentNode) {
-          tempContainer.parentNode.removeChild(tempContainer);
+      } else if (format === "word") {
+        try {
+          const { Packer } = await import("docx");
+          const { convertMarkdownToDocx } = await import("../utils/markdown-docx");
+          const doc = convertMarkdownToDocx(activeMd, baseName);
+          const blob = await Packer.toBlob(doc);
+          blobManager.download(blob, `${baseName}.docx`);
+          toast("Word document exported!");
+        } catch {
+          toast("Word export failed", "error");
         }
       }
-    } else if (format === "word") {
-      try {
-        const { Packer } = await import("docx");
-        const { convertMarkdownToDocx } = await import("../utils/markdown-docx");
-        const doc = convertMarkdownToDocx(activeMd, name);
-        const blob = await Packer.toBlob(doc);
-        const url = blobManager.create(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${name}.docx`;
-        a.click();
-        blobManager.revoke(url);
-        toast("Word document exported!");
-      } catch (err) {
-        toast("Word export failed", "error");
-      }
+    } finally {
+      setExportingFormat(null);
     }
-  } finally {
-    setExportingFormat(null);
-  }
-};
+  };
 
   return (
     <div className={cn(
@@ -1129,12 +1081,13 @@ export function MarkdownEditor() {
           {/* Main Mode Toggle */}
           <div className="flex items-center shrink-0 max-w-full min-w-0">
             <SegmentedControl
+              aria-label="Workspace mode"
               options={[
                 { id: "editor", label: "Editor", icon: <FileEdit className="w-4 h-4" /> },
                 { id: "upload", label: "Upload", icon: <Upload className="w-4 h-4" /> },
               ]}
               activeId={mode}
-              onChange={(id) => setMode(id as any)}
+              onChange={(id) => setMode(id as EditorMode)}
             />
           </div>
 
@@ -1142,6 +1095,7 @@ export function MarkdownEditor() {
           {mode === "editor" && (
             <div className="flex items-center shrink-0 max-w-full min-w-0 overflow-x-auto no-scrollbar">
               <SegmentedControl
+                aria-label="Editor view mode"
                 options={[
                   { id: "split", label: "Split", icon: <Columns className="w-4 h-4" />, className: "hidden md:flex" },
                   { id: "write", label: "Write", icon: <FileEdit className="w-4 h-4" /> },
@@ -1149,7 +1103,7 @@ export function MarkdownEditor() {
                   { id: "preview", label: "Preview", icon: <Eye className="w-4 h-4" /> },
                 ]}
                 activeId={activeTab}
-                onChange={(id) => setActiveTab(id as any)}
+                onChange={(id) => setActiveTab(id as EditorTab)}
               />
             </div>
           )}
@@ -1159,6 +1113,7 @@ export function MarkdownEditor() {
         <div className="flex items-center justify-start xl:justify-end w-full xl:w-auto gap-1.5 sm:gap-2 flex-wrap shrink-0">
           {/* Quick Theme Toggle */}
           <button
+            type="button"
             onClick={() => {
               setEditorThemeMode(m => {
                 const next = m === "dark" ? "light" : m === "light" ? "auto" : "dark";
@@ -1180,7 +1135,7 @@ export function MarkdownEditor() {
               });
             }}
             className={cn(
-              "p-2 rounded-xl border transition-all cursor-pointer",
+              "min-h-11 min-w-11 flex items-center justify-center p-2 rounded-xl border transition-all cursor-pointer",
               editorThemeMode !== "auto" 
                 ? "bg-blue/10 border-blue text-blue" 
                 : "bg-surface border-border text-text-3 hover:border-blue hover:text-blue"
@@ -1197,24 +1152,27 @@ export function MarkdownEditor() {
 
           {/* Find & Replace Toggle */}
           <button
+            type="button"
             onClick={() => setShowFind(!showFind)}
             className={cn(
-              "p-2 rounded-xl border transition-all cursor-pointer",
+              "min-h-11 min-w-11 flex items-center justify-center p-2 rounded-xl border transition-all cursor-pointer",
               showFind 
                 ? "bg-blue text-white border-blue shadow-xs" 
                 : "bg-surface border-border text-text-3 hover:border-blue hover:text-blue"
             )}
             title="Find & Replace (Ctrl+F)"
             aria-label="Find and Replace"
+            aria-pressed={showFind}
           >
             <Search className="w-4 h-4" />
           </button>
 
           {/* Document Outline Toggle */}
           <button
+            type="button"
             onClick={() => setShowOutline(!showOutline)}
             className={cn(
-              "flex items-center gap-1.5 px-2.5 py-2 rounded-xl border transition-all cursor-pointer text-tiny font-bold uppercase tracking-widest-sm",
+              "min-h-11 min-w-11 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border transition-all cursor-pointer text-tiny font-bold uppercase tracking-widest-sm",
               showOutline 
                 ? "bg-blue text-white border-blue shadow-xs" 
                 : "bg-surface border-border text-text-3 hover:border-blue hover:text-blue"
@@ -1237,15 +1195,17 @@ export function MarkdownEditor() {
 
           {/* Editor Settings Toggle */}
           <button
+            type="button"
             onClick={() => setShowSettings(!showSettings)}
             className={cn(
-              "p-2 rounded-xl border transition-all cursor-pointer",
+              "min-h-11 min-w-11 flex items-center justify-center p-2 rounded-xl border transition-all cursor-pointer",
               showSettings 
                 ? "bg-blue text-white border-blue shadow-xs" 
                 : "bg-surface border-border text-text-3 hover:border-blue hover:text-blue"
             )}
             title="Editor Settings & Config"
             aria-label="Editor Settings"
+            aria-expanded={showSettings}
           >
             <Settings2 className="w-4 h-4" />
           </button>
@@ -1254,8 +1214,9 @@ export function MarkdownEditor() {
 
           {/* Quick Copy & Download Actions */}
           <button
+            type="button"
             onClick={handleCopyMd}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 bg-surface border border-border rounded-xl text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:border-blue hover:text-blue hover:bg-blue/5 transition-all cursor-pointer"
+            className="min-h-11 min-w-11 flex items-center justify-center gap-1.5 px-3 py-2 bg-surface border border-border rounded-xl text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:border-blue hover:text-blue hover:bg-blue/5 transition-all cursor-pointer"
             title="Copy Markdown Source"
             aria-label="Copy Markdown"
           >
@@ -1264,8 +1225,9 @@ export function MarkdownEditor() {
           </button>
 
           <button
+            type="button"
             onClick={handleCopyRichText}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 bg-surface border border-border rounded-xl text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:border-blue hover:text-blue hover:bg-blue/5 transition-all cursor-pointer"
+            className="min-h-11 min-w-11 flex items-center justify-center gap-1.5 px-3 py-2 bg-surface border border-border rounded-xl text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:border-blue hover:text-blue hover:bg-blue/5 transition-all cursor-pointer"
             title="Copy Formatted Rich Text (for Google Docs, Notion, Slack, Word)"
             aria-label="Copy Rich Text"
           >
@@ -1274,8 +1236,9 @@ export function MarkdownEditor() {
           </button>
 
           <button
+            type="button"
             onClick={handleDownloadMd}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 bg-surface border border-border rounded-xl text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:border-blue hover:text-blue hover:bg-blue/5 transition-all cursor-pointer"
+            className="min-h-11 min-w-11 flex items-center justify-center gap-1.5 px-3 py-2 bg-surface border border-border rounded-xl text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:border-blue hover:text-blue hover:bg-blue/5 transition-all cursor-pointer"
             title="Download .md file (Ctrl+S)"
             aria-label="Download Markdown File"
           >
@@ -1284,33 +1247,44 @@ export function MarkdownEditor() {
           </button>
 
           {/* Export Menu */}
-          <div className="flex bg-surface border border-border rounded-xl overflow-hidden shadow-xs shrink-0">
+          <div role="group" aria-label="Export formats" className="flex bg-surface border border-border rounded-xl overflow-hidden shadow-xs shrink-0">
             <button
+              type="button"
               onClick={() => handleExport("html")}
               disabled={exportingFormat !== null}
-              className="flex items-center gap-1 px-2 sm:px-2.5 py-2 text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:bg-blue/10 hover:text-blue transition-all border-r border-border cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="min-h-11 flex items-center gap-1 px-2.5 sm:px-3 py-2 text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:bg-blue/10 hover:text-blue transition-all border-r border-border cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="Export HTML"
+              aria-label="Export HTML"
             >
               {exportingFormat === "html" ? <Loader2 className="w-3.5 h-3.5 animate-spin text-blue" /> : <Code2 className="w-3.5 h-3.5" />} HTML
             </button>
             <button
+              type="button"
               onClick={() => handleExport("pdf")}
               disabled={exportingFormat !== null}
-              className="flex items-center gap-1 px-2 sm:px-2.5 py-2 text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:bg-blue/10 hover:text-blue transition-all border-r border-border cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="min-h-11 flex items-center gap-1 px-2.5 sm:px-3 py-2 text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:bg-blue/10 hover:text-blue transition-all border-r border-border cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="Export PDF"
+              aria-label="Export PDF"
             >
               {exportingFormat === "pdf" ? <Loader2 className="w-3.5 h-3.5 animate-spin text-blue" /> : <FileText className="w-3.5 h-3.5" />} PDF
             </button>
             <button
+              type="button"
               onClick={() => handleExport("word")}
               disabled={exportingFormat !== null}
-              className="flex items-center gap-1 px-2 sm:px-2.5 py-2 text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:bg-blue/10 hover:text-blue transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="min-h-11 flex items-center gap-1 px-2.5 sm:px-3 py-2 text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:bg-blue/10 hover:text-blue transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="Export Word Document (.docx)"
+              aria-label="Export Word Document"
             >
               {exportingFormat === "word" ? <Loader2 className="w-3.5 h-3.5 animate-spin text-blue" /> : <FileCode className="w-3.5 h-3.5" />} Word
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Screen-reader live region for parse/export status */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {exportingFormat ? `Exporting ${exportingFormat.toUpperCase()} document...` : parseStatus === "error" ? `Parse error: ${parseError || "unknown"}` : ""}
       </div>
 
       {/* Collapsible Editor Settings Panel */}
@@ -1536,14 +1510,14 @@ export function MarkdownEditor() {
               <button
                 type="button"
                 onClick={handleRestoreDraft}
-                className="px-3 py-1 bg-blue text-white rounded-xl text-xs font-bold hover:bg-blue/90 transition-all cursor-pointer shadow-xs"
+                className="min-h-11 px-3 py-1.5 bg-blue text-white rounded-xl text-xs font-bold hover:bg-blue/90 transition-all cursor-pointer shadow-xs"
               >
                 Restore Draft
               </button>
               <button
                 type="button"
                 onClick={handleDiscardDraft}
-                className="px-2.5 py-1 bg-surface hover:bg-hover border border-border rounded-xl text-xs font-medium text-text-4 hover:text-text transition-all cursor-pointer"
+                className="min-h-11 px-3 py-1.5 bg-surface hover:bg-hover border border-border rounded-xl text-xs font-medium text-text-4 hover:text-text transition-all cursor-pointer"
               >
                 Discard
               </button>
@@ -1633,10 +1607,7 @@ export function MarkdownEditor() {
                 )}>
                   <div className="flex flex-1 min-h-0 overflow-hidden relative font-mono bg-bg">
                     {/* Monaco Editor */}
-                    <div 
-                      className="flex-1 h-full relative min-w-0 touch-pan-y select-text"
-                      style={{ WebkitUserSelect: "text", userSelect: "text" }}
-                    >
+                    <div className="flex-1 h-full relative min-w-0 touch-pan-y select-text">
                       {/* Spell Check Hover Tooltip */}
                       {hoveredSpellMarker && (
                         <div 
@@ -1645,7 +1616,12 @@ export function MarkdownEditor() {
                         >
                           <div className="flex justify-between items-center mb-1">
                             <span className="text-sm font-medium text-text">Spelling</span>
-                            <button onClick={() => setHoveredSpellMarker(null)} className="text-text-muted hover:text-text cursor-pointer">
+                            <button
+                              type="button"
+                              aria-label="Close spelling suggestion"
+                              onClick={() => setHoveredSpellMarker(null)}
+                              className="min-h-11 min-w-11 flex items-center justify-center text-text-muted hover:text-text cursor-pointer"
+                            >
                               <X className="w-4 h-4" />
                             </button>
                           </div>
@@ -1744,6 +1720,8 @@ export function MarkdownEditor() {
                   <MarkdownPreview 
                     html={html} 
                     rawMarkdown={activeMd}
+                    parseStatus={parseStatus}
+                    parseError={parseError}
                     ref={previewRef}
                     hideHeader={activeTab === "split"}
                     onScroll={handlePreviewScroll}
@@ -1790,24 +1768,26 @@ export function MarkdownEditor() {
                 </div>
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => {
                       setMd(uploadMd);
                       setMode("editor");
                       toast(`Opened ${fileName} in Editor`);
                     }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-blue text-white rounded-xl text-xs font-bold hover:bg-blue/90 transition-all shadow-xs"
+                    className="min-h-11 flex items-center gap-1.5 px-3.5 py-2 bg-blue text-white rounded-xl text-xs font-bold hover:bg-blue/90 transition-all shadow-xs cursor-pointer"
                   >
                     <FileEdit className="w-3.5 h-3.5" />
                     <span>Edit in Workspace</span>
                   </button>
                   <button 
+                    type="button"
                     onClick={() => {
                       setFileName("");
                       setUploadMd("");
                       setMode("editor");
                     }}
-                    aria-label="Close"
-                    className="p-2 hover:bg-surface rounded-xl text-text-4 transition-all shrink-0"
+                    aria-label="Close uploaded file preview"
+                    className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-surface rounded-xl text-text-4 transition-all shrink-0 cursor-pointer"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -1818,11 +1798,17 @@ export function MarkdownEditor() {
                 <MarkdownPreview 
                   html={html} 
                   rawMarkdown={uploadMd}
+                  parseStatus={parseStatus}
+                  parseError={parseError}
                   ref={uploadPreviewRef}
                   theme={activeEditorTheme === "karuvi-dark" ? "dark" : "light"}
-                  onCopyRaw={() => {
-                    navigator.clipboard.writeText(uploadMd);
-                    toast("Markdown copied!");
+                  onCopyRaw={async () => {
+                    const ok = await copyToClipboard(uploadMd);
+                    if (ok) {
+                      toast("Markdown copied!");
+                    } else {
+                      setClipboardFallback({ title: "Copy Uploaded Markdown", text: uploadMd });
+                    }
                   }} 
                 />
               </div>
@@ -1839,6 +1825,13 @@ export function MarkdownEditor() {
           insertAtCursor("", "", snippet);
           toast("Inserted diagram template");
         }}
+      />
+
+      <ClipboardFallbackModal
+        isOpen={clipboardFallback !== null}
+        text={clipboardFallback?.text ?? ""}
+        title={clipboardFallback?.title ?? "Copy Text"}
+        onClose={() => setClipboardFallback(null)}
       />
     </div>
   );

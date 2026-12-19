@@ -1,16 +1,19 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import { createRoot, Root } from "react-dom/client";
-import { CopyButton } from "@/components/ui/CopyButton";
-import { Copy, Loader2, Tag, Calendar, User, ChevronDown, ChevronRight } from "lucide-react";
+import { Copy, Loader2, AlertTriangle, ChevronDown, ChevronRight } from "lucide-react";
 import { sanitizeHtml } from "@/src/lib/security";
+import { copyToClipboard } from "@/src/lib/clipboard";
 import { parseFrontmatter } from "../utils/frontmatter-parser";
 import { MermaidDiagramBlock } from "../mermaid/components/MermaidDiagramBlock";
 import { MermaidPreflightAnalyzer } from "../mermaid/MermaidPreflight";
 import { MermaidBlock } from "../mermaid/types";
+import { MarkdownParseStatus } from "../MarkdownService";
 
 interface MarkdownPreviewProps {
   html: string;
   rawMarkdown?: string;
+  parseStatus?: MarkdownParseStatus;
+  parseError?: string | null;
   onCopyRaw: () => void;
   hideHeader?: boolean;
   onScroll?: (e: React.UIEvent<HTMLDivElement>) => void;
@@ -19,7 +22,7 @@ interface MarkdownPreviewProps {
 }
 
 export const MarkdownPreview = React.forwardRef<HTMLDivElement, MarkdownPreviewProps>(
-  ({ html, rawMarkdown, onCopyRaw, hideHeader = false, onScroll, className, theme: propTheme }, ref) => {
+  ({ html, rawMarkdown, parseStatus = "ready", parseError = null, onCopyRaw, hideHeader = false, onScroll, className, theme: propTheme }, ref) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const [showRawFrontmatter, setShowRawFrontmatter] = useState(false);
 
@@ -97,11 +100,13 @@ export const MarkdownPreview = React.forwardRef<HTMLDivElement, MarkdownPreviewP
         btn.className = 'copy-code-btn absolute right-2.5 top-2.5 flex items-center gap-1.5 px-2.5 py-1 bg-surface/90 backdrop-blur-sm border border-border rounded-lg text-text-3 hover:text-blue hover:border-blue text-xs font-semibold shadow-xs opacity-90 sm:opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all cursor-pointer select-none';
         btn.innerHTML = sanitizeHtml('<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copy</span>', { ADD_TAGS: ['svg', 'rect', 'path', 'span'], ADD_ATTR: ['stroke-width', 'stroke-linecap', 'stroke-linejoin', 'fill', 'stroke', 'rx', 'ry'] });
         btn.setAttribute('aria-label', 'Copy code snippet');
-        const clickHandler = (e: MouseEvent) => {
+        const clickHandler = async (e: MouseEvent) => {
           e.stopPropagation();
           const code = (pre.querySelector('code') as HTMLElement)?.innerText || '';
-          navigator.clipboard.writeText(code);
-          btn.innerHTML = sanitizeHtml('<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="text-green-500 font-bold">Copied!</span>', { ADD_TAGS: ['svg', 'polyline', 'span'], ADD_ATTR: ['stroke-width', 'stroke-linecap', 'stroke-linejoin', 'fill', 'stroke', 'points', 'class'] });
+          const ok = await copyToClipboard(code);
+          btn.innerHTML = ok
+            ? sanitizeHtml('<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="text-green-500 font-bold">Copied!</span>', { ADD_TAGS: ['svg', 'polyline', 'span'], ADD_ATTR: ['stroke-width', 'stroke-linecap', 'stroke-linejoin', 'fill', 'stroke', 'points', 'class'] })
+            : sanitizeHtml('<span class="text-error font-bold">Blocked</span>', { ADD_TAGS: ['span'], ADD_ATTR: ['class'] });
           setTimeout(() => {
             btn.innerHTML = sanitizeHtml('<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copy</span>', { ADD_TAGS: ['svg', 'rect', 'path', 'span'], ADD_ATTR: ['stroke-width', 'stroke-linecap', 'stroke-linejoin', 'fill', 'stroke', 'rx', 'ry'] });
           }, 2000);
@@ -125,11 +130,12 @@ export const MarkdownPreview = React.forwardRef<HTMLDivElement, MarkdownPreviewP
             Live Preview
           </span>
           <button 
+            type="button"
             onClick={onCopyRaw}
             aria-label="Copy raw markdown"
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:text-blue hover:bg-blue/5 rounded-lg transition-all"
+            className="min-h-11 flex items-center gap-1.5 px-3 py-1.5 text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:text-blue hover:bg-blue/5 rounded-lg transition-all cursor-pointer"
           >
-            <Copy className="w-3 h-3" aria-hidden="true" />
+            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
             Copy MD
           </button>
         </div>
@@ -203,12 +209,49 @@ export const MarkdownPreview = React.forwardRef<HTMLDivElement, MarkdownPreviewP
         <div 
           key={`md-preview-${propTheme || 'auto'}`}
           ref={containerRef}
-          dangerouslySetInnerHTML={{ __html: html }}
+          dangerouslySetInnerHTML={{ __html: parseStatus === 'error' ? '' : html }}
         />
-        {!html.trim() && (
+        {(parseStatus === 'initializing' || (parseStatus === 'parsing' && !html.trim())) && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="h-full flex flex-col items-center justify-center text-center space-y-4 py-12"
+          >
+            <div className="w-16 h-16 bg-surface rounded-4xl flex items-center justify-center border border-border">
+              <Loader2 className="w-7 h-7 text-blue animate-spin" aria-hidden="true" />
+            </div>
+            <div className="space-y-1">
+              <h4 className="font-black text-xs uppercase tracking-widest text-text-2">
+                {parseStatus === 'initializing' ? 'Initializing preview' : 'Parsing markdown'}
+              </h4>
+              <p className="text-xs font-bold text-text-4 uppercase max-w-56">
+                Rendering document structure and diagrams...
+              </p>
+            </div>
+          </div>
+        )}
+        {parseStatus === 'error' && (
+          <div
+            role="alert"
+            className="h-full flex flex-col items-center justify-center text-center space-y-3 py-12 px-4"
+          >
+            <div className="w-14 h-14 bg-error/10 border border-error/30 rounded-3xl flex items-center justify-center">
+              <AlertTriangle className="w-7 h-7 text-error" aria-hidden="true" />
+            </div>
+            <div className="space-y-1 max-w-md">
+              <h4 className="font-black text-xs uppercase tracking-widest text-error">
+                Markdown parse error
+              </h4>
+              <p className="text-xs text-text-3 leading-relaxed">
+                {parseError || 'Unable to render this Markdown document.'}
+              </p>
+            </div>
+          </div>
+        )}
+        {parseStatus === 'empty' && !html.trim() && (
           <div className="h-full flex flex-col items-center justify-center text-center space-y-4 opacity-50">
             <div className="w-16 h-16 bg-surface rounded-4xl flex items-center justify-center">
-              <Loader2 className="w-8 h-8 text-text-4 animate-pulse" />
+              <Loader2 className="w-8 h-8 text-text-4" aria-hidden="true" />
             </div>
             <div className="space-y-1">
               <h4 className="font-black text-xs uppercase tracking-widest">Nothing to preview</h4>

@@ -124,7 +124,7 @@ export function Toolbar({
                     onInsert(item.prefix, "");
                   }
                 }}
-                className="w-8 h-8 min-w-8 flex items-center justify-center rounded-lg hover:bg-surface border border-transparent hover:border-border text-text-3 hover:text-blue transition-all cursor-pointer shrink-0"
+                className="min-h-11 min-w-11 flex items-center justify-center rounded-lg hover:bg-surface border border-transparent hover:border-border text-text-3 hover:text-blue transition-all cursor-pointer shrink-0"
               >
                 <item.icon className="w-4 h-4" />
               </button>
@@ -142,7 +142,7 @@ export function Toolbar({
           title="Open Visual Mermaid Diagram Template Gallery"
           aria-label="Open Diagram Gallery"
           onClick={onOpenDiagramGallery}
-          className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-surface hover:bg-surface-2 text-text-3 hover:text-blue border border-border transition-all text-xs font-semibold shrink-0 cursor-pointer"
+          className="min-h-11 flex items-center gap-1.5 px-3 rounded-lg bg-surface hover:bg-surface-2 text-text-3 hover:text-blue border border-border transition-all text-xs font-semibold shrink-0 cursor-pointer"
         >
           <Sparkles className="w-3.5 h-3.5 text-blue" />
           <span className="hidden md:inline">Gallery</span>
@@ -162,7 +162,7 @@ export function Toolbar({
             }
           }}
           defaultValue=""
-          className="h-8 px-2.5 bg-surface border border-border rounded-lg text-xs font-semibold text-text-3 hover:text-blue hover:border-blue transition-all cursor-pointer focus:outline-none shrink-0"
+          className="min-h-11 px-2.5 bg-surface border border-border rounded-lg text-xs font-semibold text-text-3 hover:text-blue hover:border-blue transition-all cursor-pointer focus:outline-none shrink-0"
         >
           <option value="" disabled>
             + Diagram Template
@@ -195,7 +195,7 @@ export function Toolbar({
           aria-expanded={isTablePickerOpen}
           onClick={() => setIsTablePickerOpen(!isTablePickerOpen)}
           className={cn(
-            "w-8 h-8 min-w-8 flex items-center justify-center rounded-lg border transition-all cursor-pointer shrink-0",
+            "min-h-11 min-w-11 flex items-center justify-center rounded-lg border transition-all cursor-pointer shrink-0",
             isTablePickerOpen 
               ? "bg-blue/10 border-blue/20 text-blue" 
               : "hover:bg-surface border-transparent hover:border-border text-text-3 hover:text-blue"
@@ -275,26 +275,28 @@ export function Toolbar({
         title={scrollSync ? "Disable Scroll Sync" : "Enable Scroll Sync"}
         aria-label={scrollSync ? "Disable Scroll Sync" : "Enable Scroll Sync"}
         onClick={onToggleScrollSync}
-        className={`w-8 h-8 min-w-8 flex items-center justify-center rounded-lg border transition-all cursor-pointer shrink-0 ${scrollSync ? 'bg-blue/10 border-blue/20 text-blue' : 'bg-transparent border-transparent text-text-4 hover:border-border hover:bg-surface'}`}
+        className={`min-h-11 min-w-11 flex items-center justify-center rounded-lg border transition-all cursor-pointer shrink-0 ${scrollSync ? 'bg-blue/10 border-blue/20 text-blue' : 'bg-transparent border-transparent text-text-4 hover:border-border hover:bg-surface'}`}
       >
         <RefreshCw className={`w-4 h-4 ${scrollSync ? 'animate-spin-slow' : ''}`} />
       </button>
 
       <div className="ml-auto flex items-center gap-1 shrink-0">
         <button
+          type="button"
           title="Load Sample"
           aria-label="Load Sample Markdown"
           onClick={onLoadSample}
-          className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-blue/5 text-blue text-tiny font-bold uppercase tracking-widest-sm hover:bg-blue/10 transition-all border border-blue/10 cursor-pointer shrink-0"
+          className="min-h-11 flex items-center gap-1.5 px-3 rounded-lg bg-blue/5 text-blue text-tiny font-bold uppercase tracking-widest-sm hover:bg-blue/10 transition-all border border-blue/10 cursor-pointer shrink-0"
         >
           <Sparkles className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Sample</span>
         </button>
         <button
+          type="button"
           title="Clear All"
           aria-label="Clear All Content"
           onClick={onClear}
-          className="w-8 h-8 min-w-8 flex items-center justify-center rounded-lg hover:bg-error/5 text-text-4 hover:text-error border border-transparent hover:border-error/20 transition-all cursor-pointer shrink-0"
+          className="min-h-11 min-w-11 flex items-center justify-center rounded-lg hover:bg-error/5 text-text-4 hover:text-error border border-transparent hover:border-error/20 transition-all cursor-pointer shrink-0"
         >
           <Trash2 className="w-4 h-4" />
         </button>

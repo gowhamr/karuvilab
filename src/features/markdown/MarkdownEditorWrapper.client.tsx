@@ -5,14 +5,19 @@ import Script from "next/script";
 import { EngineLoader } from "@/components/system/EngineLoader";
 import { MarkdownEditor } from "./components/MarkdownEditor";
 import { configureMonacoLoader } from "@/src/core/monaco/MonacoLoader";
-import { logger } from "@/src/lib/logger";
 import "./markdown.css";
 
 configureMonacoLoader();
 
+interface WindowWithHljs extends Window {
+  hljs?: {
+    highlightElement: (el: Element) => void;
+  };
+}
+
 export default function MarkdownEditorWrapper() {
   const checkInit = () => {
-    return typeof window !== 'undefined' && typeof (window as any).hljs !== 'undefined';
+    return typeof window !== 'undefined' && typeof (window as WindowWithHljs).hljs !== 'undefined';
   };
 
   const isGithubPages = typeof window !== 'undefined' && (window.location.hostname.includes('github.io') || window.location.pathname.startsWith('/karuvilab'));
