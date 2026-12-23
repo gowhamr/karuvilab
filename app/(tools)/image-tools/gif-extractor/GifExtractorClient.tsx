@@ -7,16 +7,13 @@ import {
   Download,
   FileArchive,
   RefreshCw,
-  Layers,
   ZoomIn,
   Copy,
   Check,
   AlertCircle,
-  Grid,
   ChevronLeft,
   ChevronRight,
   X,
-  Sparkles,
   Info,
   CheckSquare,
   Square,
@@ -221,9 +218,10 @@ export default function GifExtractorClient() {
         }),
       ]);
       setCopiedFrameId(frame.id);
+      toast(`Frame #${frame.id} copied to clipboard`, "success");
       setTimeout(() => setCopiedFrameId(null), 2000);
     } catch (err) {
-      alert(formatError(err));
+      toast(formatError(err), "error");
     }
   };
 
@@ -296,10 +294,10 @@ export default function GifExtractorClient() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="min-w-0 pr-4">
-              <h3 className="text-sm font-bold text-foreground truncate" title={file?.name}>
+              <h3 className="text-sm font-bold text-text truncate" title={file?.name}>
                 {file?.name}
               </h3>
-              <div className="flex items-center gap-2 text-xs text-text-muted font-medium mt-1">
+              <div className="flex items-center gap-2 text-xs text-text-muted font-medium mt-1 tabular-nums">
                 <span>{formatBytes(file?.size || 0)}</span>
                 {totalFrameCount > 0 && (
                   <>
@@ -310,17 +308,18 @@ export default function GifExtractorClient() {
               </div>
             </div>
             <button
+              type="button"
               onClick={resetAll}
-              className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-xl bg-bg hover:bg-surface-hover border border-border text-foreground transition-colors shrink-0"
+              className="flex items-center gap-2 px-3 min-h-11 text-xs font-semibold rounded-xl bg-bg hover:bg-hover border border-border text-text transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
-              <RefreshCw className="w-4 h-4" />
+              <RefreshCw className="w-4 h-4" aria-hidden="true" />
               <span>New GIF</span>
             </button>
           </div>
 
           {isCapped && (
-            <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-xs font-semibold">
-              <Info className="w-4 h-4 shrink-0" />
+            <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-warning/10 text-warning border border-warning/20 text-xs font-semibold">
+              <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Showing first 100 frames for browser safety</span>
             </div>
           )}
@@ -328,11 +327,13 @@ export default function GifExtractorClient() {
           {gifUrl && (
             <div className="space-y-2">
               <button
+                type="button"
                 onClick={() => setShowOriginalPreview(!showOriginalPreview)}
-                className="flex items-center justify-between w-full px-3 py-2.5 text-sm font-semibold rounded-xl bg-bg hover:bg-surface-hover border border-border text-foreground transition-colors"
+                aria-expanded={showOriginalPreview}
+                className="flex items-center justify-between w-full px-3 min-h-11 text-sm font-semibold rounded-xl bg-bg hover:bg-hover border border-border text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
                 <div className="flex items-center gap-2">
-                  {showOriginalPreview ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showOriginalPreview ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                   <span>{showOriginalPreview ? "Hide Original GIF" : "Preview Original GIF"}</span>
                 </div>
               </button>
@@ -361,13 +362,14 @@ export default function GifExtractorClient() {
           <AnimatePresence>
             {error && (
               <m.div
+                role="alert"
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 className="p-4 rounded-2xl bg-error/10 border border-error/20 text-error flex flex-col items-start gap-4"
               >
                 <div className="flex items-start gap-3 w-full">
-                  <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+                  <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-2 w-full">
                     <h4 className="text-sm font-bold">Frame Extraction Failed</h4>
                     <p className="text-xs text-error/90 leading-relaxed">{error}</p>
@@ -383,8 +385,9 @@ export default function GifExtractorClient() {
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={resetAll}
-                  className="px-4 py-2.5 text-sm font-semibold rounded-xl bg-error/20 hover:bg-error/30 transition-colors shrink-0 w-full"
+                  className="px-4 min-h-11 text-sm font-semibold rounded-xl bg-error/20 hover:bg-error/30 transition-colors shrink-0 w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
                   Try Another File
                 </button>
@@ -399,38 +402,42 @@ export default function GifExtractorClient() {
   const optionsPanelContent = (!isExtracting && frames.length > 0) ? (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-         <span className="text-sm font-bold text-foreground">Selection & Layout</span>
-         <span className="text-xs text-text-muted font-semibold">
+         <span className="text-sm font-bold text-text">Selection &amp; Layout</span>
+         <span className="text-xs text-text-muted font-semibold tabular-nums" aria-live="polite">
            {selectedIds.size} of {frames.length} selected
          </span>
       </div>
       
       <div className="flex flex-col gap-3">
         <button
+          type="button"
           onClick={toggleSelectAll}
-          className="flex items-center justify-between px-3 py-2.5 text-sm font-semibold rounded-xl bg-bg hover:bg-surface-hover border border-border text-foreground transition-colors"
+          className="flex items-center justify-between px-3 min-h-11 text-sm font-semibold rounded-xl bg-bg hover:bg-hover border border-border text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
         >
           <span>
             {selectedIds.size === frames.length ? "Deselect All" : "Select All"}
           </span>
           {selectedIds.size === frames.length ? (
-            <CheckSquare className="w-4 h-4 text-blue" />
+            <CheckSquare className="w-4 h-4 text-blue" aria-hidden="true" />
           ) : (
-            <Square className="w-4 h-4 text-text-muted" />
+            <Square className="w-4 h-4 text-text-muted" aria-hidden="true" />
           )}
         </button>
 
         <div className="flex items-center justify-between px-3 py-2 bg-bg rounded-xl border border-border">
-           <span className="text-sm font-semibold text-foreground">Columns</span>
+           <span className="text-sm font-semibold text-text">Columns</span>
            <div className="flex items-center gap-1">
              {[2, 3, 4, 6].map((cols) => (
                <button
                  key={cols}
+                 type="button"
                  onClick={() => setColumnCount(cols)}
-                 className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ${
+                 aria-pressed={columnCount === cols}
+                 aria-label={`${cols} columns`}
+                 className={`min-w-11 min-h-11 px-3 text-xs font-bold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                    columnCount === cols
                      ? "bg-surface text-blue shadow-xs border border-border/50"
-                     : "text-text-muted hover:text-foreground hover:bg-surface/50 border border-transparent"
+                     : "text-text-muted hover:text-text hover:bg-surface/50 border border-transparent"
                  }`}
                >
                  {cols}
@@ -440,14 +447,15 @@ export default function GifExtractorClient() {
         </div>
 
         <button
+          type="button"
           onClick={() => handleDownloadZip()}
           disabled={isZipping || selectedIds.size === 0}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 mt-2 text-sm font-bold rounded-xl bg-blue text-white hover:opacity-90 disabled:opacity-50 transition-all shadow-xs w-full"
+          className="flex items-center justify-center gap-2 px-4 min-h-11 mt-2 text-sm font-bold rounded-xl bg-blue text-white hover:opacity-90 disabled:opacity-50 transition-all shadow-xs w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
         >
           {isZipping ? (
-            <RefreshCw className="w-4 h-4 animate-spin" />
+            <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
           ) : (
-            <FileArchive className="w-4 h-4" />
+            <FileArchive className="w-4 h-4" aria-hidden="true" />
           )}
           <span>
             {selectedIds.size === frames.length
@@ -460,21 +468,21 @@ export default function GifExtractorClient() {
   ) : undefined;
 
   const outputContent = isExtracting ? (
-    <div className="flex flex-col items-center justify-center p-12 h-full min-h-[400px] space-y-4 text-center">
+    <div aria-live="polite" className="flex flex-col items-center justify-center p-12 h-full min-h-[400px] space-y-4 text-center">
       <m.div
         animate={{ rotate: 360 }}
         transition={{ repeat: Infinity, duration: 1.5, ease: "linear" }}
         className="w-12 h-12 rounded-full border-4 border-blue/20 border-t-blue"
       />
       <div className="space-y-1">
-        <h3 className="text-base font-bold text-foreground">Extracting Frames</h3>
+        <h3 className="text-base font-bold text-text">Extracting Frames</h3>
         <p className="text-xs text-text-muted">{extractProgress}</p>
       </div>
     </div>
   ) : frames.length > 0 ? (
     <div className="flex flex-col h-full space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-bold text-foreground">Extracted Frames</h3>
+        <h3 className="text-sm font-bold text-text">Extracted Frames</h3>
       </div>
       <div
         className="grid gap-4 flex-1 overflow-y-auto pr-1"
@@ -501,25 +509,29 @@ export default function GifExtractorClient() {
               {/* Card Header */}
               <div className="flex items-center justify-between p-2.5 border-b border-border/50 bg-bg/50">
                 <button
+                  type="button"
                   onClick={() => toggleSelectFrame(frame.id)}
-                  className="flex items-center gap-2 text-xs font-bold text-foreground hover:text-blue transition-colors"
+                  aria-pressed={isSelected}
+                  className="flex items-center gap-2 min-h-11 px-1 text-xs font-bold text-text hover:text-blue transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-lg"
                 >
                   {isSelected ? (
-                    <CheckSquare className="w-4 h-4 text-blue shrink-0" />
+                    <CheckSquare className="w-4 h-4 text-blue shrink-0" aria-hidden="true" />
                   ) : (
-                    <Square className="w-4 h-4 text-text-muted shrink-0" />
+                    <Square className="w-4 h-4 text-text-muted shrink-0" aria-hidden="true" />
                   )}
-                  <span>Frame #{frame.id}</span>
+                  <span className="tabular-nums">Frame #{frame.id}</span>
                 </button>
-                <span className="text-[11px] font-medium text-text-muted">
+                <span className="text-xs font-medium text-text-muted tabular-nums">
                   {frame.width > 0 ? `${frame.width}×${frame.height}` : ""}
                 </span>
               </div>
 
               {/* Thumbnail area */}
-              <div
+              <button
+                type="button"
                 onClick={() => setActiveModalIndex(index)}
-                className="relative flex items-center justify-center p-3 h-48 cursor-pointer overflow-hidden group/thumb"
+                aria-label={`Inspect frame ${frame.id}`}
+                className="relative flex w-full items-center justify-center p-3 h-48 cursor-pointer overflow-hidden group/thumb focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 style={CHECKERBOARD_BG}
               >
                 <img
@@ -527,31 +539,35 @@ export default function GifExtractorClient() {
                   alt={`Frame ${frame.id}`}
                   className="max-h-full max-w-full object-contain rounded-lg transition-transform duration-200 group-hover/thumb:scale-105"
                 />
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/thumb:opacity-100 transition-opacity flex items-center justify-center text-white gap-2 font-semibold text-xs">
-                  <ZoomIn className="w-5 h-5" />
+                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/thumb:opacity-100 group-focus-visible/thumb:opacity-100 transition-opacity flex items-center justify-center text-white gap-2 font-semibold text-xs">
+                  <ZoomIn className="w-5 h-5" aria-hidden="true" />
                   <span>Inspect</span>
                 </div>
-              </div>
+              </button>
 
               {/* Card Footer Actions */}
               <div className="flex items-center justify-between p-2.5 bg-surface border-t border-border/50 gap-2">
-                <span className="text-[11px] text-text-muted font-mono pl-1">
+                <span className="text-xs text-text-muted font-mono pl-1 tabular-nums">
                   {frame.sizeFormatted}
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
+                    type="button"
                     onClick={() => copyFrameToClipboard(frame)}
                     title="Copy image to clipboard"
-                    className="p-1.5 rounded-lg bg-bg hover:bg-surface-hover text-text-muted hover:text-foreground border border-border transition-colors"
+                    aria-label={`Copy frame ${frame.id} to clipboard`}
+                    className="min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg bg-bg hover:bg-hover text-text-muted hover:text-text border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
-                    {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                    {isCopied ? <Check className="w-4 h-4 text-success" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}
                   </button>
                   <button
+                    type="button"
                     onClick={() => downloadSingleFrame(frame)}
                     title="Download PNG frame"
-                    className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-lg bg-blue/10 hover:bg-blue/20 text-blue transition-colors"
+                    aria-label={`Download frame ${frame.id} as PNG`}
+                    className="flex items-center gap-1 min-h-11 px-3 text-xs font-bold rounded-lg bg-blue/10 hover:bg-blue/20 text-blue transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
-                    <Download className="w-3.5 h-3.5" />
+                    <Download className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>PNG</span>
                   </button>
                 </div>
@@ -563,7 +579,7 @@ export default function GifExtractorClient() {
     </div>
   ) : (
     <div className="flex flex-col items-center justify-center h-full min-h-[400px] text-center text-text-muted bg-bg rounded-2xl border border-dashed border-border p-6">
-      <Film className="w-12 h-12 opacity-20 mb-4" />
+      <Film className="w-12 h-12 opacity-20 mb-4" aria-hidden="true" />
       <p className="text-sm font-medium">Extracted frames will appear here</p>
     </div>
   );
@@ -571,11 +587,11 @@ export default function GifExtractorClient() {
   const infoPanelContent = !file && !isExtracting ? (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
       <div className="p-5 rounded-3xl bg-surface border border-border space-y-3 shadow-sm">
-        <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-bold text-base">
+        <div className="w-10 h-10 rounded-xl bg-success/10 text-success flex items-center justify-center font-bold text-base">
           1
         </div>
         <div>
-          <h3 className="text-sm font-bold text-foreground mb-1">Zero Upload</h3>
+          <h3 className="text-sm font-bold text-text mb-1">Zero Upload</h3>
           <p className="text-xs text-text-muted leading-relaxed">Your GIF stays on your device. Extraction happens inside your browser engine.</p>
         </div>
       </div>
@@ -584,16 +600,16 @@ export default function GifExtractorClient() {
           2
         </div>
         <div>
-          <h3 className="text-sm font-bold text-foreground mb-1">Full Resolution PNG</h3>
+          <h3 className="text-sm font-bold text-text mb-1">Full Resolution PNG</h3>
           <p className="text-xs text-text-muted leading-relaxed">Frames are decoded pixel-perfect directly into lossless PNG files.</p>
         </div>
       </div>
       <div className="p-5 rounded-3xl bg-surface border border-border space-y-3 shadow-sm">
-        <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center font-bold text-base">
+        <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-base">
           3
         </div>
         <div>
-          <h3 className="text-sm font-bold text-foreground mb-1">ZIP Archive Export</h3>
+          <h3 className="text-sm font-bold text-text mb-1">ZIP Archive Export</h3>
           <p className="text-xs text-text-muted leading-relaxed">Download individual frames or export all frames bundled as a ZIP package.</p>
         </div>
       </div>
@@ -614,30 +630,38 @@ export default function GifExtractorClient() {
       <AnimatePresence>
         {activeModalFrame && activeModalIndex !== null && (
           <m.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Frame ${activeModalFrame.id} of ${frames.length}`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-dropdown bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
-            onClick={() => setActiveModalIndex(null)}
+            className="fixed inset-0 z-modal flex items-center justify-center p-4"
           >
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label="Close frame inspection modal"
+              onClick={() => setActiveModalIndex(null)}
+              className="absolute inset-0 bg-black/80 backdrop-blur-xs cursor-default"
+            />
             <m.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="relative max-w-4xl w-full bg-surface border border-border rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
-              onClick={(e) => e.stopPropagation()}
+              className="relative z-content max-w-4xl w-full bg-surface border border-border rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
             >
               {/* Modal Header */}
               <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-bg/50">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-blue/10 text-blue flex items-center justify-center font-bold text-xs">
+                  <div className="w-8 h-8 rounded-lg bg-blue/10 text-blue flex items-center justify-center font-bold text-xs tabular-nums">
                     #{activeModalFrame.id}
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-foreground">
+                    <h3 className="text-sm font-bold text-text tabular-nums">
                       Frame {activeModalFrame.id} of {frames.length}
                     </h3>
-                    <p className="text-xs text-text-muted font-mono">
+                    <p className="text-xs text-text-muted font-mono tabular-nums">
                       {activeModalFrame.width}×{activeModalFrame.height} px • {activeModalFrame.sizeFormatted}
                     </p>
                   </div>
@@ -645,35 +669,39 @@ export default function GifExtractorClient() {
 
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => copyFrameToClipboard(activeModalFrame)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-bg hover:bg-surface-hover border border-border text-foreground transition-colors"
+                    className="flex items-center gap-1.5 px-3 min-h-11 text-xs font-semibold rounded-xl bg-bg hover:bg-hover border border-border text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     {copiedFrameId === activeModalFrame.id ? (
                       <>
-                        <Check className="w-4 h-4 text-emerald-500" />
+                        <Check className="w-4 h-4 text-success" aria-hidden="true" />
                         <span>Copied!</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="w-4 h-4" />
+                        <Copy className="w-4 h-4" aria-hidden="true" />
                         <span>Copy Image</span>
                       </>
                     )}
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => downloadSingleFrame(activeModalFrame)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl bg-blue text-white hover:opacity-90 transition-opacity"
+                    className="flex items-center gap-1.5 px-3 min-h-11 text-xs font-bold rounded-xl bg-blue text-white hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
-                    <Download className="w-4 h-4" />
+                    <Download className="w-4 h-4" aria-hidden="true" />
                     <span>Download PNG</span>
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => setActiveModalIndex(null)}
-                    className="p-2 rounded-xl bg-bg hover:bg-surface-hover text-text-muted hover:text-foreground transition-colors"
+                    aria-label="Close frame inspection modal"
+                    className="min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl bg-bg hover:bg-hover text-text-muted hover:text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
-                    <X className="w-5 h-5" />
+                    <X className="w-5 h-5" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -685,13 +713,15 @@ export default function GifExtractorClient() {
               >
                 {/* Previous Frame Button */}
                 <button
+                  type="button"
                   onClick={() =>
                     setActiveModalIndex(activeModalIndex > 0 ? activeModalIndex - 1 : frames.length - 1)
                   }
-                  className="absolute left-4 p-3 rounded-full bg-surface/90 border border-border shadow-md text-foreground hover:bg-surface transition-all z-content"
+                  aria-label="Previous frame"
+                  className="absolute left-4 min-w-11 min-h-11 p-3 rounded-full bg-surface/90 border border-border shadow-md text-text hover:bg-surface transition-all z-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   title="Previous Frame (Left Arrow)"
                 >
-                  <ChevronLeft className="w-6 h-6" />
+                  <ChevronLeft className="w-6 h-6" aria-hidden="true" />
                 </button>
 
                 <img
@@ -702,19 +732,21 @@ export default function GifExtractorClient() {
 
                 {/* Next Frame Button */}
                 <button
+                  type="button"
                   onClick={() =>
                     setActiveModalIndex(activeModalIndex < frames.length - 1 ? activeModalIndex + 1 : 0)
                   }
-                  className="absolute right-4 p-3 rounded-full bg-surface/90 border border-border shadow-md text-foreground hover:bg-surface transition-all z-content"
+                  aria-label="Next frame"
+                  className="absolute right-4 min-w-11 min-h-11 p-3 rounded-full bg-surface/90 border border-border shadow-md text-text hover:bg-surface transition-all z-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   title="Next Frame (Right Arrow)"
                 >
-                  <ChevronRight className="w-6 h-6" />
+                  <ChevronRight className="w-6 h-6" aria-hidden="true" />
                 </button>
               </div>
 
               {/* Modal Footer Navigation */}
-              <div className="flex items-center justify-between px-6 py-3 border-t border-border bg-bg/50 text-xs text-text-muted">
-                <span>Tip: Use Left & Right Arrow keys to navigate frames</span>
+              <div className="flex items-center justify-between px-6 py-3 border-t border-border bg-bg/50 text-xs text-text-muted tabular-nums">
+                <span>Tip: Use Left &amp; Right Arrow keys to navigate frames</span>
                 <span>
                   {activeModalIndex + 1} / {frames.length}
                 </span>

@@ -29,7 +29,7 @@ export default function page() {
         
         <LearningSection type="api" title="The Formula">
           <p>The standard mathematical formula used in finance is:</p>
-          <pre className="bg-surface-2 p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>A = P(1 + r/n)^(nt)</code></pre>
+          <pre className="bg-elevated p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>A = P(1 + r/n)^(nt)</code></pre>
           <ul className="list-disc pl-5 mt-2 space-y-1">
             <li><strong>A:</strong> Final Amount</li>
             <li><strong>P:</strong> Principal (initial investment)</li>

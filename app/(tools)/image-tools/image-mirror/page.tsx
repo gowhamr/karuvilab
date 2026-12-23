@@ -23,49 +23,49 @@ export default function Page() {
 
       <LearningHub title="Understanding Symmetrical Canvas Rendering">
         
-        <LearningSection type="architecture" title="Flipping vs Mirroring">
-          <p>While "Flipping" an image just reverses its direction, "Mirroring" involves keeping the original image intact and attaching a newly reversed copy directly next to it to create symmetry.</p>
-          <p className="mt-2">This means the resulting output image has to be exactly <strong>twice as large</strong> along the chosen mirrored axis.</p>
+        <LearningSection type="architecture" title="Horizontal Reflection on Canvas">
+          <p>Horizontal mirroring reverses an image left-to-right across its vertical center axis while keeping the original width and height unchanged.</p>
+          <p className="mt-2">Because the pixel dimensions stay identical to the source image, the output preserves the exact aspect ratio and resolution without cropping or padding.</p>
         </LearningSection>
         
-        <LearningSection type="algorithm" title="Double Canvas Rendering">
-          <p>If you upload a 1000px wide image and select "Mirror Right", the tool must first create a new HTML5 Canvas that is exactly 2000px wide to hold the result.</p>
+        <LearningSection type="algorithm" title="Negative Scale Matrix Transform">
+          <p>If you upload a 1000px wide image, the tool creates an HTML5 Canvas with the exact same 1000px width and applies an affine matrix transform:</p>
           <ul className="list-disc pl-5 mt-2 space-y-1">
-            <li>First, it uses <code>drawImage()</code> to paint your original image on the left side (spanning from pixel 0 to 1000).</li>
-            <li>Then, it applies a <code>scale(-1, 1)</code> geometric transformation to the canvas context, which tells it to draw everything backwards.</li>
-            <li>Finally, it uses <code>drawImage()</code> again to paint the image on the right side (spanning from pixel 1000 to 2000).</li>
+            <li>First, it calls <code>scale(-1, 1)</code> on the 2D canvas context to invert the horizontal X-axis.</li>
+            <li>Because scaling by -1 reflects coordinates into negative X space, the draw origin is shifted by <code>-width</code>.</li>
+            <li>Finally, <code>drawImage(img, -width, 0, width, height)</code> renders every pixel column in reverse horizontal order into the <code>[0, width]</code> viewport.</li>
           </ul>
         </LearningSection>
 
         <LearningSection type="performance" title="Memory Considerations">
-          <p>Because Mirroring mathematically doubles the surface area (and pixel count) of an image, it requires significantly more RAM to execute than a standard crop or flip.</p>
-          <p className="mt-2">If you mirror a 4K photo, the resulting canvas becomes 8K wide. This is executed using Web Workers to ensure the heavy memory allocation doesn't freeze your browser.</p>
+          <p>Because horizontal mirroring keeps the exact same canvas dimensions (<code>width × height</code>), memory usage scales linearly with the source image resolution rather than multiplying.</p>
+          <p className="mt-2">Canvas rendering and format encoding run locally in your browser using the canvas engine so high-resolution photos convert privately without server uploads.</p>
         </LearningSection>
 
         <LearningSection type="general" title="Check Your Knowledge" fullWidth>
           <QuizWidget 
             questions={[
               {
-                question: "If you upload a 800x600 photo and choose 'Mirror Bottom', what are the dimensions of the final exported image?",
+                question: "If you upload an 800x600 photo and mirror it horizontally, what are the dimensions of the final exported image?",
                 options: [
                   "800x600",
                   "1600x600",
                   "800x1200",
-                  "1600x1200"
-                ],
-                correctIndex: 2,
-                explanation: "Mirroring bottom attaches a duplicated, upside-down copy below the original, doubling the height (600 + 600) while keeping the width the same."
-              },
-              {
-                question: "How does the canvas draw the second (mirrored) half of the image?",
-                options: [
-                  "By applying a negative scale() transformation before drawing the image a second time.",
-                  "By asking a server to reverse the pixels.",
-                  "By using a CSS filter.",
-                  "By copying and pasting the pixels manually."
+                  "600x800"
                 ],
                 correctIndex: 0,
-                explanation: "The browser's Canvas API handles mirroring by mathematically scaling the rendering matrix into negative space before issuing the draw command."
+                explanation: "Horizontal mirroring flips the image across its vertical axis inside a canvas of the exact same dimensions (800x600)."
+              },
+              {
+                question: "How does the 2D Canvas API render a horizontal mirror reflection?",
+                options: [
+                  "By applying scale(-1, 1) and drawing at x = -width.",
+                  "By asking a server to reverse the pixels.",
+                  "By doubling the canvas width and drawing twice.",
+                  "By applying a CSS blur filter."
+                ],
+                correctIndex: 0,
+                explanation: "The browser's Canvas API reflects the coordinate system with scale(-1, 1) and draws at x = -width so the mirrored image lands inside the canvas bounds."
               }
             ]}
           />

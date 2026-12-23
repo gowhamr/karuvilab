@@ -1,7 +1,7 @@
 export const extractPagesTool = {
   id: 'extract-pages',
   name: 'Extract PDF Pages',
-  desc: 'Extract specific pages or page ranges from a PDF into a new document.',
+  desc: 'Visually select, remove, reorder, or rotate PDF pages and export the remaining pages into a new PDF document locally in your browser.',
   href: '/pdf-tools/extract-pages/',
   category: 'pdf',
   subCategory: 'Organize & Edit',

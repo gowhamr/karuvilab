@@ -55,7 +55,7 @@ export const salaryCalculator: ToolContent = {
     {
       label: "₹12 LPA Package (New Tax Regime)",
       input: "Annual CTC: ₹12,00,000 | Regime: New | Basic: 40% (₹4,80,000)",
-      output: "Gross Salary: ₹11,42,400 | Income Tax: ₹64,896 | Total Deductions: ₹1,24,896 | In-Hand: ₹10,17,504/yr (₹84,792/mo)",
+      output: "Gross Salary: ₹11,42,400 | Income Tax: ₹62,514 | Total Deductions: ₹1,22,514 | In-Hand: ₹10,19,886/yr (₹84,991/mo)",
       description: "Typical ₹12 LPA Indian corporate salary breakdown under the updated New Regime.",
     },
     {
@@ -67,7 +67,7 @@ export const salaryCalculator: ToolContent = {
     {
       label: "₹25 LPA Package (High Earner Slabs)",
       input: "Annual CTC: ₹25,00,000 | Regime: New | Basic: 40% (₹10,00,000)",
-      output: "Gross Salary: ₹23,80,000 | Income Tax: ₹3,66,600 | In-Hand: ₹18,90,400/yr (₹1,57,533/mo)",
+      output: "Gross Salary: ₹23,80,000 | Income Tax: ₹3,96,760 | Total Deductions: ₹5,19,160 | In-Hand: ₹18,60,840/yr (₹1,55,070/mo)",
       description: "Senior engineering salary breakdown with 30% top tax bracket application.",
     },
   ],

@@ -43,12 +43,12 @@ export default function RsaKeyGenClient() {
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-2">
-          <label className="text-sm font-semibold text-text-2">Key Size</label>
+          <label htmlFor="rsa-modulus-select" className="text-sm font-semibold text-text-2">Key Size</label>
           <select
             id="rsa-modulus-select"
             value={modulusLength}
             onChange={(e) => setModulusLength(Number(e.target.value) as ModulusLength)}
-            className="w-full px-4 py-3 bg-bg border border-border rounded-xl text-text focus:outline-none focus:border-blue transition-colors"
+            className="w-full px-4 py-3 min-h-11 bg-bg border border-border rounded-xl text-text focus:outline-none focus:ring-2 focus:ring-border-focus transition-colors tabular-nums"
           >
             <option value={1024}>1024-bit (Legacy / Fast)</option>
             <option value={2048}>2048-bit (Standard)</option>
@@ -58,12 +58,12 @@ export default function RsaKeyGenClient() {
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-semibold text-text-2">Digest Hash</label>
+          <label htmlFor="rsa-hash-select" className="text-sm font-semibold text-text-2">Digest Hash</label>
           <select
             id="rsa-hash-select"
             value={hash}
-            onChange={(e) => setHash(e.target.value as any)}
-            className="w-full px-4 py-3 bg-bg border border-border rounded-xl text-text focus:outline-none focus:border-blue transition-colors"
+            onChange={(e) => setHash(e.target.value as 'SHA-256' | 'SHA-512')}
+            className="w-full px-4 py-3 min-h-11 bg-bg border border-border rounded-xl text-text focus:outline-none focus:ring-2 focus:ring-border-focus transition-colors"
           >
             <option value="SHA-256">SHA-256</option>
             <option value="SHA-512">SHA-512</option>
@@ -72,12 +72,13 @@ export default function RsaKeyGenClient() {
       </div>
 
       <button
+        type="button"
         id="rsa-generate-btn"
         onClick={handleGenerate}
         disabled={isGenerating}
-        className="w-full px-5 py-3 rounded-xl bg-blue text-white font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 transition shadow-md"
+        className="w-full px-5 py-3 min-h-11 rounded-xl bg-primary text-white font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 transition shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
       >
-        <RefreshCw className={`w-4 h-4 ${isGenerating ? 'animate-spin' : ''}`} />
+        <RefreshCw className={`w-4 h-4 ${isGenerating ? 'animate-spin' : ''}`} aria-hidden="true" />
         {isGenerating ? 'Generating Keypair...' : 'Generate RSA Keypair'}
       </button>
     </div>
@@ -86,7 +87,7 @@ export default function RsaKeyGenClient() {
   const outputArea = (
     <div className="space-y-4 h-full flex flex-col">
       {error && (
-        <div className="p-4 rounded-xl bg-error/5 border border-error/20 text-error text-sm font-medium">
+        <div role="alert" className="p-4 rounded-xl bg-error/10 border border-error/20 text-error text-sm font-medium">
           {error}
         </div>
       )}

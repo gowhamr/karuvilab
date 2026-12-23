@@ -72,7 +72,7 @@ export default function ImageCompressorClient() {
         </div>
 
         {/* Core Experience */}
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div>
           {ui.activeTab === 'single' ? <SingleMode /> : <BatchMode />}
         </div>
       </div>
@@ -84,7 +84,7 @@ export default function ImageCompressorClient() {
           { title: "Fast Engine", desc: "Worker-powered compression for peak performance.", icon: <Zap className="w-5 h-5 text-accent-text" aria-hidden="true" /> },
           { title: "Universal", desc: "Supports JPEG, PNG, WebP, and next-gen AVIF.", icon: <ImageIcon className="w-5 h-5 text-accent-text" aria-hidden="true" /> },
         ].map((f, i) => (
-          <div key={i} className="flex-1 min-w-0 p-4 sm:p-5 flex items-start gap-4 hov:bg-surface-elevated transition-colors group">
+          <div key={i} className="flex-1 min-w-0 p-4 sm:p-5 flex items-start gap-4 hover:bg-surface-elevated transition-colors group">
             <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
               {f.icon}
             </div>

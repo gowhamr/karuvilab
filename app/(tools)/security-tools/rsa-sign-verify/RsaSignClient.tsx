@@ -10,15 +10,20 @@ import { ToolResultArea } from "@/components/ui/ToolResultArea";
 export default function RsaSignClient() {
   const [mode, setMode] = useState<'sign' | 'verify'>('sign');
   const [text, setText] = useState("");
-  const [keyPem, setKeyPem] = useState("");
-  const [signatureB64, setSignatureB64] = useState("");
+  const [signKeyPem, setSignKeyPem] = useState("");
+  const [verifyKeyPem, setVerifyKeyPem] = useState("");
+  const [generatedSignature, setGeneratedSignature] = useState("");
+  const [verifySignatureInput, setVerifySignatureInput] = useState("");
   const [hash, setHash] = useState<'SHA-256' | 'SHA-512'>('SHA-256');
   const [verifyStatus, setVerifyStatus] = useState<boolean | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const activeKeyPem = mode === 'sign' ? signKeyPem : verifyKeyPem;
+  const setActiveKeyPem = mode === 'sign' ? setSignKeyPem : setVerifyKeyPem;
+
   const handleProcess = useCallback(async () => {
-    if (!text.trim() || !keyPem.trim()) {
+    if (!text.trim() || !activeKeyPem.trim()) {
       setError("Message and Key PEM are required");
       return;
     }
@@ -26,16 +31,16 @@ export default function RsaSignClient() {
       setError("Input message is too large. Maximum size is 5MB.");
       return;
     }
-    if (keyPem.length > 1 * 1024 * 1024) {
+    if (activeKeyPem.length > 1 * 1024 * 1024) {
       setError("Key PEM is too large. Maximum size is 1MB.");
       return;
     }
     if (mode === 'verify') {
-      if (!signatureB64.trim()) {
+      if (!verifySignatureInput.trim()) {
         setError("Signature Base64 is required for verification");
         return;
       }
-      if (signatureB64.length > 1 * 1024 * 1024) {
+      if (verifySignatureInput.length > 1 * 1024 * 1024) {
         setError("Signature is too large. Maximum size is 1MB.");
         return;
       }
@@ -47,10 +52,10 @@ export default function RsaSignClient() {
 
     try {
       if (mode === 'sign') {
-        const sig = await workerManager.run('rsaSign', [text, keyPem, hash]);
-        setSignatureB64(sig);
+        const sig = await workerManager.run('rsaSign', [text, signKeyPem, hash]);
+        setGeneratedSignature(sig);
       } else {
-        const valid = await workerManager.run('rsaVerify', [text, signatureB64, keyPem, hash]);
+        const valid = await workerManager.run('rsaVerify', [text, verifySignatureInput, verifyKeyPem, hash]);
         setVerifyStatus(valid);
       }
     } catch (err) {
@@ -58,16 +63,16 @@ export default function RsaSignClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [mode, text, keyPem, signatureB64, hash]);
+  }, [mode, text, activeKeyPem, signKeyPem, verifyKeyPem, verifySignatureInput, hash]);
 
   const tabs = {
     options: [
-      { id: 'sign', label: 'Generate Signature', icon: <FileSignature className="w-4 h-4" /> },
-      { id: 'verify', label: 'Verify Signature', icon: <CheckCircle2 className="w-4 h-4" /> }
+      { id: 'sign' as const, label: 'Generate Signature', icon: <FileSignature className="w-4 h-4" /> },
+      { id: 'verify' as const, label: 'Verify Signature', icon: <CheckCircle2 className="w-4 h-4" /> }
     ],
     activeId: mode,
-    onChange: (id: 'sign' | 'verify') => {
-      setMode(id);
+    onChange: (id: string) => {
+      setMode(id as 'sign' | 'verify');
       setError(null);
       setVerifyStatus(null);
     }
@@ -81,19 +86,19 @@ export default function RsaSignClient() {
             id="rsa-sign-key-pem"
             label={mode === 'sign' ? 'Private Key (PKCS#8 PEM)' : 'Public Key (SPKI PEM)'}
             placeholder={mode === 'sign' ? '-----BEGIN PRIVATE KEY-----\n...' : '-----BEGIN PUBLIC KEY-----\n...'}
-            value={keyPem}
-            onChange={setKeyPem}
+            value={activeKeyPem}
+            onChange={setActiveKeyPem}
             rows={5}
             mono
           />
         </div>
         <div>
-          <label className="text-sm font-bold text-text-2 mb-2 block">Digest Hash Algorithm</label>
+          <label htmlFor="rsa-sign-hash-select" className="text-sm font-bold text-text-2 mb-2 block">Digest Hash Algorithm</label>
           <select
             id="rsa-sign-hash-select"
             value={hash}
-            onChange={(e) => setHash(e.target.value as any)}
-            className="w-full px-4 py-3 bg-bg border border-divider rounded-input text-body text-text-primary focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all"
+            onChange={(e) => setHash(e.target.value as 'SHA-256' | 'SHA-512')}
+            className="w-full px-4 py-3 min-h-11 bg-bg border border-divider rounded-input text-body text-text-primary focus:outline-none focus:ring-2 focus:ring-border-focus transition-all"
           >
             <option value="SHA-256">SHA-256</option>
             <option value="SHA-512">SHA-512</option>
@@ -116,26 +121,27 @@ export default function RsaSignClient() {
           id="rsa-verify-sig-input"
           label="Base64 Signature to Verify"
           placeholder="Paste signature Base64 string..."
-          value={signatureB64}
-          onChange={setSignatureB64}
+          value={verifySignatureInput}
+          onChange={setVerifySignatureInput}
           rows={3}
           mono
         />
       )}
 
       {error && (
-        <div role="alert" className="w-full px-4 py-3 bg-danger/5 border border-danger/20 rounded-xl text-danger text-sm font-medium">
+        <div role="alert" className="w-full px-4 py-3 bg-error/10 border border-error/20 rounded-xl text-error text-sm font-medium">
           {error}
         </div>
       )}
 
       <button
+        type="button"
         id="rsa-sign-submit-btn"
         onClick={handleProcess}
         disabled={isProcessing}
-        className="w-full py-3 rounded-xl bg-primary text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 transition"
+        className="w-full py-3 min-h-11 rounded-xl bg-primary text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
       >
-        <FileSignature className="w-5 h-5" />
+        <FileSignature className="w-5 h-5" aria-hidden="true" />
         {isProcessing ? 'Processing...' : mode === 'sign' ? 'Generate Signature' : 'Verify Signature'}
       </button>
     </div>
@@ -144,17 +150,21 @@ export default function RsaSignClient() {
   const outputPanel = mode === 'sign' ? (
     <ToolResultArea
       label="Base64 RSA Signature"
-      value={signatureB64}
-      onClear={() => setSignatureB64("")}
+      value={generatedSignature}
+      onClear={() => setGeneratedSignature("")}
     />
   ) : (
-    <div className="flex flex-col h-full space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
+    <div className="flex flex-col h-full space-y-3">
       <div className="text-sm font-bold text-text-2">Verification Result</div>
       {verifyStatus !== null ? (
-        <div className={`p-6 rounded-xl border flex items-center gap-4 flex-1 ${
-          verifyStatus ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400' : 'bg-red-500/10 border-red-500/20 text-red-600 dark:text-red-400'
-        }`}>
-          {verifyStatus ? <CheckCircle2 className="w-8 h-8 flex-shrink-0" /> : <XCircle className="w-8 h-8 flex-shrink-0" />}
+        <div
+          role="status"
+          aria-live="polite"
+          className={`p-6 rounded-xl border flex items-center gap-4 flex-1 ${
+            verifyStatus ? 'bg-success/10 border-success/20 text-success' : 'bg-error/10 border-error/20 text-error'
+          }`}
+        >
+          {verifyStatus ? <CheckCircle2 className="w-8 h-8 flex-shrink-0" aria-hidden="true" /> : <XCircle className="w-8 h-8 flex-shrink-0" aria-hidden="true" />}
           <div>
             <h4 className="font-bold text-lg mb-1">{verifyStatus ? "VALID SIGNATURE" : "INVALID SIGNATURE"}</h4>
             <p className="text-sm opacity-90">
@@ -174,7 +184,7 @@ export default function RsaSignClient() {
 
   return (
     <ToolWorkspace
-      tabs={tabs as any}
+      tabs={tabs}
       input={inputPanel}
       output={outputPanel}
     />

@@ -100,7 +100,8 @@ interface PdfEditorState {
   setSignatureModalOpen: (isOpen: boolean) => void;
   
   addAnnotation: (annotation: Annotation) => void;
-  updateAnnotation: (id: string, updates: Partial<Annotation>) => void;
+  updateAnnotation: (id: string, updates: Partial<Annotation>, recordHistory?: boolean) => void;
+  pushUndoSnapshot: () => void;
   deleteAnnotation: (id: string) => void;
   clearAnnotations: () => void;
   undo: () => void;
@@ -142,8 +143,14 @@ export const useEditorStore = create<PdfEditorState>((set) => ({
     };
   }),
   
-  updateAnnotation: (id, updates) => set((state) => {
-    const newUndoStack = [...state.undoStack, state.annotations].slice(-20);
+  pushUndoSnapshot: () => set((state) => ({
+    undoStack: [...state.undoStack, state.annotations].slice(-20)
+  })),
+
+  updateAnnotation: (id, updates, recordHistory = true) => set((state) => {
+    const newUndoStack = recordHistory
+      ? [...state.undoStack, state.annotations].slice(-20)
+      : state.undoStack;
     return {
       undoStack: newUndoStack,
       annotations: state.annotations.map(a => 

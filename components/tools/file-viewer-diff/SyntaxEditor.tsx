@@ -31,10 +31,17 @@ export function SyntaxEditor({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const preRef = useRef<HTMLPreElement>(null);
   const lineNumbersRef = useRef<HTMLDivElement>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shouldReduceMotion = useReducedMotion();
   
   const [hoveredLine, setHoveredLine] = useState<number | null>(null);
   const [copiedLine, setCopiedLine] = useState<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   // Sync scroll
   const handleScroll = (e: React.UIEvent<HTMLTextAreaElement>) => {
@@ -71,7 +78,8 @@ export function SyntaxEditor({
   const copyLine = useCallback((lineText: string, index: number) => {
     navigator.clipboard.writeText(lineText);
     setCopiedLine(index);
-    setTimeout(() => setCopiedLine(null), 2000);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopiedLine(null), 2000);
   }, []);
 
   // Empty value is handled directly by textarea with placeholder
@@ -80,11 +88,13 @@ export function SyntaxEditor({
     <div className="flex flex-col h-full min-h-96 space-y-3 group/editor">
       {isTooLarge && (
         <m.div 
+          role="status"
+          aria-live="polite"
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-center gap-2 px-4 py-2 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs text-amber-600 font-black uppercase tracking-widest-md"
+          className="flex items-center gap-2 px-4 py-2 bg-warning/10 border border-warning/20 rounded-xl text-xs text-warning font-black uppercase tracking-widest-md"
         >
-          <Info className="w-4 h-4" />
+          <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
           Performance Mode: Syntax highlighting disabled for large files (&gt;100KB)
         </m.div>
       )}
@@ -128,7 +138,7 @@ export function SyntaxEditor({
               >
                 {Array.from({ length: 20 }).map((_, i) => (
                   <div key={i} className="h-7 w-full px-4 py-2">
-                    <div className="h-full bg-surface-2 rounded shimmer-wrapper opacity-20" style={{ width: `${((i * 17) % 60) + 20}%` }} />
+                    <div className="h-full bg-elevated rounded shimmer-wrapper opacity-20" style={{ width: `${((i * 17) % 60) + 20}%` }} />
                   </div>
                 ))}
               </m.div>
@@ -163,11 +173,12 @@ export function SyntaxEditor({
                >
                  {hoveredLine === i && (
                    <button
+                     type="button"
                      onClick={() => copyLine(lineText, i)}
-                     className="absolute right-4 top-1/2 -translate-y-1/2 p-1.5 bg-surface border border-border rounded-lg shadow-sm text-text-4 hover:text-blue hover:border-blue transition-all pointer-events-auto active:scale-90"
-                     aria-label="Copy line"
+                     className="absolute right-4 top-1/2 -translate-y-1/2 p-1.5 bg-surface border border-border rounded-lg shadow-sm text-text-4 hover:text-blue hover:border-blue transition-all pointer-events-auto active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
+                     aria-label={`Copy line ${i + 1}`}
                    >
-                     {copiedLine === i ? <Check className="w-3 h-3 text-green-500" /> : <Copy className="w-3 h-3" />}
+                     {copiedLine === i ? <Check className="w-3 h-3 text-success" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
                    </button>
                  )}
                </div>

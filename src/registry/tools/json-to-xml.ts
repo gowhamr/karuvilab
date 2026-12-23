@@ -2,8 +2,8 @@ import { ToolEntry } from '../types';
 
 export const jsonToXml: ToolEntry = {
   "id": "json-to-xml",
-  "name": "Json To Xml",
-  "desc": "Convert JSON to XML and XML to JSON.",
+  "name": "JSON to XML Converter",
+  "desc": "Convert between JSON objects and indented XML markup in your browser with configurable root tags, indentation levels, and instant copy.",
   "href": "/developer-tools/json-to-xml/",
   "category": "developer",
   "subCategory": "Converters",
@@ -11,8 +11,7 @@ export const jsonToXml: ToolEntry = {
   "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "json to xml",
     "xml to json",
@@ -23,6 +22,6 @@ export const jsonToXml: ToolEntry = {
   ],
   "input": null,
   "output": null,
-  "related": ["csv-to-json"],
+  "related": ["csv-to-json", "json-formatter", "xml-formatter"],
   "requiresNetwork": false
 };

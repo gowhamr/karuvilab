@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useId } from 'react';
 import { ArrowLeftRight } from 'lucide-react';
 import { ToolWorkspace } from '@/components/ui/ToolWorkspace';
 import { ToolInput } from '@/components/ui/ToolInput';
@@ -48,7 +48,11 @@ function jsonToXml(obj: any, rootName = 'root', indentSpaces = 2): string {
     for (const [k, v] of Object.entries(val)) {
       if (k.startsWith('@_')) {
         const attrName = sanitizeTagName(k.slice(2));
-        const attrValue = String(v).replace(/"/g, '&quot;');
+        const attrValue = String(v)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
         attrs += ` ${attrName}="${attrValue}"`;
       } else if (k === '#text') {
         textContent += String(v)
@@ -149,6 +153,7 @@ function xmlToJson(xmlStr: string): string {
 }
 
 export default function JsonToXmlClient() {
+  const indentSelectId = useId();
   const { toast } = useToast();
   const [mode, setMode] = useState<ConversionMode>('json-to-xml');
   const [input, setInput] = useState<string>('');
@@ -164,7 +169,7 @@ export default function JsonToXmlClient() {
     }
   }, [mode, input, rootNodeName, indentSpaces]);
 
-  const error = output.startsWith('Error:') ? output : undefined;
+  const error = output.startsWith('Error parsing ') ? output : undefined;
   const validOutput = error ? '' : output;
 
   return (
@@ -172,8 +177,8 @@ export default function JsonToXmlClient() {
       layout="split"
       tabs={{
         options: [
-          { id: 'json-to-xml', label: 'JSON to XML', icon: <ArrowLeftRight size={16} /> },
-          { id: 'xml-to-json', label: 'XML to JSON', icon: <ArrowLeftRight size={16} /> }
+          { id: 'json-to-xml', label: 'JSON to XML', icon: <ArrowLeftRight size={16} aria-hidden="true" /> },
+          { id: 'xml-to-json', label: 'XML to JSON', icon: <ArrowLeftRight size={16} aria-hidden="true" /> }
         ],
         activeId: mode,
         onChange: (id) => setMode(id as ConversionMode)
@@ -182,14 +187,17 @@ export default function JsonToXmlClient() {
         <div className="flex flex-col h-full">
           <div className="flex justify-between items-center px-1 mb-2">
             <span className="text-sm font-bold text-text-2">Input {mode === 'json-to-xml' ? 'JSON' : 'XML'}</span>
-            <button 
+            <button
+              type="button"
               onClick={() => setInput('')}
-              className="text-xs font-bold text-red-500 hover:underline"
+              aria-label={`Clear ${mode === 'json-to-xml' ? 'JSON' : 'XML'} input`}
+              className="min-h-11 px-3 text-xs font-bold text-error hover:underline rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
               Clear
             </button>
           </div>
           <ToolInput
+            aria-label={`Input ${mode === 'json-to-xml' ? 'JSON' : 'XML'}`}
             value={input}
             onChange={(val) => {
                if (val.length > 5 * 1024 * 1024) toast("Input text exceeds 5MB limit", "error");
@@ -213,11 +221,12 @@ export default function JsonToXmlClient() {
                 placeholder="root"
               />
               <div className="space-y-2">
-                <label className="text-sm font-bold text-text-2 px-1">Indentation</label>
+                <label htmlFor={indentSelectId} className="text-sm font-bold text-text-2 px-1">Indentation</label>
                 <select
+                  id={indentSelectId}
                   value={indentSpaces}
                   onChange={(e) => setIndentSpaces(Number(e.target.value))}
-                  className="w-full px-4 py-3 bg-bg border border-border rounded-input text-body text-text-primary focus:ring-4 focus:ring-primary/10 focus:border-primary outline-none h-12"
+                  className="w-full min-h-11 px-4 py-3 bg-bg border border-border rounded-input text-body text-text-primary focus:ring-4 focus:ring-primary/10 focus:border-primary outline-none h-12"
                 >
                   <option value={0}>Minified (No spaces)</option>
                   <option value={2}>2 Spaces</option>

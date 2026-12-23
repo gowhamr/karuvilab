@@ -141,44 +141,46 @@ export default function AgeCalculatorClient() {
             <button
               type="button"
               onClick={() => setIsOptionsOpen(!isOptionsOpen)}
-              className="w-full px-4 py-3 sm:py-3.5 flex items-center justify-between gap-2 hover:bg-surface-2/60 transition-colors cursor-pointer text-left"
+              aria-expanded={isOptionsOpen}
+              className="w-full min-h-11 px-4 py-3 sm:py-3.5 flex items-center justify-between gap-2 hover:bg-elevated/60 transition-colors cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <SlidersHorizontal className="w-4 h-4 text-blue flex-shrink-0" />
+                <SlidersHorizontal className="w-4 h-4 text-blue flex-shrink-0" aria-hidden="true" />
                 <span className="text-xs font-bold text-text uppercase tracking-wider truncate">
                   Calculation Options
                 </span>
                 {activeOptionsCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue/10 text-blue border border-blue/20 flex-shrink-0">
+                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue/10 text-blue border border-blue/20 flex-shrink-0 tabular-nums">
                     {activeOptionsCount} Active
                   </span>
                 )}
               </div>
               <div className="flex items-center gap-1.5 text-text-muted flex-shrink-0">
                 <span className="text-xs font-semibold">{isOptionsOpen ? "Hide" : "Customize"}</span>
-                {isOptionsOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                {isOptionsOpen ? <ChevronUp className="w-4 h-4" aria-hidden="true" /> : <ChevronDown className="w-4 h-4" aria-hidden="true" />}
               </div>
             </button>
 
             {/* Collapsible Content */}
             {isOptionsOpen && (
-              <div className="p-4 border-t border-border space-y-4 animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="p-4 border-t border-border space-y-4">
                 {/* Compare Ages Mode Toggle */}
-                <div className="flex items-center justify-between p-3 bg-surface-2/40 border border-border/80 rounded-xl gap-3">
+                <div className="flex items-center justify-between p-3 bg-elevated/40 border border-border/80 rounded-xl gap-3">
                   <div className="space-y-0.5 min-w-0">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-text">
-                      <Users className="w-3.5 h-3.5 text-blue flex-shrink-0" />
+                      <Users className="w-3.5 h-3.5 text-blue flex-shrink-0" aria-hidden="true" />
                       <span>Age Comparison Mode</span>
                     </div>
-                    <p className="text-[11px] text-text-muted">Compare age difference between two individuals</p>
+                    <p className="text-xs text-text-muted">Compare age difference between two individuals</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowComparison(!showComparison)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex-shrink-0 ${
+                    aria-pressed={showComparison}
+                    className={`min-h-11 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex-shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                       showComparison
                         ? "bg-blue text-white shadow-sm"
-                        : "bg-surface-2 text-text-muted hover:text-text border border-border"
+                        : "bg-elevated text-text-muted hover:text-text border border-border"
                     }`}
                   >
                     {showComparison ? "Enabled" : "Disabled"}
@@ -186,22 +188,23 @@ export default function AgeCalculatorClient() {
                 </div>
 
                 {/* Precision Celestial Parameters Toggle */}
-                <div className="space-y-3 p-3 bg-surface-2/40 border border-border/80 rounded-xl min-w-0">
+                <div className="space-y-3 p-3 bg-elevated/40 border border-border/80 rounded-xl min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <div className="space-y-0.5 min-w-0">
                       <div className="flex items-center gap-1.5 text-xs font-semibold text-text">
-                        <Sparkles className="w-3.5 h-3.5 text-blue flex-shrink-0" />
+                        <Sparkles className="w-3.5 h-3.5 text-blue flex-shrink-0" aria-hidden="true" />
                         <span>Precision Birth Time & Location</span>
                       </div>
-                      <p className="text-[11px] text-text-muted">Exact birth time & timezone for ephemeris accuracy</p>
+                      <p className="text-xs text-text-muted">Exact birth time & timezone for ephemeris accuracy</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setShowPrecisionTime(!showPrecisionTime)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex-shrink-0 ${
+                      aria-pressed={showPrecisionTime}
+                      className={`min-h-11 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex-shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                         showPrecisionTime
                           ? "bg-blue text-white shadow-sm"
-                          : "bg-surface-2 text-text-muted hover:text-text border border-border"
+                          : "bg-elevated text-text-muted hover:text-text border border-border"
                       }`}
                     >
                       {showPrecisionTime ? "Active" : "Off"}
@@ -209,11 +212,11 @@ export default function AgeCalculatorClient() {
                   </div>
 
                   {showPrecisionTime && (
-                    <div className="space-y-3 pt-3 border-t border-border/50 text-xs min-w-0 w-full animate-in fade-in">
+                    <div className="space-y-3 pt-3 border-t border-border/50 text-xs min-w-0 w-full">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0 w-full">
                         <div className="space-y-1.5 min-w-0 w-full">
                           <label htmlFor="birth-time-input" className="flex items-center gap-1.5 font-medium text-text">
-                            <Clock className="w-3.5 h-3.5 text-blue flex-shrink-0" />
+                            <Clock className="w-3.5 h-3.5 text-blue flex-shrink-0" aria-hidden="true" />
                             <span>Birth Time (24h)</span>
                           </label>
                           <input
@@ -222,13 +225,13 @@ export default function AgeCalculatorClient() {
                             type="time"
                             value={birthTime}
                             onChange={(e) => setBirthTime(e.target.value)}
-                            className="w-full min-w-0 bg-surface border border-border rounded-xl px-3 py-2 text-text focus:outline-none focus:border-blue text-sm"
+                            className="w-full min-w-0 min-h-11 bg-surface border border-border rounded-xl px-3 py-2 text-text outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus:border-border-focus text-sm"
                           />
                         </div>
 
                         <div className="space-y-1.5 min-w-0 w-full overflow-hidden">
                           <label htmlFor="birth-tz-select" className="flex items-center gap-1.5 font-medium text-text min-w-0">
-                            <Globe className="w-3.5 h-3.5 text-blue flex-shrink-0" />
+                            <Globe className="w-3.5 h-3.5 text-blue flex-shrink-0" aria-hidden="true" />
                             <span className="truncate">Timezone / Location</span>
                           </label>
                           <select
@@ -236,7 +239,7 @@ export default function AgeCalculatorClient() {
                             name="birth_tz"
                             value={tzOffset}
                             onChange={(e) => setTzOffset(Number(e.target.value))}
-                            className="w-full min-w-0 max-w-full bg-surface border border-border rounded-xl px-3 py-2 text-text focus:outline-none focus:border-blue text-xs sm:text-sm truncate"
+                            className="w-full min-w-0 max-w-full min-h-11 bg-surface border border-border rounded-xl px-3 py-2 text-text outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus:border-border-focus text-xs sm:text-sm truncate"
                           >
                             {TIMEZONE_PRESETS.map((tz) => (
                               <option key={tz.id} value={tz.offset}>
@@ -255,7 +258,7 @@ export default function AgeCalculatorClient() {
         }
         output={
           result ? (
-            <div className="space-y-5 sm:space-y-6 min-w-0 w-full">
+            <div className="space-y-5 sm:space-y-6 min-w-0 w-full" aria-live="polite">
               {/* Machine-readable outputs for automation / agents */}
               <div className="sr-only" aria-hidden="true">
                 <output data-result-field="years">{result.years}</output>
@@ -270,10 +273,10 @@ export default function AgeCalculatorClient() {
                   <button 
                     type="button"
                     onClick={resetAll}
-                    className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap"
+                    className="min-h-11 flex items-center justify-center gap-1.5 bg-elevated border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     title="Reset to defaults"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                    <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" aria-hidden="true" />
                     <span>Reset</span>
                   </button>
                   <ShareButton
@@ -364,16 +367,17 @@ export default function AgeCalculatorClient() {
               <div className="space-y-3 sm:space-y-4 min-w-0 w-full bg-surface border border-border rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-sm">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0 w-full pb-3 border-b border-border/60">
                   <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-text min-w-0">
-                    <Sparkles className="w-4 h-4 text-blue flex-shrink-0" />
+                    <Sparkles className="w-4 h-4 text-blue flex-shrink-0" aria-hidden="true" />
                     <span className="truncate">Zodiac & Celestial Profile</span>
                   </div>
 
                   {/* Ephemeris System Switcher positioned directly above Celestial Profile */}
-                  <div className="inline-flex items-center bg-surface-2 p-1 rounded-xl border border-border text-xs self-start sm:self-auto gap-1">
+                  <div className="inline-flex items-center bg-elevated p-1 rounded-xl border border-border text-xs self-start sm:self-auto gap-1" role="group" aria-label="Astrology ephemeris system">
                     <button
                       type="button"
                       onClick={() => setAstrologySystem("tropical")}
-                      className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer text-xs ${
+                      aria-pressed={astrologySystem === "tropical"}
+                      className={`min-h-11 px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer text-xs outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                         astrologySystem === "tropical"
                           ? "bg-blue text-white shadow-sm font-bold"
                           : "text-text-muted hover:text-text"
@@ -384,7 +388,8 @@ export default function AgeCalculatorClient() {
                     <button
                       type="button"
                       onClick={() => setAstrologySystem("vedic")}
-                      className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer text-xs ${
+                      aria-pressed={astrologySystem === "vedic"}
+                      className={`min-h-11 px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer text-xs outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                         astrologySystem === "vedic"
                           ? "bg-blue text-white shadow-sm font-bold"
                           : "text-text-muted hover:text-text"
@@ -439,12 +444,12 @@ export default function AgeCalculatorClient() {
                 </div>
 
                 {/* Planetary Positions Ephemeris Table */}
-                <div className="border border-border rounded-xl overflow-hidden bg-surface-2/30 w-full min-w-0 max-w-full mt-3">
-                  <div className="px-3 py-2 sm:px-3.5 sm:py-2.5 bg-surface-2/80 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-1 min-w-0">
+                <div className="border border-border rounded-xl overflow-hidden bg-elevated/30 w-full min-w-0 max-w-full mt-3">
+                  <div className="px-3 py-2 sm:px-3.5 sm:py-2.5 bg-elevated/80 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-1 min-w-0">
                     <span className="text-xs font-bold text-text uppercase tracking-wider truncate">
                       {astrologySystem === "tropical" ? "Western / Tropical Positions" : "Vedic / Sidereal Positions"}
                     </span>
-                    <span className="text-[10px] sm:text-[11px] text-text-muted truncate">
+                    <span className="text-xs text-text-muted truncate">
                       Ephemeris Longitudes at Birth
                     </span>
                   </div>
@@ -452,7 +457,7 @@ export default function AgeCalculatorClient() {
                   <div className="overflow-x-auto w-full max-w-full min-w-0">
                     <table className="w-full text-left text-xs border-collapse min-w-[280px]" data-result-field="ephemeris-table">
                       <thead>
-                        <tr className="border-b border-border text-text-muted bg-surface-2/50">
+                        <tr className="border-b border-border text-text-muted bg-elevated/50">
                           <th className="py-2 px-2.5 sm:px-4 font-semibold">Planet</th>
                           <th className="py-2 px-2.5 sm:px-4 font-semibold">Position</th>
                           <th className="py-2 px-2.5 sm:px-4 font-semibold">Element</th>
@@ -460,12 +465,12 @@ export default function AgeCalculatorClient() {
                       </thead>
                       <tbody className="divide-y divide-border/60">
                         {result.ephemeris.planets.map((planet) => (
-                          <tr key={planet.name} className="hover:bg-surface-2/40 transition-colors">
+                          <tr key={planet.name} className="hover:bg-elevated/40 transition-colors">
                             <td className="py-2 px-2.5 sm:px-4 font-medium text-text flex items-center gap-1.5 whitespace-nowrap min-w-0">
-                              <span className="text-sm flex-shrink-0">{planet.symbol}</span>
+                              <span className="text-sm flex-shrink-0" aria-hidden="true">{planet.symbol}</span>
                               <span className="truncate">{planet.name}</span>
                             </td>
-                            <td className="py-2 px-2.5 sm:px-4 font-semibold text-text whitespace-nowrap">
+                            <td className="py-2 px-2.5 sm:px-4 font-semibold text-text whitespace-nowrap tabular-nums">
                               {astrologySystem === "tropical" ? planet.trop : planet.ved}
                             </td>
                             <td className="py-2 px-2.5 sm:px-4 text-text-muted whitespace-nowrap">
@@ -482,7 +487,7 @@ export default function AgeCalculatorClient() {
               {/* Section 5: Life Statistics & Biological Estimates */}
               <div className="space-y-3 min-w-0 w-full">
                 <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-text-muted min-w-0">
-                  <HeartPulse className="w-3.5 h-3.5 text-red-500 flex-shrink-0" />
+                  <HeartPulse className="w-3.5 h-3.5 text-error flex-shrink-0" aria-hidden="true" />
                   <span className="truncate">Life Statistics & Bio-Estimates</span>
                 </div>
 
@@ -552,12 +557,12 @@ export default function AgeCalculatorClient() {
               aria-live="assertive" 
               data-error-code={calculationResponse.error.code}
               data-error-message={calculationResponse.error.message}
-              className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+              className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full"
             >
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1 min-w-0 flex-1">
-                  <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                  <h3 className="font-bold text-sm sm:text-base text-error">
                     {calculationResponse.error.code === 'DOB_AFTER_AS_OF_DATE' 
                       ? 'Date of Birth In Future' 
                       : calculationResponse.error.code === 'MISSING_DOB'
@@ -575,7 +580,7 @@ export default function AgeCalculatorClient() {
                   <button
                     type="button"
                     onClick={() => setAsOf(todayISO())}
-                    className="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue text-white hover:bg-blue/90 transition-colors cursor-pointer"
+                    className="min-h-11 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue text-white hover:bg-blue/90 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     Set Calculation Date to Today
                   </button>
@@ -583,7 +588,7 @@ export default function AgeCalculatorClient() {
                 <button
                   type="button"
                   onClick={resetAll}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                  className="min-h-11 px-3.5 py-2 rounded-xl text-xs font-semibold bg-elevated border border-border text-text hover:text-blue transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
                   Reset to Default Dates
                 </button>

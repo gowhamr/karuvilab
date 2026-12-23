@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 const siteConfig = {
   name: "KaruviLab",
   fullName: "KaruviLab",
-  description: "KaruviLab — 215 browser utilities for files, PDFs, images, code, and math. Core processing runs locally in your browser without an account; network tools disclose connections.",
+  description: "KaruviLab — 216 browser utilities for files, PDFs, images, code, and math. Core tools run locally without accounts; network tools disclose links.",
   url: "https://karuvilab.com",
   ogImage: "https://karuvilab.com/og-image.webp",
   links: {
@@ -42,7 +42,6 @@ export const metadata: Metadata = {
   openGraph: {
     title: siteConfig.name + " — Browser Tools for Files, Code, and Media",
     description: siteConfig.description,
-    url: siteConfig.url,
     siteName: siteConfig.name,
     images: [
       {

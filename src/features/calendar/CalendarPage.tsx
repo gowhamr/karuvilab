@@ -147,7 +147,7 @@ export default function CalendarPage() {
 
           {isLoading && (
             <div className="absolute inset-0 bg-surface/20 backdrop-blur-md flex items-center justify-center z-above rounded-4xl border border-border/20">
-              <div className="w-14 h-14 border-4 border-blue/10 border-t-blue rounded-full animate-spin shadow-lg shadow-blue/20" />
+              <div className="w-14 h-14 border-4 border-primary/15 border-t-primary rounded-full animate-spin shadow-lg" />
             </div>
           )}
         </div>
@@ -189,7 +189,7 @@ export default function CalendarPage() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsSidebarOpen(false)}
-              className="fixed inset-0 bg-black/40 backdrop-blur-sm z-modal-backdrop lg:hidden"
+              className="fixed inset-0 bg-bg/70 backdrop-blur-sm z-modal-backdrop lg:hidden"
             />
             {/* Slide-in Drawer */}
             <m.div
@@ -202,8 +202,10 @@ export default function CalendarPage() {
               <div className="flex items-center justify-between mb-6">
                 <span className="text-sm font-black uppercase tracking-wider text-text-3">Preferences</span>
                 <button
+                  type="button"
+                  aria-label="Close calendar preferences"
                   onClick={() => setIsSidebarOpen(false)}
-                  className="w-11 h-11 rounded-lg bg-surface-2 border border-border/30 flex items-center justify-center text-text-3 hover:text-text active:scale-95 transition-all"
+                  className="min-w-11 min-h-11 rounded-lg bg-elevated border border-border/30 flex items-center justify-center text-text-3 hover:text-text active:scale-95 transition-all"
                 >
                   <X className="w-4 h-4" />
                 </button>

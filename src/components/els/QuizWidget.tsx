@@ -45,7 +45,7 @@ export function QuizWidget({ question, options, questions }: QuizWidgetProps) {
   if (!activeQuestion) return null;
 
   return (
-    <Card variant="interactive" padding="lg" className="border-border/50 bg-bg space-y-6">
+    <Card variant="interactive" padding="lg" className="border-border/50 bg-bg space-y-6 scroll-mt-20 scroll-mb-24">
       <div className="flex gap-3">
         <div className="w-8 h-8 rounded-full bg-blue/10 flex items-center justify-center text-blue shrink-0">
           <HelpCircle className="w-4 h-4" />
@@ -89,7 +89,7 @@ export function QuizWidget({ question, options, questions }: QuizWidgetProps) {
       </div>
 
       {!isSubmitted ? (
-        <div className="flex justify-end">
+        <div className="flex justify-end scroll-mt-20 scroll-mb-24">
           <Button 
             variant="primary" 
             disabled={!selectedId} 

@@ -1,21 +1,18 @@
 "use client";
 import { blobManager } from "@/src/lib/blob-manager";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   Clock,
   ArrowLeftRight,
   RotateCcw,
   Calendar,
-  Hash,
-  Share2,
   FileSpreadsheet,
   FileCode,
   History,
   CheckCircle2,
   AlertCircle,
   Download,
-  Copy,
   Zap,
   TrendingUp,
   Sparkles,
@@ -106,12 +103,12 @@ const LiveClockWidget = React.memo(function LiveClockWidget() {
         <div className="text-xs sm:text-sm text-text-3 font-medium">{utcDate}</div>
       </div>
 
-      <div className="bg-bg border border-blue/40 p-4 sm:p-5 rounded-2xl shadow-sm space-y-1">
+      <div className="bg-bg border border-primary/40 p-4 sm:p-5 rounded-2xl shadow-sm space-y-1">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-blue uppercase tracking-wider">Live IST Clock</span>
-          <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-blue/10 border border-blue/20 text-blue font-bold">UTC+05:30</span>
+          <span className="text-xs font-bold text-primary uppercase tracking-wider">Live IST Clock</span>
+          <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary font-bold tabular-nums">UTC+05:30</span>
         </div>
-        <div className="text-2xl sm:text-3xl font-black font-mono text-blue" aria-live="off">{istTime}</div>
+        <div className="text-2xl sm:text-3xl font-black font-mono tabular-nums text-primary" aria-live="off">{istTime}</div>
         <div className="text-xs sm:text-sm text-text-3 font-medium">{istDate}</div>
       </div>
     </div>
@@ -137,17 +134,20 @@ export default function UtcIstConverterClient() {
 
   const [rawInput, setRawInput] = useState<string>("");
   const [batchText, setBatchText] = useState<string>("");
+  const [batchSourceDir, setBatchSourceDir] = useState<"utc" | "ist">("utc");
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const hasInitializedRef = useRef(false);
 
-  // Initialize input
+  // Initialize input once on mount without clobbering user clears
   useEffect(() => {
     setMounted(true);
+    if (hasInitializedRef.current) return;
+    hasInitializedRef.current = true;
     if (state.input) {
       setRawInput(state.input);
     } else {
-      const nowIso = new Date().toISOString();
       const initial = formatToDateTimeLocal(Date.now(), direction === "ist-to-utc" ? IST_OFFSET_MS : 0, precision);
       setRawInput(initial);
       setState({ input: initial });
@@ -234,8 +234,8 @@ export default function UtcIstConverterClient() {
   // Batch conversion processing
   const batchResult = useMemo(() => {
     if (!batchText.trim()) return null;
-    return processBatchLines(batchText, "auto", format24);
-  }, [batchText, format24]);
+    return processBatchLines(batchText, batchSourceDir, format24);
+  }, [batchText, batchSourceDir, format24]);
 
   // Handlers
   const handleInputChange = (val: string) => {
@@ -357,12 +357,13 @@ export default function UtcIstConverterClient() {
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-text-muted uppercase tracking-wider">Direction:</span>
                     <button
+                      type="button"
                       onClick={handleSwapDirection}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-blue/30 bg-blue/10 text-blue hover:bg-blue/20 transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 min-h-11 text-xs font-bold rounded-lg border border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       title="Swap Conversion Direction"
                       aria-label="Swap conversion direction between UTC and IST"
                     >
-                      <ArrowLeftRight className="w-3.5 h-3.5" />
+                      <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{direction === "utc-to-ist" ? "UTC → IST (UTC+5:30)" : "IST → UTC"}</span>
                     </button>
                   </div>
@@ -371,16 +372,18 @@ export default function UtcIstConverterClient() {
                     {/* 12h / 24h Toggle */}
                     <div className="inline-flex rounded-lg border border-border bg-bg p-0.5 text-xs" role="group" aria-label="Time display format">
                       <button
+                        type="button"
                         onClick={() => setState({ format24: false })}
                         aria-pressed={!format24}
-                        className={`px-2 py-1 rounded-md font-medium transition-colors ${!format24 ? "bg-surface text-text shadow-xs" : "text-text-muted hover:text-text"}`}
+                        className={`px-2.5 py-2 min-h-11 rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${!format24 ? "bg-surface text-text shadow-xs" : "text-text-muted hover:text-text"}`}
                       >
                         12H (AM/PM)
                       </button>
                       <button
+                        type="button"
                         onClick={() => setState({ format24: true })}
                         aria-pressed={format24}
-                        className={`px-2 py-1 rounded-md font-medium transition-colors ${format24 ? "bg-surface text-text shadow-xs" : "text-text-muted hover:text-text"}`}
+                        className={`px-2.5 py-2 min-h-11 rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${format24 ? "bg-surface text-text shadow-xs" : "text-text-muted hover:text-text"}`}
                       >
                         24H
                       </button>
@@ -391,9 +394,10 @@ export default function UtcIstConverterClient() {
                       {(["min", "sec", "ms"] as PrecisionMode[]).map((p) => (
                         <button
                           key={p}
+                          type="button"
                           onClick={() => setState({ precision: p })}
                           aria-pressed={precision === p}
-                          className={`px-2 py-1 rounded-md font-medium capitalize transition-colors ${precision === p ? "bg-blue text-white shadow-xs" : "text-text-muted hover:text-text"}`}
+                          className={`px-2.5 py-2 min-h-11 rounded-md font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${precision === p ? "bg-primary text-white shadow-xs" : "text-text-muted hover:text-text"}`}
                         >
                           {p === "min" ? "Min" : p === "sec" ? "Sec" : "MS"}
                         </button>
@@ -406,8 +410,8 @@ export default function UtcIstConverterClient() {
                 <div className="space-y-4">
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-xs font-bold text-text uppercase tracking-wider flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-blue" />
+                      <label htmlFor="utc-ist-primary-input" className="text-xs font-bold text-text uppercase tracking-wider flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                         {direction === "utc-to-ist" ? "1. Enter UTC Date & Time" : "1. Enter IST Date & Time (UTC+5:30)"}
                       </label>
                       <span className="text-xs text-text-3 font-mono">
@@ -416,6 +420,7 @@ export default function UtcIstConverterClient() {
                     </div>
 
                     <ToolInput
+                      id="utc-ist-primary-input"
                       type={precision === "ms" ? "text" : "datetime-local"}
                       step={precision === "sec" ? "1" : undefined}
                       value={rawInput}
@@ -438,54 +443,61 @@ export default function UtcIstConverterClient() {
                   {/* Quick Presets Toolbar */}
                   <div className="flex flex-wrap items-center gap-1.5 pt-1">
                     <button
+                      type="button"
                       onClick={handleSetCurrentTime}
-                      className="px-2.5 py-1 text-xs font-bold rounded-lg border border-border bg-surface text-text hover:border-blue hover:text-blue transition-colors flex items-center gap-1"
+                      className="px-3 py-2 min-h-11 text-xs font-bold rounded-lg border border-border bg-surface text-text hover:border-primary hover:text-primary transition-colors flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     >
-                      <Clock className="w-3 h-3" /> Now
+                      <Clock className="w-3.5 h-3.5" aria-hidden="true" /> Now
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleSetPreset("midnight-utc")}
-                      className="px-2.5 py-1 text-xs font-medium rounded-lg border border-border bg-bg text-text-2 hover:border-border-focus hover:text-text transition-colors"
+                      className="px-3 py-2 min-h-11 text-xs font-medium rounded-lg border border-border bg-bg text-text-2 hover:border-border-focus hover:text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     >
                       Midnight UTC
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleSetPreset("midnight-ist")}
-                      className="px-2.5 py-1 text-xs font-medium rounded-lg border border-border bg-bg text-text-2 hover:border-border-focus hover:text-text transition-colors"
+                      className="px-3 py-2 min-h-11 text-xs font-medium rounded-lg border border-border bg-bg text-text-2 hover:border-border-focus hover:text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     >
                       Midnight IST
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleSetPreset("market-open")}
-                      className="px-2.5 py-1 text-xs font-medium rounded-lg border border-border bg-bg text-text-2 hover:border-border-focus hover:text-text transition-colors"
+                      className="px-3 py-2 min-h-11 text-xs font-medium rounded-lg border border-border bg-bg text-text-2 hover:border-border-focus hover:text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     >
                       IST Market Open (09:15)
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleSetPreset("market-close")}
-                      className="px-2.5 py-1 text-xs font-medium rounded-lg border border-border bg-bg text-text-2 hover:border-border-focus hover:text-text transition-colors"
+                      className="px-3 py-2 min-h-11 text-xs font-medium rounded-lg border border-border bg-bg text-text-2 hover:border-border-focus hover:text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     >
                       IST Market Close (15:30)
                     </button>
                     <button
+                      type="button"
                       onClick={handleClear}
-                      className="px-2.5 py-1 text-xs font-medium rounded-lg border border-border bg-bg text-red-500 hover:border-red-500/40 transition-colors flex items-center gap-1 ml-auto"
+                      className="px-3 py-2 min-h-11 text-xs font-medium rounded-lg border border-border bg-bg text-error hover:border-error/40 transition-colors flex items-center gap-1 ml-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     >
-                      <RotateCcw className="w-3 h-3" /> Reset
+                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Reset
                     </button>
                   </div>
                 </div>
 
                 {/* Structured Error Banner (No silent fallback - Rule P-11) */}
                 {!parseResult.success && rawInput.trim() !== "" && (
-                  <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs flex items-start gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <div role="alert" className="p-3.5 rounded-xl bg-error/10 border border-error/30 text-error text-xs flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                     <div>
                       <div className="font-bold">Invalid Date / Time Input</div>
                       <div className="text-text-muted mt-0.5">{parseResult.error}</div>
                       <button
+                        type="button"
                         onClick={handleSetCurrentTime}
-                        className="mt-2 text-xs font-bold underline hover:text-text cursor-pointer"
+                        className="mt-2 min-h-11 px-2 text-xs font-bold underline hover:text-text cursor-pointer"
                       >
                         Reset to Current Time
                       </button>
@@ -496,27 +508,29 @@ export default function UtcIstConverterClient() {
                 {/* Date Rollover Indicator Badge */}
                 {rollover && (
                   <div
-                    className={`p-3.5 rounded-xl border flex items-center justify-between text-xs ${
+                    role="status"
+                    aria-live="polite"
+                    className={`p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
                       rollover.isNextDay
-                        ? "bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-300"
+                        ? "bg-warning/10 border-warning/30 text-warning"
                         : rollover.isPrevDay
-                        ? "bg-blue/10 border-blue/30 text-blue"
-                        : "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-300"
+                        ? "bg-primary/10 border-primary/30 text-primary"
+                        : "bg-success/10 border-success/30 text-success"
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <Zap className="w-4 h-4 shrink-0" />
+                      <Zap className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <div>
                         <span className="font-bold">{rollover.label}</span>
-                        <div className="text-text-muted text-[11px] mt-0.5">
+                        <div className="text-text-muted text-xs mt-0.5 tabular-nums">
                           UTC: <span className="font-mono">{rollover.utcDateStr}</span> ⇄ IST: <span className="font-mono">{rollover.istDateStr}</span>
                         </div>
                       </div>
                     </div>
 
                     {roundTrip.isVerified && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded-full bg-surface border border-border text-emerald-500 font-bold">
-                        <CheckCircle2 className="w-3 h-3" /> Parity Verified
+                      <span className="inline-flex items-center gap-1 text-xs font-mono px-2 py-0.5 rounded-full bg-surface border border-border text-success font-bold">
+                        <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> Parity Verified
                       </span>
                     )}
                   </div>
@@ -527,11 +541,12 @@ export default function UtcIstConverterClient() {
                   <div className="border border-border rounded-xl p-3 bg-bg space-y-2">
                     <div className="flex items-center justify-between text-xs font-bold text-text-muted">
                       <span className="flex items-center gap-1.5">
-                        <History className="w-3.5 h-3.5" /> Recent Conversions ({history.length})
+                        <History className="w-3.5 h-3.5" aria-hidden="true" /> Recent Conversions ({history.length})
                       </span>
                       <button
+                        type="button"
                         onClick={clearHistory}
-                        className="text-[11px] font-normal hover:text-red-400 text-text-3 cursor-pointer"
+                        className="text-xs font-normal min-h-11 px-2 hover:text-error text-text-3 cursor-pointer"
                       >
                         Clear
                       </button>
@@ -540,6 +555,7 @@ export default function UtcIstConverterClient() {
                       {history.slice(0, 5).map((item) => (
                         <button
                           key={item.id}
+                          type="button"
                           onClick={() => {
                             const val = formatToDateTimeLocal(
                               item.epochMs,
@@ -549,7 +565,7 @@ export default function UtcIstConverterClient() {
                             setRawInput(val);
                             setState({ input: val });
                           }}
-                          className="text-[11px] font-mono px-2 py-1 rounded-md bg-surface border border-border text-text hover:border-blue transition-colors"
+                          className="text-xs font-mono px-2.5 py-2 min-h-11 rounded-md bg-surface border border-border text-text hover:border-primary transition-colors tabular-nums"
                         >
                           {item.label}
                         </button>
@@ -562,47 +578,71 @@ export default function UtcIstConverterClient() {
 
             {activeTab === "batch" && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-text uppercase tracking-wider flex items-center gap-1.5">
-                    <FileSpreadsheet className="w-3.5 h-3.5 text-blue" />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label htmlFor="utc-ist-batch-textarea" className="text-xs font-bold text-text uppercase tracking-wider flex items-center gap-1.5">
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                     Paste Batch Timestamps or Dates (One per line)
                   </label>
                   <button
+                    type="button"
                     onClick={loadSampleBatch}
-                    className="text-xs font-bold text-blue hover:underline"
+                    className="text-xs font-bold text-primary hover:underline min-h-11 px-2"
                   >
                     Load Sample Data
                   </button>
                 </div>
 
+                <div className="flex items-center gap-2 text-xs" role="group" aria-label="Batch input source timezone">
+                  <span className="font-semibold text-text-muted">Interpret ambiguous dates as:</span>
+                  <button
+                    type="button"
+                    aria-pressed={batchSourceDir === "utc"}
+                    onClick={() => setBatchSourceDir("utc")}
+                    className={`px-3 py-1.5 min-h-11 rounded-lg border font-bold transition-colors ${batchSourceDir === "utc" ? "bg-primary text-white border-primary" : "bg-bg border-border text-text-muted hover:text-text"}`}
+                  >
+                    UTC Input
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={batchSourceDir === "ist"}
+                    onClick={() => setBatchSourceDir("ist")}
+                    className={`px-3 py-1.5 min-h-11 rounded-lg border font-bold transition-colors ${batchSourceDir === "ist" ? "bg-primary text-white border-primary" : "bg-bg border-border text-text-muted hover:text-text"}`}
+                  >
+                    IST Input
+                  </button>
+                </div>
+
                 <textarea
+                  id="utc-ist-batch-textarea"
                   value={batchText}
                   onChange={(e) => setBatchText(e.target.value)}
                   placeholder="2026-08-25T12:00:00Z&#10;1787682084&#10;2026-12-31T23:30:00&#10;2024-02-28T20:00:00"
                   rows={8}
-                  className="w-full p-3 font-mono text-xs rounded-xl bg-bg border border-border text-text focus:border-blue focus:outline-none resize-y"
+                  className="w-full p-3 font-mono text-xs rounded-xl bg-bg border border-border text-text focus:ring-2 focus:ring-border-focus focus:outline-none resize-y"
                 />
 
                 {batchResult && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 tabular-nums">
                     <div className="text-xs text-text-3">
                       Total: <span className="font-bold text-text">{batchResult.total}</span> | Valid:{" "}
-                      <span className="font-bold text-emerald-500">{batchResult.validCount}</span> | Errors:{" "}
-                      <span className="font-bold text-red-500">{batchResult.errorCount}</span>
+                      <span className="font-bold text-success">{batchResult.validCount}</span> | Errors:{" "}
+                      <span className="font-bold text-error">{batchResult.errorCount}</span>
                     </div>
 
                     <div className="flex items-center gap-2">
                       <button
+                        type="button"
                         onClick={handleDownloadCsv}
-                        className="px-3 py-1.5 text-xs font-bold rounded-lg border border-border bg-surface text-text hover:border-blue flex items-center gap-1.5"
+                        className="px-3 py-2 min-h-11 text-xs font-bold rounded-lg border border-border bg-surface text-text hover:border-primary flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       >
-                        <Download className="w-3.5 h-3.5" /> CSV
+                        <Download className="w-3.5 h-3.5" aria-hidden="true" /> CSV
                       </button>
                       <button
+                        type="button"
                         onClick={handleDownloadJson}
-                        className="px-3 py-1.5 text-xs font-bold rounded-lg border border-border bg-surface text-text hover:border-blue flex items-center gap-1.5"
+                        className="px-3 py-2 min-h-11 text-xs font-bold rounded-lg border border-border bg-surface text-text hover:border-primary flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       >
-                        <Download className="w-3.5 h-3.5" /> JSON
+                        <Download className="w-3.5 h-3.5" aria-hidden="true" /> JSON
                       </button>
                     </div>
                   </div>
@@ -613,7 +653,7 @@ export default function UtcIstConverterClient() {
             {activeTab === "reference" && (
               <div className="space-y-4">
                 <h3 className="text-xs font-bold text-text uppercase tracking-wider flex items-center gap-1.5">
-                  <TrendingUp className="w-3.5 h-3.5 text-blue" />
+                  <TrendingUp className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                   Major Stock Market Trading Hours (UTC vs IST)
                 </h3>
                 <div className="border border-border rounded-xl overflow-hidden divide-y divide-border">
@@ -621,11 +661,11 @@ export default function UtcIstConverterClient() {
                     <div key={m.name} className="p-3 bg-bg flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
                       <div>
                         <span className="font-bold text-text">{m.name}</span>
-                        <div className="text-text-3 text-[11px]">{m.status}</div>
+                        <div className="text-text-3 text-xs">{m.status}</div>
                       </div>
-                      <div className="text-right font-mono">
-                        <div className="text-blue font-bold">IST: {m.ist}</div>
-                        <div className="text-text-muted text-[11px]">UTC: {m.utc}</div>
+                      <div className="text-right font-mono tabular-nums">
+                        <div className="text-primary font-bold">IST: {m.ist}</div>
+                        <div className="text-text-muted text-xs">UTC: {m.utc}</div>
                       </div>
                     </div>
                   ))}
@@ -641,7 +681,7 @@ export default function UtcIstConverterClient() {
 
             <div className="bg-surface border border-border p-4 rounded-xl space-y-2 text-xs">
               <div className="font-bold text-text flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-blue" /> Why IST has a +5:30 offset
+                <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" /> Why IST has a +5:30 offset
               </div>
               <p className="text-text-3 leading-relaxed">
                 India is geographically 2 hours wide (68°E to 97°E). In 1906, the central meridian of <strong>82.5°E longitude</strong> (Mirzapur, UP) was selected as the reference time meridian. Dividing 82.5° by 15°/hour gives exactly <strong>5.5 hours (UTC+5:30)</strong>.
@@ -651,20 +691,21 @@ export default function UtcIstConverterClient() {
         }
         output={
           <div className="space-y-6">
-            {activeTab === "single" && machineOutput && (
+            {activeTab === "single" && (
+              machineOutput ? (
               <>
                 {/* Big Result Card */}
-                <div className="bg-bg border border-blue/40 p-5 rounded-2xl shadow-sm space-y-3">
+                <div className="bg-bg border border-primary/40 p-5 rounded-2xl shadow-sm space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-blue uppercase tracking-wider">
+                    <span className="text-xs font-bold text-primary uppercase tracking-wider">
                       {direction === "utc-to-ist" ? "Converted Indian Standard Time (IST)" : "Converted Universal Time (UTC)"}
                     </span>
-                    <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-blue/10 border border-blue/20 text-blue font-bold">
+                    <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary font-bold">
                       {direction === "utc-to-ist" ? "UTC+5:30" : "UTC+0:00"}
                     </span>
                   </div>
 
-                  <output className="block text-2xl sm:text-3xl font-black font-mono text-text break-all" aria-live="polite">
+                  <output className="block text-2xl sm:text-3xl font-black font-mono tabular-nums text-text break-all" aria-live="polite">
                     {direction === "utc-to-ist"
                       ? format24
                         ? machineOutput.istFormatted24.split("•")[1]
@@ -681,10 +722,10 @@ export default function UtcIstConverterClient() {
                   </div>
 
                   {/* ISO & Timestamp Badges */}
-                  <div className="pt-2 border-t border-border flex flex-wrap gap-2 text-xs font-mono">
+                  <div className="pt-2 border-t border-border flex flex-wrap gap-2 text-xs font-mono tabular-nums">
                     <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface border border-border text-text">
                       <span className="text-text-muted">ISO IST:</span>
-                      <span className="font-bold text-blue">{machineOutput.istIso}</span>
+                      <span className="font-bold text-primary">{machineOutput.istIso}</span>
                     </div>
                     <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface border border-border text-text">
                       <span className="text-text-muted">ISO UTC:</span>
@@ -713,10 +754,10 @@ export default function UtcIstConverterClient() {
                 {/* Machine Readable JSON Preview */}
                 <div className="space-y-2">
                   <span className="text-xs font-bold text-text-muted uppercase tracking-wider flex items-center gap-1.5">
-                    <FileCode className="w-3.5 h-3.5 text-blue" />
+                    <FileCode className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                     Machine-Readable Output (JSON / RFC 2822)
                   </span>
-                  <pre className="p-3.5 rounded-xl bg-bg border border-border text-text font-mono text-[11px] overflow-x-auto max-h-48">
+                  <pre className="p-3.5 rounded-xl bg-bg border border-border text-text font-mono text-xs overflow-x-auto max-h-48">
                     {JSON.stringify(
                       {
                         epoch_seconds: machineOutput.epochSeconds,
@@ -734,6 +775,18 @@ export default function UtcIstConverterClient() {
                   </pre>
                 </div>
               </>
+              ) : (
+                <div className="p-6 text-center text-text-muted text-sm border border-dashed border-border rounded-2xl bg-bg/40 space-y-3">
+                  <p>Enter a valid date/time or click <strong>Now</strong> to convert between UTC and IST.</p>
+                  <button
+                    type="button"
+                    onClick={handleSetCurrentTime}
+                    className="px-4 py-2 min-h-11 rounded-xl bg-primary text-white text-xs font-bold hover:opacity-90 transition-opacity"
+                  >
+                    Use Current Time
+                  </button>
+                </div>
+              )
             )}
 
             {activeTab === "batch" && (
@@ -741,7 +794,7 @@ export default function UtcIstConverterClient() {
                 <h3 className="text-xs font-bold text-text-2 uppercase tracking-wider">Batch Conversion Results Table</h3>
                 {batchResult && batchResult.results.length > 0 ? (
                   <div className="overflow-x-auto w-full max-w-full min-w-0 border border-border rounded-xl">
-                    <table className="w-full text-left text-xs font-mono divide-y divide-border">
+                    <table className="w-full text-left text-xs font-mono divide-y divide-border tabular-nums">
                       <thead className="bg-surface text-text-muted">
                         <tr>
                           <th className="p-2.5">#</th>
@@ -754,20 +807,20 @@ export default function UtcIstConverterClient() {
                       </thead>
                       <tbody className="divide-y divide-border bg-bg">
                         {batchResult.results.map((r) => (
-                          <tr key={r.index} className={!r.valid ? "bg-red-500/5 text-red-600 dark:text-red-400" : ""}>
+                          <tr key={r.index} className={!r.valid ? "bg-error/5 text-error" : ""}>
                             <td className="p-2.5 text-text-3">{r.index}</td>
                             <td className="p-2.5 font-bold truncate max-w-xs">{r.raw}</td>
                             <td className="p-2.5">{r.utcIso || "—"}</td>
-                            <td className="p-2.5 text-blue font-bold">{r.istIso || "—"}</td>
+                            <td className="p-2.5 text-primary font-bold">{r.istIso || "—"}</td>
                             <td className="p-2.5 text-text-3">{r.epochMs ? Math.floor(r.epochMs / 1000) : "—"}</td>
                             <td className="p-2.5">
                               {r.rollover ? (
                                 <span
-                                  className={`px-1.5 py-0.5 rounded-sm text-[10px] ${
+                                  className={`px-1.5 py-0.5 rounded-sm text-xs ${
                                     r.rollover.includes("+1")
-                                      ? "bg-amber-500/15 text-amber-500"
+                                      ? "bg-warning/15 text-warning"
                                       : r.rollover.includes("-1")
-                                      ? "bg-blue/15 text-blue"
+                                      ? "bg-primary/15 text-primary"
                                       : "bg-surface text-text-3"
                                   }`}
                                 >
@@ -795,11 +848,11 @@ export default function UtcIstConverterClient() {
                 <h3 className="font-bold text-text-2 text-xs uppercase tracking-wider">
                   Common IST Business Hours in UTC
                 </h3>
-                <div className="divide-y divide-border border border-border rounded-xl bg-bg">
+                <div className="divide-y divide-border border border-border rounded-xl bg-bg tabular-nums">
                   {IST_BIZ_HOURS.map((row) => (
                     <div key={row.istLabel} className="flex justify-between p-3 text-xs">
                       <span className="font-medium text-text">{row.istLabel}</span>
-                      <span className="font-bold font-mono text-blue">{row.utcLabel}</span>
+                      <span className="font-bold font-mono text-primary">{row.utcLabel}</span>
                     </div>
                   ))}
                 </div>
@@ -810,7 +863,7 @@ export default function UtcIstConverterClient() {
         infoPanel={
           <div className="bg-surface border border-border p-4 rounded-xl flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs text-text-3">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <span className="w-2 h-2 rounded-full bg-success" aria-hidden="true" />
               <span>IST = UTC + 5 hours 30 minutes (Permanent, No Daylight Saving Time)</span>
             </div>
 

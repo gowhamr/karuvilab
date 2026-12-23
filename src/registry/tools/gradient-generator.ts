@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const gradientGenerator: ToolEntry = {
   "id": "gradient-generator",
   "name": "Gradient Generator",
-  "desc": "Design linear and radial CSS gradients visually for backgrounds.",
+  "desc": "Design linear, radial, and conic CSS gradients visually with multi-stop controls, presets, and one-click CSS or Tailwind output in your browser.",
   "href": "/developer-tools/gradient-generator/",
   "category": "developer",
   "subCategory": "Generators",
@@ -11,14 +11,21 @@ export const gradientGenerator: ToolEntry = {
   "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "gradient generator",
-    "developer"
+    "css gradient",
+    "linear gradient",
+    "radial gradient",
+    "conic gradient",
+    "tailwind gradient"
   ],
   "input": null,
   "output": null,
-  "related": [],
+  "related": [
+    "glassmorphism-generator",
+    "palette-generator",
+    "color-converter"
+  ],
   "requiresNetwork": false
 };

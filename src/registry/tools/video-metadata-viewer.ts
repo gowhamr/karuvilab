@@ -3,22 +3,21 @@ import { ToolEntry } from '../types';
 export const videoMetadataViewer: ToolEntry = {
   "id": "video-metadata-viewer",
   "name": "Video Metadata Viewer",
-  "desc": "Extract and inspect resolution, codec, and duration metadata from video files.",
+  "desc": "Inspect local video dimensions, duration, file size, container type, and average bitrate directly in your browser without uploading files.",
   "href": "/media-tools/video-metadata-viewer/",
   "category": "media",
-  "icon": null,
-  "color": null,
+  "subCategory": "Video",
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "video metadata viewer",
+    "video resolution",
+    "bitrate checker",
     "media"
   ],
-  "input": null,
-  "output": null,
-  "related": [],
-  "subCategory": null,
+  "input": "any-file",
+  "output": "json",
+  "related": ["video-trim", "audio-converter", "gif-creator", "metadata-viewer"],
   "requiresNetwork": false
 };

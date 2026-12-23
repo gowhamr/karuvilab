@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { SliderField } from "@/components/ui/SliderField";
-import { formatINR, formatPercent, getInitialStateFromUrl } from "@/src/lib/calculator-utils";
+import { formatINR, formatPercent } from "@/src/lib/calculator-utils";
 import { CalculatorActionBar } from "@/components/ui/CalculatorActionBar";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -110,22 +110,21 @@ export default function InterestCalculatorClient() {
     const d = result.data;
     const lines = [`Interest Calculator: ${MODES[group].find(m => m.id === mode)?.label || mode}`];
     
-    if (d.principal) lines.push(`Principal: ${formatINR(d.principal)}`);
-    if (d.rate) lines.push(`Rate: ${d.rate}%`);
-    if (d.time) lines.push(`Time: ${d.time}`);
+    if (d.principal !== undefined) lines.push(`Principal: ${formatINR(d.principal)}`);
+    if (d.rate !== undefined) lines.push(`Rate: ${d.rate}%`);
+    if (d.time !== undefined) lines.push(`Time: ${d.time}`);
     
-    if (d.finalAmount) lines.push(`Final Amount: ${formatINR(d.finalAmount)}`);
-    if (d.totalInterest) lines.push(`Total Interest: ${formatINR(d.totalInterest)}`);
-    if (d.emi) lines.push(`EMI: ${formatINR(d.emi)}`);
-    if (d.effectiveRate) lines.push(`Effective Rate: ${formatPercent(d.effectiveRate)}`);
+    if (d.finalAmount !== undefined) lines.push(`Final Amount: ${formatINR(d.finalAmount)}`);
+    if (d.totalInterest !== undefined) lines.push(`Total Interest: ${formatINR(d.totalInterest)}`);
+    if (d.emi !== undefined) lines.push(`EMI: ${formatINR(d.emi)}`);
+    if (d.effectiveRate !== undefined) lines.push(`Effective Rate: ${formatPercent(d.effectiveRate)}`);
     
     return lines.join('\n');
   }, [result, group, mode]);
 
   const renderInputs = () => {
-    const isCore = group === 'core';
-    const isLoan = group === 'loan';
     const isRateUtil = group === 'rate';
+    const isLoan = group === 'loan';
     const isAdv = group === 'adv';
 
     const timeLabel = mode === 'daily' ? 'Duration (Days)' : mode === 'monthly' ? 'Duration (Months)' : 'Duration (Years)';
@@ -138,7 +137,7 @@ export default function InterestCalculatorClient() {
           onChange={(id) => setMode(id as CalculatorMode)} 
         />
 
-        {mode !== 'find_principal' && mode !== 'rule_of_72' && (
+        {mode !== 'find_principal' && mode !== 'rule_of_72' && mode !== 'ear' && mode !== 'apy' && (
           <SliderField label="Principal Amount" id="principal" min={1000} max={10000000} step={1000} value={principal} onChange={setPrincipal} format={FMT_INR} />
         )}
 
@@ -146,7 +145,7 @@ export default function InterestCalculatorClient() {
           <SliderField label="Annual Interest Rate" id="rate" min={0.1} max={50} step={0.1} value={rate} onChange={setRate} format={FMT_PERCENT} />
         )}
 
-        {mode !== 'find_time' && mode !== 'rule_of_72' && (
+        {mode !== 'find_time' && mode !== 'rule_of_72' && mode !== 'ear' && mode !== 'apy' && (
           <SliderField label={timeLabel} id="time" min={1} max={ mode === 'daily' ? 3650 : mode === 'monthly' ? 360 : 50 } step={1} value={time} onChange={setTime} format={(v) => String(v)} />
         )}
 
@@ -175,7 +174,7 @@ export default function InterestCalculatorClient() {
   const renderOutputs = () => {
     if (!result.success || !result.data) {
       return (
-        <div className="p-4 bg-error/10 text-error rounded-xl border border-error/20">
+        <div role="alert" className="p-4 bg-error/10 text-error rounded-xl border border-error/20">
           Calculation Error: {result.error?.message}
         </div>
       );
@@ -184,7 +183,7 @@ export default function InterestCalculatorClient() {
     const { data } = result;
 
     return (
-      <div className="space-y-4">
+      <div className="space-y-4" aria-live="polite" aria-atomic="false">
         {data.finalAmount !== undefined && (
           <MetricCard label="Final Amount" value={formatINR(data.finalAmount)} accent />
         )}
@@ -211,19 +210,19 @@ export default function InterestCalculatorClient() {
           <div className="pt-4 space-y-2">
             <h4 className="text-sm font-bold text-text-muted">Amortization Schedule</h4>
             <div className="max-h-64 overflow-y-auto border border-border rounded-xl">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-surface-2 sticky top-0">
+              <table className="w-full text-left text-xs tabular-nums">
+                <thead className="bg-elevated sticky top-0">
                   <tr>
-                    <th className="p-2">#</th>
-                    <th className="p-2">Payment</th>
-                    <th className="p-2">Principal</th>
-                    <th className="p-2">Interest</th>
-                    <th className="p-2">Balance</th>
+                    <th scope="col" className="p-2">#</th>
+                    <th scope="col" className="p-2">Payment</th>
+                    <th scope="col" className="p-2">Principal</th>
+                    <th scope="col" className="p-2">Interest</th>
+                    <th scope="col" className="p-2">Balance</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.schedule.slice(0, 120).map((row) => (
-                    <tr key={row.period} className="border-t border-border hover:bg-surface-2/50">
+                    <tr key={row.period} className="border-t border-border hover:bg-elevated/50">
                       <td className="p-2">{row.period}</td>
                       <td className="p-2">{formatINR(row.payment)}</td>
                       <td className="p-2">{formatINR(row.principal)}</td>

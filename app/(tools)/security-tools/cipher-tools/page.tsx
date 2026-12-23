@@ -15,7 +15,7 @@ export default function Page() {
   return (
     <ToolShell 
       title="Text Cipher Tools"
-      description="Caesar, ROT13, Vigenere, XOR ciphers."
+      description="Encode and decode text using Caesar, ROT13, ROT47, Atbash, Vigenère, XOR, and Morse ciphers locally with frequency analysis."
       category={cat}
       toolId={toolId}
     >

@@ -32,15 +32,16 @@ const CAGRCalculatorClient = memo(function CAGRCalculatorClient() {
     const i = parseFloat(initial) || 0;
     const f = parseFloat(final) || 0;
     const y = parseFloat(years) || 0;
-    if (i <= 0 || f <= 0 || y <= 0) return { cagr: 0, absolute: 0 };
+    if (i <= 0 || f <= 0 || y <= 0) return { cagr: 0, absolute: 0, isValid: false };
     
     const cagr = (Math.pow(f / i, 1 / y) - 1) * 100;
     const absolute = ((f - i) / i) * 100;
     
-    return { cagr, absolute };
+    return { cagr, absolute, isValid: true };
   }, [initial, final, years]);
 
-  const summary = `CAGR Calculator Results\n----------------------\nInitial Value: ${inr(parseFloat(initial) || 0)}\nFinal Value: ${inr(parseFloat(final) || 0)}\nDuration: ${years} Years\n\nCAGR (Annualized): ${result.cagr.toFixed(2)}%\nAbsolute Return: ${result.absolute.toFixed(2)}%\n\nGenerated via KaruviLab`;
+  const parsedYears = parseFloat(years) || 0;
+  const summary = `CAGR Calculator Results\n----------------------\nInitial Value: ${inr(parseFloat(initial) || 0)}\nFinal Value: ${inr(parseFloat(final) || 0)}\nDuration: ${years} ${parsedYears === 1 ? 'Year' : 'Years'}\n\nCAGR (Annualized): ${result.cagr.toFixed(2)}%\nAbsolute Return: ${result.absolute.toFixed(2)}%\n\nGenerated via KaruviLab`;
 
   return (
     <div className="space-y-6">
@@ -84,7 +85,12 @@ const CAGRCalculatorClient = memo(function CAGRCalculatorClient() {
           </div>
         }
         output={
-          <div className="space-y-6">
+          <div className="space-y-6" aria-live="polite">
+            {!result.isValid && (
+              <div role="alert" className="p-3 rounded-xl bg-warning/10 border border-warning/30 text-xs font-medium text-warning">
+                Enter positive values greater than 0 for Initial Investment, Final Value, and Duration to compute CAGR.
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <MetricCard label="CAGR (Annualized)" value={result.cagr.toFixed(2) + "%"} accent sub="Geometric mean growth" />
               <MetricCard label="Absolute Return" value={result.absolute.toFixed(2) + "%"} sub="Total percentage gain" />

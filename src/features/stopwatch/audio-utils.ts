@@ -8,7 +8,7 @@ let audioCtx: AudioContext | null = null;
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   try {
-    if (!audioCtx) {
+    if (!audioCtx || audioCtx.state === 'closed') {
       const AudioCtxClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AudioCtxClass) {
         audioCtx = new AudioCtxClass();
@@ -30,6 +30,13 @@ export function unlockAudioContext(): void {
   }
 }
 
+export function closeAudioContext(): void {
+  if (audioCtx && audioCtx.state !== 'closed') {
+    audioCtx.close().catch(() => {});
+  }
+  audioCtx = null;
+}
+
 export function playBeep(frequency: number = 880, durationMs: number = 100, type: OscillatorType = 'sine'): void {
   const ctx = getAudioContext();
   if (!ctx) return;
@@ -46,6 +53,15 @@ export function playBeep(frequency: number = 880, durationMs: number = 100, type
 
     osc.connect(gain);
     gain.connect(ctx.destination);
+
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        gain.disconnect();
+      } catch {
+        // Ignore already disconnected nodes
+      }
+    };
 
     osc.start();
     osc.stop(ctx.currentTime + durationMs / 1000);

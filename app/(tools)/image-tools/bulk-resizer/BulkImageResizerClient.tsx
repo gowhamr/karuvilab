@@ -1,9 +1,8 @@
 "use client";
-import { useState, useRef } from "react";
-import { CATEGORIES } from "@/src/tool-registry";
+import { useState } from "react";
 import { workerManager } from "@/src/workers/manager";
 import { useObjectUrlManager } from "@/src/lib/hooks";
-import { useBatchStore, BatchItem, EMPTY_BATCH_ITEMS } from "@/src/store/useBatchStore";
+import { useBatchStore, BatchItem, BatchResult, EMPTY_BATCH_ITEMS } from "@/src/store/useBatchStore";
 import { BatchQueue } from "@/components/ui/BatchQueue";
 import { createZip, downloadBlob } from "@/src/lib/zip";
 import { safeImageProcess } from "@/src/features/image-compressor/utils/safe-process";
@@ -27,7 +26,7 @@ export default function BulkImageResizerClient() {
   const updateItem = useBatchStore(state => state.updateItem);
   const items = useBatchStore(state => state.items[toolId] || EMPTY_BATCH_ITEMS);
 
-  const resizeSingle = async (item: BatchItem): Promise<any> => {
+  const resizeSingle = async (item: BatchItem): Promise<BatchResult> => {
     const result = await safeImageProcess(async () => {
       let origW = 0;
       let origH = 0;
@@ -41,17 +40,20 @@ export default function BulkImageResizerClient() {
         } else {
           throw new Error('Fallback to Image');
         }
-      } catch (e) {
+      } catch {
         const tempUrl = createUrl(item.file);
-        const img = await new Promise<HTMLImageElement>((res, rej) => {
-          const im = new Image();
-          im.onload = () => res(im);
-          im.onerror = rej;
-          im.src = tempUrl;
-        });
-        origW = img.naturalWidth;
-        origH = img.naturalHeight;
-        revokeUrl(tempUrl);
+        try {
+          const img = await new Promise<HTMLImageElement>((res, rej) => {
+            const im = new Image();
+            im.onload = () => res(im);
+            im.onerror = rej;
+            im.src = tempUrl;
+          });
+          origW = img.naturalWidth;
+          origH = img.naturalHeight;
+        } finally {
+          revokeUrl(tempUrl);
+        }
       }
 
       let nw = parseInt(targetW) || 0;
@@ -108,8 +110,11 @@ export default function BulkImageResizerClient() {
 
   const processAll = async () => {
     setIsProcessing(true);
-    await startProcessing(toolId, resizeSingle);
-    setIsProcessing(false);
+    try {
+      await startProcessing(toolId, resizeSingle);
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const downloadAll = async () => {
@@ -162,7 +167,7 @@ export default function BulkImageResizerClient() {
                   type="checkbox" 
                   checked={lockRatio} 
                   onChange={e => setLockRatio(e.target.checked)} 
-                  className="w-5 h-5 rounded-lg border border-border checked:bg-blue checked:border-blue transition-all cursor-pointer appearance-none" 
+                  className="w-5 h-5 rounded-lg border border-border checked:bg-blue checked:border-blue transition-all cursor-pointer appearance-none focus-visible:ring-2 focus-visible:ring-border-focus outline-none" 
                 />
                 {lockRatio && <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-white text-xs font-black">✓</div>}
               </div>

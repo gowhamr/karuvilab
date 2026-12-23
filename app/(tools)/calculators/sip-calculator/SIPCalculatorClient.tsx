@@ -34,39 +34,40 @@ export default function SIPCalculatorClient() {
       inflation: '0',
       tax: '0',
       fee: '0',
-      // Legacy params support
-      stepUp: '0',
-      inflationRate: '0',
-      taxRate: '0',
-      feeRate: '0',
-      p: '10000',
-      r: '12',
-      t: '15',
-      s: '0',
+    },
+    aliases: {
+      p: 'monthly',
+      r: 'rate',
+      t: 'years',
+      s: 'step_up',
+      stepUp: 'step_up',
+      inflationRate: 'inflation',
+      taxRate: 'tax',
+      feeRate: 'fee',
     },
     debounceMs: 350,
   });
 
-  const monthly = parseFloat((state.monthly as string) || (state.p as string) || '10000') || 0;
-  const rate = parseFloat((state.rate as string) || (state.r as string) || '12') || 0;
-  const years = parseFloat((state.years as string) || (state.t as string) || '15') || 0;
-  const stepUp = parseFloat((state.step_up as string) || (state.stepUp as string) || (state.s as string) || '0') || 0;
+  const monthly = parseFloat((state.monthly as string) || '10000') || 0;
+  const rate = parseFloat((state.rate as string) || '12') || 0;
+  const years = parseFloat((state.years as string) || '15') || 0;
+  const stepUp = parseFloat((state.step_up as string) || '0') || 0;
   const lumpsum = parseFloat((state.lumpsum as string) || '0') || 0;
-  const inflation = parseFloat((state.inflation as string) || (state.inflationRate as string) || '0') || 0;
-  const tax = parseFloat((state.tax as string) || (state.taxRate as string) || '0') || 0;
-  const fee = parseFloat((state.fee as string) || (state.feeRate as string) || '0') || 0;
+  const inflation = parseFloat((state.inflation as string) || '0') || 0;
+  const tax = parseFloat((state.tax as string) || '0') || 0;
+  const fee = parseFloat((state.fee as string) || '0') || 0;
 
   const [showTable, setShowTable] = useState(false);
   const [isQrOpen, setIsQrOpen] = useState(false);
 
-  const setMonthly = useCallback((m: number) => setState({ monthly: String(m), p: String(m) }), [setState]);
-  const setRate = useCallback((r: number) => setState({ rate: String(r), r: String(r) }), [setState]);
-  const setYears = useCallback((y: number) => setState({ years: String(y), t: String(y) }), [setState]);
-  const setStepUp = useCallback((s: number) => setState({ step_up: String(s), stepUp: String(s), s: String(s) }), [setState]);
+  const setMonthly = useCallback((m: number) => setState({ monthly: String(m) }), [setState]);
+  const setRate = useCallback((r: number) => setState({ rate: String(r) }), [setState]);
+  const setYears = useCallback((y: number) => setState({ years: String(y) }), [setState]);
+  const setStepUp = useCallback((s: number) => setState({ step_up: String(s) }), [setState]);
   const setLumpsum = useCallback((l: number) => setState({ lumpsum: String(l) }), [setState]);
-  const setInflation = useCallback((inf: number) => setState({ inflation: String(inf), inflationRate: String(inf) }), [setState]);
-  const setTax = useCallback((t: number) => setState({ tax: String(t), taxRate: String(t) }), [setState]);
-  const setFee = useCallback((f: number) => setState({ fee: String(f), feeRate: String(f) }), [setState]);
+  const setInflation = useCallback((inf: number) => setState({ inflation: String(inf) }), [setState]);
+  const setTax = useCallback((t: number) => setState({ tax: String(t) }), [setState]);
+  const setFee = useCallback((f: number) => setState({ fee: String(f) }), [setState]);
 
   const resetAll = useCallback(() => {
     setState({
@@ -78,14 +79,6 @@ export default function SIPCalculatorClient() {
       inflation: '0',
       tax: '0',
       fee: '0',
-      stepUp: '0',
-      inflationRate: '0',
-      taxRate: '0',
-      feeRate: '0',
-      p: '10000',
-      r: '12',
-      t: '15',
-      s: '0',
     });
   }, [setState]);
 
@@ -228,8 +221,8 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/sip-calculator/`
             <Accordion type="single" collapsible className="border-t border-border pt-2">
               <AccordionItem value="adjustments" className="border-none">
                 <AccordionTrigger className="py-2 hover:no-underline">
-                  <div className="flex items-center gap-2 text-blue">
-                    <Settings2 className="w-4 h-4" />
+                  <div className="flex items-center gap-2 text-primary">
+                    <Settings2 className="w-4 h-4" aria-hidden="true" />
                     <span className="text-sm font-bold uppercase tracking-wider">Advanced Adjustments</span>
                   </div>
                 </AccordionTrigger>
@@ -312,10 +305,10 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/sip-calculator/`
                   <button
                     type="button"
                     onClick={resetAll}
-                    className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap"
+                    className="flex items-center justify-center gap-1.5 min-h-11 bg-elevated border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     title="Reset to defaults"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                    <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" aria-hidden="true" />
                     <span>Reset</span>
                   </button>
                   <ShareButton
@@ -333,7 +326,7 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/sip-calculator/`
                   value={sipResponse.data.formattedFutureValue}
                   accent
                   className="bg-primary/5 border-primary/20 shadow-sm w-full min-w-0"
-                  valueClassName="text-2xl sm:text-4xl text-blue leading-tight font-bold font-mono"
+                  valueClassName="text-2xl sm:text-4xl text-primary leading-tight font-bold font-mono tabular-nums"
                   sub={`From ${sipResponse.data.formattedTotalInvested} total invested over ${years} years`}
                   dataResultField="future-value"
                 />
@@ -351,8 +344,8 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/sip-calculator/`
                   label="Total Wealth Gains"
                   value={sipResponse.data.formattedTotalGains}
                   sub={`+${formatNumber(sipResponse.data.totalInvested > 0 ? (sipResponse.data.totalGains / sipResponse.data.totalInvested) * 100 : 0)}% profit yield`}
-                  className="bg-emerald-500/5 border-emerald-500/20"
-                  valueClassName="text-emerald-500 font-bold"
+                  className="bg-success/5 border-success/20"
+                  valueClassName="text-success font-bold tabular-nums"
                   dataResultField="total-gains"
                 />
                 <MetricCard
@@ -371,7 +364,7 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/sip-calculator/`
                     label="Net Post-Tax Value"
                     value={sipResponse.data.formattedNetFutureValue}
                     sub={`Estimated after ${tax}% LTCG tax on profits`}
-                    className="bg-blue/5 border-blue/20"
+                    className="bg-primary/5 border-primary/20"
                     dataResultField="net-future-value"
                   />
                 )}
@@ -380,19 +373,19 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/sip-calculator/`
                     label="Inflation-Adjusted Real Value"
                     value={sipResponse.data.formattedRealFutureValue}
                     sub={`Purchasing power at ${inflation}% annual inflation`}
-                    className="bg-amber-500/5 border-amber-500/20"
+                    className="bg-warning/5 border-warning/20"
                     dataResultField="real-future-value"
                   />
                 )}
               </div>
 
               {/* Summary Copy Banner */}
-              <div className="bg-surface-2/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              <div className="bg-elevated/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
                 <div className="space-y-0.5 min-w-0">
                   <p className="text-xs font-semibold text-text">
                     Maturity Corpus: {sipResponse.data.formattedFutureValue}
                   </p>
-                  <p className="text-[11px] text-text-muted font-mono truncate">
+                  <p className="text-xs text-text-muted font-mono truncate">
                     {sipResponse.data.formula}
                   </p>
                 </div>
@@ -405,12 +398,12 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/sip-calculator/`
               aria-live="assertive"
               data-error-code={sipResponse.error.code}
               data-error-message={sipResponse.error.message}
-              className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+              className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full"
             >
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1 min-w-0 flex-1">
-                  <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                  <h3 className="font-bold text-sm sm:text-base text-error">
                     Calculation Error
                   </h3>
                   <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -423,7 +416,7 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/sip-calculator/`
                 <button
                   type="button"
                   onClick={resetAll}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                  className="px-3.5 py-2 min-h-11 rounded-xl text-xs font-semibold bg-elevated border border-border text-text hover:text-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
                   Reset Defaults
                 </button>
@@ -465,9 +458,9 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/sip-calculator/`
                   <h2 className="text-lg font-bold text-text">Yearly Trajectory Schedule</h2>
                 </div>
                 <div className="overflow-x-auto rounded-2xl border border-border bg-surface shadow-sm">
-                  <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                  <table className="w-full text-left border-collapse text-xs sm:text-sm tabular-nums">
                     <thead>
-                      <tr className="bg-surface-2 border-b border-border text-[11px] font-bold uppercase tracking-wider text-text-muted">
+                      <tr className="bg-elevated border-b border-border text-xs font-bold uppercase tracking-wider text-text-muted">
                         <th className="px-4 py-3">Year</th>
                         <th className="px-4 py-3 text-right">Monthly SIP</th>
                         <th className="px-4 py-3 text-right">Cumulative Invested</th>
@@ -479,15 +472,15 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/sip-calculator/`
                       {sipResponse.data.projections.map((row) => (
                         <tr
                           key={row.year}
-                          className="hover:bg-surface-2/30 transition-colors"
+                          className="hover:bg-elevated/30 transition-colors"
                         >
                           <td className="px-4 py-3 text-text font-sans font-medium">Year {row.year}</td>
                           <td className="px-4 py-3 text-right text-text-muted">{formatCurrency(row.monthlyAmount)}</td>
                           <td className="px-4 py-3 text-right text-text">{formatCurrency(row.cumulativeInvested)}</td>
-                          <td className="px-4 py-3 text-right text-emerald-500 font-medium">
+                          <td className="px-4 py-3 text-right text-success font-medium">
                             +{formatCurrency(row.interestEarnedThisYear)}
                           </td>
-                          <td className="px-4 py-3 text-right font-bold text-blue">
+                          <td className="px-4 py-3 text-right font-bold text-primary">
                             {formatCurrency(row.endingBalance)}
                           </td>
                         </tr>

@@ -1,11 +1,5 @@
-import type { Metadata } from "next";
+import { ReactNode } from "react";
 
-export const metadata: Metadata = {
-  title: "Text Utility | KV",
-  description: "Transform and analyze text — case conversion, word count, whitespace cleanup, reverse text, and more.",
-  keywords: ["text utility", "text tools", "word counter", "case converter", "text transformer"],
-};
-
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default function Layout({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }

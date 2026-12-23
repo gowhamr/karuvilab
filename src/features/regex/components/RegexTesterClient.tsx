@@ -110,11 +110,17 @@ export default function RegexTesterClient() {
     try {
       const re = new RegExp(pattern, flagString);
       const matches: Match[] = [];
+      const startedAt = performance.now();
+      const MAX_MATCHES = 10000;
       if (flags.g) {
-        let m;
+        let m: RegExpExecArray | null;
         while ((m = re.exec(testString)) !== null) {
           matches.push({ value: m[0], index: m.index, groups: m.slice(1) });
-          if (!flags.g || re.lastIndex === m.index) break;
+          if (matches.length >= MAX_MATCHES || performance.now() - startedAt > 150) break;
+          if (m[0].length === 0) {
+            if (re.lastIndex >= testString.length) break;
+            re.lastIndex += 1;
+          }
         }
       } else {
         const m = re.exec(testString);
@@ -138,21 +144,16 @@ export default function RegexTesterClient() {
 
   const highlighted = useMemo(() => {
     if (!result || result.error || result.matches.length === 0) return null;
-    try {
-      const re = new RegExp(pattern, flagString.includes("g") ? flagString : flagString + "g");
-      const parts: { text: string; match: boolean }[] = [];
-      let last = 0;
-      testString.replace(re, (match, ...args) => {
-        const offset = args[args.length - 2] as number;
-        if (offset > last) parts.push({ text: testString.slice(last, offset), match: false });
-        parts.push({ text: match, match: true });
-        last = offset + match.length;
-        return match;
-      });
-      if (last < testString.length) parts.push({ text: testString.slice(last), match: false });
-      return parts;
-    } catch { return null; }
-  }, [pattern, flagString, testString, result]);
+    const parts: { text: string; match: boolean }[] = [];
+    let last = 0;
+    for (const m of result.matches) {
+      if (m.index > last) parts.push({ text: testString.slice(last, m.index), match: false });
+      if (m.value.length > 0) parts.push({ text: m.value, match: true });
+      last = Math.max(last, m.index + m.value.length);
+    }
+    if (last < testString.length) parts.push({ text: testString.slice(last), match: false });
+    return parts;
+  }, [testString, result]);
 
   useFocusModeIntegration({
     charCount: testString.length,
@@ -192,13 +193,16 @@ export default function RegexTesterClient() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-bold text-text-2">Flags</label>
-            <div className="flex flex-wrap gap-2">
+            <span className="text-sm font-bold text-text-2 block">Flags</span>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Regular expression flags">
               {(Object.keys(flags) as (keyof typeof flags)[]).map(f => (
                 <button
                   key={f}
+                  type="button"
+                  aria-pressed={flags[f]}
+                  aria-label={`Toggle ${f} flag`}
                   onClick={() => setFlags(prev => ({ ...prev, [f]: !prev[f] }))}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-mono font-bold border transition-all ${flags[f] ? "bg-blue text-white border-blue" : "bg-bg border-border text-text-2 hover:border-blue"}`}
+                  className={`min-w-11 min-h-11 px-3 py-2 rounded-lg text-sm font-mono font-bold border transition-all ${flags[f] ? "bg-primary text-white border-primary" : "bg-bg border-border text-text-2 hover:border-primary"}`}
                 >
                   {f}
                 </button>
@@ -244,7 +248,7 @@ export default function RegexTesterClient() {
           <h2 className="text-sm font-bold text-text-2">Results</h2>
           
           {result?.error && (
-            <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-sm text-red-500 font-mono">
+            <div role="alert" className="bg-error/10 border border-error/20 rounded-xl p-3 text-sm text-error font-mono">
               Invalid regex: {result.error}
             </div>
           )}
@@ -360,27 +364,31 @@ export default function RegexTesterClient() {
 
           <div className="relative w-full border-b border-border/50 pb-2">
             <div 
-              className="absolute left-0 top-0 bottom-2 w-10 bg-gradient-to-r from-surface to-transparent pointer-events-none transition-opacity duration-200 z-content"
-              style={{ opacity: showLeftScrollBtn ? 1 : 0 }}
+              className={`absolute left-0 top-0 bottom-2 w-10 bg-gradient-to-r from-surface to-transparent pointer-events-none transition-opacity duration-200 z-content ${
+                showLeftScrollBtn ? "opacity-100" : "opacity-0"
+              }`}
             />
             <div 
-              className="absolute right-0 top-0 bottom-2 w-10 bg-gradient-to-l from-surface to-transparent pointer-events-none transition-opacity duration-200 z-content"
-              style={{ opacity: showRightScrollBtn ? 1 : 0 }}
+              className={`absolute right-0 top-0 bottom-2 w-10 bg-gradient-to-l from-surface to-transparent pointer-events-none transition-opacity duration-200 z-content ${
+                showRightScrollBtn ? "opacity-100" : "opacity-0"
+              }`}
             />
 
             {showLeftScrollBtn && (
-              <button 
+              <button
+                type="button"
                 onClick={() => scrollContainerRef.current?.scrollBy({ left: -200, behavior: "smooth" })}
-                className="absolute left-1 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-surface border border-border shadow-sm flex items-center justify-center text-text-2 hover:bg-bg hover:text-blue transition-all z-above cursor-pointer hidden md:flex"
+                className="absolute left-1 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-surface border border-border shadow-sm flex items-center justify-center text-text-2 hover:bg-bg hover:text-primary transition-all z-above cursor-pointer hidden md:flex"
                 aria-label="Scroll left"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
             )}
             {showRightScrollBtn && (
-              <button 
+              <button
+                type="button"
                 onClick={() => scrollContainerRef.current?.scrollBy({ left: 200, behavior: "smooth" })}
-                className="absolute right-1 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-surface border border-border shadow-sm flex items-center justify-center text-text-2 hover:bg-bg hover:text-blue transition-all z-above cursor-pointer hidden md:flex"
+                className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-surface border border-border shadow-sm flex items-center justify-center text-text-2 hover:bg-bg hover:text-primary transition-all z-above cursor-pointer hidden md:flex"
                 aria-label="Scroll right"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -397,14 +405,16 @@ export default function RegexTesterClient() {
                 return (
                   <button
                     key={catItem.id}
+                    type="button"
+                    aria-pressed={isActive}
                     onClick={(e) => {
                       setActiveLibCategory(catItem.id);
                       e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
                     }}
-                    className={`snap-start px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border select-none cursor-pointer ${
+                    className={`snap-start min-h-11 px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all border select-none cursor-pointer ${
                       isActive 
-                        ? "bg-blue text-white border-blue shadow-sm shadow-blue/20" 
-                        : "bg-bg text-text-2 border-border hover:border-blue/50 hover:text-blue"
+                        ? "bg-primary text-white border-primary shadow-sm shadow-primary/20" 
+                        : "bg-bg text-text-2 border-border hover:border-primary/50 hover:text-primary"
                     }`}
                   >
                     {catItem.label}
@@ -441,12 +451,14 @@ export default function RegexTesterClient() {
                         /{pat.pattern}/
                       </span>
                       <button
+                        type="button"
                         onClick={() => handleCopyPattern(pat.id, pat.pattern)}
-                        className="text-text-4 hover:text-blue p-0.5 rounded hover:bg-bg transition-colors shrink-0"
+                        className="min-w-11 min-h-11 flex items-center justify-center text-text-4 hover:text-primary rounded hover:bg-bg transition-colors shrink-0"
                         title="Copy regular expression"
+                        aria-label={`Copy regex for ${pat.label}`}
                       >
                         {copiedPatternId === pat.id ? (
-                          <Check className="w-3.5 h-3.5 text-green-500" />
+                          <Check className="w-3.5 h-3.5 text-success" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}

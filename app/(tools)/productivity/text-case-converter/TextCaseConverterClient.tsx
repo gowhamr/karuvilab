@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useId } from "react";
 import { ToolInput } from "@/components/ui/ToolInput";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 import { ToolResultArea } from "@/components/ui/ToolResultArea";
@@ -30,9 +30,15 @@ const CASE_OPTIONS: { label: string; value: CaseType }[] = [
   { label: "aLtErNaTiNg cAsE", value: "alternating" },
 ];
 
+function extractWords(text: string): string[] {
+  const matches = text.match(/[\p{Lu}]{2,}(?=[\p{Lu}][\p{Ll}\p{N}]|\b)|[\p{Lu}]?[\p{Ll}\p{N}]+|[\p{Lu}]+|[\p{N}]+/gu);
+  return matches ?? [];
+}
+
 export default function TextCaseConverterClient() {
   const [input, setInput] = useState("");
   const [activeCase, setActiveCase] = useState<CaseType>("upper");
+  const inputId = useId();
 
   const convertText = useCallback((text: string, type: CaseType) => {
     if (!text) return "";
@@ -43,24 +49,38 @@ export default function TextCaseConverterClient() {
       case "lower":
         return text.toLowerCase();
       case "sentence":
-        return text.toLowerCase().replace(/(^\s*\w|[\.\!\?]\s*\w)/g, (c) => c.toUpperCase());
+        return text.toLowerCase().replace(/(^\s*\p{L}|[.!?]\s+\p{L})/gu, (c) => c.toUpperCase());
       case "title":
-        return text.toLowerCase().split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-      case "camel":
-        return text.toLowerCase().replace(/[^a-zA-Z0-9]+(.)/g, (m, chr) => chr.toUpperCase());
-      case "pascal":
-        const camel = text.toLowerCase().replace(/[^a-zA-Z0-9]+(.)/g, (m, chr) => chr.toUpperCase());
-        return camel.charAt(0).toUpperCase() + camel.slice(1);
+        return text
+          .toLowerCase()
+          .replace(/\b(\p{L})(\p{L}*)/gu, (_, first: string, rest: string) => first.toUpperCase() + rest);
+      case "camel": {
+        const words = extractWords(text);
+        if (words.length === 0) return "";
+        return words
+          .map((w, i) => {
+            const low = w.toLowerCase();
+            return i === 0 ? low : low.charAt(0).toUpperCase() + low.slice(1);
+          })
+          .join("");
+      }
+      case "pascal": {
+        const words = extractWords(text);
+        return words
+          .map((w) => {
+            const low = w.toLowerCase();
+            return low.charAt(0).toUpperCase() + low.slice(1);
+          })
+          .join("");
+      }
       case "snake":
-        return text.match(/[A-Z]{2,}(?=[A-Z][a-z]+[0-9]*|\b)|[A-Z]?[a-z]+[0-9]*|[A-Z]|[0-9]+/g)
-          ?.map(x => x.toLowerCase())
-          .join('_') || "";
+        return extractWords(text).map((x) => x.toLowerCase()).join("_");
       case "kebab":
-        return text.match(/[A-Z]{2,}(?=[A-Z][a-z]+[0-9]*|\b)|[A-Z]?[a-z]+[0-9]*|[A-Z]|[0-9]+/g)
-          ?.map(x => x.toLowerCase())
-          .join('-') || "";
+        return extractWords(text).map((x) => x.toLowerCase()).join("-");
       case "alternating":
-        return text.split('').map((c, i) => i % 2 === 0 ? c.toLowerCase() : c.toUpperCase()).join('');
+        return Array.from(text)
+          .map((c, i) => (i % 2 === 0 ? c.toLowerCase() : c.toUpperCase()))
+          .join("");
       default:
         return text;
     }
@@ -72,8 +92,11 @@ export default function TextCaseConverterClient() {
     <ToolWorkspace
       input={
         <div className="space-y-4">
-          <label className="text-sm font-black uppercase tracking-widest text-text-muted">Input Text</label>
+          <label htmlFor={inputId} className="text-sm font-black uppercase tracking-widest text-text-muted block">
+            Input Text
+          </label>
           <ToolInput
+            id={inputId}
             value={input}
             onChange={setInput}
             placeholder="Paste or type your text here..."
@@ -83,9 +106,10 @@ export default function TextCaseConverterClient() {
       }
       optionsPanel={
         <div className="space-y-4">
-          <label className="text-sm font-black uppercase tracking-widest text-text-muted">Choose Case</label>
+          <span className="text-sm font-black uppercase tracking-widest text-text-muted block">Choose Case</span>
           <ToggleGroup.Root
             type="single"
+            aria-label="Target text case style"
             value={activeCase}
             onValueChange={(val) => val && setActiveCase(val as CaseType)}
             className="flex flex-wrap gap-2"
@@ -95,10 +119,10 @@ export default function TextCaseConverterClient() {
                 key={opt.value}
                 value={opt.value}
                 className={cn(
-                  "px-4 py-2 rounded-xl text-tiny font-bold uppercase tracking-widest-sm border transition-all",
+                  "min-h-11 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all",
                   activeCase === opt.value
-                    ? "bg-blue border-blue text-white shadow-md shadow-blue/10"
-                    : "bg-surface border-border text-text-muted hover:border-blue/30 hover:text-blue"
+                    ? "bg-primary border-primary text-white shadow-md shadow-primary/10"
+                    : "bg-surface border-border text-text-muted hover:border-primary/30 hover:text-primary"
                 )}
               >
                 {opt.label}

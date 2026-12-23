@@ -136,7 +136,7 @@ export default function ImageSeoClient() {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    blobManager.revoke(url);
+    setTimeout(() => blobManager.revoke(url), 1000);
   };
 
   return (

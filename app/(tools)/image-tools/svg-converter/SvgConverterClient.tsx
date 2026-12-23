@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { m } from "framer-motion";
 import {
   Download,
@@ -64,6 +64,7 @@ export default function SvgConverterClient() {
   const [isProcessing, setIsProcessing] = useAsyncSafeState<boolean>(false);
   const [resultBlob, setResultBlob] = useState<Blob | null>(null);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
+  const resultUrlRef = useRef<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Load SVG file
@@ -73,7 +74,10 @@ export default function SvgConverterClient() {
 
     // Reset previous object URLs
     if (originalUrl) revokeUrl(originalUrl);
-    if (resultUrl) revokeUrl(resultUrl);
+    if (resultUrlRef.current) {
+      revokeUrl(resultUrlRef.current);
+      resultUrlRef.current = null;
+    }
 
     setError(null);
     setResultBlob(null);
@@ -195,7 +199,11 @@ export default function SvgConverterClient() {
     const h = parseInt(targetHeight, 10);
 
     if (isNaN(w) || isNaN(h) || w <= 0 || h <= 0) {
-      setError("Please specify valid width and height dimensions.");
+      setError("Please specify valid positive width and height dimensions.");
+      return;
+    }
+    if (w > 16384 || h > 16384) {
+      setError("Dimensions exceed 16384 px browser canvas limit. Please choose a smaller size.");
       return;
     }
 
@@ -271,9 +279,12 @@ export default function SvgConverterClient() {
 
       if (!pngBlob) throw new Error("Failed to export PNG blob from canvas.");
 
-      if (resultUrl) revokeUrl(resultUrl);
+      if (resultUrlRef.current) {
+        revokeUrl(resultUrlRef.current);
+      }
 
       const url = createUrl(pngBlob);
+      resultUrlRef.current = url;
       setResultBlob(pngBlob);
       setResultUrl(url);
     } catch (err) {
@@ -291,7 +302,6 @@ export default function SvgConverterClient() {
     origHeight,
     bgColor,
     createUrl,
-    resultUrl,
     revokeUrl,
     setIsProcessing,
   ]);
@@ -309,7 +319,10 @@ export default function SvgConverterClient() {
   // Reset tool
   const handleReset = () => {
     if (originalUrl) revokeUrl(originalUrl);
-    if (resultUrl) revokeUrl(resultUrl);
+    if (resultUrlRef.current) {
+      revokeUrl(resultUrlRef.current);
+      resultUrlRef.current = null;
+    }
 
     setFile(null);
     setOriginalUrl(null);
@@ -350,27 +363,29 @@ export default function SvgConverterClient() {
         ) : (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold uppercase tracking-widest text-text-3 flex items-center gap-2">
-                <Sliders className="w-4 h-4 text-blue" />
+              <span className="text-xs font-bold uppercase tracking-widest text-text-3 flex items-center gap-2">
+                <Sliders className="w-4 h-4 text-primary" aria-hidden="true" />
                 Target Export Dimensions
-              </label>
+              </span>
               <button
                 type="button"
+                aria-pressed={lockRatio}
                 onClick={() => setLockRatio(!lockRatio)}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-2 min-h-11 rounded-lg text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                   lockRatio
-                    ? "bg-blue/10 text-blue border border-blue/20"
+                    ? "bg-primary/10 text-primary border border-primary/20"
                     : "bg-bg text-text-muted border border-border hover:text-text-3"
                 }`}
                 title={lockRatio ? "Aspect ratio locked" : "Aspect ratio unlocked"}
               >
-                {lockRatio ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                {lockRatio ? <Lock className="w-3.5 h-3.5" aria-hidden="true" /> : <Unlock className="w-3.5 h-3.5" aria-hidden="true" />}
                 <span>{lockRatio ? "Locked Ratio" : "Unlocked"}</span>
               </button>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <ToolInput
+                id="svg-target-width"
                 label="Width (px)"
                 type="number"
                 value={targetWidth}
@@ -378,6 +393,7 @@ export default function SvgConverterClient() {
                 placeholder="800"
               />
               <ToolInput
+                id="svg-target-height"
                 label="Height (px)"
                 type="number"
                 value={targetHeight}
@@ -388,17 +404,17 @@ export default function SvgConverterClient() {
 
             {/* Quick Scale Presets */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-text-3 flex items-center gap-1.5">
-                <Scaling className="w-3.5 h-3.5 text-blue" />
+              <span className="text-xs font-semibold text-text-3 flex items-center gap-1.5">
+                <Scaling className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                 Scale Multiplier
-              </label>
+              </span>
               <div className="grid grid-cols-4 gap-2">
                 {PRESET_SCALES.map((ps) => (
                   <button
                     key={ps.label}
                     type="button"
                     onClick={() => applyScale(ps.factor)}
-                    className="py-2 px-3 bg-bg hover:bg-surface border border-border hover:border-blue/50 rounded-xl text-xs font-bold text-text-2 hover:text-blue transition-all"
+                    className="py-2.5 min-h-11 px-3 bg-bg hover:bg-surface border border-border hover:border-primary/50 rounded-xl text-xs font-bold tabular-nums text-text-2 hover:text-primary transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     {ps.label}
                   </button>
@@ -408,17 +424,17 @@ export default function SvgConverterClient() {
 
             {/* Quick Resolution Presets */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-text-3 flex items-center gap-1.5">
-                <Maximize2 className="w-3.5 h-3.5 text-blue" />
+              <span className="text-xs font-semibold text-text-3 flex items-center gap-1.5">
+                <Maximize2 className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                 Preset Widths
-              </label>
+              </span>
               <div className="grid grid-cols-4 gap-2">
                 {PRESET_SIZES.map((sz) => (
                   <button
                     key={sz}
                     type="button"
                     onClick={() => applyPresetWidth(sz)}
-                    className="py-2 px-3 bg-bg hover:bg-surface border border-border hover:border-blue/50 rounded-xl text-xs font-bold text-text-2 hover:text-blue transition-all"
+                    className="py-2.5 min-h-11 px-3 bg-bg hover:bg-surface border border-border hover:border-primary/50 rounded-xl text-xs font-bold tabular-nums text-text-2 hover:text-primary transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     {sz}px
                   </button>
@@ -433,27 +449,28 @@ export default function SvgConverterClient() {
           <div className="space-y-6">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold uppercase tracking-widest text-text-3 flex items-center gap-2">
-                  <Palette className="w-4 h-4 text-blue" />
+                <span className="text-xs font-bold uppercase tracking-widest text-text-3 flex items-center gap-2">
+                  <Palette className="w-4 h-4 text-primary" aria-hidden="true" />
                   Canvas Background
-                </label>
+                </span>
                 <span className="text-xs font-mono font-semibold text-text-3 uppercase">
                   {bgColor}
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5" role="group" aria-label="Canvas background color">
                 {COLOR_PRESETS.map((c) => {
                   const isSelected = bgColor.toLowerCase() === c.value.toLowerCase();
                   return (
                     <button
                       key={c.value}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => setBgColor(c.value)}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold transition-all ${
+                      className={`flex items-center gap-2 px-3 py-2 min-h-11 rounded-xl border text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                         isSelected
-                          ? "bg-blue text-white border-blue shadow-sm"
-                          : "bg-bg border-border text-text-3 hover:border-blue/50"
+                          ? "bg-primary text-white border-primary shadow-sm"
+                          : "bg-bg border-border text-text-3 hover:border-primary/50"
                       }`}
                     >
                       {c.value === "transparent" ? (
@@ -477,7 +494,7 @@ export default function SvgConverterClient() {
                 type="button"
                 onClick={handleDownload}
                 disabled={!resultUrl || isProcessing}
-                className="w-full sm:flex-1 py-4 px-6 bg-blue text-white font-bold rounded-xl shadow-lg shadow-blue/20 hover:bg-blue/90 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all text-base"
+                className="w-full sm:flex-1 py-4 min-h-11 px-6 bg-primary text-white font-bold rounded-xl shadow-sm hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
                 {isProcessing ? (
                   <>
@@ -509,19 +526,19 @@ export default function SvgConverterClient() {
           <div className="space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-4">
               <div className="flex items-center gap-2 font-bold text-sm text-text">
-                <ImageIcon className="w-4 h-4 text-blue" />
+                <ImageIcon className="w-4 h-4 text-primary" aria-hidden="true" />
                 PNG Result Preview
               </div>
               {isProcessing && (
-                <div className="flex items-center gap-2 text-xs font-semibold text-blue animate-pulse">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <div role="status" aria-live="polite" className="flex items-center gap-2 text-xs font-semibold text-primary">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                   Rendering Canvas...
                 </div>
               )}
             </div>
 
             {/* Info stats banner */}
-            <div className="grid grid-cols-2 gap-3 p-3 bg-bg border border-border rounded-xl text-xs">
+            <div className="grid grid-cols-2 gap-3 p-3 bg-bg border border-border rounded-xl text-xs tabular-nums">
               <div>
                 <span className="text-text-muted font-medium block">Original SVG</span>
                 <span className="font-bold text-text text-sm">
@@ -532,7 +549,7 @@ export default function SvgConverterClient() {
 
               <div className="border-l border-border pl-3">
                 <span className="text-text-muted font-medium block">Rasterized PNG</span>
-                <span className="font-bold text-blue text-sm">
+                <span className="font-bold text-primary text-sm">
                   {targetWidth && targetHeight ? `${targetWidth} × ${targetHeight} px` : "Calculating..."}
                 </span>
                 {resultBlob && (
@@ -545,7 +562,7 @@ export default function SvgConverterClient() {
             <div className="relative min-h-[320px] max-h-[520px] bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] dark:bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:16px_16px] rounded-xl border border-border p-4 flex items-center justify-center overflow-hidden">
               {isProcessing && (
                 <div className="absolute inset-0 bg-surface/70 backdrop-blur-xs flex flex-col items-center justify-center gap-2 z-content">
-                  <Loader2 className="w-8 h-8 text-blue animate-spin" />
+                  <Loader2 className="w-8 h-8 text-primary animate-spin" aria-hidden="true" />
                   <span className="text-xs font-bold text-text-3">Rasterizing Vector...</span>
                 </div>
               )}
@@ -584,11 +601,12 @@ export default function SvgConverterClient() {
           {/* Error Notice */}
           {error && (
             <m.div
+              role="alert"
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="flex items-center gap-3 p-4 bg-red-500/10 border border-red-500/20 text-red-600 rounded-xl text-sm"
+              className="flex items-center gap-3 p-4 bg-error/10 border border-error/20 text-error rounded-xl text-sm"
             >
-              <AlertCircle className="w-5 h-5 shrink-0" />
+              <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>{error}</span>
             </m.div>
           )}

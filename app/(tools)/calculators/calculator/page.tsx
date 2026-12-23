@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function Page() {
   return (
-    <ToolShell toolId="calculator" title="calculator">
+    <ToolShell toolId="calculator" title="Calculator">
       <CalculatorClientWrapper />
     </ToolShell>
   );

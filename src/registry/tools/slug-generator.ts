@@ -3,22 +3,18 @@ import { ToolEntry } from '../types';
 export const slugGenerator: ToolEntry = {
   "id": "slug-generator",
   "name": "Slug Generator",
-  "desc": "Convert text into URL-friendly slug strings.",
+  "desc": "Convert titles and headings into clean, SEO-friendly URL slugs in single or bulk mode with custom separators, stop-word removal, and max length.",
   "href": "/developer-tools/slug-generator/",
   "category": "developer",
   "subCategory": "SEO Tools",
-  "icon": null,
-  "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "slug generator",
+    "url slug",
     "seo"
   ],
-  "input": null,
-  "output": null,
-  "related": [],
+  "related": ["seo-title", "url-encoder", "meta-tags", "seo-tools"],
   "requiresNetwork": false
 };

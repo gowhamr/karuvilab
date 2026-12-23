@@ -2,8 +2,8 @@ import { ToolEntry } from '../types';
 
 export const ogPreview: ToolEntry = {
   "id": "og-preview",
-  "name": "Og Preview",
-  "desc": "Preview Open Graph card layouts for social media platforms.",
+  "name": "Open Graph Preview",
+  "desc": "Preview how your page title, description, URL, and og:image render across Google Search, Facebook Open Graph, and Twitter/X Cards.",
   "href": "/developer-tools/og-preview/",
   "category": "developer",
   "subCategory": "SEO Tools",
@@ -11,14 +11,16 @@ export const ogPreview: ToolEntry = {
   "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "difficulty": "beginner",
+  "status": "stable",
   "keywords": [
     "og preview",
+    "open graph preview",
+    "twitter card preview",
     "seo"
   ],
   "input": null,
   "output": null,
-  "related": [],
+  "related": ["meta-tags", "seo-title", "robots-txt"],
   "requiresNetwork": false
 };

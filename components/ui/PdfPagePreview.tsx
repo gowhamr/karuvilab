@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { blobManager } from "@/src/lib/blob-manager";
+import { logger } from "@/src/lib/logger";
 
 interface PdfPagePreviewProps {
   file: File | Blob | ArrayBuffer;
@@ -39,7 +40,7 @@ export function PdfPagePreview({ file, pageIndex, width = 150, rotation = 0, cla
 
         let docParams;
         if (file instanceof ArrayBuffer) {
-          docParams = { data: file };
+          docParams = { data: file.slice(0) };
         } else {
           objectUrl = blobManager.create(file as Blob);
           docParams = { url: objectUrl };
@@ -48,7 +49,10 @@ export function PdfPagePreview({ file, pageIndex, width = 150, rotation = 0, cla
         loadingTask = pdfjsLib.getDocument(docParams);
         const pdfDoc = await loadingTask.promise;
         
-        if (!active) return;
+        if (!active) {
+          try { await pdfDoc.destroy(); } catch { /* ignore */ }
+          return;
+        }
         
         const page = await pdfDoc.getPage(pageIndex);
         if (!active) return;
@@ -74,8 +78,7 @@ export function PdfPagePreview({ file, pageIndex, width = 150, rotation = 0, cla
         await page.render(renderContext).promise;
         if (active) setLoading(false);
       } catch (err) {
-        // Suppress errors from cancelled rendering
-        if (active) console.error("Failed to render PDF page preview:", err);
+        if (active) logger.error("Failed to render PDF page preview", { error: err });
       }
     };
 
@@ -104,7 +107,7 @@ export function PdfPagePreview({ file, pageIndex, width = 150, rotation = 0, cla
       />
       {loading && (
         <div className="absolute inset-0 flex items-center justify-center bg-bg/50 backdrop-blur-sm rounded">
-          <Loader2 className="w-5 h-5 animate-spin text-blue" />
+          <Loader2 className="w-5 h-5 animate-spin text-primary" />
         </div>
       )}
     </div>

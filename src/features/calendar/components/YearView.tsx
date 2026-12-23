@@ -41,22 +41,23 @@ export function YearView() {
           const placeholders = Array.from({ length: startDayOfWeek });
 
           return (
-            <div 
+            <button
+              type="button"
               key={month.toISOString()} 
-              className="space-y-4 p-4 rounded-2xl hover:bg-surface-2/20 border border-transparent hover:border-border/20 transition-all cursor-pointer group"
+              className="text-left space-y-4 p-4 rounded-2xl hover:bg-elevated/40 border border-transparent hover:border-border/20 transition-all cursor-pointer group"
               onClick={() => {
                 setCurrentDate(monthStart);
                 setCurrentView('month');
               }}
             >
-              <h3 className="text-sm font-black text-text group-hover:text-indigo-500 transition-colors uppercase tracking-wider pl-1">
+              <h3 className="text-sm font-black text-text group-hover:text-primary transition-colors uppercase tracking-wider pl-1">
                 {format(month, 'MMMM')}
               </h3>
 
               <div className="grid grid-cols-7 gap-1 text-center">
                 {/* Weekday headers */}
                 {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, i) => (
-                  <span key={i} className="text-[9px] font-black text-text-4 uppercase">
+                  <span key={i} className="text-tiny font-black text-text-4 uppercase">
                     {day}
                   </span>
                 ))}
@@ -75,12 +76,12 @@ export function YearView() {
                   return (
                     <div 
                       key={day.toISOString()} 
-                      className="w-5 h-5 flex items-center justify-center relative text-[10px]"
+                      className="w-5 h-5 flex items-center justify-center relative text-tiny"
                     >
                       <span className={cn(
                         "w-4 h-4 flex items-center justify-center rounded-full font-bold",
-                        isCurrentDay ? "bg-indigo-600 text-white shadow-sm" : "text-text-2",
-                        hasEvents && !isCurrentDay && "border border-indigo-500/40 text-indigo-400 font-black"
+                        isCurrentDay ? "bg-primary text-light-text shadow-sm" : "text-text-2",
+                        hasEvents && !isCurrentDay && "border border-primary/40 text-primary font-black"
                       )}>
                         {format(day, 'd')}
                       </span>
@@ -88,7 +89,7 @@ export function YearView() {
                   );
                 })}
               </div>
-            </div>
+            </button>
           );
         })}
       </div>

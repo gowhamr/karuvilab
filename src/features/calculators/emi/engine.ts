@@ -89,23 +89,60 @@ export function calculateDeterministicEmi(
   const effectiveRate = Math.max(0, annualInterestRate + floatingRateDelta);
   const monthlyRate = effectiveRate / 12 / 100;
   const baseMonthlyEmi = calculateEmi(loanAmount, effectiveRate, tenureMonths);
+  let activeMonthlyEmi = baseMonthlyEmi;
+
+  // Aggregate valid one-time prepayments by month so duplicates sum instead of getting dropped
+  const oneTimePrepaymentByMonth = new Map<number, number>();
+  for (const entry of prepayments) {
+    if (
+      entry &&
+      Number.isFinite(entry.month) &&
+      entry.month >= 1 &&
+      Number.isFinite(entry.amount) &&
+      entry.amount > 0
+    ) {
+      const monthKey = Math.floor(entry.month);
+      oneTimePrepaymentByMonth.set(
+        monthKey,
+        (oneTimePrepaymentByMonth.get(monthKey) ?? 0) + entry.amount
+      );
+    }
+  }
 
   let balance = loanAmount;
   let totalInterestPaid = 0;
   let totalPrincipalPaid = 0;
+  let totalCashPaid = 0;
   const monthlySchedule: MonthlyAmortizationEntry[] = [];
   
   let currentMonth = 1;
   const maxSafetyMonths = tenureMonths * 2 + 120; // Bound loop execution safely
+  const moratoriumMonths =
+    moratorium && Number.isFinite(moratorium.months) && moratorium.months > 0
+      ? Math.floor(moratorium.months)
+      : 0;
 
-  while (balance > 0.01 && currentMonth <= maxSafetyMonths) {
+  while (balance > 0.001 && currentMonth <= maxSafetyMonths) {
+    // Prevent negative amortization runaway after a full moratorium if capitalized interest
+    // exceeds the initial EMI by re-amortizing over the remaining nominal tenure.
+    if (
+      moratoriumMonths > 0 &&
+      moratorium?.type === 'full' &&
+      currentMonth === moratoriumMonths + 1 &&
+      monthlyRate > 0 &&
+      balance * monthlyRate >= activeMonthlyEmi
+    ) {
+      const remainingNominalMonths = Math.max(1, tenureMonths - moratoriumMonths);
+      activeMonthlyEmi = calculateEmi(balance, effectiveRate, remainingNominalMonths);
+    }
+
     let interestThisMonth = balance * monthlyRate;
     let principalThisMonth = 0;
     let prepaymentThisMonth = 0;
-    let emiThisMonth = baseMonthlyEmi;
+    let emiThisMonth = activeMonthlyEmi;
 
     // Handle Moratorium
-    if (moratorium && currentMonth <= moratorium.months) {
+    if (moratorium && currentMonth <= moratoriumMonths) {
       if (moratorium.type === 'interest-only') {
         emiThisMonth = interestThisMonth;
         principalThisMonth = 0;
@@ -120,10 +157,14 @@ export function calculateDeterministicEmi(
       principalThisMonth = emiThisMonth - interestThisMonth;
 
       // Handle Prepayments
-      const oneTimePrep = prepayments.find(p => p.month === currentMonth)?.amount || 0;
-      const recPrep = (recurringPrepayment && currentMonth >= recurringPrepayment.startMonth)
-        ? recurringPrepayment.amount
-        : 0;
+      const oneTimePrep = oneTimePrepaymentByMonth.get(currentMonth) ?? 0;
+      const recPrep =
+        recurringPrepayment &&
+        Number.isFinite(recurringPrepayment.amount) &&
+        recurringPrepayment.amount > 0 &&
+        currentMonth >= Math.max(1, Math.floor(recurringPrepayment.startMonth || 1))
+          ? recurringPrepayment.amount
+          : 0;
 
       prepaymentThisMonth = oneTimePrep + recPrep;
 
@@ -141,6 +182,7 @@ export function calculateDeterministicEmi(
     balance -= (principalThisMonth + prepaymentThisMonth);
     totalInterestPaid += interestThisMonth;
     totalPrincipalPaid += (principalThisMonth + prepaymentThisMonth);
+    totalCashPaid += emiThisMonth + prepaymentThisMonth;
 
     monthlySchedule.push({
       month: currentMonth,
@@ -157,48 +199,57 @@ export function calculateDeterministicEmi(
     currentMonth++;
   }
 
-  // Aggregate into yearly schedule
+  // Aggregate into yearly schedule with exact carry-over startingBalance (accurate even under full moratorium)
   const yearlySchedule: YearlyAmortizationEntry[] = [];
-  const totalYears = Math.ceil(monthlySchedule.length / 12);
+  const monthsByYear = new Map<number, MonthlyAmortizationEntry[]>();
+  for (const m of monthlySchedule) {
+    const arr = monthsByYear.get(m.year);
+    if (arr) {
+      arr.push(m);
+    } else {
+      monthsByYear.set(m.year, [m]);
+    }
+  }
 
-  for (let y = 1; y <= totalYears; y++) {
-    const yearMonths = monthlySchedule.filter(m => m.year === y);
-    if (yearMonths.length === 0) continue;
-
-    const firstMonthOfYear = yearMonths[0];
+  let runningYearStartBalance = loanAmount;
+  for (const [y, yearMonths] of monthsByYear.entries()) {
     const lastMonthOfYear = yearMonths[yearMonths.length - 1];
-    if (!firstMonthOfYear || !lastMonthOfYear) continue;
+    if (!lastMonthOfYear) continue;
 
-    const startingBalance = firstMonthOfYear.endingBalance + firstMonthOfYear.principalPaid + firstMonthOfYear.prepaymentPaid;
     const yearPrincipal = yearMonths.reduce((acc, curr) => acc + curr.principalPaid, 0);
     const yearInterest = yearMonths.reduce((acc, curr) => acc + curr.interestPaid, 0);
     const yearPrepayment = yearMonths.reduce((acc, curr) => acc + curr.prepaymentPaid, 0);
 
     yearlySchedule.push({
       year: y,
-      startingBalance: Math.round(startingBalance * 100) / 100,
+      startingBalance: Math.round(runningYearStartBalance * 100) / 100,
       principalPaid: Math.round(yearPrincipal * 100) / 100,
       interestPaid: Math.round(yearInterest * 100) / 100,
       prepaymentPaid: Math.round(yearPrepayment * 100) / 100,
       endingBalance: Math.round(lastMonthOfYear.endingBalance * 100) / 100,
     });
+    runningYearStartBalance = lastMonthOfYear.endingBalance;
   }
 
-  // Calculate Prepayment Savings against baseline standard schedule
+  const netPrincipalRepaid = Math.max(0, loanAmount - Math.max(0, balance));
+  const trueTotalInterest = Math.max(totalInterestPaid, totalCashPaid - netPrincipalRepaid);
+
+  // Calculate Prepayment Savings against baseline schedule (preserving moratorium & floating delta)
   let savings;
   const hasPrepayments =
-    (prepayments && prepayments.length > 0 && prepayments.some(p => p.amount > 0)) ||
-    (recurringPrepayment && recurringPrepayment.amount > 0);
+    oneTimePrepaymentByMonth.size > 0 ||
+    (recurringPrepayment && Number.isFinite(recurringPrepayment.amount) && recurringPrepayment.amount > 0);
 
   if (hasPrepayments) {
     const baseline = calculateDeterministicEmi({
       loanAmount,
       annualInterestRate,
       tenureMonths,
+      moratorium,
       floatingRateDelta,
     });
     if (baseline.success) {
-      const interestSaved = Math.max(0, baseline.data.totalInterest - totalInterestPaid);
+      const interestSaved = Math.max(0, baseline.data.totalInterest - trueTotalInterest);
       const monthsSaved = Math.max(0, baseline.data.effectiveTenureMonths - monthlySchedule.length);
       savings = {
         interestSaved: Math.round(interestSaved * 100) / 100,
@@ -208,12 +259,15 @@ export function calculateDeterministicEmi(
     }
   }
 
-  const roundedEmi = Math.round(baseMonthlyEmi * 100) / 100;
-  const roundedTotalInterest = Math.round(totalInterestPaid * 100) / 100;
+  const roundedEmi = Math.round(activeMonthlyEmi * 100) / 100;
+  const roundedTotalInterest = Math.round(trueTotalInterest * 100) / 100;
   const totalPayment = loanAmount + roundedTotalInterest;
   const interestRatioPercent = totalPayment > 0 ? (roundedTotalInterest / totalPayment) * 100 : 0;
 
-  const formula = `E = ${formatCurrency(loanAmount)} × (${effectiveRate}%/12) × [1 + (${effectiveRate}%/12)]^${tenureMonths} / [1 + (${effectiveRate}%/12)]^${tenureMonths} - 1 = ${formatCurrency(roundedEmi)}/mo`;
+  const formula =
+    effectiveRate === 0
+      ? `E = ${formatCurrency(loanAmount)} / ${tenureMonths} = ${formatCurrency(roundedEmi)}/mo (0% interest)`
+      : `E = ${formatCurrency(loanAmount)} × (${effectiveRate}%/12) × [1 + (${effectiveRate}%/12)]^${tenureMonths} / ([1 + (${effectiveRate}%/12)]^${tenureMonths} − 1) = ${formatCurrency(roundedEmi)}/mo`;
 
   return {
     success: true,

@@ -19,7 +19,7 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { toolId } = await params;
+  const { category, toolId } = await params;
   const config = toolConfigMap.get(toolId);
   
   if (!config) return {};
@@ -28,6 +28,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: config.seo.title,
     description: config.seo.description,
     keywords: config.seo.keywords,
+    alternates: { canonical: `https://karuvilab.com/v2/${category}/${toolId}/` },
+    robots: { index: false, follow: false },
   };
 }
 

@@ -2,23 +2,21 @@ import { ToolEntry } from '../types';
 
 export const xmlFormatter: ToolEntry = {
   "id": "xml-formatter",
-  "name": "Xml Formatter",
-  "desc": "Format and prettify nested XML documents to inspect data tags.",
+  "name": "XML Formatter",
+  "desc": "Format, minify, and validate XML documents locally in your browser with configurable indentation, syntax error reporting, and element statistics.",
   "href": "/developer-tools/xml-formatter/",
   "category": "developer",
   "subCategory": "Formatters & Minifiers",
-  "icon": null,
-  "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "xml formatter",
+    "xml validator",
     "developer"
   ],
-  "input": null,
-  "output": null,
-  "related": [],
+  "input": "code",
+  "output": "code",
+  "related": ["json-formatter", "yaml-json-converter", "swift-mt-mx", "saml-decoder"],
   "requiresNetwork": false
 };

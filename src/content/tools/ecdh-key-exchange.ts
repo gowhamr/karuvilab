@@ -54,15 +54,15 @@ sequenceDiagram
 
 The Diffie-Hellman protocol was originally invented using massive prime numbers (like RSA). Modern systems use **Elliptic Curve Cryptography (ECC)** because it provides the same security with vastly smaller keys and faster math.
 
-An Elliptic Curve looks like $y^2 = x^3 + ax + b$. 
+An Elliptic Curve looks like <code>y<sup>2</sup> = x<sup>3</sup> + ax + b</code>. 
 1. The shared starting point on the curve is the **Generator Point (G)**.
-2. A Private Key ($d$) is just a massive random integer.
-3. The Public Key ($Q$) is calculated by "adding" point G to itself $d$ times: $Q = d \\times G$.
-4. **The Discrete Logarithm Problem:** If an attacker knows G and Q, there is no known mathematical shortcut to figure out how many times ($d$) it was multiplied.
+2. A Private Key (<code>d</code>) is just a massive random integer.
+3. The Public Key (<code>Q</code>) is calculated by "adding" point G to itself <code>d</code> times: <code>Q = d × G</code>.
+4. **The Discrete Logarithm Problem:** If an attacker knows G and Q, there is no known mathematical shortcut to figure out how many times (<code>d</code>) it was multiplied.
 
 **The Key Exchange Math:**
-- Alice calculates: $Shared = d_{Alice} \\times Q_{Bob}$
-- Bob calculates: $Shared = d_{Bob} \\times Q_{Alice}$
+- Alice calculates: <code>Shared = d<sub>Alice</sub> × Q<sub>Bob</sub></code>
+- Bob calculates: <code>Shared = d<sub>Bob</sub> × Q<sub>Alice</sub></code>
 - Because multiplication is commutative, both calculations land on the exact same point on the elliptic curve!
 
 ---

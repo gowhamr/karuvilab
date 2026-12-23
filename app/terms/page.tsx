@@ -1,8 +1,11 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | KaruviLab",
+  title: "Terms of Service",
   description: "Read the Terms of Service for KaruviLab. Understand permitted usage, intellectual property, and user responsibilities when using our browser-native tools.",
+  alternates: {
+    canonical: "https://karuvilab.com/terms/",
+  },
 };
 
 export default function TermsOfService() {

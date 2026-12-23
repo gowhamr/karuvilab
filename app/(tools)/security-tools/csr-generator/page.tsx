@@ -14,7 +14,7 @@ export const metadata: Metadata = generateToolMetadata(toolId);
 export default function Page() {
   return (
     <ToolShell
-      title="CSR Generator & Inspector"
+      title="CSR Generator"
       description="Generate PKCS#10 Certificate Signing Requests (CSR) and private keys directly inside your browser."
       category={cat}
       toolId={toolId}

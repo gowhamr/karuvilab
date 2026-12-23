@@ -28,17 +28,17 @@ const TILE_STYLES: Record<number, { bg: string; text: string; font: string }> = 
   4:    { bg: "bg-surface-elevated/80 border border-border text-text font-bold", text: "text-text", font: "text-3xl font-bold" },
   8:    { bg: "bg-primary/20 border border-primary/40 text-primary font-bold", text: "text-primary", font: "text-3xl font-bold" },
   16:   { bg: "bg-primary/40 border border-primary/60 text-primary font-black", text: "text-primary", font: "text-3xl font-black" },
-  32:   { bg: "bg-primary text-white font-black", text: "text-white", font: "text-3xl font-black" },
-  64:   { bg: "bg-primary/90 text-white font-black", text: "text-white", font: "text-3xl font-black" },
-  128:  { bg: "bg-amber-500/20 border border-amber-500/40 text-amber-500 font-bold", text: "text-amber-500", font: "text-2xl font-bold" },
-  256:  { bg: "bg-amber-500/40 border border-amber-500/60 text-amber-500 font-bold", text: "text-amber-500", font: "text-2xl font-bold" },
-  512:  { bg: "bg-amber-500 text-white font-bold", text: "text-white", font: "text-2xl font-bold" },
-  1024: { bg: "bg-emerald-500 text-white font-black", text: "text-white", font: "text-xl font-black" },
-  2048: { bg: "bg-emerald-600 text-white font-black shadow-lg shadow-emerald-500/20 animate-pulse", text: "text-white", font: "text-xl font-black" },
+  32:   { bg: "bg-primary text-light-text font-black", text: "text-light-text", font: "text-3xl font-black" },
+  64:   { bg: "bg-primary/90 text-light-text font-black", text: "text-light-text", font: "text-3xl font-black" },
+  128:  { bg: "bg-warning/20 border border-warning/40 text-text font-bold", text: "text-text", font: "text-2xl font-bold" },
+  256:  { bg: "bg-warning/40 border border-warning/60 text-text font-bold", text: "text-text", font: "text-2xl font-bold" },
+  512:  { bg: "bg-warning text-light-text font-bold", text: "text-light-text", font: "text-2xl font-bold" },
+  1024: { bg: "bg-success/85 text-light-text font-black", text: "text-light-text", font: "text-xl font-black" },
+  2048: { bg: "bg-success text-light-text font-black shadow-lg motion-safe:animate-pulse", text: "text-light-text", font: "text-xl font-black" },
 };
 
 function getTileStyle(val: number) {
-  return TILE_STYLES[val] ?? { bg: "bg-emerald-700 text-white font-black", text: "text-white", font: "text-lg font-black" };
+  return TILE_STYLES[val] ?? { bg: "bg-success text-light-text font-black", text: "text-light-text", font: "text-lg font-black" };
 }
 
 // ─── Game Logic ───────────────────────────────────────────────────────────────
@@ -179,27 +179,22 @@ export default function Game2048Client() {
 
   const applyMove = useCallback((dir: Direction) => {
     if (gameOver) return;
-    setGrid(prev => {
-      const { grid: next, score: gained, moved } = moveGrid(prev, dir);
-      if (!moved) return prev;
+    const { grid: next, score: gained, moved } = moveGrid(grid, dir);
+    if (!moved) return;
 
-      // Save history before applying move
-      setHistory(h => {
-        const nextHistory = [{ grid: prev, score }, ...h];
-        if (nextHistory.length > UNDO_LIMIT) nextHistory.pop();
-        return nextHistory;
-      });
+    const withTile = addRandomTile(next);
+    const nextScore = score + gained;
 
-      const withTile = addRandomTile(next);
-      setScore(s => {
-        const ns = s + gained;
-        setBest(b => Math.max(b, ns));
-        return ns;
-      });
-      if (isGameOver(withTile)) setGameOver(true);
-      return withTile;
+    setHistory(h => {
+      const nextHistory = [{ grid, score }, ...h];
+      if (nextHistory.length > UNDO_LIMIT) nextHistory.pop();
+      return nextHistory;
     });
-  }, [gameOver, score]);
+    setGrid(withTile);
+    setScore(nextScore);
+    setBest(b => Math.max(b, nextScore));
+    if (isGameOver(withTile)) setGameOver(true);
+  }, [grid, gameOver, score]);
 
   const undoMove = useCallback(() => {
     if (history.length === 0 || gameOver) return;

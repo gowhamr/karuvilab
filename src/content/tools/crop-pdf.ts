@@ -76,9 +76,9 @@ If cropping is dangerous for security, why do we use it?
 `,
   howTo: [
     "**Step 1:** Upload your target PDF.",
-    "**Step 2:** Click and drag on the document to draw your Crop Box.",
-    "**Step 3:** Apply the crop. The tool will instantly modify the CropBox coordinates.",
-    "**Step 4:** Download the new file. (WARNING: Do not use this tool to hide sensitive information. The cropped data is still retrievable)."
+    "**Step 2:** Enter your CropBox coordinates (`x`, `y`, `width`, and `height` in PDF points, 72 points per inch) to define the visible area.",
+    "**Step 3:** Click 'Crop PDF' to update the CropBox coordinates across all pages locally in a Web Worker.",
+    "**Step 4:** Download the cropped file. (WARNING: Do not use this tool to hide sensitive information. The cropped data is still retrievable)."
   ],
   faq: [
     {
@@ -88,10 +88,22 @@ If cropping is dangerous for security, why do we use it?
     {
       question: "Why did my file size stay the same after cropping?",
       answer: "Because no data was deleted! Only a few coordinate numbers in the file header were changed to tell the viewer to 'zoom in' on a specific area."
+    },
+    {
+      question: "What units do x, y, width, and height use?",
+      answer: "PDF coordinates are measured in points (pt), where 72 points equal 1 inch, and (0, 0) starts at the bottom-left corner of the page."
     }
   ],
-  useCases: [],
-  examples: [],
+  useCases: [
+    "Trimming excess whitespace around academic papers for small e-ink screens",
+    "Removing printer bleed margins and crop marks from design proofs",
+    "Framing specific shipping labels or invoice regions consistently across pages"
+  ],
+  examples: [
+    { label: "Remove 0.5-inch Margins", input: "US Letter PDF (612 × 792 pt)", output: "Cropped PDF (x: 36, y: 36, width: 540, height: 720 pt)", description: "Trims 36 points (0.5 in) from every edge using CropBox coordinates." },
+    { label: "E-Reader Margin Trim", input: "Wide-margin A4 journal article", output: "Tighter visible frame focused on body text", description: "Maximizes readable text size on compact displays." },
+    { label: "Label Framing", input: "Half-page shipping label on A4 sheet", output: "Cropped region isolating the label box", description: "Sets exact CropBox coordinates around the printed label." }
+  ],
   commonErrors: [],
   alternatives: ["Convert to Legal", "Extract Pages"]
 };

@@ -7,7 +7,7 @@ import { workerManager } from '@/src/workers/manager';
 import { DropZone } from '@/components/ui/DropZone';
 import { DiffViewer } from './DiffViewer';
 import { DiffLine } from '@/src/workers/types';
-import { Zap, LoaderCircle as Loader2, ArrowRight, Trash2, Plus, Minus, Sparkles } from 'lucide-react';
+import { Zap, LoaderCircle as Loader2, Trash2, Plus, Minus, Sparkles } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { beautify } from '@/src/lib/formatter-utils';
 
@@ -32,6 +32,10 @@ export function CompareTab() {
   const handleBeautifyA = () => {
     if (!fileA) return;
     const formatted = beautify(fileA.content, fileA.language);
+    if (formatted === fileA.content) {
+      toast("Already formatted or invalid syntax", "info");
+      return;
+    }
     updateFileAContent(formatted);
     toast("Original file beautified", "success");
   };
@@ -39,6 +43,10 @@ export function CompareTab() {
   const handleBeautifyB = () => {
     if (!fileB) return;
     const formatted = beautify(fileB.content, fileB.language);
+    if (formatted === fileB.content) {
+      toast("Already formatted or invalid syntax", "info");
+      return;
+    }
     updateFileBContent(formatted);
     toast("Modified file beautified", "success");
   };
@@ -79,7 +87,7 @@ export function CompareTab() {
         fileA.content,
         fileB.content,
         false,
-        (p: any) => setProgress(p.percent)
+        (p: { percent: number }) => setProgress(p.percent)
       );
       setDiff(result);
     } catch (err) {
@@ -113,19 +121,19 @@ export function CompareTab() {
                     value={fileA.language}
                     onChange={(e) => setFileALanguage(e.target.value)}
                     aria-label={`Language for ${fileA.name}`}
-                    className="text-xs text-text-4 uppercase bg-transparent border-none p-0 focus:ring-0 cursor-pointer hover:text-blue"
+                    className="text-xs text-text-4 uppercase bg-transparent border-none p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded cursor-pointer hover:text-blue"
                   >
                     {LANG_OPTIONS.map(l => <option key={l} value={l}>{l}</option>)}
                   </select>
                 </div>
                 <div className="flex items-center gap-1">
                   {['json', 'html', 'xml', 'css', 'sql', 'markdown'].includes(fileA.language.toLowerCase()) && (
-                    <button onClick={handleBeautifyA} aria-label="Beautify File A" title="Beautify" className="p-2 text-text-4 hover:text-blue hover:bg-blue/5 rounded-xl transition-colors active:scale-95">
-                      <Sparkles className="w-4 h-4" />
+                    <button type="button" onClick={handleBeautifyA} aria-label="Beautify File A" title="Beautify" className="min-h-11 min-w-11 flex items-center justify-center p-2 text-text-4 hover:text-blue hover:bg-blue/5 rounded-xl transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer">
+                      <Sparkles className="w-4 h-4" aria-hidden="true" />
                     </button>
                   )}
-                  <button onClick={() => setFileA(null)} aria-label="Clear File A" className="p-2 text-text-4 hover:text-red-500 hover:bg-red-500/10 rounded-xl transition-colors active:scale-95">
-                    <Trash2 className="w-4 h-4" />
+                  <button type="button" onClick={() => setFileA(null)} aria-label="Clear File A" className="min-h-11 min-w-11 flex items-center justify-center p-2 text-text-4 hover:text-error hover:bg-error/10 rounded-xl transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer">
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -144,19 +152,19 @@ export function CompareTab() {
                     value={fileB.language}
                     onChange={(e) => setFileBLanguage(e.target.value)}
                     aria-label={`Language for ${fileB.name}`}
-                    className="text-xs text-text-4 uppercase bg-transparent border-none p-0 focus:ring-0 cursor-pointer hover:text-blue"
+                    className="text-xs text-text-4 uppercase bg-transparent border-none p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded cursor-pointer hover:text-blue"
                   >
                     {LANG_OPTIONS.map(l => <option key={l} value={l}>{l}</option>)}
                   </select>
                 </div>
                 <div className="flex items-center gap-2">
                   {['json', 'html', 'xml', 'css', 'sql', 'markdown'].includes(fileB.language.toLowerCase()) && (
-                    <button onClick={handleBeautifyB} aria-label="Beautify File B" title="Beautify" className="p-2 hover:bg-blue/5 text-blue rounded-lg">
-                      <Sparkles className="w-4 h-4" />
+                    <button type="button" onClick={handleBeautifyB} aria-label="Beautify File B" title="Beautify" className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-blue/5 text-blue rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer">
+                      <Sparkles className="w-4 h-4" aria-hidden="true" />
                     </button>
                   )}
-                  <button onClick={() => setFileB(null)} aria-label="Clear File B" className="p-2 hover:bg-red-500/5 text-red-500 rounded-lg">
-                    <Trash2 className="w-4 h-4" />
+                  <button type="button" onClick={() => setFileB(null)} aria-label="Clear File B" className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-error/10 text-error rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer">
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -165,18 +173,20 @@ export function CompareTab() {
 
           <div className="lg:col-span-2 flex justify-center py-4">
             <button
+              type="button"
               onClick={computeDiff}
               disabled={!fileA || !fileB || isComputing}
-              className="px-12 py-5 bg-blue text-white font-black uppercase tracking-widest-lg rounded-2xl shadow-xl shadow-blue/20 hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:grayscale flex items-center gap-3"
+              aria-live="polite"
+              className="min-h-11 px-12 py-5 bg-blue text-white font-black uppercase tracking-widest-lg rounded-2xl shadow-xl shadow-blue/20 hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:grayscale flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
             >
               {isComputing ? (
                 <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  <span>Computing... {Math.round(progress)}%</span>
+                  <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+                  <span className="tabular-nums">Computing... {Math.round(progress)}%</span>
                 </>
               ) : (
                 <>
-                  <Zap className="w-5 h-5 fill-current" />
+                  <Zap className="w-5 h-5 fill-current" aria-hidden="true" />
                   Compare Files
                 </>
               )}
@@ -186,20 +196,21 @@ export function CompareTab() {
       ) : (
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 px-4 py-2 bg-green-500/5 border border-green-500/10 rounded-full">
-                <Plus className="w-3.5 h-3.5 text-green-500" />
-                <span className="text-xs font-black text-green-600">{stats?.added} Additions</span>
+            <div className="flex items-center gap-4" aria-live="polite">
+              <div className="flex items-center gap-2 px-4 py-2 bg-success/10 border border-success/20 rounded-full">
+                <Plus className="w-3.5 h-3.5 text-success" aria-hidden="true" />
+                <span className="text-xs font-black text-success tabular-nums">{stats?.added} Additions</span>
               </div>
-              <div className="flex items-center gap-2 px-4 py-2 bg-red-500/5 border border-red-500/10 rounded-full">
-                <Minus className="w-3.5 h-3.5 text-red-500" />
-                <span className="text-xs font-black text-red-600">{stats?.removed} Deletions</span>
+              <div className="flex items-center gap-2 px-4 py-2 bg-error/10 border border-error/20 rounded-full">
+                <Minus className="w-3.5 h-3.5 text-error" aria-hidden="true" />
+                <span className="text-xs font-black text-error tabular-nums">{stats?.removed} Deletions</span>
               </div>
             </div>
             
             <button 
+              type="button"
               onClick={() => setDiff(null)}
-              className="text-tiny font-bold uppercase tracking-widest-sm text-blue hover:underline"
+              className="min-h-11 px-3 text-tiny font-bold uppercase tracking-widest-sm text-blue hover:underline rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
             >
               Start New Comparison
             </button>

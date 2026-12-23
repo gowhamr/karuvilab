@@ -1,11 +1,5 @@
-import type { Metadata } from "next";
+import { ReactNode } from "react";
 
-export const metadata: Metadata = {
-  title: "Task Reminder | KV",
-  description: "A lightweight, private to-do list stored in your browser. No account needed, no data sent.",
-  keywords: ["task reminder", "to do list", "browser todo", "private tasks", "task manager"],
-};
-
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default function Layout({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }

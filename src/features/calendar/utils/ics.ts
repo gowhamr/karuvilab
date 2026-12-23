@@ -1,4 +1,4 @@
-import { CalendarEvent } from '../types';
+import { CalendarEvent, RecurrenceType } from '../types';
 
 /**
  * Serializes calendar events to standard iCalendar (.ics) string format.
@@ -48,10 +48,10 @@ export function exportToICS(events: CalendarEvent[]): string {
 }
 
 export function parseICS(icsText: string): Omit<CalendarEvent, 'createdAt' | 'updatedAt'>[] {
-  const events: any[] = [];
+  const events: Omit<CalendarEvent, 'createdAt' | 'updatedAt'>[] = [];
   const lines = icsText.split(/\r?\n/);
   
-  let currentEvent: any = null;
+  let currentEvent: Omit<CalendarEvent, 'createdAt' | 'updatedAt'> | null = null;
 
   for (let i = 0; i < lines.length; i++) {
     let line = lines[i];
@@ -106,7 +106,7 @@ export function parseICS(icsText: string): Omit<CalendarEvent, 'createdAt' | 'up
         currentEvent.id = val;
       } else if (key.startsWith('RRULE')) {
         const parts = val.split(';');
-        const rrule: any = {};
+        const rrule: { type?: RecurrenceType; endDate?: string; count?: number } = {};
         parts.forEach(part => {
           const eqIdx = part.indexOf('=');
           if (eqIdx === -1) return;
@@ -114,15 +114,23 @@ export function parseICS(icsText: string): Omit<CalendarEvent, 'createdAt' | 'up
           const pVal = part.substring(eqIdx + 1).trim();
           
           if (pKey === 'FREQ') {
-            rrule.type = pVal.toLowerCase(); // daily, weekly, monthly, yearly
+            const lower = pVal.toLowerCase();
+            if (lower === 'daily' || lower === 'weekly' || lower === 'monthly' || lower === 'yearly') {
+              rrule.type = lower;
+            }
           } else if (pKey === 'UNTIL') {
             rrule.endDate = parseICSDate(pVal).toISOString();
           } else if (pKey === 'COUNT') {
-            rrule.count = parseInt(pVal, 10);
+            const parsedCount = parseInt(pVal, 10);
+            if (!Number.isNaN(parsedCount)) rrule.count = parsedCount;
           }
         });
         if (rrule.type) {
-          currentEvent.recurrence = rrule;
+          currentEvent.recurrence = {
+            type: rrule.type,
+            ...(rrule.endDate ? { endDate: rrule.endDate } : {}),
+            ...(rrule.count !== undefined ? { count: rrule.count } : {}),
+          };
         }
       }
     }

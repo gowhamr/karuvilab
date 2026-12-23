@@ -4,6 +4,7 @@ import { ImageCompressStore, ImageItem, ImageSettings } from './types';
 import { batchCoordinator } from '@/src/workers/batch-coordinator';
 import { safeProcessor } from './utils/safe-process';
 import { createZip, downloadBlob } from '@/src/lib/zip';
+import { logger } from '@/src/lib/logger';
 
 const DEFAULT_SETTINGS: ImageSettings = {
   quality: 80,
@@ -171,16 +172,16 @@ export const useImageCompressStore = create<ImageCompressStore>((set, get) => ({
       return { blob, url };
     }, `compress-${id}`);
 
-    if (result.success && result.data) {
+    if (result.success) {
       set((state) => ({
         items: state.items.map((i) => {
           if (i.id === id) {
             let nextItem = { 
               ...i, 
               status: 'completed' as const, 
-              compressedBlob: result.data!.blob, 
-              compressedUrl: result.data!.url, 
-              compressedSize: result.data!.blob.size,
+              compressedBlob: result.data.blob, 
+              compressedUrl: result.data.url, 
+              compressedSize: result.data.blob.size,
               progress: 100,
               error: undefined 
             };
@@ -254,7 +255,7 @@ export const useImageCompressStore = create<ImageCompressStore>((set, get) => ({
       const url = blobManager.create(zipBlob);
       downloadBlob(url, `karuvilab-images-${Date.now()}.zip`);
     } catch (err) {
-      console.error("ZIP failed:", err);
+      logger.error("ZIP failed", { toolId: "image-compress", error: err });
     } finally {
       set({ isProcessing: false, zipProgress: 0 });
     }

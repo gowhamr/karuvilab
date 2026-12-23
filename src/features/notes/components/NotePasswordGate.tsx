@@ -39,8 +39,8 @@ export function NotePasswordGate({
   if (isEncrypted && !isEncrypting) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-6 max-w-md mx-auto">
-        <div className="w-16 h-16 rounded-full bg-error/10 text-error flex items-center justify-center shadow-lg shadow-error/10">
-          <Lock size={32} />
+        <div className="w-16 h-16 rounded-full bg-error/10 text-error flex items-center justify-center shadow-lg">
+          <Lock size={32} aria-hidden="true" />
         </div>
         <div className="space-y-2">
           <h3 className="text-2xl font-black text-text">Secure Encrypted Note</h3>
@@ -49,28 +49,29 @@ export function NotePasswordGate({
           </p>
         </div>
         <form onSubmit={onUnlockSubmit} className="w-full space-y-4">
+          <label htmlFor="note-unlock-password" className="sr-only">Decryption password</label>
           <input
+            id="note-unlock-password"
             type="password"
             value={unlockPassword}
             onChange={(e) => setUnlockPassword(e.target.value)}
             placeholder="Password"
-            className="w-full bg-bg border border-border rounded-2xl py-3 px-4 text-center text-sm focus:outline-none focus:border-blue/50 focus:ring-4 focus:ring-blue/5 transition-all"
-            autoFocus
+            className="w-full min-h-11 bg-bg border border-border rounded-2xl py-3 px-4 text-center text-sm focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/5 transition-all"
           />
           {unlockError && (
-            <p className="text-xs text-error font-semibold animate-pulse">{unlockError}</p>
+            <p role="alert" className="text-xs text-error font-semibold">{unlockError}</p>
           )}
           <div className="flex gap-2">
             <button
               type="button"
               onClick={onCancelUnlock}
-              className="flex-1 py-3 px-4 bg-surface hover:bg-bg border border-border rounded-xl text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:text-text transition-all"
+              className="flex-1 min-h-11 py-3 px-4 bg-surface hover:bg-bg border border-border rounded-xl text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:text-text transition-all"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="flex-1 py-3 px-4 bg-blue hover:bg-blue/90 text-white rounded-xl text-tiny font-bold uppercase tracking-widest-sm transition-all shadow-lg shadow-blue/20"
+              className="flex-1 min-h-11 py-3 px-4 bg-primary hover:bg-primary-hover text-light-text rounded-xl text-tiny font-bold uppercase tracking-widest-sm transition-all shadow-lg"
             >
               Unlock
             </button>
@@ -83,8 +84,8 @@ export function NotePasswordGate({
   if (isEncrypting) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-6 max-w-md mx-auto">
-        <div className="w-16 h-16 rounded-full bg-blue/10 text-blue flex items-center justify-center shadow-lg shadow-blue/10">
-          <Key size={32} />
+        <div className="w-16 h-16 rounded-full bg-primary/10 text-primary flex items-center justify-center shadow-lg">
+          <Key size={32} aria-hidden="true" />
         </div>
         <div className="space-y-2">
           <h3 className="text-2xl font-black text-text">Encrypt Note</h3>
@@ -93,35 +94,38 @@ export function NotePasswordGate({
           </p>
         </div>
         <form onSubmit={onEncryptSubmit} className="w-full space-y-4">
+          <label htmlFor="note-encrypt-password" className="sr-only">Encryption password</label>
           <input
+            id="note-encrypt-password"
             type="password"
             value={encryptionPassword}
             onChange={(e) => setEncryptionPassword(e.target.value)}
             placeholder="Enter Password"
-            className="w-full bg-bg border border-border rounded-2xl py-3 px-4 text-center text-sm focus:outline-none focus:border-blue/50 focus:ring-4 focus:ring-blue/5 transition-all"
-            autoFocus
+            className="w-full min-h-11 bg-bg border border-border rounded-2xl py-3 px-4 text-center text-sm focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/5 transition-all"
           />
+          <label htmlFor="note-encrypt-confirm" className="sr-only">Confirm encryption password</label>
           <input
+            id="note-encrypt-confirm"
             type="password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="Confirm Password"
-            className="w-full bg-bg border border-border rounded-2xl py-3 px-4 text-center text-sm focus:outline-none focus:border-blue/50 focus:ring-4 focus:ring-blue/5 transition-all"
+            className="w-full min-h-11 bg-bg border border-border rounded-2xl py-3 px-4 text-center text-sm focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/5 transition-all"
           />
           {encryptionError && (
-            <p className="text-xs text-error font-semibold">{encryptionError}</p>
+            <p role="alert" className="text-xs text-error font-semibold">{encryptionError}</p>
           )}
           <div className="flex gap-2">
             <button
               type="button"
               onClick={onCancelEncrypt}
-              className="flex-1 py-3 px-4 bg-surface hover:bg-bg border border-border rounded-xl text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:text-text transition-all"
+              className="flex-1 min-h-11 py-3 px-4 bg-surface hover:bg-bg border border-border rounded-xl text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:text-text transition-all"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="flex-1 py-3 px-4 bg-blue hover:bg-blue/90 text-white rounded-xl text-tiny font-bold uppercase tracking-widest-sm transition-all shadow-lg shadow-blue/20"
+              className="flex-1 min-h-11 py-3 px-4 bg-primary hover:bg-primary-hover text-light-text rounded-xl text-tiny font-bold uppercase tracking-widest-sm transition-all shadow-lg"
             >
               Encrypt
             </button>

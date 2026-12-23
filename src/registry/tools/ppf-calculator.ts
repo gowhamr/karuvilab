@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const ppfCalculator: ToolEntry = {
   "id": "ppf-calculator",
   "name": "PPF Calculator",
-  "desc": "Public Provident Fund maturity & interest",
+  "desc": "Calculate Public Provident Fund (PPF) maturity value, tax-free interest earned, and year-by-year compounding balance over 15+ years locally.",
   "href": "/calculators/ppf-calculator/",
   "category": "calculators",
   "subCategory": "Financial",

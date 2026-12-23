@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const barcodeScanner: ToolEntry = {
   "id": "barcode-scanner",
   "name": "Barcode & QR Scanner",
-  "desc": "Scan barcodes and QR codes using camera",
+  "desc": "Scan QR codes, UPC, EAN, Code 128, and Data Matrix barcodes locally using your camera or uploaded images with zero uploads.",
   "href": "/utilities/barcode-scanner/",
   "category": "utilities",
   "keywords": [
@@ -16,7 +16,14 @@ export const barcodeScanner: ToolEntry = {
   "difficulty": "beginner",
   "searchIntent": "transactional",
   "priority": 0.8,
-  "status": "new",
+  "status": "stable",
   "lastAdded": "2026-06-05",
-  "schemaType": "WebApplication"
+  "schemaType": "WebApplication",
+  "input": "image",
+  "output": "text",
+  "related": [
+    "qrcode",
+    "wifi-qr-code",
+    "image-metadata"
+  ]
 };

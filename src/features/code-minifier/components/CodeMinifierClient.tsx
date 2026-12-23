@@ -27,7 +27,7 @@ export default function CodeMinifierClient() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [fontSize, setFontSize] = useState(14);
   const [wordWrap, setWordWrap] = useState(false);
-  const { createUrl, revokeUrl } = useObjectUrlManager();
+  const { createUrl } = useObjectUrlManager();
   const { toast } = useToast();
   
   // Text mode state
@@ -115,13 +115,17 @@ export default function CodeMinifierClient() {
       Promise.resolve().then(() => {
         setTextOutput("");
         setTextError("");
+        setIsTextProcessing(false);
       });
       return;
     }
-    
+
     if (textInput.length > 5 * 1024 * 1024) {
-      setTextError("Input text exceeds 5MB limit");
-      setTextOutput("");
+      Promise.resolve().then(() => {
+        setTextError("Input text exceeds 5MB limit");
+        setTextOutput("");
+        setIsTextProcessing(false);
+      });
       return;
     }
 
@@ -171,25 +175,27 @@ export default function CodeMinifierClient() {
         <div className="bg-surface border border-border p-6 sm:p-8 rounded-4xl shadow-sm space-y-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <h2 className="text-sm font-black uppercase tracking-widest-lg text-blue flex items-center gap-3">
-              <Layers className="w-4 h-4" />
+              <Layers className="w-4 h-4" aria-hidden="true" />
               Minification Engine
             </h2>
             
             <div className="flex flex-col sm:flex-row gap-4 items-center">
-              <SegmentedControl aria-labelledby="input-mode-label"
+              <SegmentedControl
+                aria-label="Input mode"
                 options={[
-                  { id: "file", label: "File Upload", icon: <FileText className="w-3 h-3" /> },
-                  { id: "text", label: "Text Input", icon: <Type className="w-3 h-3" /> },
+                  { id: "file", label: "File Upload", icon: <FileText className="w-3 h-3" aria-hidden="true" /> },
+                  { id: "text", label: "Text Input", icon: <Type className="w-3 h-3" aria-hidden="true" /> },
                 ]}
                 activeId={inputMode}
                 onChange={(id) => setInputMode(id as InputMode)}
               />
               <div className="w-px h-6 bg-border hidden sm:block" />
-              <SegmentedControl aria-labelledby="engine-label"
+              <SegmentedControl
+                aria-label="Code language"
                 options={[
-                  { id: "css", label: "CSS", icon: <Code className="w-3 h-3" /> },
-                  { id: "js", label: "JS", icon: <FileCode className="w-3 h-3" /> },
-                  { id: "html", label: "HTML", icon: <Layers className="w-3 h-3" /> },
+                  { id: "css", label: "CSS", icon: <Code className="w-3 h-3" aria-hidden="true" /> },
+                  { id: "js", label: "JS", icon: <FileCode className="w-3 h-3" aria-hidden="true" /> },
+                  { id: "html", label: "HTML", icon: <Layers className="w-3 h-3" aria-hidden="true" /> },
                 ]}
                 activeId={lang}
                 onChange={(id) => setLang(id as Lang)}
@@ -210,8 +216,8 @@ export default function CodeMinifierClient() {
 
         {inputMode === "file" ? (
           <div className="space-y-6">
-            <h2 className="text-tiny font-bold uppercase tracking-widest-sm-lg text-text-4 px-2 flex items-center gap-2">
-              <Zap className="w-3 h-3" />
+            <h2 className="text-tiny font-bold uppercase tracking-widest-sm text-text-4 px-2 flex items-center gap-2">
+              <Zap className="w-3 h-3" aria-hidden="true" />
               Processing Queue
             </h2>
             <BatchQueue 
@@ -248,11 +254,11 @@ export default function CodeMinifierClient() {
               </div>
             </div>
 
-            <div className="space-y-4 lg:sticky lg:top-8">
+            <div className="space-y-4 lg:sticky lg:top-8" aria-live="polite">
               <div className="flex items-center justify-between mb-4 px-2">
                 <div className="flex items-center gap-3">
                   <h2 className="text-tiny font-bold uppercase tracking-widest-sm text-text-4 flex items-center gap-2">
-                    <Code className="w-3 h-3" /> Output
+                    <Code className="w-3 h-3" aria-hidden="true" /> Output
                   </h2>
                   <StatusBadge status={isTextProcessing ? "processing" : textError ? "error" : textOutput ? "complete" : "idle"} />
                   <PrivacyBadge message="Local processing" className="hidden sm:inline-flex" />
@@ -263,7 +269,7 @@ export default function CodeMinifierClient() {
                 {isTextProcessing ? (
                   <div className="absolute inset-0 flex flex-col items-center justify-center p-12 text-center space-y-4 text-blue">
                     <div className="w-12 h-12 bg-blue/10 rounded-full flex items-center justify-center animate-pulse">
-                      <Zap size={24} />
+                      <Zap size={24} aria-hidden="true" />
                     </div>
                     <p className="text-sm font-black uppercase tracking-widest text-text">Minifying...</p>
                   </div>
@@ -271,7 +277,7 @@ export default function CodeMinifierClient() {
                   <textarea
                     readOnly
                     aria-label="Minified output"
-                    className={`w-full min-h-128 p-6 sm:p-8 bg-transparent font-mono text-text-2 resize-none outline-none custom-scrollbar ${wordWrap ? 'whitespace-pre-wrap' : 'whitespace-pre overflow-x-auto'}`}
+                    className={`w-full min-h-128 p-6 sm:p-8 bg-transparent font-mono text-text-2 resize-none outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-3xl custom-scrollbar ${wordWrap ? 'whitespace-pre-wrap' : 'whitespace-pre overflow-x-auto'}`}
                     style={{ fontSize: `${fontSize}px` }}
                     value={textOutput}
                     placeholder="Minified code will appear here..."

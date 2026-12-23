@@ -18,7 +18,7 @@ function slugify(text: string, opts: { sep: string; lower: boolean; removeStop: 
   let s = opts.lower ? text.toLowerCase() : text;
   s = s
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-zA-Z0-9\s]/g, "")
     .trim();
 

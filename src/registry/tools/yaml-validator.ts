@@ -2,23 +2,21 @@ import { ToolEntry } from '../types';
 
 export const yamlValidator: ToolEntry = {
   "id": "yaml-validator",
-  "name": "Yaml Validator",
-  "desc": "Verify and validate YAML syntax correctness.",
+  "name": "YAML Validator",
+  "desc": "Validate YAML syntax and convert between YAML and JSON in a background Web Worker, with URL-shared input support and clear error reporting.",
   "href": "/developer-tools/yaml-validator/",
   "category": "developer",
   "subCategory": "Validators & Checkers",
-  "icon": null,
-  "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "yaml validator",
+    "yaml linter",
     "developer"
   ],
-  "input": null,
-  "output": null,
-  "related": [],
+  "input": "code",
+  "output": "text",
+  "related": ["yaml-json-converter", "json-validator", "xml-formatter", "toml-json"],
   "requiresNetwork": false
 };

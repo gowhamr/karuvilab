@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
+import { ArrowLeftRight } from "lucide-react";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 import { ToolInput } from "@/components/ui/ToolInput";
+import { CopyButton } from "@/components/ui/CopyButton";
 
 // Unit conversion map: key = canonical unit name, value = { toBase, fromBase, aliases }
 type UnitEntry = { toBase: (v: number) => number; fromBase: (v: number) => number; group: string };
@@ -85,8 +87,8 @@ function resolveUnit(s: string): string | null {
 }
 
 function parseQuery(query: string): { value: number; from: string; to: string } | null {
-  // Patterns: "5 kg to lbs", "100 USD to EUR", "3 feet in cm"
-  const match = query.match(/^(-?\d+(?:\.\d+)?)\s+([a-zA-Z°\/\s]+?)\s+(?:to|in|into)\s+([a-zA-Z°\/\s]+)$/i);
+  // Patterns: "5 kg to lbs", "5kg to lbs", "100 USD to EUR", "3 feet in cm"
+  const match = query.trim().match(/^(-?\d+(?:\.\d+)?)\s*([a-zA-Z°\/\s]+?)\s+(?:to|in|into)\s+([a-zA-Z°\/\s]+)$/i);
   if (!match) return null;
   const value = parseFloat(match[1]!);
   const fromKey = resolveUnit(match[2]!.trim());
@@ -128,11 +130,18 @@ export default function SmartConverterClient() {
   const result = useMemo(() => {
     if (!query.trim()) return null;
     const parsed = parseQuery(query);
-    if (!parsed) return { error: "Could not parse. Try: '5 kg to lbs'" };
+    if (!parsed) return { error: "Could not parse. Try: '5 kg to lbs' or '5kg to lbs'" };
     const res = doConvert(parsed.value, parsed.from, parsed.to);
-    if (res === null) return { error: `Cannot convert ${parsed.from} to ${parsed.to} (different unit types)` };
-    return { value: parsed.value, from: parsed.from, to: parsed.to, result: res };
+    if (res === null) return { error: `Cannot convert ${parsed.from} to ${parsed.to} (different or unsupported unit types)` };
+    const group = UNITS[parsed.from]?.group;
+    return { value: parsed.value, from: parsed.from, to: parsed.to, result: res, group };
   }, [query]);
+
+  const handleSwap = useCallback(() => {
+    if (result && !("error" in result)) {
+      setQuery(`${result.value} ${result.to} to ${result.from}`);
+    }
+  }, [result]);
 
   return (
     <ToolWorkspace
@@ -151,23 +160,41 @@ export default function SmartConverterClient() {
             {EXAMPLES.map((ex) => (
               <button
                 key={ex}
+                type="button"
                 onClick={() => setQuery(ex)}
-                className="px-3 py-1.5 rounded-full text-xs font-medium bg-bg border border-border hover:border-primary hover:text-primary transition-colors text-text-primary"
+                className="px-3 py-2 min-h-11 rounded-full text-xs font-medium bg-bg border border-border hover:border-primary hover:text-primary transition-colors text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
                 {ex}
               </button>
             ))}
           </div>
+          <p className="text-xs text-text-muted">
+            Note: Currency conversions use approximate static reference rates for offline estimation—not live market FX rates.
+          </p>
         </div>
       }
       output={
         result ? (
           "error" in result ? (
-            <p className="text-danger font-medium">{result.error}</p>
+            <p role="alert" className="text-error font-medium">{result.error}</p>
           ) : (
-            <div className="space-y-2">
-              <div className="text-xs font-bold text-text-secondary uppercase tracking-wider">Result</div>
-              <div className="flex items-baseline gap-3 flex-wrap">
+            <div className="space-y-3" aria-live="polite">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <span className="text-xs font-bold text-text-secondary uppercase tracking-wider">Result</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSwap}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-11 rounded-xl text-xs font-bold bg-bg border border-border hover:border-primary hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                    aria-label={`Swap units to convert ${result.to} to ${result.from}`}
+                  >
+                    <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Swap</span>
+                  </button>
+                  <CopyButton text={`${fmt(result.result)} ${result.to}`} label="Copy Result" />
+                </div>
+              </div>
+              <div className="flex items-baseline gap-3 flex-wrap tabular-nums">
                 <span className="text-xl text-text-secondary font-medium">
                   {fmt(result.value)} {result.from}
                 </span>
@@ -176,6 +203,11 @@ export default function SmartConverterClient() {
                   {fmt(result.result)} {result.to}
                 </span>
               </div>
+              {result.group === "currency" && (
+                <p className="text-xs text-warning font-medium">
+                  Using built-in approximate static exchange rates (offline mode). Verify live FX rates before financial transactions.
+                </p>
+              )}
             </div>
           )
         ) : null

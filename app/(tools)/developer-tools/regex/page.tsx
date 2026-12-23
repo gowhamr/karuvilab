@@ -7,7 +7,7 @@ import { QuizWidget } from '@/src/components/els/QuizWidget';
 
 import RegexTesterClientWrapper from './RegexTesterClientWrapper';
 
-const toolId = 'regex';
+const toolId = 'regex-tester';
 const cat = CATEGORIES.find(c => c.id === 'developer');
 
 export const metadata: Metadata = generateToolMetadata(toolId);
@@ -46,7 +46,7 @@ export default function Page() {
             Regex can be a severe security vulnerability known as <strong>Regular Expression Denial of Service (ReDoS)</strong>.
           </p>
           <ul className="list-disc pl-5 space-y-2 mt-2">
-            <li><strong>Catastrophic Backtracking:</strong> Patterns like <code>^(a+)+$</code> applied to the string <code>"aaaaX"</code> will cause the regex engine to try every possible grouping combination before failing, leading to O(2^N) time complexity.</li>
+            <li><strong>Catastrophic Backtracking:</strong> Patterns like <code>^(a+)+$</code> applied to the string <code>&quot;aaaaX&quot;</code> will cause the regex engine to try every possible grouping combination before failing, leading to O(2<sup>N</sup>) time complexity.</li>
             <li><strong>Mitigation:</strong> Never execute user-supplied regex on a backend server without a strict timeout or using a safe engine (like RE2) that guarantees O(N) complexity by dropping backreferences.</li>
           </ul>
         </LearningSection>
@@ -82,7 +82,7 @@ export default function Page() {
             question="What is the root cause of Catastrophic Backtracking (ReDoS)?"
             options={[
               { id: "a", text: "The regex string is too long for memory allocation.", isCorrect: false, explanation: "Memory limits are rarely the issue in ReDoS. It's a CPU issue." },
-              { id: "b", text: "Nested quantifiers (e.g., (a+)+) forcing the engine to evaluate exponential permutations on a failing match.", isCorrect: true, explanation: "When the engine fails to match the end of a string, it backtracks and tries every combination of the inner and outer quantifiers, leading to O(2^N) complexity." },
+              { id: "b", text: "Nested quantifiers (e.g., (a+)+) forcing the engine to evaluate exponential permutations on a failing match.", isCorrect: true, explanation: "When the engine fails to match the end of a string, it backtracks and tries every combination of the inner and outer quantifiers, leading to O(2^N) exponential complexity." },
               { id: "c", text: "Compiling regexes dynamically inside a loop.", isCorrect: false, explanation: "This hurts performance (creates new objects), but does not cause the O(2^N) exponential lockup of ReDoS." }
             ]}
           />

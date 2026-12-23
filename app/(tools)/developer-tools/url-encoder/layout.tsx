@@ -1,11 +1,5 @@
-import type { Metadata } from "next";
+import type { ReactNode } from 'react';
 
-export const metadata: Metadata = {
-  title: "URL Encoder / Decoder | KV",
-  description: "Percent-encode and decode URLs and query string parameters for safe use in web requests.",
-  keywords: ["url encoder", "url decoder", "percent encode", "url encode decode", "query string encoder"],
-};
-
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default function UrlEncoderLayout({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }

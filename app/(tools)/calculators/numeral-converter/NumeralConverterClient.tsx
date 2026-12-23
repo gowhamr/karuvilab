@@ -9,6 +9,7 @@ import { ArrowLeftRight, Hash, TextCursorInput, ShieldCheck } from "lucide-react
 import { useToast } from "@/components/ui/Toast";
 import { workerOrchestrator } from "@/src/engine/workers/WorkerOrchestrator";
 import { useDebounce } from "@/src/hooks/useDebounce";
+import { logger } from "@/src/lib/logger";
 
 // New modular components
 import { InputArea } from "@/src/features/numeral-converter/components/InputArea";
@@ -242,7 +243,7 @@ export default function NumeralConverterClient() {
           time += dur + unit;
         } else if (char === " ") { time += unit * 2; } else if (char === "/") { time += unit * 4; }
       });
-    } catch (e) { console.error("Audio Context Failed", e); }
+    } catch (e) { logger.error("Audio Context Failed", { toolId: "numeral-converter", error: e }); }
   };
 
   const charBreakdown = useMemo(() => {

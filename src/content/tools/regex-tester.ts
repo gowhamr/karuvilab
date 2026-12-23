@@ -2,107 +2,76 @@ import { ToolContent } from '../../registry/types';
 
 export const regexTester: ToolContent = {
   detailedDescription: `
-# KaruviLab Elite Learning Hub: Regex Engineering & ReDoS Attacks
+<p>The <strong>Regex Tester</strong> evaluates ECMAScript regular expressions in real time inside your browser with live match highlighting, capture-group extraction, find-and-replace preview, and a searchable library of over 100 common developer and regional validation patterns.</p>
 
-Welcome to the engineering guide to Regular Expressions (Regex). This handbook explores the mathematical power of pattern matching, and the catastrophic performance flaw that can freeze an enterprise server for years.
+<h3>State Machines &amp; Backtracking Safety (ReDoS)</h3>
+<p>JavaScript's native <code>RegExp</code> engine runs on a backtracking NFA evaluator. Patterns containing nested quantifiers—such as <code>^([a-zA-Z0-9]+\\s?)+$</code>—can experience <strong>catastrophic backtracking</strong> on non-matching strings like 40 repeating <code>a</code> characters followed by <code>X</code>, expanding work exponentially toward O(2<sup>N</sup>) checks (e.g., 2<sup>40</sup> candidate splits) before failing. KaruviLab guards main-thread execution with safe zero-width match progression and match caps so your test workspace stays responsive.</p>
 
----
-
-## 1. Prerequisites: The Language of Patterns
-
-Regex is a sequence of characters that defines a search pattern. Instead of writing 50 lines of \`if/else\` statements to check if a string is a valid email address, you can write a single line of Regex.
-
-**Core Mechanics:**
-- **Character Classes:** \`[a-z]\` matches any lowercase letter. \`\\d\` matches any number.
-- **Quantifiers:** \`+\` means "1 or more". \`*\` means "0 or more". \`{2,4}\` means "between 2 and 4 times".
-- **Anchors:** \`^\` forces the match to start at the beginning of the string. \`$\` forces it to end at the string's conclusion.
-- **Groups:** \`(cat|dog)\` matches either "cat" or "dog" and captures the result for later use.
-
----
-
-## 2. Threat Model: The ReDoS Catastrophe
-
-Regular Expressions look simple, but under the hood, they are executed by complex mathematical engines (Finite Automata). Most programming languages (JavaScript, Python, Java) use an **NFA (Nondeterministic Finite Automaton)** engine.
-
-NFA engines evaluate patterns using **Backtracking**. If the engine goes down a path that fails, it steps back and tries another path.
-
-### The Attack (Catastrophic Backtracking)
-Imagine a developer writes this Regex to validate an email:
-\`^([a-zA-Z0-9]+\\s?)+$\`
-
-A hacker submits this payload:
-\`aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaX\`
-
-**What happens?**
-The regex engine matches the first \`a\`. The \`+\` operator tells it to keep matching \`a\`s. It gets to the end and sees the \`X\`. The match fails.
-The engine then **backtracks**. It tries grouping the \`a\`s differently (maybe 2 at a time, maybe 3 at a time). 
-Because of the nested \`+\` operators, the number of possible combinations the engine must check is $2^N$ (where N is the length of the string).
-
-For a 40-character string, the engine must check $2^{40}$ (1 Trillion) combinations. 
-**The Node.js server instantly freezes at 100% CPU.** It will literally take 5 years to finish calculating that the string doesn't match. The hacker has achieved a **Regular Expression Denial of Service (ReDoS)** attack using just 40 characters.
-
-**The Fix:** Never use nested quantifiers like \`(a+)+\`. Cloudflare famously experienced a massive global outage in 2019 because a single poorly written Regex in their WAF caused catastrophic backtracking across their entire network.
-
----
-
-## 3. Engineering Challenge: Greedy vs Lazy Matching
-
-Another massive trap for junior developers is "Greediness".
-
-Imagine you have this HTML: \`<div>Hello</div><div>World</div>\`
-You want to extract the content inside the first div. You write the regex: \`<div>(.*)</div>\`
-
-**The Bug:** The \`*\` quantifier is **Greedy**. It matches as much text as mathematically possible. It will match the very first \`<div>\`, skip right past the first \`</div>\`, and keep going until the very last \`</div>\` in the document. Your result is \`Hello</div><div>World\`.
-
-**The Fix:** You must make the quantifier **Lazy** by appending a \`?\`. 
-The regex \`<div>(.*?)</div>\` tells the engine to stop matching at the very *first* instance of the closing tag.
-
----
-
-## 4. Production Workflows
-
-- **Data Sanitization:** Backend APIs use strict Regex to strip dangerous characters from usernames and passwords before passing them to the database.
-- **Log Parsing:** Site Reliability Engineers (SREs) write massive Regex patterns in Kibana or Splunk to instantly extract specific IP addresses and error codes from millions of raw text logs.
-
----
-
-## 5. Standards & References
-- **PCRE (Perl Compatible Regular Expressions):** The industry standard syntax that almost all modern programming languages emulate.
-
----
-
-## 6. Interactive Quiz
-
-**Beginner:**
-1. What does the regex \`^\\d{4}$\` match? *(Answer: It strictly matches exactly four numbers, nothing more, nothing less. Useful for PIN codes).*
-
-**Intermediate:**
-2. What is the difference between a Greedy and Lazy quantifier? *(Answer: A Greedy quantifier matches as much text as possible. A Lazy quantifier (using '?') stops at the very first valid match).*
-
-**Advanced:**
-3. What is a ReDoS attack, and why does it crash servers? *(Answer: Regular Expression Denial of Service. It occurs when a hacker submits a carefully crafted string to a poorly written Regex containing nested quantifiers. The regex engine experiences "catastrophic backtracking", requiring trillions of calculations and freezing the CPU).*
-
----
-
+<h3>Greedy vs. Lazy Quantifiers</h3>
+<p>Because <code>.*</code> is greedy by default, matching <code>&lt;div&gt;(.*)&lt;/div&gt;</code> on adjacent tags spans from the opening bracket of the first tag to the closing bracket of the last. Appending <code>?</code> makes it lazy (<code>.*?</code>) so each block stops at the first valid boundary.</p>
 `,
   howTo: [
-    "**Step 1:** Enter your Regular Expression in the top field.",
-    "**Step 2:** Select the global flags (e.g., 'g' for Global, 'i' for Case Insensitive).",
-    "**Step 3:** Paste your target text in the main body.",
-    "**Step 4:** The tool will execute the Regex engine in real-time, highlighting all matches and explicitly identifying individual Capture Groups."
+    "Type a JavaScript regular expression between the delimiter slashes in the Pattern field (or pick a preset from the pattern library).",
+    "Toggle flags (g for global, i for case-insensitive, m for multiline, s for dotAll, u for Unicode).",
+    "Paste sample content in Test String (up to 5MB) and switch between Match and Replace tabs as needed.",
+    "Inspect inline highlights, match offsets, and indexed capture groups instantly in the Results panel.",
+  ],
+  examples: [
+    {
+      label: "Extract Date Capture Groups",
+      input: "Pattern: (\\d{4})-(\\d{2})-(\\d{2}), Flags: g, Test: Release 2026-12-21",
+      output: "1 match with Groups: $1=2026, $2=12, $3=21",
+      description: "Captures ISO date components cleanly via parenthesized groups.",
+    },
+    {
+      label: "Swap First/Last Name with Replace Mode",
+      input: "Pattern: (\\w+)\\s(\\w+), Replace: $2, $1, Test: Ada Lovelace",
+      output: "Lovelace, Ada",
+      description: "Uses capture backreferences ($1, $2) directly inside the browser.",
+    },
+    {
+      label: "Safe Zero-Width Global Matching",
+      input: "Pattern: a* | Flags: g | Test: aba",
+      output: "Every match step advances cleanly without hanging on empty matches",
+      description: "Zero-width matches advance safely index-by-index without halting prematurely.",
+    },
   ],
   faq: [
     {
-      question: "Are there differences in Regex across languages?",
-      answer: "Yes. While PCRE is the standard, JavaScript's regex engine differs slightly from Python or Java. This tool uses the native JavaScript engine, so behavior perfectly matches JS execution."
+      question: "Which regex flavor does this tester use?",
+      answer: "It uses your browser's native ECMAScript JavaScript RegExp engine, including lookbehinds, named capture groups, dotAll (s), and Unicode property escapes (u).",
     },
     {
-      question: "Will testing a bad regex crash my browser?",
-      answer: "Yes. If you write a regex capable of catastrophic backtracking and provide a long string, it will freeze your current browser tab just like it would freeze a Node.js server."
-    }
+      question: "Is my test string uploaded to a server?",
+      answer: "No. Pattern compilation, matching, and text replacement happen 100% locally in browser memory.",
+    },
+    {
+      question: "Why does the global flag (g) matter?",
+      answer: "Without g, evaluation stops after finding the first match. With g enabled, all matches across the test text are collected and highlighted.",
+    },
+    {
+      question: "How are ReDoS or massive regex loops mitigated?",
+      answer: "Input strings are capped at 5MB and match collection halts cleanly if a backtracking pattern exceeds execution guard limits.",
+    },
+    {
+      question: "Can I load ready-made validation patterns?",
+      answer: "Yes. Browse or search the 100+ pattern catalog below the workspace and click Insert Into Tester to load any regex with sample text.",
+    },
   ],
-  useCases: [],
-  examples: [],
-  commonErrors: [],
-  alternatives: ["XML Formatter", "JSON Formatter"]
+  useCases: [
+    "Verifying validation expressions for emails, URLs, semantic versions, and IDs before deployment.",
+    "Testing capture groups and $1/$2 backreference replacements on real text fixtures.",
+    "Inspecting greedy vs. lazy quantifier behavior live without spinning up a REPL.",
+  ],
+  commonErrors: [
+    {
+      error: "Invalid regex syntax error",
+      fix: "Escape unescaped special characters like literal dots (\\.), slashes (\\/), or unclosed square brackets ([).",
+    },
+    {
+      error: "Greedy wildcard captures too much text",
+      fix: "Switch .* or .+ to lazy mode using .*? or .+? so matches stop at the earliest delimiter.",
+    },
+  ],
+  alternatives: ["JSON Formatter", "Diff Checker", "Slug Generator", "URL Encoder"],
 };

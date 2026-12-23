@@ -1,13 +1,15 @@
 // src/tool-engine/core/ActionBar.tsx
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { RefreshCcw, Share2, Download, Copy } from "lucide-react";
 import type { ToolResult } from "../types/ToolResult";
 import type { ToolConfig } from "../types/ToolConfig";
 import { useDownload } from "../hooks/useDownload";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { useToast } from "@/components/ui/Toast";
+import { copyToClipboard } from "@/src/lib/clipboard";
+import { ClipboardFallbackModal } from "@/components/ui/ClipboardFallbackModal";
 
 interface ActionBarProps {
   result: ToolResult | null;
@@ -18,22 +20,28 @@ interface ActionBarProps {
 export function ActionBar({ result, config, onReset }: ActionBarProps) {
   const { download } = useDownload();
   const { toast } = useToast();
+  const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
 
   if (!result || result.status !== "success") return null;
 
   const handleShare = async () => {
+    const url = typeof window !== "undefined" ? window.location.href : "";
     try {
       if (navigator.share) {
         await navigator.share({
           title: `KV - ${config.name}`,
-          url: window.location.href,
+          url,
         });
       } else {
         throw new Error("Share not supported");
       }
     } catch {
-      navigator.clipboard.writeText(window.location.href);
-      toast("Link copied to clipboard", "success");
+      const ok = await copyToClipboard(url);
+      if (ok) {
+        toast("Link copied to clipboard", "success");
+      } else {
+        setFallbackUrl(url);
+      }
     }
   };
 
@@ -72,6 +80,12 @@ export function ActionBar({ result, config, onReset }: ActionBarProps) {
       >
         <Share2 className="w-4 h-4" />
       </button>
+      <ClipboardFallbackModal
+        isOpen={fallbackUrl !== null}
+        text={fallbackUrl || ""}
+        title="Share Tool Link"
+        onClose={() => setFallbackUrl(null)}
+      />
     </div>
   );
 }

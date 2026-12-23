@@ -2,7 +2,6 @@
 
 import React, { useState, useMemo } from 'react';
 import { Shield, AlertTriangle, CheckCircle2, Trash2 } from 'lucide-react';
-import { m } from 'framer-motion';
 import { cn } from '@/src/lib/utils';
 import { useToast } from '@/components/ui/Toast';
 import { ToolWorkspace } from '@/components/ui/ToolWorkspace';
@@ -102,8 +101,23 @@ export default function CspBuilderClient() {
 
   const handleImport = () => {
     try {
-      const policy = importValue.replace(/^(Content-Security-Policy: )/i, '').trim();
-      if (!policy) return;
+      const trimmedInput = importValue.trim();
+      if (!trimmedInput) return;
+
+      let policy = trimmedInput;
+      let isReportOnly = trimmedInput.toLowerCase().includes('report-only');
+
+      const metaMatch = trimmedInput.match(/<meta\b[^>]*\bcontent\s*=\s*(["'])(.*?)\1/i);
+      if (metaMatch?.[2]) {
+        policy = metaMatch[2].trim();
+      } else {
+        policy = policy.replace(/^Content-Security-Policy(?:-Report-Only)?\s*:\s*/i, '').trim();
+      }
+
+      if (!policy) {
+        setImportError('Invalid CSP format. Please check your string.');
+        return;
+      }
 
       const newDirectives: Record<string, string[]> = {};
       const parts = policy.split(';');
@@ -119,11 +133,11 @@ export default function CspBuilderClient() {
 
       if (Object.keys(newDirectives).length === 0) throw new Error('No valid directives found');
       
-      setConfig({ directives: newDirectives, reportOnly: importValue.toLowerCase().includes('report-only') });
+      setConfig({ directives: newDirectives, reportOnly: isReportOnly });
       setImportValue('');
       setImportError('');
       setActiveTab('header');
-    } catch (err) {
+    } catch {
       setImportError('Invalid CSP format. Please check your string.');
     }
   };
@@ -223,7 +237,7 @@ export default function CspBuilderClient() {
   ];
 
   const exportValue = activeTab === 'header' ? `${config.reportOnly ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy'}: ${cspString}` :
-    activeTab === 'meta' ? `<meta http-equiv="${config.reportOnly ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy'}" content="${cspString}">` :
+    activeTab === 'meta' ? `<meta http-equiv="${config.reportOnly ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy'}" content="${cspString.replace(/"/g, '&quot;')}">` :
     activeTab === 'nginx' ? `add_header ${config.reportOnly ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy'} "${cspString}";` :
     `Header set ${config.reportOnly ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy'} "${cspString}"`;
 
@@ -235,8 +249,9 @@ export default function CspBuilderClient() {
             {Object.entries(PRESETS).map(([name, directives]) => (
               <button 
                 key={name}
+                type="button"
                 onClick={() => setConfig({ directives: JSON.parse(JSON.stringify(directives)), reportOnly: false })} 
-                className="px-5 py-2.5 rounded-xl text-tiny font-bold uppercase tracking-widest-sm hover:bg-surface transition-all whitespace-nowrap"
+                className="min-h-11 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest-sm hover:bg-surface transition-all whitespace-nowrap focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
               >
                 {name}
               </button>
@@ -244,11 +259,12 @@ export default function CspBuilderClient() {
           </div>
 
           <div className="space-y-4">
-            <h3 className="text-tiny font-bold uppercase tracking-widest-sm-lg text-text-muted flex items-center gap-2">
+            <label htmlFor="csp-import-input" className="text-xs font-bold uppercase tracking-widest-sm-lg text-text-muted flex items-center gap-2">
                Import & Analyze Existing Policy
-            </h3>
+            </label>
             <div className="flex flex-col sm:flex-row gap-3">
               <input 
+                id="csp-import-input"
                 type="text"
                 value={importValue}
                 onChange={(e) => {
@@ -259,28 +275,29 @@ export default function CspBuilderClient() {
                   }
                 }}
                 placeholder="Paste your CSP header or meta tag here..."
-                className="flex-1 bg-bg border border-border rounded-xl px-4 py-3 text-xs font-mono text-text focus:border-blue outline-none shadow-inner"
+                className="flex-1 min-h-11 bg-bg border border-border rounded-xl px-4 py-3 text-xs font-mono text-text focus:border-blue focus-visible:ring-2 focus-visible:ring-border-focus outline-none shadow-inner"
               />
               <button 
+                type="button"
                 onClick={handleImport}
-                className="px-8 py-3 bg-blue text-white rounded-xl text-tiny font-bold uppercase tracking-widest-sm shadow-md hover:shadow-lg active:scale-95 transition-all"
+                className="min-h-11 px-8 py-3 bg-blue text-white rounded-xl text-xs font-bold uppercase tracking-widest-sm shadow-md hover:shadow-lg active:scale-95 transition-all focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
               >
                 Analyze
               </button>
             </div>
-            {importError && <p className="text-xs text-red-500 font-bold px-1">{importError}</p>}
+            {importError && <p role="alert" className="text-xs text-error font-bold px-1">{importError}</p>}
           </div>
         </div>
       }
       optionsPanel={
         <div className="space-y-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-tiny font-bold uppercase tracking-widest-sm-lg text-blue flex items-center gap-2">
-              <Shield className="w-3.5 h-3.5" /> Directives Configuration
+            <h3 className="text-xs font-bold uppercase tracking-widest-sm-lg text-blue flex items-center gap-2">
+              <Shield className="w-3.5 h-3.5" aria-hidden="true" /> Directives Configuration
             </h3>
             <div className="flex items-center gap-3">
-              <label className="flex items-center gap-2 cursor-pointer bg-bg border border-border px-3 py-1.5 rounded-lg shadow-sm hover:border-blue/30 transition-colors">
-                <input type="checkbox" checked={config.reportOnly} onChange={e => setConfig({...config, reportOnly: e.target.checked})} className="w-4 h-4 rounded text-amber-500 focus:ring-amber-500/20" />
+              <label className="min-h-11 flex items-center gap-2 cursor-pointer bg-bg border border-border px-3 py-1.5 rounded-lg shadow-sm hover:border-blue/30 transition-colors">
+                <input type="checkbox" checked={config.reportOnly} onChange={e => setConfig({...config, reportOnly: e.target.checked})} className="w-4 h-4 rounded text-warning focus-visible:ring-2 focus-visible:ring-border-focus" />
                 <span className="text-xs font-black uppercase tracking-wider text-text-3">Report-Only</span>
               </label>
             </div>
@@ -290,29 +307,36 @@ export default function CspBuilderClient() {
             {Object.keys(config.directives).map(dir => {
               const activeSources = config.directives[dir] || [];
               return (
-                <m.div 
-                  layout
+                <div 
                   key={dir} 
                   className="bg-bg border border-border rounded-3xl p-5 space-y-4 shadow-sm"
                 >
                   <div className="flex items-center justify-between">
                     <h4 className="text-xs font-black text-text uppercase tracking-widest">{dir}</h4>
                     <button 
+                      type="button"
                       onClick={() => removeDirective(dir)}
-                      className="p-1.5 text-text-muted hover:text-red-500 transition-colors"
-                      title="Remove directive"
+                      className="min-w-11 min-h-11 flex items-center justify-center text-text-muted hover:text-error transition-colors rounded-lg focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
+                      title={`Remove ${dir} directive`}
+                      aria-label={`Remove ${dir} directive`}
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
                   
                   {/* Selected Sources Badges */}
                   <div className="flex flex-wrap gap-1.5 min-h-7">
                     {activeSources.map(src => (
-                      <span key={src} className="flex items-center gap-1 pl-2.5 pr-1 py-1 bg-blue/5 border border-blue/10 text-blue rounded-lg text-xs font-mono font-bold group">
-                        {src}
-                        <button onClick={() => removeSource(dir, src)} className="p-0.5 opacity-0 group-hover:opacity-100 hover:bg-blue/10 rounded transition-all"><Trash2 className="w-2.5 h-2.5" /></button>
-                      </span>
+                      <button
+                        key={src}
+                        type="button"
+                        onClick={() => removeSource(dir, src)}
+                        aria-label={`Remove ${src} from ${dir}`}
+                        className="min-h-11 flex items-center gap-1.5 px-3 py-1.5 bg-blue/5 border border-blue/10 text-blue rounded-lg text-xs font-mono font-bold hover:bg-error/10 hover:text-error hover:border-error/20 transition-colors focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
+                      >
+                        <span>{src}</span>
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
                     ))}
                     {activeSources.length === 0 && <span className="text-xs text-text-muted italic py-1">No sources (fallback applies)</span>}
                   </div>
@@ -322,9 +346,11 @@ export default function CspBuilderClient() {
                     {COMMON_SOURCES.map(src => (
                       <button
                         key={src}
+                        type="button"
+                        aria-pressed={activeSources.includes(src)}
                         onClick={() => toggleSource(dir, src)}
                         className={cn(
-                          "px-2.5 py-1.5 rounded-lg text-tiny font-mono font-bold transition-all border",
+                          "min-h-11 px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all border focus-visible:ring-2 focus-visible:ring-border-focus outline-none",
                           activeSources.includes(src) ? "bg-blue text-white border-blue shadow-md shadow-blue/20" : "bg-transparent text-text-muted border-transparent hover:bg-surface/50"
                         )}
                       >
@@ -340,12 +366,19 @@ export default function CspBuilderClient() {
                       value={customInputs[dir] || ''} 
                       onChange={e => setCustomInputs({...customInputs, [dir]: e.target.value})}
                       onKeyDown={e => e.key === 'Enter' && addCustomSource(dir)}
+                      aria-label={`Custom source for ${dir}`}
                       placeholder="e.g. *.google.com"
-                      className="flex-1 bg-surface border border-border rounded-xl px-3 py-2 text-xs font-mono text-text focus:border-blue outline-none transition-colors"
+                      className="flex-1 min-h-11 bg-surface border border-border rounded-xl px-3 py-2 text-xs font-mono text-text focus:border-blue focus-visible:ring-2 focus-visible:ring-border-focus outline-none transition-colors"
                     />
-                    <button onClick={() => addCustomSource(dir)} className="px-4 py-2 bg-blue text-white rounded-xl text-xs font-bold uppercase tracking-widest shrink-0 shadow-sm active:scale-95 transition-all">Add</button>
+                    <button
+                      type="button"
+                      onClick={() => addCustomSource(dir)}
+                      className="min-h-11 px-4 py-2 bg-blue text-white rounded-xl text-xs font-bold uppercase tracking-widest shrink-0 shadow-sm active:scale-95 transition-all focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
+                    >
+                      Add
+                    </button>
                   </div>
-                </m.div>
+                </div>
               );
             })}
           </div>
@@ -354,8 +387,9 @@ export default function CspBuilderClient() {
           <div className="pt-4 border-t border-border/50">
              <div className="flex items-center gap-3">
                <select 
+                 aria-label="Add CSP directive"
                  onChange={(e) => { if(e.target.value) addDirective(e.target.value); e.target.value = ''; }}
-                 className="flex-1 bg-bg border border-border rounded-xl px-4 py-3 text-xs font-bold text-text-2 focus:border-blue outline-none"
+                 className="flex-1 min-h-11 bg-bg border border-border rounded-xl px-4 py-3 text-xs font-bold text-text-2 focus:border-blue focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                  value=""
                >
                  <option value="" disabled>Add more directives...</option>
@@ -375,17 +409,19 @@ export default function CspBuilderClient() {
                 {(['header', 'meta', 'nginx', 'apache'] as const).map(t => (
                   <button
                     key={t}
+                    type="button"
+                    aria-pressed={activeTab === t}
                     onClick={() => setActiveTab(t)}
-                    className={cn("flex-1 px-4 py-2 rounded-lg text-tiny font-black uppercase tracking-widest transition-all", activeTab === t ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text")}
+                    className={cn("flex-1 min-h-11 px-4 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all focus-visible:ring-2 focus-visible:ring-border-focus outline-none", activeTab === t ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text")}
                   >
                     {t}
                   </button>
                 ))}
               </div>
-              <div className={cn(
-                "px-3 py-1 rounded-full text-xs font-black uppercase",
-                securityScore.score > 80 ? "bg-emerald-500/10 text-emerald-500" :
-                securityScore.score > 50 ? "bg-amber-500/10 text-amber-500" : "bg-red-500/10 text-red-500"
+              <div aria-live="polite" className={cn(
+                "px-3 py-1 rounded-full text-xs font-black uppercase tabular-nums",
+                securityScore.score > 80 ? "bg-success/10 text-success" :
+                securityScore.score > 50 ? "bg-warning/10 text-warning" : "bg-error/10 text-error"
               )}>
                 Score: {securityScore.score}
               </div>
@@ -400,28 +436,30 @@ export default function CspBuilderClient() {
           </div>
 
           <div className="space-y-4 pt-6 border-t border-border">
-            <h3 className="text-tiny font-bold uppercase tracking-widest-sm-lg text-text-muted flex items-center gap-2">
+            <h3 className="text-xs font-bold uppercase tracking-widest-sm-lg text-text-muted flex items-center gap-2">
                Security Analysis
             </h3>
             {securityScore.warnings.length === 0 ? (
-              <div className="p-5 bg-emerald-500/10 border border-emerald-500/30 rounded-3xl flex items-center gap-4">
-                 <div className="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-500 shrink-0">
-                   <CheckCircle2 className="w-6 h-6" />
+              <div aria-live="polite" className="p-5 bg-success/10 border border-success/30 rounded-3xl flex items-center gap-4">
+                 <div className="w-10 h-10 rounded-full bg-success/20 flex items-center justify-center text-success shrink-0">
+                   <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
                  </div>
                  <div>
-                   <p className="text-sm font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wide">Secure Policy</p>
-                   <p className="text-xs font-bold text-emerald-600/70 mt-0.5 leading-tight">Your CSP follows modern security best practices.</p>
+                   <p className="text-sm font-black text-success uppercase tracking-wide">Secure Policy</p>
+                   <p className="text-xs font-bold text-text-2 mt-0.5 leading-tight">Your CSP follows modern security best practices.</p>
                  </div>
               </div>
             ) : (
-              <div className="space-y-3">
-                <div className="p-5 bg-amber-500/10 border border-amber-500/30 rounded-3xl flex items-center gap-4 mb-2">
-                   <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center text-amber-500 shrink-0">
-                     <AlertTriangle className="w-6 h-6" />
+              <div className="space-y-3" aria-live="polite">
+                <div className="p-5 bg-warning/10 border border-warning/30 rounded-3xl flex items-center gap-4 mb-2">
+                   <div className="w-10 h-10 rounded-full bg-warning/20 flex items-center justify-center text-warning shrink-0">
+                     <AlertTriangle className="w-6 h-6" aria-hidden="true" />
                    </div>
                    <div>
-                     <p className="text-sm font-black text-amber-600 dark:text-amber-400 uppercase tracking-wide">Optimization Needed</p>
-                     <p className="text-xs font-bold text-amber-600/70 mt-0.5 leading-tight">{securityScore.warnings.length} issues identified for review.</p>
+                     <p className="text-sm font-black text-warning uppercase tracking-wide">Optimization Needed</p>
+                     <p className="text-xs font-bold text-text-2 mt-0.5 leading-tight tabular-nums">
+                       {securityScore.warnings.length} {securityScore.warnings.length === 1 ? 'issue' : 'issues'} identified for review.
+                     </p>
                    </div>
                 </div>
                 <div className="space-y-2">
@@ -429,7 +467,7 @@ export default function CspBuilderClient() {
                     <div key={i} className="flex gap-3 text-xs text-text-3 font-bold bg-bg p-3.5 rounded-2xl border border-border leading-relaxed">
                       <span className={cn(
                         "font-black shrink-0",
-                        w.level === 'error' ? 'text-red-500' : w.level === 'warn' ? 'text-amber-500' : 'text-blue'
+                        w.level === 'error' ? 'text-error' : w.level === 'warn' ? 'text-warning' : 'text-blue'
                       )}>
                         {w.level.toUpperCase()}
                       </span> 

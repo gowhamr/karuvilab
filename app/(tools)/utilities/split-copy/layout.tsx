@@ -1,11 +1,5 @@
-import type { Metadata } from "next";
+import { ReactNode } from "react";
 
-export const metadata: Metadata = {
-  title: "Split & Copy Tool | KV",
-  description: "Break long text into equal-sized chunks and copy each part individually to clipboard.",
-  keywords: ["split text", "text splitter", "copy text chunks", "split copy", "text divider"],
-};
-
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default function Layout({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }

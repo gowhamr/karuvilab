@@ -1,8 +1,11 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Legal Disclaimer | KaruviLab",
+  title: "Legal Disclaimer",
   description: "Important disclaimers regarding the use of KaruviLab's calculators, technical tools, and informational content.",
+  alternates: {
+    canonical: "https://karuvilab.com/disclaimer/",
+  },
 };
 
 export default function LegalDisclaimer() {

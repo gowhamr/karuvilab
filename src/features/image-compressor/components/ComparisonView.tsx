@@ -133,17 +133,18 @@ export const ComparisonView: React.FC<{ item: ImageItem }> = ({ item }) => {
         <div 
           aria-live="polite" 
           aria-atomic="true"
-          className="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 bg-green-500 text-white text-xs font-black uppercase rounded-2xl shadow-xl animate-in zoom-in duration-500"
+          className="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 bg-success text-white text-xs font-black uppercase rounded-2xl shadow-xl tabular-nums"
         >
           {getReduction(item.originalSize, item.compressedSize || 0)} Reduction
         </div>
       </div>
 
       <button 
+        type="button"
         onClick={download}
-        className="w-full flex items-center justify-center gap-2 py-4 bg-blue text-white font-black uppercase tracking-widest rounded-2xl hover:scale-102 active:scale-98 transition-all shadow-lg shadow-blue/20"
+        className="w-full min-h-11 flex items-center justify-center gap-2 py-4 bg-primary text-primary-foreground font-black uppercase tracking-widest rounded-2xl hover:scale-102 active:scale-98 transition-transform shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
       >
-        <Download size={18} />
+        <Download size={18} aria-hidden="true" />
         Download Compressed
       </button>
     </div>

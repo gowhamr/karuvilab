@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const retirementCalculator: ToolEntry = {
   "id": "retirement-calculator",
   "name": "Retirement Planner",
-  "desc": "Corpus needed for your retirement",
+  "desc": "Estimate the retirement corpus you need with inflation-adjusted monthly expenses, life expectancy, and post-retirement returns.",
   "href": "/calculators/retirement-calculator/",
   "category": "calculators",
   "subCategory": "Financial",
@@ -15,7 +15,8 @@ export const retirementCalculator: ToolEntry = {
     "savings"
   ],
   "difficulty": "intermediate",
-  "status": "new",
+  "status": "stable",
+  "related": ["swp-calculator", "sip-calculator", "ppf-calculator", "nps-calculator"],
   "searchIntent": "transactional",
   "schemaType": "WebApplication"
 };

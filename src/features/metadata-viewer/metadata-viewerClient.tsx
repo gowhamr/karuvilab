@@ -120,6 +120,7 @@ export default function MetadataViewerClient() {
             key="results"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
+            aria-live="polite"
             className="space-y-6"
           >
             {/* Action bar */}
@@ -127,7 +128,7 @@ export default function MetadataViewerClient() {
               <button
                 type="button"
                 onClick={handleReset}
-                className="flex items-center gap-2 px-4 py-2 bg-surface-2 hover:bg-surface-3 text-text rounded-xl font-bold text-sm transition-colors focus-visible:ring-2 focus-visible:ring-primary"
+                className="flex items-center gap-2 min-h-11 px-4 py-2 bg-elevated hover:bg-hover text-text rounded-xl font-bold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                 aria-label="Inspect another file"
               >
                 <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -136,7 +137,7 @@ export default function MetadataViewerClient() {
               <button
                 type="button"
                 onClick={handleDownloadJson}
-                className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-white rounded-xl font-bold text-sm transition-colors focus-visible:ring-2 focus-visible:ring-primary"
+                className="flex items-center gap-2 min-h-11 px-4 py-2 bg-primary hover:bg-primary/90 text-white rounded-xl font-bold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                 aria-label="Export metadata as JSON"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
@@ -169,7 +170,7 @@ export default function MetadataViewerClient() {
 
             {/* Forensic / signature analysis */}
             <div
-              className={`p-5 rounded-2xl border-l-4 shadow-sm bg-surface-2 ${isForensicsClean ? 'border-l-success' : 'border-l-error'}`}
+              className={`p-5 rounded-2xl border-l-4 shadow-sm bg-elevated ${isForensicsClean ? 'border-l-success' : 'border-l-error'}`}
               data-result-field="format"
             >
               <div className="flex items-start gap-3">
@@ -198,7 +199,7 @@ export default function MetadataViewerClient() {
 
             {/* Technical metadata */}
             {Object.keys(doc.technical).length > 0 && (
-              <div className="bg-surface-2 rounded-2xl p-5">
+              <div className="bg-elevated rounded-2xl p-5">
                 <h3 className="text-base font-bold text-text mb-3" data-result-field="metadata">Technical Metadata</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
                   {Object.entries(doc.technical).map(([key, val]) => (
@@ -213,7 +214,7 @@ export default function MetadataViewerClient() {
 
             {/* EXIF namespace */}
             {doc.namespaces.exif && Object.keys(doc.namespaces.exif).length > 0 && (
-              <div className="bg-surface-2 rounded-2xl p-5">
+              <div className="bg-elevated rounded-2xl p-5">
                 <h3 className="text-base font-bold text-text mb-3">EXIF Data</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm max-h-80 overflow-y-auto">
                   {Object.entries(doc.namespaces.exif).map(([key, val]) => (
@@ -228,7 +229,7 @@ export default function MetadataViewerClient() {
 
             {/* XMP / tEXt namespace */}
             {doc.namespaces.xmp && Object.keys(doc.namespaces.xmp).length > 0 && (
-              <div className="bg-surface-2 rounded-2xl p-5">
+              <div className="bg-elevated rounded-2xl p-5">
                 <h3 className="text-base font-bold text-text mb-3">Embedded Text Metadata</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
                   {Object.entries(doc.namespaces.xmp).map(([key, val]) => (
@@ -246,7 +247,7 @@ export default function MetadataViewerClient() {
               <div
                 role="alert"
                 aria-live="polite"
-                className="bg-surface-2 rounded-2xl p-5"
+                className="bg-elevated rounded-2xl p-5"
                 data-result-field="privacy"
               >
                 <div className="flex items-center gap-2 mb-3">
@@ -261,14 +262,14 @@ export default function MetadataViewerClient() {
                       className={`p-3 rounded-lg border-l-2 ${
                         finding.level === 'high' ? 'border-l-error bg-error/5'
                         : finding.level === 'medium' ? 'border-l-warning bg-warning/5'
-                        : 'border-l-text-muted bg-surface-3/50'
+                        : 'border-l-text-muted bg-hover'
                       }`}
                     >
                       <div className="flex items-center gap-2 mb-1">
                         <span className={`text-xs font-bold uppercase px-1.5 py-0.5 rounded ${
                           finding.level === 'high' ? 'bg-error/20 text-error'
                           : finding.level === 'medium' ? 'bg-warning/20 text-warning'
-                          : 'bg-surface-3 text-text-muted'
+                          : 'bg-hover text-text-muted'
                         }`}>
                           {finding.level}
                         </span>

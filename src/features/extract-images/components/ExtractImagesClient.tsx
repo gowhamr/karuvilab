@@ -1,8 +1,7 @@
 "use client";
 import { useState, useCallback, useRef } from "react";
-import { CATEGORIES } from "@/src/tool-registry";
 import { useObjectUrlManager } from "@/src/lib/hooks";
-import { useBatchStore, BatchItem, EMPTY_BATCH_ITEMS } from "@/src/store/useBatchStore";
+import { useBatchStore, BatchItem } from "@/src/store/useBatchStore";
 import { BatchQueue } from "@/components/ui/BatchQueue";
 import { DropZone } from "@/components/ui/DropZone";
 import { PrivacyBadge } from "@/components/system/PrivacyBadge";
@@ -23,7 +22,6 @@ export default function ExtractImagesClient() {
   const addItems = useBatchStore(state => state.addItems);
   const startProcessing = useBatchStore(state => state.startProcessing);
   const updateItem = useBatchStore(state => state.updateItem);
-  const items = useBatchStore(state => state.items[toolId] || EMPTY_BATCH_ITEMS);
 
   const processSingle = useCallback(async (item: BatchItem): Promise<any> => {
     try {
@@ -83,9 +81,27 @@ export default function ExtractImagesClient() {
   const handleFiles = useCallback((files: FileList | File[]) => {
     if (!files || files.length === 0) return;
     const filesArray = Array.from(files);
-    const validFiles = filesArray.filter(f => f.size <= 100 * 1024 * 1024);
-    if (validFiles.length < filesArray.length) {
-      toast("Some files were skipped. Maximum size is 100MB.", "error");
+    const validFiles: File[] = [];
+    let skippedType = 0;
+    let skippedSize = 0;
+
+    for (const f of filesArray) {
+      if (f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf")) {
+        skippedType++;
+        continue;
+      }
+      if (f.size > 100 * 1024 * 1024) {
+        skippedSize++;
+        continue;
+      }
+      validFiles.push(f);
+    }
+
+    if (skippedType > 0) {
+      toast(`${skippedType} file${skippedType > 1 ? "s" : ""} skipped. Only PDF files are supported.`, "error");
+    }
+    if (skippedSize > 0) {
+      toast(`${skippedSize} file${skippedSize > 1 ? "s" : ""} skipped. Maximum size is 100MB.`, "error");
     }
     if (validFiles.length > 0) {
       addItems(toolId, validFiles);
@@ -107,11 +123,13 @@ export default function ExtractImagesClient() {
   }, [isProcessing, startProcessing, processSingle]);
 
   const downloadOne = useCallback((item: BatchItem) => {
-    if (item.result) {
+    if (item.result?.url) {
       const a = document.createElement("a");
       a.href = item.result.url;
       a.download = item.result.name;
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
     }
   }, []);
 
@@ -119,8 +137,8 @@ export default function ExtractImagesClient() {
     <div className="space-y-8">
       <PrivacyBadge message="Local processing – No files uploaded to servers" />
 
-      <div className="p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-2xl text-sm text-yellow-700 dark:text-yellow-400 font-medium">
-        <strong>Note:</strong> Extracts raster images (JPEG, PNG) embedded in the PDFs. Vector graphics and text-based content cannot be extracted as images. Output is provided as a ZIP file containing all images per PDF.
+      <div className="p-4 bg-warning/10 border border-warning/30 rounded-2xl text-sm text-text-2 font-medium">
+        <strong className="text-warning">Note:</strong> Extracts embedded raster image XObjects (such as JPEG or PNG streams) and saves them as lossless PNG files inside a ZIP archive per PDF. Vector graphics and text are not extracted.
       </div>
 
       <DropZone

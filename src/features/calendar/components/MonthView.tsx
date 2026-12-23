@@ -3,14 +3,12 @@
 import { useCalendarStore } from "../store";
 import { format, isSameMonth, isSameDay, startOfMonth } from "date-fns";
 import { getMonthDays, getEventsForDay, getFestivalsForDay, getObservancesForDay } from "../utils";
-import { COLOR_MAP } from "../constants";
+import { getEventColorClasses } from "../constants";
 import { cn } from "@/src/lib/utils";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { m, AnimatePresence } from "framer-motion";
 import { DayDetailsSheet } from "./DayDetailsSheet";
-
-import { WorldEvent } from "../world-events-db";
 
 export function MonthView({ onAddEvent }: { onAddEvent: (date: Date) => void }) {
   const currentDate = useCalendarStore(state => state.currentDate);
@@ -60,9 +58,9 @@ export function MonthView({ onAddEvent }: { onAddEvent: (date: Date) => void }) 
         <div className="min-w-80 md:min-w-full flex-1 flex flex-col">
           {/* Weekday Headers */}
           <div className="grid grid-cols-7 border-b border-border/30 bg-bg/50 sticky top-0 z-above backdrop-blur-md">
-            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, i) => (
+            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
               <div key={day} className="py-3 md:py-5 text-center">
-                <span className="text-xs md:text-tiny font-bold uppercase tracking-widest-sm-sm md:tracking-widest-xl text-text-4">
+                <span className="text-xs md:text-tiny font-bold uppercase tracking-widest-sm md:tracking-widest-xl text-text-4">
                   <span className="md:hidden">{day[0]}</span>
                   <span className="hidden md:inline">{day}</span>
                 </span>
@@ -145,49 +143,48 @@ function DayCell({ day, isCurrentMonth, isSelected, onClick, onAddEvent }: { day
     return importanceOrder[a.importance] - importanceOrder[b.importance];
   });
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      onClick();
-    }
-  };
-
   return (
     <div
-      onClick={onClick}
-      onKeyDown={handleKeyDown}
-      role="button"
-      tabIndex={0}
-      aria-label={`Day cell for ${format(day, 'MMMM d, yyyy')}`}
       data-is-today={isToday}
       className={cn(
-        "min-h-[72px] md:min-h-36 p-1 md:p-2 border-r border-b border-border/20 last:border-r-0 relative group cursor-pointer transition-all duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-inset overflow-hidden",
+        "min-h-[72px] md:min-h-36 p-1 md:p-2 border-r border-b border-border/20 last:border-r-0 relative group transition-all duration-150 overflow-hidden",
         !isCurrentMonth && "bg-bg/20 opacity-40",
         isCurrentMonth && "hover:bg-bg"
       )}
     >
       <div className="flex justify-between items-start mb-1 md:mb-2">
-        <div className="flex flex-col">
-          <div className="flex items-center gap-1.5">
-            <span className={cn(
-              "w-7 h-7 md:w-8 md:h-8 flex items-center justify-center rounded-full md:rounded-xl text-sm font-black transition-all duration-150",
-              isSelected ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/30 scale-105" : 
-              isToday ? "border-2 border-blue text-blue" : "text-text-2 group-hover:bg-surface"
-            )}>
-              {format(day, 'd')}
-            </span>
-            {isToday && <span className="text-[9px] font-black uppercase tracking-widest text-blue hidden md:inline">Today</span>}
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={onClick}
+          aria-label={`Select ${format(day, 'MMMM d, yyyy')}`}
+          className="flex items-center gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+        >
+          <span className={cn(
+            "w-8 h-8 flex items-center justify-center rounded-full md:rounded-xl text-sm font-black transition-all duration-150",
+            isSelected ? "bg-primary text-light-text shadow-md scale-105" : 
+            isToday ? "border-2 border-primary text-primary" : "text-text-2 group-hover:bg-surface"
+          )}>
+            {format(day, 'd')}
+          </span>
+          {isToday && <span className="text-tiny font-black uppercase tracking-widest text-primary hidden md:inline">Today</span>}
+        </button>
 
-        <div className="flex flex-col items-end gap-1 mt-1 md:mt-0">
+        <div className="flex items-center gap-1">
           <div className="flex gap-1 items-center">
             {sortedWorldEvents.slice(0, 3).map((evt) => (
-              <div key={evt.id} title={evt.name}>
-                <span className="text-[11px] md:text-xs">{evt.emoji}</span>
-              </div>
+              <span key={evt.id} title={evt.name} className="text-xs">
+                {evt.emoji}
+              </span>
             ))}
           </div>
+          <button
+            type="button"
+            onClick={onClick}
+            aria-label={`Add event on ${format(day, 'MMMM d, yyyy')}`}
+            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary"
+          >
+            <span className="text-xs font-black" aria-hidden="true">+</span>
+          </button>
         </div>
       </div>
 
@@ -195,25 +192,23 @@ function DayCell({ day, isCurrentMonth, isSelected, onClick, onAddEvent }: { day
         {/* World Events Badges */}
         <div className="hidden md:block space-y-1">
           {sortedWorldEvents.slice(0, 2).map((evt) => (
-            <div
+            <button
+              type="button"
               key={evt.id}
-              onClick={(e) => {
-                e.stopPropagation();
-                setSelectedWorldEvent({ event: evt, date: day });
-              }}
+              onClick={() => setSelectedWorldEvent({ event: evt, date: day })}
               className={cn(
-                "flex items-center gap-1 px-1.5 py-0.5 rounded-md text-tiny font-bold truncate transition-all hover:opacity-80 border shadow-sm",
+                "w-full text-left flex items-center gap-1 px-1.5 py-0.5 rounded-md text-tiny font-bold truncate transition-all hover:opacity-80 border shadow-sm",
                 evt.colors.bg,
                 evt.colors.border,
                 evt.colors.text
               )}
             >
-              <span>{evt.emoji}</span>
+              <span aria-hidden="true">{evt.emoji}</span>
               {!compactBadges && <span className="truncate">{evt.shortName}</span>}
-            </div>
+            </button>
           ))}
           {sortedWorldEvents.length > 2 && (
-            <div className="text-micro font-black text-text-4 uppercase tracking-widest pl-1">
+            <div className="text-tiny font-black text-text-4 uppercase tracking-widest pl-1">
               + {sortedWorldEvents.length - 2} more
             </div>
           )}
@@ -221,52 +216,48 @@ function DayCell({ day, isCurrentMonth, isSelected, onClick, onAddEvent }: { day
 
         {/* Personal Events */}
         <div className="flex flex-col gap-1">
-          {dayEvents.slice(0, 3).map(event => (
-            <div
-              key={event.id}
-              onClick={(e) => {
-                e.stopPropagation();
-                setSelectedEvent(event.id);
-                onAddEvent(day);
-              }}
-              className={cn(
-                "hidden md:block px-2 py-1 rounded-lg text-tiny font-bold truncate border shadow-sm transition-transform hover:scale-102",
-                COLOR_MAP[event.color].bg,
-                COLOR_MAP[event.color].border,
-                COLOR_MAP[event.color].text
-              )}
-            >
-              <span>{event.title}</span>
-            </div>
-          ))}
+          {dayEvents.slice(0, 3).map(event => {
+            const colorClasses = getEventColorClasses(event.color);
+            return (
+              <button
+                type="button"
+                key={event.id}
+                onClick={() => {
+                  setSelectedEvent(event.id);
+                  onAddEvent(day);
+                }}
+                className={cn(
+                  "hidden md:block w-full text-left px-2 py-1 rounded-lg text-tiny font-bold truncate border shadow-sm transition-transform hover:scale-102",
+                  colorClasses.bg,
+                  colorClasses.border,
+                  colorClasses.text
+                )}
+              >
+                <span>{event.title}</span>
+              </button>
+            );
+          })}
           
           {/* Mobile dots for personal events */}
           <div className="flex flex-wrap gap-1 md:hidden">
             {dayEvents.slice(0, 3).map(event => (
               <div 
                 key={event.id}
-                className={cn("w-2 h-2 rounded-full", COLOR_MAP[event.color].bg)}
+                className={cn("w-2 h-2 rounded-full", getEventColorClasses(event.color).dot)}
               />
             ))}
             {dayEvents.length > 3 && (
-              <span className="text-[9px] font-black text-text-4 leading-none">+{dayEvents.length - 3}</span>
+              <span className="text-tiny font-black text-text-4 leading-none">+{dayEvents.length - 3}</span>
             )}
           </div>
           
           <div className="hidden md:block">
             {dayEvents.length > 3 && (
-              <div className="text-micro font-black text-text-4 uppercase tracking-widest pl-1">
+              <div className="text-tiny font-black text-text-4 uppercase tracking-widest pl-1">
                 + {dayEvents.length - 3} more
               </div>
             )}
           </div>
-        </div>
-      </div>
-
-      {/* Hover Indicator */}
-      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-        <div className="w-6 h-6 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-600">
-          <span className="text-xs font-black">+</span>
         </div>
       </div>
     </div>

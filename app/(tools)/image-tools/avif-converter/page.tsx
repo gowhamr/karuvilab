@@ -35,7 +35,7 @@ export default function Page() {
 
         <LearningSection type="performance" title="Encoding Overhead">
           <p>Because AVIF relies on complex matrix math and prediction models, encoding an AVIF image is highly CPU intensive. It takes significantly longer to save an AVIF than a JPEG.</p>
-          <p className="mt-2">This tool uses a WebAssembly port of the AV1 encoder running inside a background Web Worker, allowing your computer's CPU to churn through the math without freezing your browser interface.</p>
+          <p className="mt-2">This tool uses your browser&apos;s native Canvas AVIF encoder when supported (falling back cleanly to PNG with a clear notice if unsupported), keeping all frame data locally in memory with zero server uploads.</p>
         </LearningSection>
 
         <LearningSection type="general" title="Check Your Knowledge" fullWidth>

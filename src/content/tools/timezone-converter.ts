@@ -2,69 +2,68 @@ import { ToolContent } from '../../registry/types';
 
 export const timezoneConverter: ToolContent = {
   detailedDescription: `
-# KaruviLab Elite Learning Hub: Timezone Architecture & Epoch Math
+<p>The <strong>Time Zone Converter</strong> converts any chosen date and wall-clock time between global <strong>IANA time zones</strong> simultaneously inside your browser. Scrub hour intervals with the interactive slider, inspect relative <strong>Next Day / Previous Day</strong> date rollovers, view exact hour/minute offsets, and adjust multiple city cards cleanly side by side.</p>
 
-Welcome to the engineering guide to Timezones. This handbook explains why storing local time in a database is a rookie mistake, and the absolute chaos of Daylight Saving Time.
-
----
-
-## 1. Prerequisites: The Database Nightmare
-
-Imagine you are building a flight booking system. A user in New York books a flight for 9:00 AM on July 1st. 
-You save this to your database: \`2026-07-01 09:00:00\`.
-
-**The Disaster:** A user in London views the flight schedule. The system reads the database and displays "9:00 AM". The Londoner shows up to the airport at 9:00 AM UK time... but the flight doesn't leave for another 5 hours because it was booked in New York time!
-
-**The Golden Rule of Engineering:** NEVER save local time to a database. 
-You must **always** convert the time to UTC (Coordinated Universal Time) or Unix Epoch before saving.
-
----
-
-## 2. Core Concepts: UTC vs Epoch
-
-### UTC (Coordinated Universal Time)
-UTC is the absolute baseline of time on Earth. It has no Daylight Saving Time. 
-In a database, it is often stored in the ISO-8601 string format:
-\`2026-07-01T13:00:00Z\` (The \`Z\` stands for Zulu, indicating strict UTC).
-
-### Unix Epoch Time
-Computer processors prefer math over strings. Unix Epoch time is the exact number of seconds that have elapsed since **January 1st, 1970, at 00:00:00 UTC**.
-If the Epoch is \`1782910800\`, the Londoner's browser can instantly run math to subtract their local timezone offset and render the correct local time on their screen.
-
----
-
-## 3. Threat Model: Daylight Saving Time (DST)
-
-DST is the ultimate enemy of software engineers. 
-If a user schedules a daily alarm for 8:00 AM, you cannot just tell the server to "wait 24 hours". 
-- In March (when clocks spring forward), the day only has 23 hours! If you wait 24 hours, the alarm will ring at 9:00 AM.
-- In November (when clocks fall back), the day has 25 hours!
-
-**The IANA tz Database:**
-Because politicians constantly change DST rules (e.g., stopping it entirely, or shifting the months), operating systems rely on the **tz database** (maintained by IANA). This database tracks the historical and future rules for every timezone on Earth (e.g., \`America/New_York\`). If your server's tz database is out of date, your scheduled cron jobs will drift.
-
----
-
-## 4. Production Workflows
-
-- **Frontend Rendering (Intl API):** Modern web browsers have a built-in \`Intl.DateTimeFormat\` API. The backend sends the raw UTC string to the frontend, and the frontend automatically references the user's OS timezone settings to format the date perfectly (e.g., converting UTC to IST for a user in Mumbai).
-- **Distributed Logs:** AWS and Google Cloud servers operate strictly in UTC. If servers in Tokyo, Paris, and Seattle all logged errors in their local times, debugging a global outage would be impossible. Standardizing on UTC allows engineers to seamlessly interlace logs chronologically.
-
+<p>Powered by two-pass <code>Intl.DateTimeFormat</code> IANA zone resolution, the converter accurately accounts for seasonal Daylight Saving Time boundaries across North America, Europe, Asia, and fixed-offset regions without sending calendar times externally.</p>
 `,
   howTo: [
-    "**Step 1:** Select your source Timezone and enter the local time.",
-    "**Step 2:** Select your target Timezone(s).",
-    "**Step 3:** The engine queries the IANA tz database to apply exact offsets (including complex DST rules for the specific date selected).",
-    "**Step 4:** The tool outputs the exact local time in the target cities, alongside the universally safe UTC timestamp."
+    "Set Select Date & Time (or scrub across 24 hours with Scrub Time) and pick your Base Time Zone.",
+    "Review the target city cards showing local time, calendar date, Next/Previous Day badges, and relative offset (+5h 30m, -4h, etc.).",
+    "Click the Add Time Zone search box (or Add another zone card) to add up to 6 global target zones.",
+    "Click Set to Now to snap immediately to current local wall time, or copy any city's formatted timestamp.",
+  ],
+  examples: [
+    {
+      label: "Compare London, Tokyo, and New York Standup",
+      input: "Base: America/New_York 09:00 AM -> Targets: Europe/London, Asia/Tokyo",
+      output: "London (+5h or +4h across DST gap) and Tokyo (+13h / +14h Next Day badge)",
+      description: "Highlights exact DST-adjusted meeting windows and overnight date flips.",
+    },
+    {
+      label: "Check Half-Hour India Standard Time Offset",
+      input: "Base: UTC -> Target: Asia/Kolkata",
+      output: "Accurate +5h 30m offset label with formatted local IST date and time",
+      description: "Handles 30- and 45-minute regional offsets cleanly.",
+    },
+    {
+      label: "Scrub Webinar Launch Window",
+      input: "Drag Scrub Time slider from 9:00 AM to 4:00 PM",
+      output: "All target city cards update dynamically without re-typing timestamps",
+      description: "Quickly spots timezone-friendly presentation times.",
+    },
   ],
   faq: [
     {
-      question: "Why does the time offset for New York change depending on the month?",
-      answer: "New York observes Daylight Saving Time. From March to November, it is UTC-4. During the winter, it falls back to UTC-5."
-    }
+      question: "Does Time Zone Converter adjust automatically for Daylight Saving Time (DST)?",
+      answer: "Yes. Two-pass resolution using your browser's native IANA Intl.DateTimeFormat database applies exact historical and future DST transitions for the selected date.",
+    },
+    {
+      question: "Why save UTC in databases instead of local strings?",
+      answer: "Local wall-clock timestamps omit offset and DST context—storing UTC ISO-8601 strings or Unix epoch timestamps keeps timestamps unambiguous globally.",
+    },
+    {
+      question: "How many target time zones can I compare at once?",
+      answer: "Up to 6 target city cards can be compared simultaneously alongside your chosen base zone.",
+    },
+    {
+      question: "Are my calendar dates or meeting times uploaded anywhere?",
+      answer: "Never. All timezone lookup and formatting happen completely locally in browser memory.",
+    },
+    {
+      question: "When should I use World Clock vs Time Zone Converter?",
+      answer: "Use World Clock for monitoring live ticking global boards; use Time Zone Converter when converting a specific arbitrary future date and time.",
+    },
   ],
-  useCases: [],
-  examples: [],
-  commonErrors: [],
-  alternatives: ["Unix Timestamp", "World Clock"]
+  useCases: [
+    "Scheduling cross-continental engineering calls around US/EU DST transition weeks.",
+    "Converting client event announcements between local IANA cities accurately.",
+    "Checking Next Day / Previous Day date rollovers between US West Coast and APAC teams.",
+  ],
+  commonErrors: [
+    {
+      error: "Skipped Hour During Spring-Forward DST",
+      fix: "Times like 2:30 AM on a spring-forward Sunday don't exist locally—browser Intl resolves them seamlessly to the adjacent shifted offset.",
+    },
+  ],
+  alternatives: ["World Clock", "UTC ↔ IST Converter", "Unix Timestamp Converter"],
 };

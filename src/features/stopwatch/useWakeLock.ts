@@ -10,11 +10,23 @@ export function useWakeLock(shouldLock: boolean = false) {
   const [isLocked, setIsLocked] = useState(false);
   const [isSupported, setIsSupported] = useState(false);
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
+  const isMountedRef = useRef(true);
 
   useEffect(() => {
+    isMountedRef.current = true;
     if (typeof navigator !== 'undefined' && 'wakeLock' in navigator) {
-      setIsSupported(true);
+      Promise.resolve().then(() => {
+        if (isMountedRef.current) setIsSupported(true);
+      });
     }
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const handleSentinelRelease = useCallback(() => {
+    wakeLockRef.current = null;
+    if (isMountedRef.current) setIsLocked(false);
   }, []);
 
   const requestLock = useCallback(async () => {
@@ -22,31 +34,32 @@ export function useWakeLock(shouldLock: boolean = false) {
     try {
       if (wakeLockRef.current === null) {
         const sentinel = await navigator.wakeLock.request('screen');
+        if (!isMountedRef.current) {
+          sentinel.release().catch(() => {});
+          return;
+        }
         wakeLockRef.current = sentinel;
         setIsLocked(true);
-
-        sentinel.addEventListener('release', () => {
-          wakeLockRef.current = null;
-          setIsLocked(false);
-        });
+        sentinel.addEventListener('release', handleSentinelRelease);
       }
     } catch {
-      // Permission denied or system power state disallowed lock
-      setIsLocked(false);
+      if (isMountedRef.current) setIsLocked(false);
     }
-  }, []);
+  }, [handleSentinelRelease]);
 
   const releaseLock = useCallback(async () => {
-    if (wakeLockRef.current) {
+    const sentinel = wakeLockRef.current;
+    if (sentinel) {
+      sentinel.removeEventListener('release', handleSentinelRelease);
+      wakeLockRef.current = null;
       try {
-        await wakeLockRef.current.release();
+        await sentinel.release();
       } catch {
         // Sentinel already released
       }
-      wakeLockRef.current = null;
-      setIsLocked(false);
+      if (isMountedRef.current) setIsLocked(false);
     }
-  }, []);
+  }, [handleSentinelRelease]);
 
   useEffect(() => {
     if (shouldLock && isSupported) {

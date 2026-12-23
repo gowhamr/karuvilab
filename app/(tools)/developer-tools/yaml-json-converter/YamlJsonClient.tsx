@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import YAML from "yaml";
+import { useState, useCallback, useRef, useEffect } from "react";
+import { workerOrchestrator } from "@/src/engine/workers/WorkerOrchestrator";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 import { ToolInput } from "@/components/ui/ToolInput";
 import { ToolResultArea } from "@/components/ui/ToolResultArea";
@@ -19,8 +19,16 @@ settings:
   autoSave: true`);
   const [outputText, setOutputText] = useState("");
   const [error, setError] = useState<string | undefined>(undefined);
+  const [isLoading, setIsLoading] = useState(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
-  const handleConvert = useCallback(() => {
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
+  const handleConvert = useCallback(async () => {
     setError(undefined);
     if (!inputText.trim()) {
       setOutputText("");
@@ -33,16 +41,35 @@ settings:
       return;
     }
 
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    setIsLoading(true);
+
     try {
-      if (direction === "yaml2json") {
-        const parsed = YAML.parse(inputText);
-        setOutputText(JSON.stringify(parsed, null, 2));
+      const action = direction === "yaml2json" ? "yaml_to_json" : "json_to_yaml";
+      const res = await workerOrchestrator.run<{ result?: string; error?: string }>(
+        "processYaml",
+        [inputText, action],
+        undefined,
+        undefined,
+        controller.signal
+      );
+
+      if (res.error) {
+        setError(res.error);
+        setOutputText("");
       } else {
-        const parsed = JSON.parse(inputText);
-        setOutputText(YAML.stringify(parsed));
+        setOutputText(res.result ?? "");
       }
-    } catch (err) {
+    } catch (err: unknown) {
+      if (err instanceof Error && (err.name === "AbortError" || err.message === "Task cancelled")) {
+        return;
+      }
       setError(err instanceof Error ? err.message : "Conversion failed due to invalid syntax.");
+    } finally {
+      setIsLoading(false);
+      abortControllerRef.current = null;
     }
   }, [inputText, direction]);
 
@@ -76,10 +103,12 @@ settings:
       }
       optionsPanel={
         <button
-          onClick={handleConvert}
-          className="w-full py-3 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition"
+          type="button"
+          onClick={() => void handleConvert()}
+          disabled={isLoading || !inputText.trim()}
+          className="w-full min-h-12 py-3 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition disabled:opacity-40"
         >
-          Convert Now
+          {isLoading ? "Converting..." : "Convert Now"}
         </button>
       }
       output={

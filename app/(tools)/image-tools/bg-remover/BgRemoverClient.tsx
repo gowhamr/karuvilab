@@ -11,7 +11,6 @@ import { formatError } from "@/src/lib/formatError";
 import { ImageIcon, Download, Trash2, Image as ImageIcon2 } from "lucide-react";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 import { ToolInput } from "@/components/ui/ToolInput";
-import { cn } from "@/src/lib/utils";
 
 export default function BgRemoverClient() {
   const { createUrl, revokeUrl } = useObjectUrlManager();
@@ -43,11 +42,11 @@ export default function BgRemoverClient() {
     const result = await safeImageProcess(async () => {
       const buffer = await file.arrayBuffer();
       const resultBytes = await workerManager.removeBackground(buffer, bgColor, tolerance);
-      const blob = new Blob([resultBytes as any], { type: 'image/png' });
+      const blob = new Blob([resultBytes as unknown as BlobPart], { type: 'image/png' });
       return createUrl(blob);
     }, 'bg-remover');
 
-    if (result.success && result.data) {
+    if (result.success) {
       if (resultUrl) revokeUrl(resultUrl);
       setResultUrl(result.data);
     } else {
@@ -91,10 +90,12 @@ export default function BgRemoverClient() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-bold truncate">{file.name}</p>
-                  <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted">{(file.size / 1024).toFixed(1)} KB</p>
+                  <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted tabular-nums">{(file.size / 1024).toFixed(1)} KB</p>
                 </div>
               </div>
               <button 
+                type="button"
+                aria-label="Remove uploaded image"
                 onClick={() => {
                   setFile(null);
                   if (originalUrl) revokeUrl(originalUrl);
@@ -102,9 +103,9 @@ export default function BgRemoverClient() {
                   if (resultUrl) revokeUrl(resultUrl);
                   setResultUrl(null);
                 }}
-                className="p-2 text-text-muted hover:text-red-500 transition-all rounded-lg shrink-0"
+                className="min-h-11 min-w-11 flex items-center justify-center p-2 text-text-muted hover:text-error transition-all rounded-lg shrink-0 focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
               >
-                <Trash2 size={18} />
+                <Trash2 size={18} aria-hidden="true" />
               </button>
             </div>
           )}
@@ -118,21 +119,23 @@ export default function BgRemoverClient() {
           </div>
           
           {error && (
-            <div className="p-3 bg-error/10 text-error text-xs rounded-xl border border-error/20">
+            <div role="alert" className="p-3 bg-error/10 text-error text-xs rounded-xl border border-error/20">
               {error}
             </div>
           )}
 
           <div className="space-y-2">
-            <label className="text-sm font-bold text-text-2 px-1">Background Color to Remove</label>
+            <label htmlFor="bg-remover-hex" className="text-sm font-bold text-text-2 px-1">Background Color to Remove</label>
             <div className="flex items-center gap-3">
               <input 
                 type="color" 
                 value={bgColor} 
                 onChange={e => setBgColor(e.target.value)} 
-                className="w-12 h-12 rounded-xl border border-border cursor-pointer shrink-0 p-1 bg-bg" 
+                aria-label="Background color picker"
+                className="w-12 h-12 rounded-xl border border-border cursor-pointer shrink-0 p-1 bg-bg focus-visible:ring-2 focus-visible:ring-border-focus outline-none" 
               />
               <ToolInput
+                id="bg-remover-hex"
                 value={bgColor}
                 onChange={setBgColor}
                 mono
@@ -155,9 +158,10 @@ export default function BgRemoverClient() {
           </div>
 
           <button
+            type="button"
             onClick={removeBackground}
             disabled={!originalUrl || processing}
-            className="w-full py-4 mt-2 bg-blue text-white font-bold rounded-xl hover:scale-102 active:scale-98 transition-all disabled:opacity-50 disabled:pointer-events-none disabled:scale-100 shadow-md shadow-blue/20"
+            className="w-full min-h-11 py-4 mt-2 bg-blue text-white font-bold rounded-xl hover:scale-102 active:scale-98 transition-all disabled:opacity-50 disabled:pointer-events-none disabled:scale-100 shadow-md shadow-blue/20 focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
           >
             Remove Background
           </button>
@@ -169,10 +173,11 @@ export default function BgRemoverClient() {
             <h3 className="text-sm font-bold text-text-2">Result (PNG with transparency)</h3>
             {resultUrl && (
               <button
+                type="button"
                 onClick={download}
-                className="text-xs font-bold text-blue hover:underline flex items-center gap-1"
+                className="min-h-11 px-2 text-xs font-bold text-blue hover:underline flex items-center gap-1 rounded-lg focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
               >
-                <Download size={14} /> Download
+                <Download size={14} aria-hidden="true" /> Download
               </button>
             )}
           </div>

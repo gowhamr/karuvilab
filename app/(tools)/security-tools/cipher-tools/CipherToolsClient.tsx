@@ -105,11 +105,11 @@ export default function CipherToolsClient() {
   const playMorse = async () => {
     if (isPlaying) { stopMorse(); return; }
     if (!output || activeCipher !== 'morse' || !isEncode) return;
+    const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextClass) return;
     setIsPlaying(true);
     timeoutIdsRef.current.forEach(clearTimeout);
     timeoutIdsRef.current = [];
-    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioContextClass) return;
     const audioCtx = new AudioContextClass();
     audioCtxRef.current = audioCtx;
     const dotLen = 80; 
@@ -143,7 +143,13 @@ export default function CipherToolsClient() {
     }
     osc.stop(time);
     timeoutIdsRef.current = timeouts;
-    osc.onended = () => { setIsPlaying(false); setBlinkState('off'); audioCtxRef.current = null; oscRef.current = null; };
+    osc.onended = () => {
+      setIsPlaying(false);
+      setBlinkState('off');
+      audioCtx.close().catch(() => {});
+      audioCtxRef.current = null;
+      oscRef.current = null;
+    };
   };
 
   useEffect(() => { return () => stopMorse(); }, [stopMorse]);
@@ -163,11 +169,18 @@ export default function CipherToolsClient() {
       }}
       input={
         <div className="space-y-2">
-          <div className="flex justify-between items-end px-1 mb-1">
-            <label className="text-sm font-bold text-text-2">{isEncode ? 'Plaintext' : 'Ciphertext'}</label>
-            <button onClick={() => setInput('')} className="text-tiny font-bold uppercase tracking-widest-sm text-error hover:underline">Clear</button>
+          <div className="flex justify-between items-center px-1 mb-1">
+            <label htmlFor="cipher-tools-input" className="text-sm font-bold text-text-2">{isEncode ? 'Plaintext' : 'Ciphertext'}</label>
+            <button
+              type="button"
+              onClick={() => setInput('')}
+              className="min-h-11 px-3 text-xs font-bold uppercase tracking-widest-sm text-error hover:underline rounded-md focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
+            >
+              Clear
+            </button>
           </div>
           <ToolInput
+            id="cipher-tools-input"
             value={input}
             onChange={setInput}
             placeholder="Enter text..."
@@ -181,48 +194,63 @@ export default function CipherToolsClient() {
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div className="flex bg-bg border border-border p-1.5 rounded-2xl overflow-x-auto no-scrollbar max-w-full">
               {(['caesar', 'rot13', 'rot47', 'atbash', 'vigenere', 'xor', 'morse'] as CipherType[]).map(c => (
-                <button key={c} onClick={() => setActiveCipher(c)}
-                  className={cn("flex-shrink-0 px-4 py-2 rounded-xl text-sm font-black uppercase tracking-widest transition-all outline-none",
-                    activeCipher === c ? "bg-blue text-white shadow-md shadow-blue/20" : "text-text-muted hover:text-text hover:bg-surface/50")}>
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={activeCipher === c}
+                  onClick={() => setActiveCipher(c)}
+                  className={cn("flex-shrink-0 min-h-11 px-4 py-2 rounded-xl text-sm font-black uppercase tracking-widest transition-all outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
+                    activeCipher === c ? "bg-blue text-white shadow-md shadow-blue/20" : "text-text-muted hover:text-text hover:bg-surface/50")}
+                >
                   {c}
                 </button>
               ))}
             </div>
             
-            <button onClick={swap} className="shrink-0 flex items-center gap-2 px-4 py-2 bg-surface border border-border hover:bg-bg hover:text-blue transition-all rounded-xl text-tiny font-bold uppercase tracking-widest-sm text-text-2 shadow-sm">
-              <ArrowLeftRight className="w-4 h-4" />
+            <button
+              type="button"
+              onClick={swap}
+              className="shrink-0 min-h-11 flex items-center gap-2 px-4 py-2 bg-surface border border-border hover:bg-bg hover:text-blue transition-all rounded-xl text-xs font-bold uppercase tracking-widest-sm text-text-2 shadow-sm focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
+            >
+              <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
               Swap
             </button>
           </div>
           
           <AnimatePresence mode="popLayout">
             {activeCipher === 'caesar' && (
-              <m.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="flex flex-col gap-2">
-                <label htmlFor="caesar-shift" className="text-tiny font-bold uppercase tracking-widest-sm text-text-3">Shift: {caesarShift}</label>
-                <input id="caesar-shift" type="range" min={1} max={25} value={caesarShift} onChange={e => setCaesarShift(Number(e.target.value))} className="w-full h-2 bg-border rounded-full appearance-none cursor-pointer accent-blue outline-none" />
+              <m.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} className="flex flex-col gap-2">
+                <label htmlFor="caesar-shift" className="text-xs font-bold uppercase tracking-widest-sm text-text-3 tabular-nums">Shift: {caesarShift}</label>
+                <input id="caesar-shift" type="range" min={1} max={25} value={caesarShift} onChange={e => setCaesarShift(Number(e.target.value))} className="w-full min-h-11 h-2 bg-border rounded-full appearance-none cursor-pointer accent-blue outline-none focus-visible:ring-2 focus-visible:ring-border-focus" />
               </m.div>
             )}
             {activeCipher === 'vigenere' && (
-              <m.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="flex flex-col gap-2">
-                <label htmlFor="vigenere-key" className="text-tiny font-bold uppercase tracking-widest-sm text-text-3">Key</label>
-                <input id="vigenere-key" type="text" value={vigenereKey} onChange={e => setVigenereKey(e.target.value.toUpperCase())} className="w-full bg-bg border border-border rounded-xl px-4 py-2 font-mono text-sm text-text focus:ring-2 focus:ring-blue/20 outline-none" placeholder="KEYWORD" />
+              <m.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} className="flex flex-col gap-2">
+                <label htmlFor="vigenere-key" className="text-xs font-bold uppercase tracking-widest-sm text-text-3">Key</label>
+                <input id="vigenere-key" type="text" value={vigenereKey} onChange={e => setVigenereKey(e.target.value.toUpperCase())} className="w-full min-h-11 bg-bg border border-border rounded-xl px-4 py-2 font-mono text-sm text-text focus-visible:ring-2 focus-visible:ring-border-focus outline-none" placeholder="KEYWORD" />
               </m.div>
             )}
             {activeCipher === 'xor' && (
-              <m.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="flex flex-col gap-2">
-                <label htmlFor="xor-key" className="text-tiny font-bold uppercase tracking-widest-sm text-text-3">XOR Key</label>
-                <input id="xor-key" type="text" value={xorKey} onChange={e => setXorKey(e.target.value)} className="w-full bg-bg border border-border rounded-xl px-4 py-2 font-mono text-sm text-text focus:ring-2 focus:ring-blue/20 outline-none" placeholder="Secret Key" />
+              <m.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} className="flex flex-col gap-2">
+                <label htmlFor="xor-key" className="text-xs font-bold uppercase tracking-widest-sm text-text-3">XOR Key</label>
+                <input id="xor-key" type="text" value={xorKey} onChange={e => setXorKey(e.target.value)} className="w-full min-h-11 bg-bg border border-border rounded-xl px-4 py-2 font-mono text-sm text-text focus-visible:ring-2 focus-visible:ring-border-focus outline-none" placeholder="Secret Key" />
               </m.div>
             )}
             {activeCipher === 'morse' && isEncode && (
-              <m.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="flex items-center gap-4">
-                <button onClick={playMorse} disabled={!output} className={cn("flex items-center gap-2 px-4 py-2 rounded-xl text-tiny font-bold uppercase tracking-widest-sm transition-all", isPlaying ? "bg-error text-white" : "bg-blue text-white active:scale-95 disabled:opacity-50")} aria-label="Square">
-                  {isPlaying ? <Square className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
+              <m.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} className="flex items-center gap-4">
+                <button
+                  type="button"
+                  onClick={playMorse}
+                  disabled={!output}
+                  className={cn("min-h-11 flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest-sm transition-all focus-visible:ring-2 focus-visible:ring-border-focus outline-none", isPlaying ? "bg-error text-white" : "bg-blue text-white active:scale-95 disabled:opacity-50")}
+                  aria-label={isPlaying ? 'Stop Morse audio' : 'Play Morse audio'}
+                >
+                  {isPlaying ? <Square className="w-4 h-4 fill-current" aria-hidden="true" /> : <Play className="w-4 h-4 fill-current" aria-hidden="true" />}
                   <span>{isPlaying ? 'Stop' : 'Play'}</span>
                 </button>
-                <div className="flex items-center gap-2.5">
-                  <div className={cn("w-4 h-4 rounded-full transition-all duration-75", blinkState === 'off' && "bg-border/60 shadow-none", blinkState === 'dot' && "bg-yellow-400 shadow-lg scale-110", blinkState === 'dash' && "bg-yellow-400 shadow-xl scale-125 w-7 h-4 rounded-md")} />
-                  <span className="text-micro font-black uppercase tracking-widest text-text-muted w-12">{blinkState === 'off' ? 'Idle' : blinkState.toUpperCase()}</span>
+                <div className="flex items-center gap-2.5" aria-live="polite">
+                  <div className={cn("h-4 rounded-full transition-transform duration-75", blinkState === 'off' && "w-4 bg-border/60 shadow-none", blinkState === 'dot' && "w-4 bg-warning shadow-lg scale-110", blinkState === 'dash' && "w-7 bg-warning shadow-xl scale-125 rounded-md")} />
+                  <span className="text-xs font-black uppercase tracking-widest text-text-muted w-12">{blinkState === 'off' ? 'Idle' : blinkState.toUpperCase()}</span>
                 </div>
               </m.div>
             )}
@@ -260,7 +288,7 @@ export default function CipherToolsClient() {
             </div>
           </div>
           <div className="bg-surface border border-border rounded-2xl p-4 sm:p-5 md:p-6 space-y-4 shadow-sm">
-            <div className="flex items-center gap-2 text-blue"><Info className="w-4 h-4" /><h4 className="text-tiny font-bold uppercase tracking-widest-sm text-text">Insight</h4></div>
+            <div className="flex items-center gap-2 text-blue"><Info className="w-4 h-4" aria-hidden="true" /><h4 className="text-xs font-bold uppercase tracking-widest-sm text-text">Insight</h4></div>
             <div className="space-y-3 text-xs leading-relaxed text-text-2 font-medium">
               <div><p className="text-tiny font-black uppercase tracking-widest text-text-muted mb-0.5">Algorithm</p><p className="font-bold text-text">{activeMeta.name}</p></div>
               <div><p className="text-tiny font-black uppercase tracking-widest text-text-muted mb-0.5">Security</p><p className="font-bold text-text-2">{activeMeta.security}</p></div>

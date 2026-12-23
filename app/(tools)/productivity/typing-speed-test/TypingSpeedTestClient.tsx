@@ -134,8 +134,8 @@ export default function TypingSpeedTestClient() {
       if (input[i] === targetText[i]) correctChars++;
     }
 
-    const totalKeystrokes = Math.max(input.length, 1) + mistakesCount;
-    const accuracy = Math.max(0, Math.round(((totalKeystrokes - mistakesCount) / totalKeystrokes) * 100));
+    const totalTypedKeys = Math.max(input.length + mistakesCount, 1);
+    const accuracy = Math.max(0, Math.min(100, Math.round(((totalTypedKeys - mistakesCount) / totalTypedKeys) * 100)));
     const wpm = elapsedMin > 0 ? Math.round((correctChars / 5) / elapsedMin) : 0;
 
     return { wpm, accuracy, timeS: Math.round(elapsed) };
@@ -193,8 +193,8 @@ export default function TypingSpeedTestClient() {
         const elapsed = (currentEndTime - start) / 1000;
         const elapsedMin = elapsed / 60;
         
-        const totalKeystrokes = Math.max(val.length, 1) + newMistakesCount;
-        const finalAccuracy = Math.max(0, Math.round(((totalKeystrokes - newMistakesCount) / totalKeystrokes) * 100));
+        const totalTypedKeys = Math.max(val.length + newMistakesCount, 1);
+        const finalAccuracy = Math.max(0, Math.min(100, Math.round(((totalTypedKeys - newMistakesCount) / totalTypedKeys) * 100)));
         const finalWpm = elapsedMin > 0 ? Math.round((val.length / 5) / elapsedMin) : 0;
 
         if (bestWpm === null || finalWpm > bestWpm) {
@@ -240,10 +240,10 @@ export default function TypingSpeedTestClient() {
       let cls = "text-text-muted";
       if (index < input.length) {
         cls = input[index] === char
-          ? "text-emerald-500"
-          : "text-rose-600 dark:text-rose-400 bg-rose-400/10 rounded-sm";
+          ? "text-success"
+          : "text-error bg-error/10 rounded-sm";
       } else if (index === input.length) {
-        cls = "text-text border-b-2 border-primary animate-pulse";
+        cls = "text-text border-b-2 border-primary motion-safe:animate-pulse";
       }
       return (
         <span key={index} className={`transition-colors ${cls}`}>
@@ -257,11 +257,11 @@ export default function TypingSpeedTestClient() {
   const isNewBestAcc = status === "finished" && bestLoaded && (bestAcc === stats.accuracy);
 
   const getTypingLevel = (wpm: number) => {
-    if (wpm < 30) return { title: "Beginner", color: "text-blue-600 dark:text-blue-400" };
-    if (wpm <= 50) return { title: "Intermediate", color: "text-emerald-600 dark:text-emerald-400" };
-    if (wpm <= 70) return { title: "Advanced", color: "text-purple-600 dark:text-purple-400" };
-    if (wpm <= 90) return { title: "Professional", color: "text-orange-600 dark:text-orange-400" };
-    return { title: "Typemaster", color: "text-rose-500" };
+    if (wpm < 30) return { title: "Beginner", color: "text-primary" };
+    if (wpm <= 50) return { title: "Intermediate", color: "text-success" };
+    if (wpm <= 70) return { title: "Advanced", color: "text-accent" };
+    if (wpm <= 90) return { title: "Professional", color: "text-warning" };
+    return { title: "Typemaster", color: "text-error" };
   };
 
   const getImprovementTip = (wpm: number, accuracy: number) => {
@@ -285,10 +285,9 @@ export default function TypingSpeedTestClient() {
         <div className="flex flex-col h-full space-y-6">
           <div
             className={cn(
-              "relative flex-1 space-y-2 overflow-hidden cursor-text transition-colors duration-300",
-              status === "finished" ? "bg-emerald-500/5 rounded-2xl p-4 -mx-4 -mt-4" : ""
+              "relative flex-1 space-y-2 overflow-hidden transition-colors duration-300",
+              status === "finished" ? "bg-success/5 rounded-2xl p-4 -mx-4 -mt-4" : ""
             )}
-            onClick={() => inputRef.current?.focus()}
           >
             {status === "idle" && (
               <p className="text-xs font-bold text-primary uppercase tracking-widest mb-2">
@@ -307,6 +306,7 @@ export default function TypingSpeedTestClient() {
               ref={inputRef}
               value={input}
               onChange={handleInput}
+              onPaste={(e) => e.preventDefault()}
               disabled={status === "finished"}
               className="absolute inset-0 w-full h-full opacity-0 cursor-text resize-none"
               autoComplete="off"
@@ -324,8 +324,9 @@ export default function TypingSpeedTestClient() {
                   className="flex items-center justify-center gap-4 pt-6 mt-6 relative z-content"
                 >
                   <button
+                    type="button"
                     onClick={reset}
-                    className="flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20"
+                    className="min-h-12 flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20"
                   >
                     <RefreshCw className="w-4 h-4" /> Next Test
                   </button>
@@ -343,8 +344,9 @@ export default function TypingSpeedTestClient() {
                   : `${input.length} / ${targetText.length} characters`}
               </p>
               <button
+                type="button"
                 onClick={reset}
-                className="flex items-center gap-2 px-4 py-2 bg-surface border border-border rounded-lg text-sm font-bold text-text-2 hover:border-primary transition-colors"
+                className="min-h-11 flex items-center gap-2 px-4 py-2 bg-surface border border-border rounded-lg text-sm font-bold text-text-2 hover:border-primary transition-colors"
               >
                 <RefreshCw className="w-4 h-4" /> Skip
               </button>
@@ -368,9 +370,9 @@ export default function TypingSpeedTestClient() {
               >
                 <Icon className="w-5 h-5 text-primary" aria-hidden="true" />
                 <div className="text-2xl sm:text-3xl font-black text-text">{val}{suffix}</div>
-                <div className="text-[10px] sm:text-xs font-bold text-text-muted uppercase tracking-widest">{label}</div>
+                <div className="text-xs font-bold text-text-muted uppercase tracking-widest">{label}</div>
                 {best !== null && (
-                  <div className={`text-[10px] font-bold ${isNew ? "text-emerald-500" : "text-text-muted"}`}>
+                  <div className={`text-xs font-bold ${isNew ? "text-success" : "text-text-muted"}`}>
                     {isNew ? "🏆 New best!" : `Best: ${best}${suffix}`}
                   </div>
                 )}
@@ -382,15 +384,15 @@ export default function TypingSpeedTestClient() {
           <AnimatePresence>
             {status === "finished" && (
               <m.div 
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                className="flex flex-col gap-4 overflow-hidden"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex flex-col gap-4"
               >
                 {/* Level & Tips */}
                 <div className="bg-bg border border-border p-6 rounded-3xl space-y-4">
                   <div className="flex items-center gap-3 mb-4">
-                    <div className="p-2 bg-blue/10 rounded-xl">
-                      <Activity className="w-5 h-5 text-blue" />
+                    <div className="p-2 bg-primary/10 rounded-xl">
+                      <Activity className="w-5 h-5 text-primary" />
                     </div>
                     <div>
                       <h3 className="font-bold text-text text-sm uppercase tracking-wider">Performance Summary</h3>
@@ -414,42 +416,42 @@ export default function TypingSpeedTestClient() {
                 {/* Mistakes & History */}
                 <div className="bg-bg border border-border p-6 rounded-3xl space-y-4">
                   <div className="flex items-center gap-3 mb-4">
-                    <div className="p-2 bg-rose-500/10 rounded-xl">
-                      <TrendingUp className="w-5 h-5 text-rose-500" />
+                    <div className="p-2 bg-error/10 rounded-xl">
+                      <TrendingUp className="w-5 h-5 text-error" />
                     </div>
                     <div>
-                      <h3 className="font-bold text-text text-sm uppercase tracking-wider">Analysis & History</h3>
+                      <h3 className="font-bold text-text text-sm uppercase tracking-wider">Analysis &amp; History</h3>
                       <p className="text-xs text-text-muted font-medium">Mistakes and tracking</p>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div className="bg-surface p-4 rounded-2xl border border-border/50 flex flex-col justify-center gap-1">
-                      <span className="text-[10px] font-bold text-text-muted uppercase tracking-widest">Mistakes</span>
+                      <span className="text-xs font-bold text-text-muted uppercase tracking-widest">Mistakes</span>
                       <span className="text-2xl font-black text-text">{mistakesCount}</span>
                     </div>
                     <div className="bg-surface p-4 rounded-2xl border border-border/50 flex flex-col justify-center gap-1">
-                      <span className="text-[10px] font-bold text-text-muted uppercase tracking-widest">Recent Avg</span>
+                      <span className="text-xs font-bold text-text-muted uppercase tracking-widest">Recent Avg</span>
                       <span className="text-2xl font-black text-text">{history.length > 0 ? avgWpm : stats.wpm}</span>
                     </div>
                   </div>
 
                   {topMissed.length > 0 && (
                     <div className="pt-3">
-                       <div className="flex items-center gap-2 mb-3">
-                         <AlertTriangle className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
-                         <span className="text-[10px] font-bold text-text-muted uppercase tracking-widest">Trouble Keys</span>
-                       </div>
-                       <div className="flex gap-2 flex-wrap">
-                         {topMissed.map(([char, count]) => (
-                           <div key={char} className="flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-border rounded-lg text-sm">
-                             <span className="font-mono font-bold text-rose-600 dark:text-rose-400">
-                               {char === ' ' ? 'Space' : char}
-                             </span>
-                             <span className="text-text-muted text-xs font-bold">×{count}</span>
-                           </div>
-                         ))}
-                       </div>
+                      <div className="flex items-center gap-2 mb-3">
+                        <AlertTriangle className="w-3.5 h-3.5 text-warning" />
+                        <span className="text-xs font-bold text-text-muted uppercase tracking-widest">Trouble Keys</span>
+                      </div>
+                      <div className="flex gap-2 flex-wrap">
+                        {topMissed.map(([char, count]) => (
+                          <div key={char} className="flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-border rounded-lg text-sm">
+                            <span className="font-mono font-bold text-error">
+                              {char === ' ' ? 'Space' : char}
+                            </span>
+                            <span className="text-text-muted text-xs font-bold">×{count}</span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>

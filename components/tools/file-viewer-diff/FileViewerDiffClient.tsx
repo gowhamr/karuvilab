@@ -54,21 +54,24 @@ export default function FileViewerDiffClient() {
     <div className="w-full">
       <div className="space-y-10 w-full">
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap gap-2 p-1.5 bg-surface border border-border rounded-3xl w-fit mx-auto shadow-sm">
+      <div role="tablist" aria-label="File viewer mode" className="flex flex-wrap gap-2 p-1.5 bg-surface border border-border rounded-3xl w-fit mx-auto shadow-sm">
         {TABS.map((tab) => {
           const Icon = tab.icon;
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id as 'view' | 'compare')}
               className={cn(
-                "flex items-center gap-2 px-4 py-2 sm:px-6 sm:py-3 rounded-xl sm:rounded-2xl text-xs font-bold uppercase tracking-widest transition-all duration-300",
+                "flex items-center gap-2 min-h-11 px-4 py-2 sm:px-6 sm:py-3 rounded-xl sm:rounded-2xl text-xs font-bold uppercase tracking-widest transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
                 activeTab === tab.id
                   ? "bg-blue text-white shadow-md shadow-blue/10 scale-102 sm:scale-105"
                   : "text-text-4 hover:text-text-2 hover:bg-bg/50"
               )}
             >
-              <Icon className={cn("w-4 h-4", activeTab === tab.id ? "animate-pulse" : "")} />
+              <Icon className="w-4 h-4" aria-hidden="true" />
               {tab.label}
             </button>
           );
@@ -76,19 +79,19 @@ export default function FileViewerDiffClient() {
       </div>
 
       {/* Tab Content */}
-      <div className="min-h-full animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="min-h-full">
         <ActiveComponent />
       </div>
 
       {/* Privacy Note */}
       <div className="flex flex-col sm:flex-row items-center justify-center gap-6 p-8 bg-bg/50 border border-border/50 rounded-5xl">
         <div className="flex items-center gap-3">
-           <ShieldCheck className="w-5 h-5 text-success" />
+           <ShieldCheck className="w-5 h-5 text-success" aria-hidden="true" />
            <p className="text-xs font-bold text-text-3 uppercase tracking-widest">Client-Side Processing</p>
         </div>
         <div className="hidden sm:block w-px h-4 bg-border" />
         <div className="flex items-center gap-3">
-           <Database className="w-5 h-5 text-blue" />
+           <Database className="w-5 h-5 text-blue" aria-hidden="true" />
            <p className="text-xs font-bold text-text-3 uppercase tracking-widest">No Cloud Storage</p>
         </div>
       </div>

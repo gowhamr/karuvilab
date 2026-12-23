@@ -93,10 +93,15 @@ export default function ReactionTimeClient() {
     }
   }, [gameState, startTest, updateBest]);
 
-  // Spacebar to trigger test clicks for keyboard accessibility
+  // Spacebar to trigger test clicks for keyboard accessibility without hijacking buttons
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === " " || e.key === "Spacebar") {
+        const activeTag = (document.activeElement as HTMLElement | null)?.tagName;
+        const isTriggerFocused = document.activeElement?.getAttribute("data-reaction-trigger") === "true";
+        if (activeTag && ["BUTTON", "INPUT", "SELECT", "TEXTAREA", "A"].includes(activeTag) && !isTriggerFocused) {
+          return;
+        }
         e.preventDefault();
         handleTrigger();
       }
@@ -128,13 +133,13 @@ export default function ReactionTimeClient() {
             <div key={label} className="rounded-card border border-divider bg-surface p-3 flex flex-col items-center gap-1 select-none">
               {icon}
               <span className="text-xl font-black text-text">{val}</span>
-              <span className="text-[10px] font-bold text-text-muted uppercase tracking-widest text-center">{label}</span>
+              <span className="text-tiny font-bold text-text-3 uppercase tracking-widest text-center">{label}</span>
             </div>
           ))}
         </div>
       }
       output={
-        <m.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+        <m.button type="button" data-reaction-trigger="true" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
           onClick={handleTrigger}
           className={`w-full aspect-[4/3] rounded-card border-2 transition-all flex flex-col items-center justify-center gap-4 text-center cursor-pointer select-none outline-none focus-visible:ring-4 focus-visible:ring-primary/40 relative overflow-hidden ${
             gameState === "idle" && "border-divider bg-surface hover:border-primary/40 hover:bg-surface-elevated/20"

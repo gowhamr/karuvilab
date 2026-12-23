@@ -9,10 +9,10 @@ Extract only the odd-numbered pages from a PDF document..
 In line with KaruviLab's strict privacy policy, all processing happens locally on your device. Your data is never uploaded to external servers, ensuring maximum security and speed.
 `,
   howTo: [
-    "**Step 1:** Select or upload your input data.",
-    "**Step 2:** Adjust the available settings to your preference.",
-    "**Step 3:** The tool will process your data instantly.",
-    "**Step 4:** Copy or download the results securely to your device."
+    "**Step 1:** Drop or select a PDF file from your device.",
+    "**Step 2:** Review the detected total page count and the odd-numbered pages (1, 3, 5, ...) queued for extraction.",
+    "**Step 3:** Click 'Extract Odd Pages' to export only the odd pages locally in a Web Worker.",
+    "**Step 4:** Download the resulting PDF containing only the odd-numbered pages."
   ],
   faq: [
     {

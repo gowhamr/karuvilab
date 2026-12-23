@@ -1,61 +1,47 @@
 "use client";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { Play, Square, Timer, Settings2, BellRing, Pause, RotateCcw } from "lucide-react";
+import { Play, Timer, Settings2, BellRing, Pause, RotateCcw } from "lucide-react";
 import * as Popover from '@radix-ui/react-popover';
 import { cn } from "@/src/lib/utils";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 import { useFullscreenContext } from "@/src/contexts/FullscreenContext";
 import { useCountdownTimerStore } from "@/src/features/countdown-timer/store";
 import { sendNotification } from "@/src/lib/notifications";
+import { logger } from "@/src/lib/logger";
 
-// Helper to play a simple beep using Web Audio API so we don't need external files
 function playAlarmBeep() {
   try {
-    const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioContext) return;
-    const ctx = new AudioContext();
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
     
-    // Play 3 beeps
     for (let i = 0; i < 3; i++) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(800, ctx.currentTime + (i * 0.5));
-      osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + (i * 0.5) + 0.3);
+      osc.frequency.setValueAtTime(800, ctx.currentTime + i * 0.5);
+      osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + i * 0.5 + 0.3);
       
-      gain.gain.setValueAtTime(1, ctx.currentTime + (i * 0.5));
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + (i * 0.5) + 0.3);
+      gain.gain.setValueAtTime(1, ctx.currentTime + i * 0.5);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i * 0.5 + 0.3);
       
       osc.connect(gain);
       gain.connect(ctx.destination);
       
-      osc.start(ctx.currentTime + (i * 0.5));
-      osc.stop(ctx.currentTime + (i * 0.5) + 0.3);
+      osc.start(ctx.currentTime + i * 0.5);
+      osc.stop(ctx.currentTime + i * 0.5 + 0.3);
     }
-  } catch (e) {
-    console.error("Audio play failed", e);
+
+    setTimeout(() => {
+      if (ctx.state !== 'closed') {
+        void ctx.close().catch(() => {});
+      }
+    }, 1800);
+  } catch (e: unknown) {
+    logger.warn("Audio alarm play failed", { error: e, toolId: "countdown-timer" });
   }
-}
-
-function formatTime(ms: number, showMs: boolean = true) {
-  if (ms <= 0) return showMs ? "00:00.00" : "00:00";
-  
-  const totalSecs = Math.floor(ms / 1000);
-  const hrs = Math.floor(totalSecs / 3600);
-  const mins = Math.floor((totalSecs % 3600) / 60);
-  const secs = totalSecs % 60;
-  const millis = Math.floor((ms % 1000) / 10);
-
-  const mStr = String(mins).padStart(2, "0");
-  const sStr = String(secs).padStart(2, "0");
-  const msStr = String(millis).padStart(2, "0");
-
-  if (hrs > 0) {
-    const hStr = String(hrs).padStart(2, "0");
-    return showMs ? `${hStr}:${mStr}:${sStr}.${msStr}` : `${hStr}:${mStr}:${sStr}`;
-  }
-
-  return showMs ? `${mStr}:${sStr}.${msStr}` : `${mStr}:${sStr}`;
 }
 
 export default function CountdownTimerClient() {
@@ -65,7 +51,6 @@ export default function CountdownTimerClient() {
   const settings = useCountdownTimerStore(state => state.settings);
   const updateSettings = useCountdownTimerStore(state => state.updateSettings);
 
-  // States
   const [inputH, setInputH] = useState("00");
   const [inputM, setInputM] = useState("05");
   const [inputS, setInputS] = useState("00");
@@ -74,41 +59,36 @@ export default function CountdownTimerClient() {
   const [isPaused, setIsPaused] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
   
-  // High precision tracking
   const [targetTime, setTargetTime] = useState<number | null>(null);
   const [remainingTime, setRemainingTime] = useState(0);
-  const [pauseDuration, setPauseDuration] = useState(0); // time left when paused
+  const [notificationStatus, setNotificationStatus] = useState<NotificationPermission | 'unsupported'>('default');
   
   const requestRef = useRef<number | null>(null);
+  const bgTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const alarmPlayedRef = useRef(false);
+  const soundEnabledRef = useRef(settings.soundEnabled);
+  soundEnabledRef.current = settings.soundEnabled;
 
-  const totalInputMs = (parseInt(inputH || "0") * 3600 + parseInt(inputM || "0") * 60 + parseInt(inputS || "0")) * 1000;
+  const totalInputMs = (parseInt(inputH || "0", 10) * 3600 + parseInt(inputM || "0", 10) * 60 + parseInt(inputS || "0", 10)) * 1000;
 
-  const animateRef = useRef<(time: number) => void>(() => {});
-
-  useEffect(() => {
-    animateRef.current = (time: number) => {
-      if (targetTime !== null && isRunning && !isPaused) {
-        const now = performance.now();
-        const timeLeft = Math.max(0, targetTime - now);
-        setRemainingTime(timeLeft);
-        
-        if (timeLeft <= 0) {
-          setIsRunning(false);
-          setIsFinished(true);
-          if (settings.soundEnabled && !alarmPlayedRef.current) {
-            playAlarmBeep();
-            sendNotification("Timer Finished", { body: "Your countdown timer has ended!", icon: "/icon.png" });
-            alarmPlayedRef.current = true;
-          }
-          return; // stop animation
-        }
-      }
-      requestRef.current = requestAnimationFrame(animateRef.current);
-    };
-  });
-
-  const [notificationStatus, setNotificationStatus] = useState<NotificationPermission | 'unsupported'>('default');
+  const triggerFinish = useCallback(() => {
+    setRemainingTime(0);
+    setIsRunning(false);
+    setIsFinished(true);
+    if (requestRef.current !== null) {
+      cancelAnimationFrame(requestRef.current);
+      requestRef.current = null;
+    }
+    if (bgTimeoutRef.current !== null) {
+      clearTimeout(bgTimeoutRef.current);
+      bgTimeoutRef.current = null;
+    }
+    if (!alarmPlayedRef.current) {
+      alarmPlayedRef.current = true;
+      if (soundEnabledRef.current) playAlarmBeep();
+      sendNotification("Timer Finished", { body: "Your countdown timer has ended!", icon: "/icon.png" });
+    }
+  }, []);
 
   useEffect(() => {
     if ('Notification' in window) {
@@ -119,31 +99,70 @@ export default function CountdownTimerClient() {
   }, []);
 
   useEffect(() => {
-    if (isRunning && !isPaused) {
-      requestRef.current = requestAnimationFrame(animateRef.current);
+    if (!isRunning || isPaused || targetTime === null) {
+      if (requestRef.current !== null) {
+        cancelAnimationFrame(requestRef.current);
+        requestRef.current = null;
+      }
+      if (bgTimeoutRef.current !== null) {
+        clearTimeout(bgTimeoutRef.current);
+        bgTimeoutRef.current = null;
+      }
+      return;
     }
-    return () => {
-      if (requestRef.current) cancelAnimationFrame(requestRef.current);
+
+    const msLeft = Math.max(0, targetTime - performance.now());
+    bgTimeoutRef.current = setTimeout(() => {
+      triggerFinish();
+    }, msLeft);
+
+    const step = () => {
+      const timeLeft = Math.max(0, targetTime - performance.now());
+      setRemainingTime(timeLeft);
+      if (timeLeft <= 0) {
+        triggerFinish();
+        return;
+      }
+      requestRef.current = requestAnimationFrame(step);
     };
-  }, [isRunning, isPaused]);
+
+    requestRef.current = requestAnimationFrame(step);
+
+    return () => {
+      if (requestRef.current !== null) {
+        cancelAnimationFrame(requestRef.current);
+        requestRef.current = null;
+      }
+      if (bgTimeoutRef.current !== null) {
+        clearTimeout(bgTimeoutRef.current);
+        bgTimeoutRef.current = null;
+      }
+    };
+  }, [isRunning, isPaused, targetTime, triggerFinish]);
 
   const handleStart = async () => {
-    if (totalInputMs <= 0) return;
+    const startMs = remainingTime > 0 ? remainingTime : totalInputMs;
+    if (startMs <= 0) return;
     if ("Notification" in window && Notification.permission === "default") {
-      const permission = await Notification.requestPermission();
-      setNotificationStatus(permission);
+      try {
+        const permission = await Notification.requestPermission();
+        setNotificationStatus(permission);
+      } catch { /* ignore */ }
     }
-    const now = performance.now();
-    setTargetTime(now + (remainingTime > 0 ? remainingTime : totalInputMs));
+    alarmPlayedRef.current = false;
+    setTargetTime(performance.now() + startMs);
+    setRemainingTime(startMs);
     setIsRunning(true);
     setIsPaused(false);
     setIsFinished(false);
   };
 
   const handlePause = () => {
+    if (targetTime !== null) {
+      setRemainingTime(Math.max(0, targetTime - performance.now()));
+    }
     setIsPaused(true);
     setIsRunning(false);
-    if (requestRef.current) cancelAnimationFrame(requestRef.current);
   };
 
   const handleReset = () => {
@@ -153,7 +172,6 @@ export default function CountdownTimerClient() {
     setRemainingTime(0);
     setTargetTime(null);
     alarmPlayedRef.current = false;
-    if (requestRef.current) cancelAnimationFrame(requestRef.current);
   };
 
   const handleStopAlarm = () => {
@@ -175,24 +193,29 @@ export default function CountdownTimerClient() {
   }, [remainingTime, totalInputMs, isRunning, isPaused, isFinished, settings.showMilliseconds]);
 
   useEffect(() => {
+    const prevTitle = document.title;
     if (isRunning || isPaused || isFinished) {
       document.title = `${displayString} - Timer | KaruviLab`;
     } else {
       document.title = 'Countdown Timer - KaruviLab';
     }
+    return () => {
+      document.title = prevTitle;
+    };
   }, [displayString, isRunning, isPaused, isFinished]);
 
   const textSize = isDashboard ? {
     small: 'text-4xl md:text-6xl',
     medium: 'text-6xl md:text-8xl',
-    large: 'text-8xl md:text-[12rem]',
-    huge: 'text-[10rem] md:text-[16rem]'
-  }[settings.clockSize] || 'text-8xl md:text-[14rem]' : 'text-6xl md:text-8xl';
+    large: 'text-7xl md:text-9xl',
+    huge: 'text-8xl md:text-[11rem]'
+  }[settings.clockSize] || 'text-7xl md:text-9xl' : 'text-6xl md:text-8xl';
 
   const renderMainClock = () => (
-    <div className={cn("font-mono font-black tabular-nums tracking-tighter text-center transition-colors", 
+    <div className={cn(
+      "font-mono font-black tabular-nums tracking-tighter text-center transition-colors",
       textSize,
-      isFinished ? "text-error animate-pulse" : ""
+      isFinished ? "text-error motion-safe:animate-pulse" : ""
     )}>
       {displayString}
     </div>
@@ -205,22 +228,49 @@ export default function CountdownTimerClient() {
   };
 
   const renderInputScreen = () => (
-    <div className={cn("flex flex-col items-center justify-center gap-6", isDashboard ? "scale-125 md:scale-150" : "")}>
+    <div className={cn("flex flex-col items-center justify-center gap-6", isDashboard ? "scale-110 md:scale-125" : "")}>
       <div className="flex flex-col items-center gap-2 mb-2">
         <p className="text-sm font-bold text-text-muted uppercase tracking-widest">Custom Timer</p>
         <div className="flex items-center gap-4 text-5xl md:text-7xl font-mono font-black">
           <div className="flex flex-col items-center gap-2">
-            <input type="text" value={inputH} onChange={handleInputChange(setInputH)} onFocus={(e) => e.target.select()} className="w-20 md:w-24 text-center bg-transparent border-b-4 border-border focus:border-blue outline-none transition-colors py-2" placeholder="00" />
+            <input
+              type="text"
+              inputMode="numeric"
+              aria-label="Hours"
+              value={inputH}
+              onChange={handleInputChange(setInputH)}
+              onFocus={(e) => e.target.select()}
+              className="w-20 md:w-24 text-center bg-transparent border-b-4 border-border focus:border-primary outline-none transition-colors py-2"
+              placeholder="00"
+            />
             <span className="text-xs md:text-sm font-bold text-text-muted uppercase tracking-widest">Hours</span>
           </div>
           <span className="mb-6 md:mb-8">:</span>
           <div className="flex flex-col items-center gap-2">
-            <input type="text" value={inputM} onChange={handleInputChange(setInputM)} onFocus={(e) => e.target.select()} className="w-20 md:w-24 text-center bg-transparent border-b-4 border-border focus:border-blue outline-none transition-colors py-2" placeholder="00" />
+            <input
+              type="text"
+              inputMode="numeric"
+              aria-label="Minutes"
+              value={inputM}
+              onChange={handleInputChange(setInputM)}
+              onFocus={(e) => e.target.select()}
+              className="w-20 md:w-24 text-center bg-transparent border-b-4 border-border focus:border-primary outline-none transition-colors py-2"
+              placeholder="00"
+            />
             <span className="text-xs md:text-sm font-bold text-text-muted uppercase tracking-widest">Mins</span>
           </div>
           <span className="mb-6 md:mb-8">:</span>
           <div className="flex flex-col items-center gap-2">
-            <input type="text" value={inputS} onChange={handleInputChange(setInputS)} onFocus={(e) => e.target.select()} className="w-20 md:w-24 text-center bg-transparent border-b-4 border-border focus:border-blue outline-none transition-colors py-2" placeholder="00" />
+            <input
+              type="text"
+              inputMode="numeric"
+              aria-label="Seconds"
+              value={inputS}
+              onChange={handleInputChange(setInputS)}
+              onFocus={(e) => e.target.select()}
+              className="w-20 md:w-24 text-center bg-transparent border-b-4 border-border focus:border-primary outline-none transition-colors py-2"
+              placeholder="00"
+            />
             <span className="text-xs md:text-sm font-bold text-text-muted uppercase tracking-widest">Secs</span>
           </div>
         </div>
@@ -238,12 +288,13 @@ export default function CountdownTimerClient() {
         ].map(preset => (
           <button
             key={preset.label}
+            type="button"
             onClick={() => {
               setInputH(preset.h);
               setInputM(preset.m);
               setInputS(preset.s);
             }}
-            className="px-3 py-1.5 rounded-lg bg-surface-elevated hover:bg-bg border border-border text-xs font-bold transition-all focus:ring-2 focus:ring-blue"
+            className="min-h-11 px-3.5 py-2 rounded-lg bg-surface-elevated hover:bg-bg border border-border text-xs font-bold transition-all focus:ring-2 focus:ring-primary"
           >
             {preset.label}
           </button>
@@ -251,11 +302,12 @@ export default function CountdownTimerClient() {
       </div>
 
       <button
-        onClick={handleStart}
+        type="button"
+        onClick={() => void handleStart()}
         disabled={totalInputMs <= 0}
-        className="px-10 py-3 md:px-12 md:py-4 bg-blue hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-lg md:text-xl rounded-full tracking-widest uppercase flex items-center gap-3 shadow-xl shadow-blue/20 transition-all active:scale-95"
+        className="min-h-12 px-10 py-3 md:px-12 md:py-4 bg-primary hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-lg md:text-xl rounded-full tracking-widest uppercase flex items-center gap-3 shadow-xl shadow-primary/20 transition-all active:scale-95"
       >
-        <Play className="w-5 h-5 md:w-6 md:h-6 fill-current" />
+        <Play className="w-5 h-5 md:w-6 md:h-6 fill-current" aria-hidden="true" />
         Start Timer
       </button>
     </div>
@@ -264,12 +316,13 @@ export default function CountdownTimerClient() {
   const renderControls = () => {
     if (isFinished) {
       return (
-        <div className={cn("flex items-center justify-center gap-6", isDashboard ? "mt-12 scale-150" : "mt-8")}>
+        <div className={cn("flex items-center justify-center gap-6", isDashboard ? "mt-12 scale-125" : "mt-8")}>
           <button
+            type="button"
             onClick={handleStopAlarm}
-            className="px-8 py-4 rounded-full flex items-center justify-center gap-3 transition-all focus:outline-none focus:ring-4 active:scale-95 text-white shadow-2xl bg-error hover:bg-error/90 focus:ring-error/30 shadow-error/20 font-black uppercase tracking-widest text-lg"
+            className="min-h-12 px-8 py-4 rounded-full flex items-center justify-center gap-3 transition-all focus:outline-none focus:ring-4 active:scale-95 text-white shadow-2xl bg-error hover:bg-error/90 focus:ring-error/30 shadow-error/20 font-black uppercase tracking-widest text-lg"
           >
-            <BellRing className="w-6 h-6 animate-bounce" />
+            <BellRing className="w-6 h-6 motion-safe:animate-bounce" aria-hidden="true" />
             Stop Alarm
           </button>
         </div>
@@ -277,17 +330,21 @@ export default function CountdownTimerClient() {
     }
 
     return (
-      <div className={cn("flex items-center justify-center gap-6", isDashboard ? "mt-12 scale-150" : "mt-8")}>
+      <div className={cn("flex items-center justify-center gap-6", isDashboard ? "mt-12 scale-125" : "mt-8")}>
         <button
+          type="button"
           onClick={handleReset}
-          className="w-20 h-20 rounded-full flex items-center justify-center border-4 transition-all focus:outline-none focus:ring-4 focus:ring-blue/30 active:scale-95 border-text-4 text-text-3 hover:border-text-3"
+          aria-label="Reset timer"
+          className="w-20 h-20 rounded-full flex items-center justify-center border-4 transition-all focus:outline-none focus:ring-4 focus:ring-primary/30 active:scale-95 border-text-4 text-text-3 hover:border-text-3"
           title="Reset"
         >
-          <RotateCcw className="w-8 h-8" />
+          <RotateCcw className="w-8 h-8" aria-hidden="true" />
         </button>
 
         <button
-          onClick={isPaused ? handleStart : handlePause}
+          type="button"
+          onClick={isPaused ? () => void handleStart() : handlePause}
+          aria-label={isPaused ? "Resume timer" : "Pause timer"}
           className={cn(
             "w-24 h-24 rounded-full flex items-center justify-center transition-all focus:outline-none focus:ring-4 active:scale-95 text-white shadow-2xl",
             isPaused 
@@ -296,7 +353,7 @@ export default function CountdownTimerClient() {
           )}
           title={isPaused ? "Resume" : "Pause"}
         >
-          {isPaused ? <Play className="w-12 h-12 fill-current" /> : <Pause className="w-10 h-10 fill-current" />}
+          {isPaused ? <Play className="w-12 h-12 fill-current" aria-hidden="true" /> : <Pause className="w-10 h-10 fill-current" aria-hidden="true" />}
         </button>
       </div>
     );
@@ -305,42 +362,50 @@ export default function CountdownTimerClient() {
   const renderSettingsPopover = () => (
     <Popover.Root>
       <Popover.Trigger asChild>
-        <button className={cn("p-3 rounded-xl backdrop-blur-md transition-colors border", 
-          isDashboard ? "bg-surface-elevated/20 hover:bg-surface-elevated/40 border-border/10" : "bg-surface hover:bg-surface-elevated border-border"
-        )}>
-          <Settings2 className="w-6 h-6 opacity-60 hover:opacity-100" />
+        <button
+          type="button"
+          aria-label="Timer settings"
+          title="Timer settings"
+          className={cn("min-w-11 min-h-11 p-3 rounded-xl backdrop-blur-md transition-colors border flex items-center justify-center", 
+            isDashboard ? "bg-surface-elevated/20 hover:bg-surface-elevated/40 border-border/10" : "bg-surface hover:bg-surface-elevated border-border"
+          )}
+        >
+          <Settings2 className="w-6 h-6 opacity-60 hover:opacity-100" aria-hidden="true" />
         </button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content sideOffset={8} align="end" className="w-80 bg-surface border border-border shadow-2xl rounded-2xl p-4 z-popover animate-in fade-in zoom-in-95">
+        <Popover.Content sideOffset={8} align="end" className="w-80 bg-surface border border-border shadow-2xl rounded-2xl p-4 z-popover">
           <h3 className="font-bold text-sm uppercase tracking-widest text-text-muted mb-4">Settings</h3>
           
           <div className="space-y-4">
             {isDashboard && (
               <div className="space-y-2">
-                <label className="text-xs font-bold text-text-3">Theme (Dashboard)</label>
-                <select 
-                  value={settings.dashboardTheme} 
+                <label htmlFor="cd-dash-theme" className="text-xs font-bold text-text-3 block">Theme (Dashboard)</label>
+                <select
+                  id="cd-dash-theme"
+                  value={settings.dashboardTheme}
                   onChange={e => updateSettings({ dashboardTheme: e.target.value as "dark" | "amoled" | "light" | "matrix" })}
-                  className="w-full bg-surface-elevated border border-border rounded-lg p-2 text-sm outline-none"
+                  className="w-full min-h-11 bg-surface-elevated border border-border rounded-lg p-2 text-sm outline-none"
                 >
                   <option value="dark">Dark (Default)</option>
-                  <option value="amoled">Pitch Black (AMOLED)</option>
+                  <option value="amoled">Surface Dark</option>
                   <option value="light">Light Mode</option>
-                  <option value="matrix">Matrix Hacker</option>
+                  <option value="matrix">Terminal Green</option>
                 </select>
               </div>
             )}
 
             {isDashboard && (
               <div className="space-y-2">
-                <label className="text-xs font-bold text-text-3">Clock Size</label>
-                <div className="flex gap-2">
-                  {['small', 'medium', 'large', 'huge'].map(size => (
-                    <button 
+                <span className="text-xs font-bold text-text-3 block">Clock Size</span>
+                <div className="flex gap-2" role="group" aria-label="Dashboard clock size">
+                  {(['small', 'medium', 'large', 'huge'] as const).map(size => (
+                    <button
                       key={size}
-                      onClick={() => updateSettings({ clockSize: size as "small" | "medium" | "large" | "huge" })}
-                      className={cn("flex-1 py-1.5 rounded text-xs font-bold capitalize transition-colors", settings.clockSize === size ? "bg-blue text-white" : "bg-surface-elevated text-text-muted hover:text-text")}
+                      type="button"
+                      aria-pressed={settings.clockSize === size}
+                      onClick={() => updateSettings({ clockSize: size })}
+                      className={cn("min-h-11 flex-1 py-1.5 rounded text-xs font-bold capitalize transition-colors", settings.clockSize === size ? "bg-primary text-white" : "bg-surface-elevated text-text-muted hover:text-text")}
                     >
                       {size}
                     </button>
@@ -350,13 +415,13 @@ export default function CountdownTimerClient() {
             )}
 
             <div className="space-y-2 pt-2 border-t border-border">
-              <label className="flex items-center justify-between cursor-pointer">
+              <label className="flex items-center justify-between cursor-pointer min-h-11">
                 <span className="text-sm font-medium">Show Milliseconds</span>
-                <input type="checkbox" checked={settings.showMilliseconds} onChange={e => updateSettings({ showMilliseconds: e.target.checked })} className="accent-blue" />
+                <input type="checkbox" checked={settings.showMilliseconds} onChange={e => updateSettings({ showMilliseconds: e.target.checked })} className="accent-primary" />
               </label>
-              <label className="flex items-center justify-between cursor-pointer">
+              <label className="flex items-center justify-between cursor-pointer min-h-11">
                 <span className="text-sm font-medium">Play Alarm Sound</span>
-                <input type="checkbox" checked={settings.soundEnabled} onChange={e => updateSettings({ soundEnabled: e.target.checked })} className="accent-blue" />
+                <input type="checkbox" checked={settings.soundEnabled} onChange={e => updateSettings({ soundEnabled: e.target.checked })} className="accent-primary" />
               </label>
             </div>
           </div>
@@ -367,10 +432,10 @@ export default function CountdownTimerClient() {
 
   const bgClasses = isDashboard ? {
     dark: 'bg-bg text-text',
-    light: 'bg-slate-50 text-slate-900',
-    amoled: 'bg-black text-white',
-    blue: 'bg-blue-950 text-blue-50',
-    matrix: 'bg-black text-green-500',
+    light: 'bg-light-bg text-light-text',
+    amoled: 'bg-surface text-text',
+    blue: 'bg-primary/20 text-text',
+    matrix: 'bg-surface text-success',
   }[settings.dashboardTheme] || 'bg-bg text-text' : '';
 
   if (isDashboard) {
@@ -402,12 +467,11 @@ export default function CountdownTimerClient() {
     );
   }
 
-  // Normal / Focus Mode
   return (
     <ToolWorkspace
       layout="stacked"
       input={
-        <div className="w-full flex flex-col items-center justify-center overflow-hidden relative min-h-[400px] py-8">
+        <div className="w-full flex flex-col items-center justify-center overflow-hidden relative min-h-96 py-8">
           {!isRunning && !isPaused && !isFinished ? (
             renderInputScreen()
           ) : (
@@ -420,19 +484,19 @@ export default function CountdownTimerClient() {
       }
       optionsPanel={
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8">
-          <label className="flex items-center gap-3 cursor-pointer">
-            <input type="checkbox" checked={settings.showMilliseconds} onChange={e => updateSettings({ showMilliseconds: e.target.checked })} className="w-4 h-4 accent-blue" />
+          <label className="flex items-center gap-3 cursor-pointer min-h-11">
+            <input type="checkbox" checked={settings.showMilliseconds} onChange={e => updateSettings({ showMilliseconds: e.target.checked })} className="w-4 h-4 accent-primary" />
             <span className="text-sm font-medium">Show Milliseconds</span>
           </label>
-          <label className="flex items-center gap-3 cursor-pointer">
-            <input type="checkbox" checked={settings.soundEnabled} onChange={e => updateSettings({ soundEnabled: e.target.checked })} className="w-4 h-4 accent-blue" />
+          <label className="flex items-center gap-3 cursor-pointer min-h-11">
+            <input type="checkbox" checked={settings.soundEnabled} onChange={e => updateSettings({ soundEnabled: e.target.checked })} className="w-4 h-4 accent-primary" />
             <span className="text-sm font-medium">Play Alarm Sound</span>
           </label>
         </div>
       }
       infoPanel={
         notificationStatus === 'denied' ? (
-          <p className="text-xs text-error font-bold uppercase tracking-widest text-center mt-4">
+          <p className="text-xs text-error font-bold uppercase tracking-widest text-center mt-4" role="alert">
             ⚠️ Web Notifications are blocked. You will only hear an audio alert when the timer finishes.
           </p>
         ) : undefined

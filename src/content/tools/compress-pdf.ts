@@ -105,8 +105,16 @@ To achieve true, aggressive compression strictly inside the browser (without upl
       answer: "If your PDF is entirely text (no images), or if it has already been optimized, compression algorithms cannot shrink it much further. Compression primarily targets unoptimized images and heavy embedded fonts."
     }
   ],
-  useCases: [],
-  examples: [],
+  useCases: [
+    "Shrinking text- and vector-heavy reports before emailing or uploading to portal forms",
+    "Stripping redundant document metadata and orphaned internal objects with High compression",
+    "Batch-optimizing multiple PDFs locally without uploading confidential files"
+  ],
+  examples: [
+    { label: "Multi-Page Text Report", input: "Uncompressed PDF with individual object entries", output: "Re-encoded PDF using FlateDecode object streams", description: "Packs text and vector objects into PDF 1.5+ object streams locally." },
+    { label: "Draft Export with Heavy Metadata", input: "PDF with Title, Author, Keywords, and orphan refs", output: "Clean PDF with stripped metadata and pruned refs", description: "Medium/High compression clears Document Information fields and re-serializes." },
+    { label: "Batch Portal Submission", input: "Multiple PDFs queued in the browser", output: "Individually compressed PDFs ready for download", description: "Processes each file off the main thread in a Web Worker." }
+  ],
   commonErrors: [
     {
       error: "Images are completely blurry",

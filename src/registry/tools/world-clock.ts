@@ -3,10 +3,13 @@ import { ToolEntry } from '../types';
 export const worldClock: ToolEntry = {
   "id": "world-clock",
   "name": "World Clock",
-  "desc": "Track time across multiple cities with business hour indicators. Ideal for global teams.",
+  "desc": "Compare live local times across global cities with UTC offsets, 9–6 business hour status, meeting time-travel planning, and CSV export in your browser.",
   "href": "/calculators/world-clock/",
   "category": "calculators",
   "subCategory": "Date & Time",
+  "difficulty": "beginner",
+  "status": "stable",
+  "related": ["utc-ist-converter", "time-calculator", "date-calculator", "work-hours"],
   "keywords": [
     "time",
     "timezone",

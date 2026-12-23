@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useCallback } from 'react';
-import { IndianRupee, Info, ArrowLeftRight, PiggyBank, Briefcase, FileText } from 'lucide-react';
+import { IndianRupee, Info, PiggyBank, Briefcase, FileText } from 'lucide-react';
 import { m, AnimatePresence } from 'framer-motion';
 import { cn, formatCurrency } from '@/src/lib/utils';
 import { MetricCard } from '@/components/ui/MetricCard';
@@ -94,18 +94,19 @@ function calculateTaxForRegime(
     }
   }
 
-  // Rebate u/s 87A
-  if (regime === 'new' && taxableIncome <= 700000) {
-    tax = Math.max(0, tax - 25000);
+  // Rebate u/s 87A (FY 2025-26: New Regime rebate up to ₹60,000 for taxable income <= ₹12,00,000; Old Regime up to ₹12,500 <= ₹5,00,000)
+  if (regime === 'new' && taxableIncome <= 1200000) {
+    tax = Math.max(0, tax - 60000);
   } else if (regime === 'old' && taxableIncome <= 500000) {
     tax = Math.max(0, tax - 12500);
   }
 
-  // Marginal Relief on 87A for New Regime (simplified)
-  if (regime === 'new' && taxableIncome > 700000 && taxableIncome <= 727777) {
-    const taxOn7L = 0;
-    const taxAbove7L = taxableIncome - 700000;
-    tax = Math.min(tax, taxOn7L + taxAbove7L);
+  // Marginal Relief on 87A for New Regime above ₹12,00,000
+  if (regime === 'new' && taxableIncome > 1200000) {
+    const excessAbove12L = taxableIncome - 1200000;
+    if (tax > excessAbove12L) {
+      tax = excessAbove12L;
+    }
   }
 
   // Surcharge
@@ -168,11 +169,18 @@ export default function IncomeTaxClient() {
     const stdDeductionOld = 50000;
     const stdDeductionNew = 75000;
 
-    const oldDeductions = stdDeductionOld + Math.min(150000, sec80C) + sec80D + hra + homeLoan + otherDed;
+    const clampedSalary = Math.max(0, grossSalary || 0);
+    const oldDeductions =
+      stdDeductionOld +
+      Math.min(150000, Math.max(0, sec80C || 0)) +
+      Math.max(0, sec80D || 0) +
+      Math.max(0, hra || 0) +
+      Math.min(200000, Math.max(0, homeLoan || 0)) +
+      Math.max(0, otherDed || 0);
     const newDeductions = stdDeductionNew; // New regime only has std deduction
 
-    const oldRes = calculateTaxForRegime(grossSalary, oldDeductions, 'old', age);
-    const newRes = calculateTaxForRegime(grossSalary, newDeductions, 'new', age);
+    const oldRes = calculateTaxForRegime(clampedSalary, oldDeductions, 'old', age);
+    const newRes = calculateTaxForRegime(clampedSalary, newDeductions, 'new', age);
 
     return {
       old: oldRes,
@@ -192,17 +200,17 @@ export default function IncomeTaxClient() {
       {/* Top Banner - Recommendation */}
       <div className={cn(
         "p-6 rounded-4xl border flex flex-col sm:flex-row items-center justify-between gap-6 transition-colors shadow-sm",
-        results.savings > 0 ? "bg-green-500/10 border-green-500/30" : "bg-surface border-border"
+        results.savings > 0 ? "bg-success/10 border-success/30" : "bg-surface border-border"
       )}>
         <div>
           <h2 className="text-xl font-black text-text">
             {results.savings > 0 ? (
-              <>The <span className={cn(results.recommendation === 'new' ? 'text-blue' : 'text-purple-500 capitalize')}>{results.recommendation} Regime</span> is better for you.</>
+              <>The <span className={cn("capitalize", results.recommendation === 'new' ? 'text-blue' : 'text-primary')}>{results.recommendation} Regime</span> is better for you.</>
             ) : "Both regimes result in the same tax."}
           </h2>
           {results.savings > 0 && (
             <p className="text-sm font-medium text-text-3 mt-1">
-              You save <strong className="text-green-500 dark:text-green-400">{formatCurrency(results.savings)}</strong> annually.
+              You save <strong className="text-success tabular-nums">{formatCurrency(results.savings)}</strong> annually.
             </p>
           )}
         </div>
@@ -234,13 +242,14 @@ export default function IncomeTaxClient() {
             <div className="space-y-4">
               <label htmlFor="gross-salary" className="text-xs font-bold text-text-muted block">Annual Gross Salary</label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-text-muted">₹</span>
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-text-muted" aria-hidden="true">₹</span>
                 <input
                   id="gross-salary"
                   type="number"
+                  min={0}
                   value={grossSalary || ''}
-                  onChange={(e) => setGrossSalary(Number(e.target.value))}
-                  className="w-full bg-bg border border-border rounded-2xl py-4 pl-10 pr-4 font-mono text-xl text-text focus:ring-4 focus:ring-blue/10 focus:border-blue outline-none transition-all"
+                  onChange={(e) => setGrossSalary(Math.max(0, Number(e.target.value) || 0))}
+                  className="w-full min-h-12 bg-bg border border-border rounded-2xl py-4 pl-10 pr-4 font-mono tabular-nums text-xl text-text focus-visible:ring-2 focus-visible:ring-border-focus focus:border-blue outline-none transition-colors"
                 />
               </div>
             </div>
@@ -251,9 +260,11 @@ export default function IncomeTaxClient() {
                 {(['below60', '60to80', 'above80'] as AgeGroup[]).map(a => (
                   <button
                     key={a}
+                    type="button"
+                    aria-pressed={age === a}
                     onClick={() => setAge(a)}
                     className={cn(
-                      "py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all",
+                      "min-h-11 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                       age === a ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text-2"
                     )}
                   >
@@ -269,16 +280,16 @@ export default function IncomeTaxClient() {
             {activeRegime === 'old' ? (
               <m.div
                 key="old"
-                initial={{ opacity: 0, height: 0, y: -20 }}
-                animate={{ opacity: 1, height: 'auto', y: 0 }}
-                exit={{ opacity: 0, height: 0, y: -20 }}
+                initial={{ opacity: 0, y: -12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
                 className="space-y-6 overflow-hidden"
               >
                 <div className="flex items-center justify-between">
-                  <h3 className="text-tiny font-bold uppercase tracking-widest-sm-lg text-purple-500 flex items-center gap-2">
-                    <PiggyBank className="w-3.5 h-3.5" /> Deductions
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-2">
+                    <PiggyBank className="w-3.5 h-3.5" aria-hidden="true" /> Deductions
                   </h3>
-                  <span className="text-tiny font-bold uppercase bg-purple-500/10 text-purple-500 px-2 py-1 rounded-md">Old Regime Only</span>
+                  <span className="text-xs font-bold uppercase bg-primary/10 text-primary px-2 py-1 rounded-md">Old Regime Only</span>
                 </div>
 
                 <div className="space-y-4">
@@ -292,13 +303,18 @@ export default function IncomeTaxClient() {
                     <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <label htmlFor={`deduction-${i}`} className="text-xs font-bold text-text-3 flex-1">{field.label}</label>
                       <div className="relative w-full sm:w-40 shrink-0">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-text-muted text-xs">₹</span>
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-text-muted text-xs" aria-hidden="true">₹</span>
                         <input
                           id={`deduction-${i}`}
                           type="number"
+                          min={0}
+                          max={field.max}
                           value={field.val || ''}
-                          onChange={(e) => field.set(Number(e.target.value))}
-                          className="w-full bg-bg border border-border rounded-xl py-2 pl-7 pr-3 font-mono text-sm text-text focus:border-purple-500 outline-none transition-colors"
+                          onChange={(e) => {
+                            const raw = Math.max(0, Number(e.target.value) || 0);
+                            field.set(field.max !== undefined ? Math.min(field.max, raw) : raw);
+                          }}
+                          className="w-full min-h-11 bg-bg border border-border rounded-xl py-2 pl-7 pr-3 font-mono tabular-nums text-sm text-text focus-visible:ring-2 focus-visible:ring-border-focus focus:border-primary outline-none transition-colors"
                         />
                       </div>
                     </div>
@@ -314,7 +330,7 @@ export default function IncomeTaxClient() {
                 exit={{ opacity: 0 }}
                 className="text-center space-y-3"
               >
-                <Info className="w-6 h-6 text-blue mx-auto mb-2 opacity-50" />
+                <Info className="w-6 h-6 text-blue mx-auto mb-2 opacity-50" aria-hidden="true" />
                 <p className="text-sm font-bold text-blue">No Deductions Needed</p>
                 <p className="text-xs font-medium text-text-3 leading-relaxed">
                   The New Regime automatically applies a standard deduction of <strong className="text-text">₹75,000</strong>. Other deductions like 80C, HRA, and home loan interest are not applicable.
@@ -326,56 +342,56 @@ export default function IncomeTaxClient() {
         output={
           <div className="space-y-6 relative overflow-hidden h-full" aria-live="polite" role="region" aria-label="Tax Calculation Results">
             <div className={cn(
-              "absolute -top-32 -right-32 w-64 h-64 blur-3xl opacity-[0.05] rounded-full transition-colors duration-700 pointer-events-none",
-              activeRegime === 'new' ? 'bg-blue' : 'bg-purple-500'
+              "absolute -top-32 -right-32 w-64 h-64 blur-3xl opacity-[0.05] rounded-full transition-colors duration-300 pointer-events-none",
+              activeRegime === 'new' ? 'bg-blue' : 'bg-primary'
             )} />
             
-            <h3 className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted px-2">Tax Breakdown</h3>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-text-muted px-2">Tax Breakdown</h3>
             
             <div className="grid grid-cols-2 gap-4">
               <MetricCard label="Gross Income" value={formatCurrency(activeResult.grossIncome)} />
-              <MetricCard label="Total Deductions" value={`-${formatCurrency(activeResult.totalDeductions)}`} accent className="text-green-500" />
+              <MetricCard label="Total Deductions" value={`-${formatCurrency(activeResult.totalDeductions)}`} accent className="text-success" />
               <MetricCard label="Taxable Income" value={formatCurrency(activeResult.taxableIncome)} className="col-span-2 bg-bg/50" />
             </div>
 
             <div className="flex items-end justify-between border-t border-border/50 mt-6 pt-6 pb-6 border-b">
               <div>
-                <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted mb-2">Total Tax Payable</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-2">Total Tax Payable</p>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-4xl sm:text-5xl font-black text-text tracking-tighter">{formatCurrency(activeResult.totalTax)}</span>
+                  <span className="text-4xl sm:text-5xl font-black text-text tracking-tighter tabular-nums">{formatCurrency(activeResult.totalTax)}</span>
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted mb-1">Effective Rate</p>
-                <span className="text-xl font-black text-text-3">{activeResult.effectiveRate.toFixed(1)}%</span>
+                <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-1">Effective Rate</p>
+                <span className="text-xl font-black text-text-3 tabular-nums">{activeResult.effectiveRate.toFixed(1)}%</span>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-6 pt-2">
                <div>
-                  <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted mb-1">Monthly In-Hand</p>
-                  <span className="text-2xl font-bold text-success">{formatCurrency(activeResult.inHandMonthly)}</span>
+                  <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-1">Monthly In-Hand</p>
+                  <span className="text-2xl font-bold text-success tabular-nums">{formatCurrency(activeResult.inHandMonthly)}</span>
                </div>
                <div>
-                  <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted mb-1">Monthly Tax</p>
-                  <span className="text-xl font-bold text-error">{formatCurrency(activeResult.monthlyTax)}</span>
+                  <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-1">Monthly Tax</p>
+                  <span className="text-xl font-bold text-error tabular-nums">{formatCurrency(activeResult.monthlyTax)}</span>
                </div>
             </div>
 
             <div className="pt-6 space-y-3">
-              <h4 className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted flex items-center gap-2">
-                <FileText className="w-3 h-3" /> Slab Breakdown
+              <h4 className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-2">
+                <FileText className="w-3 h-3" aria-hidden="true" /> Slab Breakdown
               </h4>
               <div className="bg-bg border border-border rounded-2xl overflow-hidden">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-mat-base border-b border-border text-tiny uppercase tracking-widest text-text-muted font-black">
+                  <thead className="bg-mat-base border-b border-border text-xs uppercase tracking-wider text-text-muted font-black">
                     <tr>
-                      <th className="px-4 py-3">Income Range</th>
-                      <th className="px-4 py-3">Rate</th>
-                      <th className="px-4 py-3 text-right">Tax</th>
+                      <th scope="col" className="px-4 py-3">Income Range</th>
+                      <th scope="col" className="px-4 py-3">Rate</th>
+                      <th scope="col" className="px-4 py-3 text-right">Tax</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border/50 font-mono text-xs">
+                  <tbody className="divide-y divide-border/50 font-mono text-xs tabular-nums">
                     {activeResult.slabBreakdown.map((b, i) => (
                       <tr key={i} className="hover:bg-hover/50 transition-colors">
                         <td className="px-4 py-3 text-text-3">

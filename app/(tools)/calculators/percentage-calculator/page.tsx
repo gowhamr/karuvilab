@@ -15,7 +15,7 @@ export default function Page() {
   return (
     <ToolShell 
       title="Percentage Calculator"
-      description="Three modes: find a percentage, find what percent X is of Y, and calculate percentage change."
+      description="Four modes: find X% of Y, find what percent X is of Y, calculate percentage change, and reverse pre-adjustment values."
       category={cat}
       toolId={toolId}
     >

@@ -80,9 +80,9 @@ function analyzeTitle(title: string): { score: number; criteria: Criterion[] } {
     },
   ];
 
-  const maxPoints = criteria.reduce((sum, c) => sum + (c.id === "keyword" || c.id === "power" || c.id === "number" || c.id === "emotion" ? (c.id === "keyword" ? 20 : c.id === "power" ? 20 : c.id === "number" ? 10 : 15) : 25), 0);
+  const maxPoints = criteria.reduce((sum, c) => sum + (c.id === "length" ? 25 : c.id === "keyword" ? 20 : c.id === "power" ? 20 : c.id === "number" ? 10 : 15), 0);
   const earned = criteria.reduce((sum, c) => sum + c.points, 0);
-  const score = Math.round((earned / 90) * 100);
+  const score = Math.round((earned / maxPoints) * 100);
 
   return { score: Math.min(100, score), criteria };
 }
@@ -123,11 +123,11 @@ export default function SeoTitleTesterClient() {
         <div>
           <h2 className="font-bold text-text-2 text-sm uppercase tracking-wider mb-2">Google Preview</h2>
           <p className="text-xs text-text-4 mb-4">~600px width container with title truncation at 60 chars</p>
-          <div className="bg-white dark:bg-zinc-900 border border-border rounded-xl p-5 max-w-full mb-4">
-            <p className="text-blue text-xl font-medium overflow-hidden text-ellipsis whitespace-nowrap max-w-full">
+          <div className="bg-bg border border-border rounded-xl p-5 max-w-full mb-4">
+            <p className="text-primary text-xl font-medium overflow-hidden text-ellipsis whitespace-nowrap max-w-full">
               {title || "Your Title Here"}
             </p>
-            <p className="text-green-600 dark:text-green-400 text-sm mt-0.5">https://example.com › page-url</p>
+            <p className="text-success text-sm mt-0.5">https://example.com › page-url</p>
             <p className="text-text-3 text-sm mt-1 line-clamp-2">
               Your meta description will appear here. Keep it between 120–160 characters for best results.
             </p>
@@ -154,7 +154,10 @@ export default function SeoTitleTesterClient() {
 
             {/* Progress bar */}
             <div className="w-full bg-bg rounded-full h-3 overflow-hidden">
-              <div className={`h-3 rounded-full transition-all duration-500 ${scoreBg}`} style={{ width: `${score}%` }} />
+              <div
+                className={`h-3 w-full origin-left rounded-full transition-transform duration-500 ${scoreBg}`}
+                style={{ transform: `scaleX(${Math.max(0, Math.min(100, score)) / 100})` }}
+              />
             </div>
 
             <div className="space-y-3 pt-2">

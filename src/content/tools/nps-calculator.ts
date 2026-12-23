@@ -78,19 +78,60 @@ If a user selects the **Auto-Choice Lifecycle Fund**, the NPS backend executes a
 
 `,
   howTo: [
-    "**Step 1:** Enter your Current Age.",
-    "**Step 2:** Enter your Monthly Contribution amount.",
-    "**Step 3:** Estimate your Annual Return (NPS historically averages 9-11% depending on your Equity/Debt split).",
-    "**Step 4:** The tool calculates your total corpus at age 60, mathematically splits the 60% Lumpsum, and projects your estimated Monthly Pension based on the 40% mandatory annuity."
+    "Enter your Monthly Contribution toward your NPS Tier-I account.",
+    "Select your Current Age between 18 and 59 (maturity is fixed at age 60).",
+    "Set your Expected Annual Return (%) and Target Annuity Rate (%).",
+    "Review Total Corpus, 60% Lumpsum Withdrawal, 40% Annuity Corpus, Estimated Monthly Pension, or export the summary."
   ],
   faq: [
     {
-      question: "How is the monthly pension calculated?",
-      answer: "The tool assumes a standard 6% annuity rate on the mandatory 40% corpus you lock in at age 60. The actual rate will depend on the insurance provider you select when you retire."
+      question: "How does the NPS maturity split work at age 60?",
+      answer: "At age 60, up to 60% of the accumulated NPS corpus can be withdrawn as a lumpsum, while at least 40% must be allocated to an annuity plan that generates a regular pension."
+    },
+    {
+      question: "How is the monthly pension estimated?",
+      answer: "The calculator multiplies the 40% annuity corpus by your chosen annuity rate and divides by 12 months. Actual payouts depend on the annuity provider and plan type selected at retirement."
+    },
+    {
+      question: "Does the calculator require any personal financial account connection?",
+      answer: "No. All monthly compounding projections run locally in your browser with zero uploads or tracking."
+    },
+    {
+      question: "How does starting earlier change the retirement corpus?",
+      answer: "Because monthly contributions compound until age 60, adding years to your contribution horizon increases compounding duration much more than proportional contribution hikes later in life."
+    },
+    {
+      question: "What expected return rate should I use?",
+      answer: "Depending on your equity-to-debt allocation across Tier-I schemes, users typically model conservative (8%), balanced (10%), or growth-tilted (12%) annual returns."
     }
   ],
-  useCases: [],
-  examples: [],
-  commonErrors: [],
+  useCases: [
+    "Salaried employees estimating retirement lumpsum and monthly pension under Corporate or Individual NPS",
+    "Young professionals comparing how delaying contributions affects corpus at age 60",
+    "Retiring planners testing different annuity rates for post-60 cash flow"
+  ],
+  examples: [
+    {
+      label: "Early Career Planner",
+      input: "Age 25 | Monthly ₹5,000 | 10% Return | 6% Annuity",
+      output: "35-year compounding horizon showing large lumpsum + monthly pension split at age 60"
+    },
+    {
+      label: "Mid-Career Catch-Up",
+      input: "Age 40 | Monthly ₹15,000 | 10% Return | 6% Annuity",
+      output: "20-year horizon highlighting total investment vs wealth gained and 60/40 split"
+    },
+    {
+      label: "Conservative Allocation",
+      input: "Age 35 | Monthly ₹10,000 | 8% Return | 5.5% Annuity",
+      output: "Lower-volatility projection with conservative pension yield"
+    }
+  ],
+  commonErrors: [
+    {
+      error: "Treating the entire maturity corpus as withdrawable cash",
+      fix: "At least 40% of the NPS Tier-I corpus is locked for annuity purchase at age 60; only up to 60% is modeled as a lumpsum withdrawal."
+    }
+  ],
   alternatives: ["Retirement Calculator", "SIP Calculator"]
 };

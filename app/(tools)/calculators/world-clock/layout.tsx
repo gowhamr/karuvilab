@@ -1,11 +1,5 @@
-import type { Metadata } from "next";
+import type { ReactNode } from 'react';
 
-export const metadata: Metadata = {
-  title: "World Clock | KV",
-  description: "View current time across multiple time zones worldwide. Compare times across cities instantly.",
-  keywords: ["world clock", "time zones", "international time", "timezone converter", "city time"],
-};
-
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default function WorldClockLayout({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }

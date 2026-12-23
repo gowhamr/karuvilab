@@ -37,13 +37,24 @@ export default function SignatureModal() {
     }
   }, [isSignatureModalOpen]);
 
+  useEffect(() => {
+    if (!isSignatureModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSignatureModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isSignatureModalOpen, setSignatureModalOpen]);
+
   const getPos = (e: React.MouseEvent | React.TouchEvent) => {
     if (!canvasRef.current) return { x: 0, y: 0 };
     const rect = canvasRef.current.getBoundingClientRect();
-    let clientX, clientY;
+    let clientX = 0, clientY = 0;
     if ('touches' in e) {
-      clientX = e.touches[0]!.clientX;
-      clientY = e.touches[0]!.clientY;
+      const touch = e.touches[0];
+      if (!touch) return { x: 0, y: 0 };
+      clientX = touch.clientX;
+      clientY = touch.clientY;
     } else {
       clientX = e.clientX;
       clientY = e.clientY;
@@ -105,16 +116,22 @@ export default function SignatureModal() {
   if (!isSignatureModalOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/50 p-4">
+    <div
+      className="fixed inset-0 z-modal flex items-center justify-center bg-black/50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sig-modal-title"
+    >
       <div className="bg-surface rounded-2xl border border-border shadow-xl w-full max-w-md overflow-hidden flex flex-col">
-        <div className="flex items-center justify-between p-4 border-b border-border bg-surface-2">
-          <h3 className="font-bold text-text">Create Signature</h3>
-          <button 
+        <div className="flex items-center justify-between p-4 border-b border-border bg-surface-elevated">
+          <h3 id="sig-modal-title" className="font-bold text-text">Create Signature</h3>
+          <button
+            type="button"
             onClick={() => setSignatureModalOpen(false)}
-            className="p-1 text-text-muted hover:text-text hover:bg-surface rounded-lg transition-colors"
+            className="min-h-11 min-w-11 inline-flex items-center justify-center p-1 text-text-muted hover:text-text hover:bg-surface rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             aria-label="Close"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
         
@@ -139,23 +156,25 @@ export default function SignatureModal() {
           </div>
         </div>
         
-        <div className="p-4 border-t border-border bg-surface-2 flex items-center justify-between gap-3">
+        <div className="p-4 border-t border-border bg-surface-elevated flex items-center justify-between gap-3">
           <button
+            type="button"
             onClick={handleClear}
             disabled={!hasDrawn}
-            className="flex items-center gap-2 px-4 py-2 bg-surface text-text font-medium rounded-xl border border-border hover:bg-bg disabled:opacity-50 transition-colors"
+            className="min-h-11 flex items-center gap-2 px-4 py-2 bg-surface text-text font-medium rounded-xl border border-border hover:bg-bg disabled:opacity-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
-            <Eraser className="w-4 h-4" />
+            <Eraser className="w-4 h-4" aria-hidden="true" />
             <span>Clear</span>
           </button>
           
           <button
+            type="button"
             onClick={handleSave}
             disabled={!hasDrawn}
-            className="flex items-center gap-2 px-6 py-2 bg-blue text-white font-bold rounded-xl shadow-sm hover:scale-105 active:scale-95 disabled:opacity-50 disabled:scale-100 transition-all"
+            className="min-h-11 flex items-center gap-2 px-6 py-2 bg-primary text-primary-foreground font-bold rounded-xl shadow-sm hover:scale-105 active:scale-95 disabled:opacity-50 disabled:scale-100 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
-            <Check className="w-4 h-4" />
-            <span>Save & Use</span>
+            <Check className="w-4 h-4" aria-hidden="true" />
+            <span>Save &amp; Use</span>
           </button>
         </div>
       </div>

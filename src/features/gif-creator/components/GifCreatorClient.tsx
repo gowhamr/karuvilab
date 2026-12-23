@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState, useCallback, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useId } from "react";
 import { DropZone } from "@/components/ui/DropZone";
 import { useObjectUrlManager } from "@/src/lib/hooks";
 import { workerManager } from "@/src/workers/manager";
-import { Images, Play, Download, Trash2, Settings, Plus, Loader2, Image as ImageIcon } from "lucide-react";
-import { m, AnimatePresence, Reorder } from "framer-motion";
+import { Images, Play, Download, Trash2, Settings, Plus, Loader2, Image as ImageIcon, ChevronLeft, ChevronRight } from "lucide-react";
+import { m, AnimatePresence } from "framer-motion";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { MediaErrorBanner } from "@/components/system/MediaErrorBanner";
 import { logger } from "@/src/lib/logger";
@@ -20,26 +20,38 @@ interface Frame {
 export default function GifCreatorClient() {
   const { createUrl, revokeUrl } = useObjectUrlManager();
   const [frames, setFrames] = useState<Frame[]>([]);
-  const [delay, setDelay] = useState(200); // ms
-  const delayId = React.useId();
+  const [delay, setDelay] = useState(200);
+  const delayId = useId();
   const [status, setStatus] = useState<"idle" | "processing" | "complete" | "error">("idle");
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<{ url: string; size: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const framesRef = useRef<Frame[]>([]);
+  const resultUrlRef = useRef<string | null>(null);
+
+  framesRef.current = frames;
 
   useEffect(() => {
     return () => {
-      frames.forEach(f => revokeUrl(f.url));
-      if (result?.url) revokeUrl(result.url);
-      if (abortControllerRef.current) abortControllerRef.current.abort();
+      framesRef.current.forEach(f => revokeUrl(f.url));
+      if (resultUrlRef.current) revokeUrl(resultUrlRef.current);
+      abortControllerRef.current?.abort();
     };
-  }, [frames, result, revokeUrl]);
+  }, [revokeUrl]);
 
   const handleFiles = (f: FileList | File[]) => {
-    const newFiles = Array.from(f);
+    const newFiles = Array.from(f).filter(file => file.type.startsWith("image/"));
+    if (newFiles.length === 0) {
+      setError("Please select PNG, JPG, or WebP image files.");
+      return;
+    }
+    if (resultUrlRef.current) {
+      revokeUrl(resultUrlRef.current);
+      resultUrlRef.current = null;
+    }
     const newFrames = newFiles.map(file => ({
-      id: Math.random().toString(36).substring(7),
+      id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2),
       url: createUrl(file),
       file,
     }));
@@ -52,7 +64,24 @@ export default function GifCreatorClient() {
   const removeFrame = (id: string) => {
     const frame = frames.find(f => f.id === id);
     if (frame) revokeUrl(frame.url);
-    setFrames(frames.filter(f => f.id !== id));
+    setFrames(prev => prev.filter(f => f.id !== id));
+    if (resultUrlRef.current) {
+      revokeUrl(resultUrlRef.current);
+      resultUrlRef.current = null;
+    }
+    setResult(null);
+  };
+
+  const moveFrame = (index: number, delta: -1 | 1) => {
+    setFrames(prev => {
+      const target = index + delta;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      const item = next[index]!;
+      next[index] = next[target]!;
+      next[target] = item;
+      return next;
+    });
   };
 
   const handleCreate = async () => {
@@ -65,14 +94,18 @@ export default function GifCreatorClient() {
     setProgress(5);
     setError(null);
 
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
+    if (resultUrlRef.current) {
+      revokeUrl(resultUrlRef.current);
+      resultUrlRef.current = null;
+      setResult(null);
     }
-    abortControllerRef.current = new AbortController();
-    const signal = abortControllerRef.current.signal;
+
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const signal = controller.signal;
 
     try {
-      // 1. Determine dimensions from first frame
       const firstFrame = frames[0]!;
       const firstImg = new Image();
       firstImg.src = firstFrame.url;
@@ -84,11 +117,11 @@ export default function GifCreatorClient() {
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;
-      const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) throw new Error("Failed to acquire 2D canvas context.");
 
       const frameBuffers: ArrayBuffer[] = [];
 
-      // 2. Extract pixel data for all frames
       for (let i = 0; i < frames.length; i++) {
         if (signal.aborted) throw new Error("Aborted");
         const frame = frames[i]!;
@@ -97,23 +130,20 @@ export default function GifCreatorClient() {
         await img.decode();
 
         ctx.clearRect(0, 0, width, height);
-        // We draw with scaling to match the first frame's dimensions
         ctx.drawImage(img, 0, 0, width, height);
 
         const { data } = ctx.getImageData(0, 0, width, height);
-        // Important: Transferable ownership requires copying or using the same buffer carefully
         frameBuffers.push(data.buffer);
         setProgress(10 + (i / frames.length) * 30);
-        
-        // Yield to main thread (P-06 long task prevention)
-        if ('scheduler' in window && 'yield' in (window.scheduler as any)) {
-          await (window.scheduler as any).yield();
+
+        const win = window as unknown as { scheduler?: { yield?: () => Promise<void> } };
+        if (win.scheduler?.yield) {
+          await win.scheduler.yield();
         } else {
           await new Promise(r => setTimeout(r, 0));
         }
       }
 
-      // 3. Send to Worker
       const gifBytes = await workerManager.createGif(
         frameBuffers,
         width,
@@ -123,22 +153,20 @@ export default function GifCreatorClient() {
         signal
       );
 
-      const blob = new Blob([gifBytes.buffer as ArrayBuffer], { type: "image/gif" });
+      const blob = new Blob([gifBytes as BlobPart], { type: "image/gif" });
       const url = createUrl(blob);
+      resultUrlRef.current = url;
 
-      setResult({
-        url,
-        size: blob.size
-      });
+      setResult({ url, size: blob.size });
       setStatus("complete");
       setProgress(100);
-      abortControllerRef.current = null;
-
-    } catch (err: any) {
-      if (err.message === "Aborted") return;
+    } catch (err: unknown) {
+      if (err instanceof Error && (err.message === "Aborted" || err.name === "AbortError")) return;
       logger.error("GIF Encoding failed", { error: err, toolId: "gif-creator", action: "handleCreate" });
-      setError(err.message || "An error occurred while generating the GIF.");
+      setError(err instanceof Error ? err.message : "An error occurred while generating the GIF.");
       setStatus("error");
+    } finally {
+      abortControllerRef.current = null;
     }
   };
 
@@ -148,75 +176,93 @@ export default function GifCreatorClient() {
       input={
         frames.length === 0 ? (
           <DropZone
-            accept="image/*"
+            accept="image/png,image/jpeg,image/webp,image/*"
             multiple={true}
             onFilesSelected={handleFiles}
             title="Drop images here"
-            description="Select multiple images (PNG, JPG, WebP) to create an animated GIF"
+            description="Select multiple PNG, JPG, or WebP frames to build an animated GIF"
             icon={<ImageIcon className="w-10 h-10" />}
           />
         ) : (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
-               <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-blue/10 rounded-2xl flex items-center justify-center text-blue">
-                    <Images />
-                  </div>
-                  <div>
-                    <h3 className="font-black text-sm uppercase tracking-widest text-text">Frame List</h3>
-                    <p className="text-xs font-bold text-text-4 uppercase">{frames.length} Frames Selected</p>
-                  </div>
-               </div>
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
+                  <Images />
+                </div>
+                <div>
+                  <h3 className="font-black text-sm uppercase tracking-widest text-text">Frame List</h3>
+                  <p className="text-xs font-bold text-text-4 uppercase">{frames.length} Frames Selected</p>
+                </div>
+              </div>
 
-               <div className="flex items-center gap-3">
-                  <button 
-                    onClick={() => document.getElementById('frame-upload')?.click()}
-                    className="p-3 bg-bg border border-border rounded-xl hover:border-blue hover:text-blue transition-all active:scale-95 shadow-sm"
-                    title="Add More Frames"
-                  >
-                    <Plus size={18} />
-                  </button>
-                  <input 
-                    id="frame-upload" 
-                    type="file" 
-                    multiple 
-                    accept="image/*" 
-                    className="hidden" 
-                    onChange={(e) => e.target.files && handleFiles(e.target.files)} 
-                  />
-               </div>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => document.getElementById('frame-upload')?.click()}
+                  aria-label="Add more image frames"
+                  title="Add More Frames"
+                  className="min-w-11 min-h-11 p-3 bg-bg border border-border rounded-xl hover:border-primary hover:text-primary transition-all active:scale-95 shadow-sm flex items-center justify-center"
+                >
+                  <Plus size={18} />
+                </button>
+                <input
+                  id="frame-upload"
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files) handleFiles(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
             </div>
 
             <div className="bg-bg/50 border border-border rounded-2xl p-4">
-              <Reorder.Group 
-                axis="x" 
-                values={frames} 
-                onReorder={setFrames}
-                className="flex flex-wrap gap-4"
-              >
-                <AnimatePresence mode="popLayout">
-                  {frames.map((frame) => (
-                    <Reorder.Item
-                      key={frame.id}
-                      value={frame}
-                      initial={{ opacity: 0, scale: 0.8 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.8 }}
-                      className="relative group w-24 h-24 sm:w-32 sm:h-32 rounded-2xl border-2 border-border overflow-hidden bg-bg cursor-grab active:cursor-grabbing shadow-sm hover:border-blue/50 transition-colors"
-                    >
-                      <img src={frame.url} className="w-full h-full object-cover" alt="Frame" />
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <button 
-                          onClick={() => removeFrame(frame.id)}
-                          className="p-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors shadow-lg"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </Reorder.Item>
-                  ))}
-                </AnimatePresence>
-              </Reorder.Group>
+              <div className="flex flex-wrap gap-4" role="list" aria-label="GIF animation frames">
+                {frames.map((frame, index) => (
+                  <div
+                    key={frame.id}
+                    role="listitem"
+                    className="relative group w-28 h-28 sm:w-32 sm:h-32 rounded-2xl border-2 border-border overflow-hidden bg-bg shadow-sm hover:border-primary/50 transition-colors"
+                  >
+                    <img src={frame.url} className="w-full h-full object-cover" alt={`Frame ${index + 1}: ${frame.file.name}`} />
+                    <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-surface/90 border border-border text-xs font-bold text-text">
+                      {index + 1}
+                    </span>
+                    <div className="absolute inset-x-0 bottom-0 bg-surface/90 border-t border-border p-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity flex items-center justify-between gap-1">
+                      <button
+                        type="button"
+                        onClick={() => moveFrame(index, -1)}
+                        disabled={index === 0}
+                        aria-label={`Move frame ${index + 1} earlier`}
+                        className="min-w-8 min-h-8 flex items-center justify-center rounded-md text-text-3 hover:text-primary disabled:opacity-30"
+                      >
+                        <ChevronLeft size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeFrame(frame.id)}
+                        aria-label={`Remove frame ${index + 1}`}
+                        className="min-w-8 min-h-8 flex items-center justify-center bg-error text-white rounded-md hover:opacity-90 transition-opacity"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveFrame(index, 1)}
+                        disabled={index === frames.length - 1}
+                        aria-label={`Move frame ${index + 1} later`}
+                        className="min-w-8 min-h-8 flex items-center justify-center rounded-md text-text-3 hover:text-primary disabled:opacity-30"
+                      >
+                        <ChevronRight size={14} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )
@@ -228,14 +274,14 @@ export default function GifCreatorClient() {
               <h3 className="font-bold text-sm text-text-2">Settings</h3>
               <div className="flex items-center gap-2 px-4 py-2 bg-bg border border-border rounded-xl">
                 <Settings size={14} className="text-text-4" />
-                <label htmlFor={delayId} className="text-tiny font-bold uppercase tracking-widest-sm text-text-3">Delay:</label>
-                <input 
+                <label htmlFor={delayId} className="text-xs font-bold uppercase tracking-wider text-text-3">Delay:</label>
+                <input
                   id={delayId}
-                  type="number" 
+                  type="number"
                   min="10"
                   max="5000"
-                  value={delay} 
-                  onChange={(e) => setDelay(Math.max(10, parseInt(e.target.value) || 100))}
+                  value={delay}
+                  onChange={(e) => setDelay(Math.max(10, parseInt(e.target.value, 10) || 100))}
                   className="w-16 bg-transparent border-none p-0 focus:ring-0 text-xs font-black tabular-nums"
                 />
                 <span className="text-xs font-bold text-text-4">ms</span>
@@ -243,9 +289,9 @@ export default function GifCreatorClient() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-               <MetricCard label="Frames" value={frames.length.toString()} icon={Images} />
-               <MetricCard label="Frame Delay" value={`${delay}ms`} icon={Settings} />
-               <MetricCard label="Duration" value={`${((frames.length * delay) / 1000).toFixed(1)}s`} icon={Play} />
+              <MetricCard label="Frames" value={frames.length.toString()} icon={Images} />
+              <MetricCard label="Frame Delay" value={`${delay}ms`} icon={Settings} />
+              <MetricCard label="Duration" value={`${((frames.length * delay) / 1000).toFixed(1)}s`} icon={Play} />
             </div>
           </div>
         ) : undefined
@@ -254,13 +300,14 @@ export default function GifCreatorClient() {
         frames.length > 0 ? (
           <div className="space-y-6">
             <button
-              onClick={handleCreate}
+              type="button"
+              onClick={() => void handleCreate()}
               disabled={status === "processing" || frames.length < 2}
-              className="w-full py-5 bg-blue text-white rounded-2xl font-black uppercase tracking-widest-lg shadow-xl shadow-blue/20 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-3"
+              className="w-full min-h-12 py-5 bg-primary text-white rounded-2xl font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-3"
             >
               {status === "processing" ? (
                 <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                   Encoding GIF {Math.round(progress)}%
                 </>
               ) : (
@@ -272,10 +319,10 @@ export default function GifCreatorClient() {
             </button>
 
             {status === "processing" && (
-              <div className="w-full bg-surface-2 rounded-full h-1.5 overflow-hidden">
+              <div className="w-full bg-elevated rounded-full h-1.5 overflow-hidden">
                 <div 
-                  className="bg-blue h-1.5 rounded-full transition-all duration-300" 
-                  style={{ width: `${progress}%` }} 
+                  className="bg-primary h-1.5 w-full origin-left rounded-full transition-transform duration-300" 
+                  style={{ transform: `scaleX(${Math.max(0, Math.min(100, progress)) / 100})` }} 
                 />
               </div>
             )}
@@ -296,22 +343,22 @@ export default function GifCreatorClient() {
                   className="p-8 bg-success/5 border border-success/20 rounded-4xl flex flex-col md:flex-row items-center justify-between gap-8"
                 >
                   <div className="flex items-center gap-6">
-                    <div className="w-24 h-24 rounded-2xl overflow-hidden border-4 border-white shadow-lg rotate-3">
-                      <img src={result.url} className="w-full h-full object-contain bg-black" alt="GIF Preview" />
+                    <div className="w-24 h-24 rounded-2xl overflow-hidden border-2 border-border shadow-lg rotate-3 bg-surface">
+                      <img src={result.url} className="w-full h-full object-contain" alt="GIF Preview" />
                     </div>
                     <div>
                       <h3 className="font-black text-lg text-text tracking-tight uppercase">GIF is Ready!</h3>
                       <p className="text-xs font-bold text-text-4 uppercase">
-                        {(result.size / 1024).toFixed(0)} KB • High Quality
+                        {(result.size / 1024).toFixed(0)} KB • Animated GIF
                       </p>
                     </div>
                   </div>
                   <a
                     href={result.url}
                     download="created_by_karuvilab.gif"
-                    className="w-full md:w-auto px-10 py-4 bg-success text-white rounded-2xl font-black uppercase tracking-widest shadow-lg shadow-success/20 hover:opacity-90 active:scale-95 transition-all text-center"
+                    className="w-full md:w-auto min-h-12 px-10 py-4 bg-success text-white rounded-2xl font-black uppercase tracking-widest shadow-lg shadow-success/20 hover:opacity-90 active:scale-95 transition-all text-center inline-flex items-center justify-center gap-2"
                   >
-                    <Download className="inline-block mr-2" size={18} />
+                    <Download size={18} />
                     Download GIF
                   </a>
                 </m.div>

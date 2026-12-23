@@ -42,18 +42,20 @@ export function ImageConverterControls({
     <div className="bg-surface border border-border rounded-4xl p-6 sm:p-8 shadow-sm space-y-8">
       {/* Format Selection */}
       <div className="space-y-4">
-        <label className="text-tiny font-bold uppercase tracking-widest-sm-lg text-text-4">
+        <span id="converter-format-label" className="text-tiny font-bold uppercase tracking-widest-sm text-text-4 block">
           Output Format
-        </label>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        </span>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3" role="group" aria-labelledby="converter-format-label">
           {IMAGE_FORMATS.map((f) => (
             <button
               key={f.value}
+              type="button"
+              aria-pressed={targetFmt === f.value}
               onClick={() => setTargetFmt(f.value)}
-              className={`relative py-4 rounded-2xl text-tiny font-bold uppercase tracking-widest-sm transition-all border ${
+              className={`relative min-h-11 py-4 rounded-2xl text-tiny font-bold uppercase tracking-widest-sm transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                 targetFmt === f.value
-                  ? "bg-blue text-white border-blue shadow-lg shadow-blue/20"
-                  : "bg-bg text-text-3 border-border hover:border-blue/50"
+                  ? "bg-primary text-primary-foreground border-primary shadow-lg"
+                  : "bg-bg text-text-3 border-border hover:border-primary/50"
               }`}
             >
               {f.label}
@@ -71,28 +73,30 @@ export function ImageConverterControls({
 
       {/* Presets */}
       <div className="space-y-4">
-        <label className="text-tiny font-bold uppercase tracking-widest-sm-lg text-text-4">
+        <span id="converter-preset-label" className="text-tiny font-bold uppercase tracking-widest-sm text-text-4 block">
           Conversion Preset
-        </label>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        </span>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="group" aria-labelledby="converter-preset-label">
           {(Object.keys(PRESETS) as ConversionPreset[]).map((p) => (
             <button
               key={p}
+              type="button"
+              aria-pressed={preset === p}
               onClick={() => handlePresetChange(p)}
-              className={`flex items-start gap-4 p-4 rounded-2xl transition-all border text-left ${
+              className={`min-h-11 flex items-start gap-4 p-4 rounded-2xl transition-colors border text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                 preset === p
-                  ? "bg-blue/5 border-blue"
+                  ? "bg-primary/5 border-primary"
                   : "bg-bg border-border hover:border-border/80"
               }`}
             >
               <div className={`mt-0.5 p-2 rounded-xl ${
-                preset === p ? "bg-blue text-white" : "bg-surface text-text-4"
+                preset === p ? "bg-primary text-primary-foreground" : "bg-surface text-text-4"
               }`}>
                 {getPresetIcon(p)}
               </div>
               <div>
                 <p className={`font-black text-xs uppercase tracking-wider ${
-                  preset === p ? "text-blue" : "text-text"
+                  preset === p ? "text-primary" : "text-text"
                 }`}>
                   {PRESETS[p].label}
                 </p>

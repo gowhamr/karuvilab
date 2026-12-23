@@ -1,13 +1,12 @@
 "use client";
 
 import { useCalendarStore } from "../store";
-import { format, isSameDay, parseISO } from "date-fns";
-import { X, Plus, MapPin, AlignLeft, Clock } from "lucide-react";
+import { format, parseISO } from "date-fns";
+import { Plus, MapPin, Clock } from "lucide-react";
 import { m, AnimatePresence } from "framer-motion";
-import { COLOR_MAP } from "../constants";
+import { getEventColorClasses } from "../constants";
 import { getEventsForDay, getFestivalsForDay, getObservancesForDay } from "../utils";
 import { cn } from "@/src/lib/utils";
-import { WorldEvent } from "../world-events-db";
 
 export function DayDetailsSheet({ 
   date, 
@@ -79,8 +78,10 @@ export function DayDetailsSheet({
                 <p className="text-xs font-bold text-text-4 uppercase tracking-widest-lg opacity-60">{format(date, 'MMMM yyyy')}</p>
               </div>
               <button 
+                type="button"
+                aria-label="Add event for this date"
                 onClick={() => onAddEvent(date)}
-                className="w-14 h-14 rounded-3xl bg-indigo-600 text-white flex items-center justify-center shadow-2xl shadow-indigo-500/40 active:scale-90 transition-transform"
+                className="w-14 h-14 rounded-3xl bg-primary text-light-text flex items-center justify-center shadow-2xl active:scale-90 transition-transform"
               >
                 <Plus className="w-7 h-7" />
               </button>
@@ -90,25 +91,26 @@ export function DayDetailsSheet({
               {/* Festivals & Observances */}
               {sortedWorldEvents.length > 0 && (
                 <div className="space-y-4">
-                  <h3 className="text-tiny font-bold uppercase tracking-widest-sm-xl text-indigo-500/40 ml-2">Today's Context</h3>
+                  <h3 className="text-tiny font-bold uppercase tracking-widest-xl text-primary/70 ml-2">Today&apos;s Context</h3>
                   <div className="grid gap-3">
                     {sortedWorldEvents.map((f) => (
-                      <div 
+                      <button
+                        type="button"
                         key={f.id} 
                         onClick={() => {
                           setSelectedWorldEvent({ event: f, date });
                           onClose();
                         }}
                         className={cn(
-                          "border p-5 rounded-4xl flex items-center gap-5 shadow-sm active:scale-98 cursor-pointer transition-all",
+                          "w-full text-left border p-5 rounded-4xl flex items-center gap-5 shadow-sm active:scale-98 cursor-pointer transition-all",
                           f.colors.bg,
                           f.colors.border,
                           f.colors.text
                         )}
                       >
-                        <span className="text-3xl drop-shadow-sm">{f.emoji}</span>
+                        <span className="text-3xl drop-shadow-sm" aria-hidden="true">{f.emoji}</span>
                         <span className="text-base font-black">{f.name}</span>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -116,61 +118,67 @@ export function DayDetailsSheet({
 
               {/* Personal Events */}
               <div className="space-y-4">
-                <h3 className="text-tiny font-bold uppercase tracking-widest-sm-xl text-indigo-500/40 ml-2">Schedule</h3>
+                <h3 className="text-tiny font-bold uppercase tracking-widest-xl text-primary/70 ml-2">Schedule</h3>
                 {dayEvents.length === 0 ? (
                   <div className="p-10 border-2 border-dashed border-border/20 rounded-5xl text-center space-y-4">
-                    <div className="w-16 h-16 bg-indigo-500/5 rounded-3xl flex items-center justify-center mx-auto text-3xl">📭</div>
+                    <div className="w-16 h-16 bg-primary/5 rounded-3xl flex items-center justify-center mx-auto text-3xl" aria-hidden="true">📭</div>
                     <div className="space-y-1">
                       <p className="text-sm text-text-2 font-bold tracking-tight">No events scheduled</p>
                       <p className="text-xs text-text-4 font-medium">Enjoy your free time or add a new event.</p>
                     </div>
                     <button 
+                      type="button"
                       onClick={() => {
                         onAddEvent(date);
                         onClose();
                       }}
-                      className="mt-2 px-5 py-2.5 bg-surface border border-border/30 rounded-xl text-xs font-bold text-indigo-500 hover:bg-indigo-500/10 transition-colors"
+                      className="mt-2 px-5 py-2.5 min-h-11 bg-surface border border-border/30 rounded-xl text-xs font-bold text-primary hover:bg-primary/10 transition-colors"
                     >
                       Add Event
                     </button>
                   </div>
                 ) : (
                   <div className="grid gap-4">
-                    {dayEvents.map(event => (
-                      <m.div 
-                        key={event.id}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => {
-                          setSelectedEvent(event.id);
-                          onAddEvent(date);
-                          onClose();
-                        }}
-                        className="bg-surface/40 backdrop-blur-lg border border-border/40 p-6 rounded-4xl flex items-center gap-6 shadow-sm active:shadow-inner transition-all"
-                      >
-                        <div className="w-2 h-14 rounded-full shadow-sm" style={{ backgroundColor: (COLOR_MAP as any)[event.color].hex }} />
-                        <div className="flex-1 min-w-0">
-                          <h4 className="text-lg font-black text-text truncate">{event.title}</h4>
-                          <div className="flex flex-wrap items-center gap-4 mt-2">
-                            <span className="text-xs font-bold text-text-4 flex items-center gap-2 uppercase tracking-tight">
-                              <Clock className="w-3.5 h-3.5 text-indigo-500/60" /> {event.allDay ? 'All Day' : format(parseISO(event.startDate), 'h:mm a')}
-                            </span>
-                            {event.location && (
-                              <span className="text-xs font-bold text-text-4 flex items-center gap-2 uppercase tracking-tight truncate">
-                                <MapPin className="w-3.5 h-3.5 text-indigo-500/60" /> {event.location}
+                    {dayEvents.map(event => {
+                      const colorClasses = getEventColorClasses(event.color);
+                      return (
+                        <m.button
+                          type="button"
+                          key={event.id}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => {
+                            setSelectedEvent(event.id);
+                            onAddEvent(date);
+                            onClose();
+                          }}
+                          className="w-full text-left bg-surface/40 backdrop-blur-lg border border-border/40 p-6 rounded-4xl flex items-center gap-6 shadow-sm active:shadow-inner transition-all"
+                        >
+                          <div className={cn("w-2 h-14 rounded-full shadow-sm shrink-0", colorClasses.dot)} />
+                          <div className="flex-1 min-w-0">
+                            <h4 className="text-lg font-black text-text truncate">{event.title}</h4>
+                            <div className="flex flex-wrap items-center gap-4 mt-2">
+                              <span className="text-xs font-bold text-text-4 flex items-center gap-2 uppercase tracking-tight">
+                                <Clock className="w-3.5 h-3.5 text-primary/70" /> {event.allDay ? 'All Day' : format(parseISO(event.startDate), 'h:mm a')}
                               </span>
-                            )}
+                              {event.location && (
+                                <span className="text-xs font-bold text-text-4 flex items-center gap-2 uppercase tracking-tight truncate">
+                                  <MapPin className="w-3.5 h-3.5 text-primary/70" /> {event.location}
+                                </span>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </m.div>
-                    ))}
+                        </m.button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
             </div>
 
             <button 
+              type="button"
               onClick={onClose}
-              className="mt-14 w-full py-5 rounded-4xl bg-bg/50 border border-border/30 text-tiny font-bold uppercase tracking-widest-sm-2xl text-text-4 hover:bg-surface transition-colors"
+              className="mt-14 w-full py-5 min-h-11 rounded-4xl bg-bg/50 border border-border/30 text-tiny font-bold uppercase tracking-widest-2xl text-text-4 hover:bg-surface transition-colors"
             >
               Dismiss
             </button>

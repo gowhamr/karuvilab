@@ -19,6 +19,18 @@ export const jsonToTs: ToolContent = {
     {
       question: "How does it handle nested objects?",
       answer: "It automatically generates a separate interface for each nested object to keep your code clean and manageable."
+    },
+    {
+      question: "How are arrays of objects inferred?",
+      answer: "Object arrays inspect element properties across items so shared keys and optional fields map into clean interface definitions."
+    },
+    {
+      question: "What happens with special characters in JSON keys?",
+      answer: "Keys containing hyphens, spaces, or non-identifier characters are automatically quoted in the generated TypeScript interface."
+    },
+    {
+      question: "Can I choose the root interface name?",
+      answer: "Yes. You can configure the top-level interface name in the generator controls before copying the TypeScript output."
     }
   ],
   useCases: [
@@ -29,7 +41,7 @@ export const jsonToTs: ToolContent = {
   examples: [
     {
       input: '{"user": {"id": 1, "name": "John", "active": true}}',
-      output: 'interface RootObject {\\n  user: User;\\n}\\n\\ninterface User {\\n  id: number;\\n  name: string;\\n  active: boolean;\\n}',
+      output: `interface RootObject {\n  user: User;\n}\n\ninterface User {\n  id: number;\n  name: string;\n  active: boolean;\n}`,
       description: "Generating types for a nested JSON object."
     }
   ],

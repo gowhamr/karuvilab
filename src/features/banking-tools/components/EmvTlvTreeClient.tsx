@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useMemo, useDeferredValue } from 'react';
 import { ToolInput } from '@/components/ui/ToolInput';
 import { ToolResultArea } from '@/components/ui/ToolResultArea';
 
@@ -17,9 +17,9 @@ function parseBerTlv(hex: string): TlvNode[] {
 
   while (index < hex.length) {
     if (index + 2 > hex.length) break;
-    
+
     // Tag parsing
-    let tagStart = index;
+    const tagStart = index;
     const firstByte = parseInt(hex.substring(index, index + 2), 16);
     if (isNaN(firstByte) || firstByte === 0) {
       index += 2;
@@ -51,7 +51,7 @@ function parseBerTlv(hex: string): TlvNode[] {
       length = lenByte;
     } else {
       const numLengthBytes = lenByte & 0x7F;
-      if (index + numLengthBytes * 2 > hex.length) break;
+      if (numLengthBytes === 0 || index + numLengthBytes * 2 > hex.length) break;
       const lenHex = hex.substring(index, index + numLengthBytes * 2);
       length = parseInt(lenHex, 16);
       index += numLengthBytes * 2;
@@ -86,41 +86,51 @@ function parseBerTlv(hex: string): TlvNode[] {
   return nodes;
 }
 
+function parseTlv(hexData: string): { output: string; error?: string } {
+  try {
+    if (!hexData.trim()) return { output: '' };
+    if (hexData.length > 100 * 1024) {
+      return { output: '', error: 'Input is too large. Max size is 100KB.' };
+    }
+    const hex = hexData.replace(/[\s\r\n]/g, '').toUpperCase();
+    if (!/^[0-9A-F]+$/.test(hex)) {
+      return { output: '', error: 'Invalid hex string. Only 0-9 and A-F characters are allowed.' };
+    }
+    if (hex.length % 2 !== 0) {
+      return { output: '', error: 'Hex string must have an even number of characters (complete bytes).' };
+    }
+
+    const parsedTree = parseBerTlv(hex);
+    if (parsedTree.length === 0) {
+      return { output: '', error: 'No valid TLV tags found in the provided hex payload.' };
+    }
+
+    return { output: JSON.stringify(parsedTree, null, 2) };
+  } catch {
+    return { output: '', error: 'Failed to parse TLV data.' };
+  }
+}
+
 export default function EmvTlvTreeClient() {
   const [input, setInput] = useState('');
-  const [output, setOutput] = useState('');
-  
-  const parseTlv = (hexData: string) => {
-    try {
-      if (!hexData.trim()) return '';
-      if (hexData.length > 100 * 1024) return 'Error: Input is too large. Max size is 100KB.';
-      const hex = hexData.replace(/[\s\r\n]/g, '').toUpperCase();
-      if (!/^[0-9A-F]+$/.test(hex)) return 'Invalid hex string';
-      
-      const parsedTree = parseBerTlv(hex);
-      if (parsedTree.length === 0) return 'No valid TLV tags found.';
-      
-      return JSON.stringify(parsedTree, null, 2);
-    } catch {
-      return 'Failed to parse TLV data';
-    }
-  };
+  const deferredInput = useDeferredValue(input);
 
-  const handleInput = (val: string) => {
-    setInput(val);
-    setOutput(parseTlv(val));
-  };
+  const { output, error } = useMemo(() => parseTlv(deferredInput), [deferredInput]);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <ToolInput 
-        value={input} 
-        onChange={handleInput} 
-        placeholder="Paste hex-encoded EMV TLV data (e.g. 9F0206000000001000...)" 
+      <ToolInput
+        value={input}
+        onChange={setInput}
+        placeholder="Paste hex-encoded EMV TLV data (e.g. 9F0206000000001000...)"
         label="TLV Hex Data"
+        rows={10}
+        mono
       />
-      <ToolResultArea 
-        value={output} 
+      <ToolResultArea
+        value={output}
+        error={error}
+        onClear={input ? () => setInput('') : undefined}
         label="Parsed Tree"
         language="json"
       />

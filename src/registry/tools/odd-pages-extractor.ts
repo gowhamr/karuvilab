@@ -1,7 +1,7 @@
 export const oddPagesExtractorTool = {
   id: 'odd-pages-extractor',
   name: 'Odd Pages Extractor',
-  desc: 'Extract only the odd-numbered pages from a PDF document.',
+  desc: 'Automatically extract all odd-numbered pages (1, 3, 5, ...) from any PDF document into a new PDF file locally in your browser.',
   href: '/pdf-tools/odd-pages-extractor/',
   category: 'pdf',
   subCategory: 'Organize & Edit',

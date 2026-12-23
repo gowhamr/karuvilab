@@ -2,8 +2,6 @@
 
 import React, { useState, useMemo, useId } from 'react';
 import { Layers } from 'lucide-react';
-import { m } from 'framer-motion';
-import { cn } from '@/src/lib/utils';
 import { ToolWorkspace } from '@/components/ui/ToolWorkspace';
 import { ToolResultArea } from '@/components/ui/ToolResultArea';
 
@@ -50,8 +48,8 @@ box-shadow: 0 4px 30px ${hexToRgba('#000000', config.shadowIntensity)};`;
 
   const tailwindValue = useMemo(() => {
     // Tailwind approximations
-    const opacityMap: Record<number, string> = { 10: '10', 20: '20', 30: '30', 40: '40', 50: '50', 60: '60', 70: '70', 80: '80', 90: '90' };
-    const op = opacityMap[Math.round((100 - config.transparency) / 10) * 10] || '10';
+    const opacityMap: Record<number, string> = { 0: '0', 10: '10', 20: '20', 30: '30', 40: '40', 50: '50', 60: '60', 70: '70', 80: '80', 90: '90', 100: '100' };
+    const op = opacityMap[Math.round((100 - config.transparency) / 10) * 10] ?? '10';
     const blurMap: Record<number, string> = { 0: 'none', 4: 'sm', 8: 'md', 12: 'md', 16: 'lg', 24: 'xl', 40: '2xl' };
     const closestBlur = Object.keys(blurMap).reduce((prev, curr) => Math.abs(Number(curr) - config.blur) < Math.abs(Number(prev) - config.blur) ? curr : prev);
     const bl = blurMap[Number(closestBlur)] || 'md';
@@ -74,51 +72,51 @@ box-shadow: 0 4px 30px ${hexToRgba('#000000', config.shadowIntensity)};`;
           <div className="bg-surface border border-border rounded-4xl p-6 sm:p-8 shadow-sm space-y-8">
             <div className="flex items-center justify-between">
               <h3 className="text-tiny font-bold uppercase tracking-widest-sm-lg text-blue flex items-center gap-2">
-                <Layers className="w-3.5 h-3.5" /> Glass Properties
+                <Layers className="w-3.5 h-3.5" aria-hidden="true" /> Glass Properties
               </h3>
             </div>
 
             <div className="space-y-6">
               <div className="space-y-2">
-                <label htmlFor={`${baseId}-blur`} className="text-xs font-bold uppercase tracking-widest text-text-muted flex justify-between">Blur Radius (backdrop-filter) <span>{config.blur}px</span></label>
-                <input id={`${baseId}-blur`} type="range" min="0" max="40" value={config.blur} onChange={e => setConfig({ ...config, blur: Number(e.target.value) })} className="w-full h-1.5 bg-border rounded-full appearance-none cursor-pointer accent-blue" />
+                <label htmlFor={`${baseId}-blur`} className="text-xs font-bold uppercase tracking-widest text-text-muted flex justify-between">Blur Radius (backdrop-filter) <span className="tabular-nums">{config.blur}px</span></label>
+                <input id={`${baseId}-blur`} type="range" min="0" max="40" value={config.blur} onChange={e => setConfig({ ...config, blur: Number(e.target.value) })} className="w-full h-2 bg-border rounded-full appearance-none cursor-pointer accent-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus" />
               </div>
 
               <div className="space-y-2">
-                <label htmlFor={`${baseId}-transparency`} className="text-xs font-bold uppercase tracking-widest text-text-muted flex justify-between">Transparency <span>{config.transparency}%</span></label>
-                <input id={`${baseId}-transparency`} type="range" min="0" max="100" value={config.transparency} onChange={e => setConfig({ ...config, transparency: Number(e.target.value) })} className="w-full h-1.5 bg-border rounded-full appearance-none cursor-pointer accent-blue" />
+                <label htmlFor={`${baseId}-transparency`} className="text-xs font-bold uppercase tracking-widest text-text-muted flex justify-between">Transparency <span className="tabular-nums">{config.transparency}%</span></label>
+                <input id={`${baseId}-transparency`} type="range" min="0" max="100" value={config.transparency} onChange={e => setConfig({ ...config, transparency: Number(e.target.value) })} className="w-full h-2 bg-border rounded-full appearance-none cursor-pointer accent-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus" />
               </div>
 
               <div className="grid grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label htmlFor={`${baseId}-border-width`} className="text-xs font-bold uppercase tracking-widest text-text-muted flex justify-between">Border Width <span>{config.borderWidth}px</span></label>
-                  <input id={`${baseId}-border-width`} type="range" min="0" max="4" step="1" value={config.borderWidth} onChange={e => setConfig({ ...config, borderWidth: Number(e.target.value) })} className="w-full h-1.5 bg-border rounded-full appearance-none cursor-pointer accent-blue" />
+                  <label htmlFor={`${baseId}-border-width`} className="text-xs font-bold uppercase tracking-widest text-text-muted flex justify-between">Border Width <span className="tabular-nums">{config.borderWidth}px</span></label>
+                  <input id={`${baseId}-border-width`} type="range" min="0" max="4" step="1" value={config.borderWidth} onChange={e => setConfig({ ...config, borderWidth: Number(e.target.value) })} className="w-full h-2 bg-border rounded-full appearance-none cursor-pointer accent-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus" />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor={`${baseId}-border-opacity`} className="text-xs font-bold uppercase tracking-widest text-text-muted flex justify-between">Border Opacity <span>{config.borderOpacity}%</span></label>
-                  <input id={`${baseId}-border-opacity`} type="range" min="0" max="100" value={config.borderOpacity} onChange={e => setConfig({ ...config, borderOpacity: Number(e.target.value) })} className="w-full h-1.5 bg-border rounded-full appearance-none cursor-pointer accent-blue" />
+                  <label htmlFor={`${baseId}-border-opacity`} className="text-xs font-bold uppercase tracking-widest text-text-muted flex justify-between">Border Opacity <span className="tabular-nums">{config.borderOpacity}%</span></label>
+                  <input id={`${baseId}-border-opacity`} type="range" min="0" max="100" value={config.borderOpacity} onChange={e => setConfig({ ...config, borderOpacity: Number(e.target.value) })} className="w-full h-2 bg-border rounded-full appearance-none cursor-pointer accent-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus" />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label htmlFor={`${baseId}-border-radius`} className="text-xs font-bold uppercase tracking-widest text-text-muted flex justify-between">Border Radius <span>{config.borderRadius}px</span></label>
-                  <input id={`${baseId}-border-radius`} type="range" min="0" max="64" value={config.borderRadius} onChange={e => setConfig({ ...config, borderRadius: Number(e.target.value) })} className="w-full h-1.5 bg-border rounded-full appearance-none cursor-pointer accent-blue" />
+                  <label htmlFor={`${baseId}-border-radius`} className="text-xs font-bold uppercase tracking-widest text-text-muted flex justify-between">Border Radius <span className="tabular-nums">{config.borderRadius}px</span></label>
+                  <input id={`${baseId}-border-radius`} type="range" min="0" max="64" value={config.borderRadius} onChange={e => setConfig({ ...config, borderRadius: Number(e.target.value) })} className="w-full h-2 bg-border rounded-full appearance-none cursor-pointer accent-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus" />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor={`${baseId}-shadow-intensity`} className="text-xs font-bold uppercase tracking-widest text-text-muted flex justify-between">Shadow Intensity <span>{config.shadowIntensity}%</span></label>
-                  <input id={`${baseId}-shadow-intensity`} type="range" min="0" max="100" value={config.shadowIntensity} onChange={e => setConfig({ ...config, shadowIntensity: Number(e.target.value) })} className="w-full h-1.5 bg-border rounded-full appearance-none cursor-pointer accent-blue" />
+                  <label htmlFor={`${baseId}-shadow-intensity`} className="text-xs font-bold uppercase tracking-widest text-text-muted flex justify-between">Shadow Intensity <span className="tabular-nums">{config.shadowIntensity}%</span></label>
+                  <input id={`${baseId}-shadow-intensity`} type="range" min="0" max="100" value={config.shadowIntensity} onChange={e => setConfig({ ...config, shadowIntensity: Number(e.target.value) })} className="w-full h-2 bg-border rounded-full appearance-none cursor-pointer accent-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus" />
                 </div>
               </div>
 
-              <div className="flex items-center gap-6 pt-4 border-t border-border/50">
+              <div className="flex flex-wrap items-center gap-6 pt-4 border-t border-border/50">
                  <div className="flex items-center gap-2">
-                   <input type="color" value={config.tintColor} onChange={e => setConfig({ ...config, tintColor: e.target.value })} className="w-8 h-8 rounded cursor-pointer border border-border p-0" />
-                   <span className="text-xs font-bold uppercase tracking-widest text-text-muted">Tint Color</span>
+                   <input id={`${baseId}-tint-color`} type="color" value={config.tintColor} onChange={e => setConfig({ ...config, tintColor: e.target.value })} className="w-11 h-11 rounded-lg cursor-pointer border border-border p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus" />
+                   <label htmlFor={`${baseId}-tint-color`} className="text-xs font-bold uppercase tracking-widest text-text-muted cursor-pointer">Tint Color</label>
                  </div>
                  <div className="flex items-center gap-2">
-                   <input type="color" value={config.textColor} onChange={e => setConfig({ ...config, textColor: e.target.value })} className="w-8 h-8 rounded cursor-pointer border border-border p-0" />
-                   <span className="text-xs font-bold uppercase tracking-widest text-text-muted">Text Color</span>
+                   <input id={`${baseId}-text-color`} type="color" value={config.textColor} onChange={e => setConfig({ ...config, textColor: e.target.value })} className="w-11 h-11 rounded-lg cursor-pointer border border-border p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus" />
+                   <label htmlFor={`${baseId}-text-color`} className="text-xs font-bold uppercase tracking-widest text-text-muted cursor-pointer">Text Color</label>
                  </div>
               </div>
             </div>
@@ -130,8 +128,9 @@ box-shadow: 0 4px 30px ${hexToRgba('#000000', config.shadowIntensity)};`;
                {PRESETS.map((p, i) => (
                  <button
                    key={i}
+                   type="button"
                    onClick={() => setConfig(JSON.parse(JSON.stringify(p.config)))}
-                   className="px-4 py-3 bg-bg border border-border rounded-xl text-xs font-bold text-text-3 hover:text-blue hover:border-blue/30 transition-all text-left"
+                   className="min-h-11 px-4 py-3 bg-bg border border-border rounded-xl text-xs font-bold text-text-3 hover:text-blue hover:border-blue/30 transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                  >
                    {p.name}
                  </button>

@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { MetricCard } from "@/components/ui/MetricCard";
-import { MediaStatusBadge } from "@/components/system/MediaStatusBadge";
 import { MediaErrorBanner } from "@/components/system/MediaErrorBanner";
 import { useObjectUrlManager } from "@/src/lib/hooks";
-import { FileSearch, Copy, Download, Info, Video, Type, Clock, Maximize, Music, HardDrive, Box, X } from "lucide-react";
+import { logger } from "@/src/lib/logger";
+import { FileSearch, Copy, Info, Video, Clock, Maximize, HardDrive, Box, X } from "lucide-react";
 import { formatDuration, formatBytes } from "@/src/utils";
 import { m, AnimatePresence } from "framer-motion";
 import { useToast } from "@/components/ui/Toast";
@@ -19,7 +19,7 @@ interface VideoMeta {
   duration: number;
   width: number;
   height: number;
-  codec?: string;
+  averageBitrateMbps: number;
 }
 
 export default function VideoMetadataViewerClient() {
@@ -29,13 +29,28 @@ export default function VideoMetadataViewerClient() {
   const [meta, setMeta] = useState<VideoMeta | null>(null);
   const [status, setStatus] = useState<"idle" | "processing" | "complete" | "error">("idle");
   const [error, setError] = useState<{ code: string; title: string; description: string } | null>(null);
-  const videoUrlRef = React.useRef<string | null>(null);
+  const videoUrlRef = useRef<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
-  React.useEffect(() => {
+  useEffect(() => {
     return () => {
       if (videoUrlRef.current) revokeUrl(videoUrlRef.current);
+      abortControllerRef.current?.abort();
     };
   }, [revokeUrl]);
+
+  const handleClear = () => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    if (videoUrlRef.current) {
+      revokeUrl(videoUrlRef.current);
+      videoUrlRef.current = null;
+    }
+    setFile(null);
+    setMeta(null);
+    setStatus("idle");
+    setError(null);
+  };
 
   const handleFileSelect = async (f: File) => {
     if (!f.type.startsWith("video/")) {
@@ -47,62 +62,104 @@ export default function VideoMetadataViewerClient() {
       return;
     }
 
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    if (videoUrlRef.current) {
+      revokeUrl(videoUrlRef.current);
+      videoUrlRef.current = null;
+    }
+
     setFile(f);
+    setMeta(null);
     setStatus("processing");
     setError(null);
 
-    if (videoUrlRef.current) revokeUrl(videoUrlRef.current);
+    const url = createUrl(f);
+    videoUrlRef.current = url;
+    const video = document.createElement("video");
+    video.preload = "metadata";
+
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
     try {
-      const url = createUrl(f);
-      videoUrlRef.current = url;
-      const video = document.createElement("video");
-      video.preload = "metadata";
-      
-      await new Promise((resolve, reject) => {
-        video.onloadedmetadata = resolve;
-        video.onerror = () => reject(new Error("Failed to load video metadata"));
-        // Timeout after 5s
-        setTimeout(() => reject(new Error("Metadata load timeout")), 5000);
-        
+      await new Promise<void>((resolve, reject) => {
+        const cleanup = () => {
+          if (timeoutId !== null) clearTimeout(timeoutId);
+          video.onloadedmetadata = null;
+          video.onerror = null;
+        };
+
+        if (controller.signal.aborted) {
+          cleanup();
+          reject(new Error("Aborted"));
+          return;
+        }
+
+        controller.signal.addEventListener("abort", () => {
+          cleanup();
+          reject(new Error("Aborted"));
+        }, { once: true });
+
+        timeoutId = setTimeout(() => {
+          cleanup();
+          reject(new Error("Metadata load timeout"));
+        }, 8000);
+
+        video.onloadedmetadata = () => {
+          cleanup();
+          resolve();
+        };
+
+        video.onerror = () => {
+          cleanup();
+          reject(new Error("Browser could not decode container metadata for this video"));
+        };
+
         video.src = url;
       });
+
+      const duration = Number.isFinite(video.duration) ? video.duration : 0;
+      const averageBitrateMbps = duration > 0 ? Number(((f.size * 8) / (duration * 1000 * 1000)).toFixed(2)) : 0;
 
       setMeta({
         name: f.name,
         size: f.size,
         type: f.type,
-        duration: video.duration || 0,
+        duration,
         width: video.videoWidth || 0,
         height: video.videoHeight || 0,
-        codec: (video as any).getVideoPlaybackQuality?.()?.codec || "H.264 / AVC"
+        averageBitrateMbps,
       });
 
       setStatus("complete");
-    } catch (err: any) {
-      import('@/src/lib/logger').then(({ logger }) => {
-        logger.error("Analysis Failed", { error: err, toolId: "video-metadata-viewer" });
-      });
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message === "Aborted") return;
+      logger.error("Video metadata analysis failed", { error: err, toolId: "video-metadata-viewer" });
       setError({
         code: "PROCESSING_FAILED",
         title: "Analysis Failed",
-        description: err.message || "Could not read video metadata."
+        description: err instanceof Error ? err.message : "Could not read video metadata."
       });
       setStatus("error");
+    } finally {
+      abortControllerRef.current = null;
     }
   };
 
-  const handleClear = () => {
-    if (videoUrlRef.current) revokeUrl(videoUrlRef.current);
-    videoUrlRef.current = null;
-    setFile(null);
+  const copyAsJson = async () => {
+    if (!meta) return;
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(meta, null, 2));
+      toast("Metadata copied as JSON!");
+    } catch {
+      toast("Clipboard permission unavailable", "error");
+    }
   };
 
-  const copyAsJson = () => {
-    if (!meta) return;
-    navigator.clipboard.writeText(JSON.stringify(meta, null, 2));
-    toast("Metadata copied as JSON!");
-  };
+  const containerLabel = file?.type.split("/")[1]?.toUpperCase() || "VIDEO";
+  const aspectRatio = meta && meta.height > 0 ? `${(meta.width / meta.height).toFixed(2)}:1` : "—";
 
   return (
     <ToolWorkspace
@@ -113,13 +170,13 @@ export default function VideoMetadataViewerClient() {
             <MediaDropZone
               type="video"
               accept="video/*"
-              onFileSelect={handleFileSelect}
-              description="Instantly view codec, resolution, and technical details"
+              onFileSelect={(f) => void handleFileSelect(f)}
+              description="Inspect dimensions, duration, container MIME type, and average bitrate locally"
             />
           ) : (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3 overflow-hidden">
-                <div className="w-12 h-12 bg-blue/10 rounded-xl flex items-center justify-center text-blue shrink-0">
+                <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary shrink-0">
                   <Video size={24} />
                 </div>
                 <div className="min-w-0">
@@ -127,9 +184,10 @@ export default function VideoMetadataViewerClient() {
                   <p className="text-xs text-text-4 font-bold uppercase">{formatBytes(file.size)}</p>
                 </div>
               </div>
-              <button 
-                onClick={handleClear} 
-                className="flex items-center gap-2 px-4 py-2 bg-bg border border-border rounded-lg text-xs font-bold uppercase tracking-widest-sm hover:text-error transition-all"
+              <button
+                type="button"
+                onClick={handleClear}
+                className="min-h-11 flex items-center gap-2 px-4 py-2 bg-bg border border-border rounded-lg text-xs font-bold uppercase tracking-wider hover:text-error transition-all"
               >
                 <X size={14} /> Clear File
               </button>
@@ -138,69 +196,64 @@ export default function VideoMetadataViewerClient() {
         </div>
       }
       output={
-        file ? (
-          <m.div 
+        file && meta ? (
+          <m.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             className="space-y-6"
           >
-            {/* Header Action */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-bg border border-border p-4 rounded-2xl">
               <div className="flex items-center gap-4">
-                <div className="w-10 h-10 bg-blue/10 rounded-xl flex items-center justify-center text-blue">
+                <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary">
                   <FileSearch size={20} />
                 </div>
                 <div>
                   <h3 className="font-black text-sm uppercase tracking-widest text-text">Metadata Report</h3>
-                  <p className="text-xs font-bold text-text-4 uppercase">Analysis Complete</p>
+                  <p className="text-xs font-bold text-text-4 uppercase">{status === "complete" ? "Analysis Complete" : "Inspecting..."}</p>
                 </div>
               </div>
-              <button 
-                onClick={copyAsJson}
-                className="flex items-center gap-2 px-4 py-2 bg-surface border border-border rounded-lg text-xs font-bold uppercase tracking-widest-sm hover:border-blue transition-all"
+              <button
+                type="button"
+                onClick={() => void copyAsJson()}
+                className="min-h-11 flex items-center gap-2 px-4 py-2 bg-surface border border-border rounded-lg text-xs font-bold uppercase tracking-wider hover:border-primary transition-all"
               >
                 <Copy size={14} /> Copy JSON
               </button>
             </div>
 
-            {meta && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                 <MetricCard label="Dimensions" value={`${meta.width} × ${meta.height}`} icon={Maximize} />
-                 <MetricCard label="Duration" value={formatDuration(meta.duration)} icon={Clock} />
-                 <MetricCard label="File Size" value={formatBytes(meta.size)} icon={HardDrive} />
-                 <MetricCard label="Container" value={meta.type.split("/")[1]?.toUpperCase() || "MP4"} icon={Box} />
-              </div>
-            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <MetricCard label="Dimensions" value={`${meta.width} × ${meta.height}`} icon={Maximize} />
+              <MetricCard label="Duration" value={formatDuration(meta.duration)} icon={Clock} />
+              <MetricCard label="File Size" value={formatBytes(meta.size)} icon={HardDrive} />
+              <MetricCard label="Container" value={containerLabel} icon={Box} />
+            </div>
 
-            {/* Technical Details */}
             <div className="bg-bg border border-border rounded-2xl overflow-hidden">
               <div className="p-4 border-b border-border bg-surface flex items-center gap-3">
-                <Info size={16} className="text-blue" />
-                <h3 className="text-tiny font-bold uppercase tracking-widest-sm-lg text-text-3">Technical Stream Info</h3>
+                <Info size={16} className="text-primary" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-text-3">Browser Media Stream Summary</h3>
               </div>
               <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-12">
-                 <div className="space-y-4">
-                    <div className="flex justify-between items-center pb-4 border-b border-border/50">
-                      <span className="text-xs font-black uppercase text-text-4">Video Codec</span>
-                      <span className="text-xs font-bold text-text">{meta?.codec}</span>
-                    </div>
-                    <div className="flex justify-between items-center pb-4 border-b border-border/50">
-                      <span className="text-xs font-black uppercase text-text-4">Aspect Ratio</span>
-                      <span className="text-xs font-bold text-text">{((meta?.width || 0) / (meta?.height || 1)).toFixed(2)}:1</span>
-                    </div>
-                 </div>
-                 <div className="space-y-4">
-                    <div className="flex justify-between items-center pb-4 border-b border-border/50">
-                      <span className="text-xs font-black uppercase text-text-4">MIME Type</span>
-                      <span className="text-xs font-bold text-text">{meta?.type}</span>
-                    </div>
-                    <div className="flex justify-between items-center pb-4 border-b border-border/50">
-                      <span className="text-xs font-black uppercase text-text-4">Avg. Bitrate</span>
-                      <span className="text-xs font-bold text-text">
-                        {meta && meta.duration > 0 ? ((meta.size * 8) / (meta.duration * 1000 * 1000)).toFixed(2) : 0} Mbps
-                      </span>
-                    </div>
-                 </div>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center pb-4 border-b border-border/50">
+                    <span className="text-xs font-black uppercase text-text-4">Aspect Ratio</span>
+                    <span className="text-xs font-bold text-text">{aspectRatio}</span>
+                  </div>
+                  <div className="flex justify-between items-center pb-4 border-b border-border/50">
+                    <span className="text-xs font-black uppercase text-text-4">Track Inspection</span>
+                    <span className="text-xs font-medium text-text-3">HTML5 Video Metadata API</span>
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center pb-4 border-b border-border/50">
+                    <span className="text-xs font-black uppercase text-text-4">MIME Type</span>
+                    <span className="text-xs font-bold text-text">{meta.type || "Unknown"}</span>
+                  </div>
+                  <div className="flex justify-between items-center pb-4 border-b border-border/50">
+                    <span className="text-xs font-black uppercase text-text-4">Avg. Total Bitrate</span>
+                    <span className="text-xs font-bold text-text">{meta.averageBitrateMbps.toFixed(2)} Mbps</span>
+                  </div>
+                </div>
               </div>
             </div>
           </m.div>
@@ -213,7 +266,7 @@ export default function VideoMetadataViewerClient() {
               title={error.title}
               description={error.description}
               errorCode={error.code}
-              changeFileAction={() => setFile(null)}
+              changeFileAction={handleClear}
             />
           )}
         </AnimatePresence>

@@ -2,9 +2,9 @@ import { ToolContent } from '../../registry/types';
 
 export const hkdfGenerator: ToolContent = {
   detailedDescription: `
-The **Hkdf Generator** tool is a privacy-first utility designed to run entirely in your browser.
+The **HKDF Generator** tool is a privacy-first utility designed to run entirely in your browser.
 
-Derive cryptographically strong keys from raw input using HKDF..
+Derive cryptographically strong keys from raw input keying material using HKDF (RFC 5869).
 
 In line with KaruviLab's strict privacy policy, all processing happens locally on your device. Your data is never uploaded to external servers, ensuring maximum security and speed.
 `,

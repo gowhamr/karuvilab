@@ -36,33 +36,37 @@ export const SPECIAL_EXPRESSIONS: Record<string, string> = {
 };
 
 export function validateField(value: string, min: number, max: number): boolean {
-  if (!value) return false;
-  if (value === '*') return true;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (trimmed === '*') return true;
   
-  if (value.includes(',')) {
-    return value.split(',').every(v => validateField(v, min, max));
+  if (trimmed.includes(',')) {
+    return trimmed.split(',').every(v => validateField(v, min, max));
   }
   
-  if (value.includes('/')) {
-    const parts = value.split('/');
+  if (trimmed.includes('/')) {
+    const parts = trimmed.split('/');
     if (parts.length !== 2) return false;
     const [range, step] = parts;
-    if (!range || !step || isNaN(Number(step))) return false;
+    if (!range || !step || !/^\d+$/.test(step)) return false;
+    const stepNum = Number(step);
+    if (!Number.isInteger(stepNum) || stepNum <= 0) return false;
     return validateField(range, min, max);
   }
   
-  if (value.includes('-')) {
-    const parts = value.split('-');
+  if (trimmed.includes('-')) {
+    const parts = trimmed.split('-');
     if (parts.length !== 2) return false;
     const [start, end] = parts;
-    if (!start || !end || isNaN(Number(start)) || isNaN(Number(end))) return false;
+    if (!start || !end || !/^\d+$/.test(start) || !/^\d+$/.test(end)) return false;
     const s = Number(start);
     const e = Number(end);
     return s >= min && e <= max && s <= e;
   }
   
-  const num = Number(value);
-  return !isNaN(num) && num >= min && num <= max;
+  if (!/^\d+$/.test(trimmed)) return false;
+  const num = Number(trimmed);
+  return Number.isInteger(num) && num >= min && num <= max;
 }
 
 export function getOrdinal(n: number): string {
@@ -113,7 +117,8 @@ export function fieldToHuman(value: string, type: CronFieldType): string {
   return formatValue(value, type);
 }
 
-export function cronToHuman(expr: string): string {
+export function cronToHuman(rawExpr: string): string {
+  const expr = rawExpr.trim();
   if (expr === 'REBOOT') return 'At reboot';
   if (SPECIAL_EXPRESSIONS[expr]) {
     const standard = SPECIAL_EXPRESSIONS[expr] || '';
@@ -135,7 +140,10 @@ export function cronToHuman(expr: string): string {
   if (min !== '*' && hour !== '*') {
     if (!min.includes(',') && !min.includes('/') && !min.includes('-') && 
         !hour.includes(',') && !hour.includes('/') && !hour.includes('-')) {
-      desc = `At ${formatValue(hour, 'hour')}:${min.padStart(2, '0')} `;
+      const hNum = Number(hour);
+      const period = hNum >= 12 ? 'PM' : 'AM';
+      const h12 = hNum % 12 || 12;
+      desc = `At ${h12}:${min.padStart(2, '0')} ${period} `;
     } else {
       desc = `At ${fieldToHuman(min, 'minute')} of ${fieldToHuman(hour, 'hour')} `;
     }
@@ -197,8 +205,9 @@ export function getValues(field: string, min: number, max: number): number[] {
   return [Number(field)];
 }
 
-export function getNextRuns(expr: string, count: number): Date[] {
-  if (expr === 'REBOOT') return [];
+export function getNextRuns(rawExpr: string, count: number): Date[] {
+  const expr = rawExpr.trim();
+  if (expr === 'REBOOT' || expr === '@reboot') return [];
   const realExpr = SPECIAL_EXPRESSIONS[expr] || expr;
   const parts = realExpr.split(/\s+/);
   if (parts.length !== 5) return [];
@@ -212,33 +221,63 @@ export function getNextRuns(expr: string, count: number): Date[] {
   const months = getValues(month, 1, 12);
   const dows = getValues(dow, 0, 7).map(d => d === 7 ? 0 : d);
 
+  if (mins.length === 0 || hours.length === 0 || doms.length === 0 || months.length === 0 || dows.length === 0) {
+    return [];
+  }
+
+  const domWild = dom === '*';
+  const dowWild = dow === '*';
   const runs: Date[] = [];
   const current = new Date();
   current.setSeconds(0, 0);
   current.setMinutes(current.getMinutes() + 1);
+  const maxYear = current.getFullYear() + 8;
 
   let iterations = 0;
   const maxIterations = 50000;
 
-  while (runs.length < count && iterations < maxIterations) {
+  while (runs.length < count && iterations < maxIterations && current.getFullYear() <= maxYear) {
     iterations++;
     const mo = current.getMonth() + 1;
-    const d = current.getDate();
-    const h = current.getHours();
-    const m = current.getMinutes();
-    const dw = current.getDay();
-
-    if (months.includes(mo) && doms.includes(d) && hours.includes(h) && mins.includes(m) && dows.includes(dw)) {
-      runs.push(new Date(current));
+    if (!months.includes(mo)) {
+      current.setMonth(current.getMonth() + 1, 1);
+      current.setHours(0, 0, 0, 0);
+      continue;
     }
-    
-    current.setMinutes(current.getMinutes() + 1);
+
+    const d = current.getDate();
+    const dw = current.getDay();
+    const dayMatches = (!domWild && !dowWild)
+      ? (doms.includes(d) || dows.includes(dw))
+      : (doms.includes(d) && dows.includes(dw));
+
+    if (!dayMatches) {
+      current.setDate(current.getDate() + 1);
+      current.setHours(0, 0, 0, 0);
+      continue;
+    }
+
+    const h = current.getHours();
+    if (!hours.includes(h)) {
+      current.setHours(current.getHours() + 1, 0, 0, 0);
+      continue;
+    }
+
+    const m = current.getMinutes();
+    if (!mins.includes(m)) {
+      current.setMinutes(current.getMinutes() + 1, 0, 0);
+      continue;
+    }
+
+    runs.push(new Date(current));
+    current.setMinutes(current.getMinutes() + 1, 0, 0);
   }
 
   return runs;
 }
 
-export function parseCronExpression(expr: string): ParsedCron {
+export function parseCronExpression(rawExpr: string): ParsedCron {
+  const expr = rawExpr.trim();
   if (!expr) return { valid: false, fields: [], humanReadable: '', nextRuns: [], error: 'Expression is empty' };
   
   if (expr === '@reboot') {

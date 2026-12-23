@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const hashMapVisualizer: ToolEntry = {
   "id": "hash-map-visualizer",
   "name": "Hash Map Visualizer",
-  "desc": "Visualize collision resolution strategies in hash map indexes.",
+  "desc": "Visualize separate-chaining hash map lookups, key-value inserts, and bucket collisions across an 8-bucket table interactively in your browser.",
   "href": "/developer-tools/hash-map-visualizer/",
   "category": "developer",
   "subCategory": "Analyzers & Viewers",
@@ -11,14 +11,20 @@ export const hashMapVisualizer: ToolEntry = {
   "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "hash map visualizer",
+    "hash table",
+    "separate chaining",
+    "data structures",
     "developer"
   ],
   "input": null,
   "output": null,
-  "related": [],
+  "related": [
+    "json-formatter",
+    "emv-tlv-tree",
+    "algorithm-visualizer"
+  ],
   "requiresNetwork": false
 };

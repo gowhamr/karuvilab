@@ -7,7 +7,7 @@ import { QuizWidget } from '@/src/components/els/QuizWidget';
 
 import LockUnlockPdfClientWrapper from './LockUnlockPdfClientWrapper';
 
-const toolId = 'lock-unlock';
+const toolId = 'lock-unlock-pdf';
 const cat = CATEGORIES.find(c => c.id === 'pdf');
 
 export const metadata: Metadata = generateToolMetadata(toolId);
@@ -35,15 +35,14 @@ export default function Page() {
           </ul>
         </LearningSection>
 
-        <LearningSection type="api" title="The Flaw in Permissions">
-          <p>If a PDF only has an <strong>Owner Password</strong> (meaning you can read it, but can't print it), this tool can strip those restrictions instantly.</p>
-          <p className="mt-2">Because the file is readable, the PDF parser can read the internal object streams. The "restrictions" (like blocking the print button) are entirely enforced by the PDF viewer software (like Adobe Acrobat) obeying the Permissions flag on the honor system.</p>
-          <p className="mt-2">Our tool simply parses the readable PDF, drops the encryption dictionary entirely, and saves a fresh copy of the data without the restriction flags.</p>
+        <LearningSection type="api" title="About Permissions Flags">
+          <p>When a PDF only has an <strong>Owner Password</strong> (meaning you can read it, but can&apos;t print it), restrictions like disabling the print button are enforced voluntarily by the PDF viewer software obeying the Permissions flag.</p>
+          <p className="mt-2">PDF processors that support decryption can strip the encryption dictionary and rewrite an unrestricted copy, whereas User-password-encrypted files remain mathematically unreadable without the decryption key.</p>
         </LearningSection>
 
-        <LearningSection type="algorithm" title="Encryption Standards">
-          <p>Historically, PDFs used <strong>RC4 (40-bit & 128-bit)</strong>, which is now considered cryptographically broken and obsolete.</p>
-          <p className="mt-2">The modern standard used by this tool when locking PDFs is <strong>AES-256</strong> (Advanced Encryption Standard). As long as you choose a strong password, an AES-256 encrypted PDF cannot be brute-forced by any modern computer.</p>
+        <LearningSection type="algorithm" title="Encryption Standards & Current Limitation">
+          <p>Historically, PDFs used <strong>RC4 (40-bit &amp; 128-bit)</strong>, which is now considered cryptographically broken and obsolete. Modern PDF 2.0 standards specify <strong>AES-256</strong> (Advanced Encryption Standard).</p>
+          <p className="mt-2"><strong>Engine Limitation:</strong> The underlying <code>pdf-lib</code> (1.17.1) library used in this workspace does not implement PDF encryption or password decryption yet. Accordingly, the tool blocks false &ldquo;locked&rdquo; exports rather than outputting unencrypted files.</p>
         </LearningSection>
 
         <LearningSection type="general" title="Check Your Knowledge" fullWidth>

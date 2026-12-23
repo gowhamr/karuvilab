@@ -21,7 +21,7 @@ Because it operates entirely in your browser memory, it is the safest way to con
     },
     {
       question: "Does it support custom delimiters?",
-      answer: "Currently, it assumes standard comma (,) delimitation and standard double-quotes for escaping strings."
+      answer: "Yes. You can auto-detect the delimiter or choose between comma (,), semicolon (;), tab (\\t), and pipe (|), with standard double-quote escaping."
     },
     {
       question: "How are nested JSON objects converted to CSV?",
@@ -40,7 +40,7 @@ Because it operates entirely in your browser memory, it is the safest way to con
     },
     {
       error: "Malformed CSV output",
-      fix: "Ensure your input JSON is a flat Array of Objects (e.g., `[{name: 'A'}, {name: 'B'}]`). Trying to convert a single object or deeply nested tree into CSV may yield unpredictable results."
+      fix: 'Ensure your input JSON is a flat Array of Objects (e.g., `[{"name": "A"}, {"name": "B"}]`). Trying to convert a single object or deeply nested tree into CSV may yield unpredictable results.'
     }
   ],
   alternatives: ["JSON to XML", "YAML to JSON Converter"]

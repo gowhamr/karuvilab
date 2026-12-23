@@ -31,7 +31,7 @@ export default function Page() {
         
         <LearningSection type="api" title="Attributes vs Elements">
           <p>One of the main structural differences from JSON is that XML allows data to be stored in two distinct ways: <strong>Elements</strong> (tags) and <strong>Attributes</strong>.</p>
-          <pre className="my-2 bg-kv-surface-2 p-3 rounded-md overflow-x-auto text-sm text-kv-text font-mono border border-kv-border">
+          <pre className="my-2 bg-elevated p-3 rounded-md overflow-x-auto text-sm text-text font-mono border border-border">
 {`<user id="123">
   <name>Alice</name>
 </user>`}

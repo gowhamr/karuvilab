@@ -5,7 +5,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "advanced-rotate",
     "name": "Advanced Rotate",
-    "desc": "Rotate images to any angle with precise degree control",
+    "desc": "Rotate images to any angle from 0° to 360° with 1° precision, exposed corner color fill, and PNG, JPEG, or WebP export—100% locally in your browser.",
     "href": "/image-tools/advanced-rotate/",
     "category": "image",
     "icon": null,
@@ -31,7 +31,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "aes-encrypt-decrypt",
     "name": "Aes Encrypt Decrypt",
-    "desc": "Encrypt and decrypt text or files using AES, entirely in your browser.",
+    "desc": "Encrypt and decrypt text locally in your browser using AES-GCM or AES-CBC with 128, 192, or 256-bit keys and PBKDF2 key derivation.",
     "href": "/security-tools/aes-encrypt-decrypt/",
     "category": "security",
     "icon": null,
@@ -39,7 +39,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "aes encrypt decrypt",
       "security"
@@ -86,7 +86,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "ai-pdf-cleanup",
     "name": "AI Document Intelligence & PDF Cleanup",
-    "desc": "Clean up scanned PDFs, auto-deskew pages, denoise, and generate searchable PDFs using local AI",
+    "desc": "Clean up and enhance scanned document images in your browser with text contrast boosting, before/after preview, and private offline PNG export.",
     "href": "/pdf-tools/ai-pdf-cleanup/",
     "category": "pdf",
     "icon": null,
@@ -96,23 +96,27 @@ export const CORE_TOOLS: ToolEntry[] = [
     "status": "stable",
     "lastAdded": null,
     "keywords": [
-      "ai pdf cleanup",
-      "deskew",
-      "denoise",
-      "searchable pdf",
-      "document ai",
-      "ocr pdf"
+      "document image cleanup",
+      "contrast boost",
+      "scanned image enhancer",
+      "before after preview",
+      "offline png export"
     ],
     "input": "pdf",
     "output": "pdf",
-    "related": [],
+    "related": [
+      "document-scanner",
+      "compress-pdf",
+      "crop-pdf",
+      "delete-blank-pages"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "aspect-ratio-converter",
     "name": "Aspect Ratio Converter",
-    "desc": "Convert images to standard aspect ratios like 1:1, 16:9, 4:3",
+    "desc": "Convert images to 1:1, 16:9, 9:16, 4:3, and 21:9 aspect ratios with center-crop or color-padded framing and PNG, JPEG, or WebP export in your browser.",
     "href": "/image-tools/aspect-ratio-converter/",
     "category": "image",
     "icon": null,
@@ -143,29 +147,36 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "audio-converter",
     "name": "Audio Converter",
-    "desc": "Convert audio files between formats like MP3 and WAV locally for compatibility.",
+    "desc": "Convert audio files between MP3 and WAV formats directly in your browser using Web Audio decoding and local workers with zero server uploads.",
     "href": "/media-tools/audio-converter/",
     "category": "media",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "audio converter",
+      "mp3 to wav",
+      "wav to mp3",
       "media"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
-    "subCategory": null,
+    "input": "any-file",
+    "output": "any-file",
+    "related": [
+      "video-trim",
+      "video-metadata-viewer",
+      "gif-creator",
+      "mic-camera-tester"
+    ],
+    "subCategory": "Audio",
     "requiresNetwork": false
   },
   {
     "id": "avif-converter",
     "name": "AVIF Converter",
-    "desc": "Convert images to the next-gen AVIF format for maximum compression",
+    "desc": "Convert PNG, JPEG, WebP, HEIC, and TIFF images to AVIF locally in your browser with adjustable quality and instant file size comparison.",
     "href": "/image-tools/avif-converter/",
     "category": "image",
     "icon": null,
@@ -191,7 +202,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "banking-tools",
     "name": "Banking Tools",
-    "desc": "Advanced financial data parsers for EMV, SWIFT, and core banking logs",
+    "desc": "Parse ISO 8583 core banking logs, EMV BER-TLV hex tags, SWIFT MT/MX messages, and Track 2 card data directly in your browser with zero uploads.",
     "href": "/developer-tools/banking-tools/",
     "category": "developer",
     "icon": null,
@@ -199,7 +210,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "banking tools",
       "iso 8583",
@@ -217,14 +228,14 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "barcode-scanner",
     "name": "Barcode & QR Scanner",
-    "desc": "Scan barcodes and QR codes using camera",
+    "desc": "Scan QR codes, UPC, EAN, Code 128, and Data Matrix barcodes locally using your camera or uploaded images with zero uploads.",
     "href": "/utilities/barcode-scanner/",
     "category": "utilities",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": "2026-06-05",
     "keywords": [
       "barcode",
@@ -233,16 +244,20 @@ export const CORE_TOOLS: ToolEntry[] = [
       "ean",
       "scan"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
+    "input": "image",
+    "output": "text",
+    "related": [
+      "qrcode",
+      "wifi-qr-code",
+      "image-metadata"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "base64",
     "name": "Base64 Encode/Decode",
-    "desc": "Encode or decode Base64 strings",
+    "desc": "Encode or decode UTF-8 text and files to standard or URL-safe Base64 directly in your browser with instant client-side processing.",
     "href": "/developer-tools/base64/",
     "category": "developer",
     "icon": null,
@@ -269,7 +284,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "base64url-converter",
     "name": "Base64url Converter",
-    "desc": "Encode or decode text to URL-safe Base64 format to safely transmit data.",
+    "desc": "Encode UTF-8 text to URL-safe Base64URL (RFC 4648) or decode Base64URL strings instantly in your browser, ideal for JWTs and URLs.",
     "href": "/security-tools/base64url-converter/",
     "category": "security",
     "icon": null,
@@ -277,7 +292,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "base64url converter",
       "security"
@@ -291,7 +306,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "batch-image-converter",
     "name": "Batch Image Converter",
-    "desc": "Convert multiple images between formats in one batch operation",
+    "desc": "Convert multiple images between JPEG, PNG, WebP, and BMP in one batch with adjustable quality and bulk ZIP export—processed locally in your browser.",
     "href": "/image-tools/batch-image-converter/",
     "category": "image",
     "icon": null,
@@ -320,7 +335,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "bg-remover",
     "name": "Background Remover",
-    "desc": "Remove image backgrounds locally",
+    "desc": "Remove image backgrounds locally in your browser via color matching or offline AI (U²-NetP/RMBG), swap backdrops, and export transparent PNGs.",
     "href": "/image-tools/bg-remover/",
     "category": "image",
     "icon": null,
@@ -344,7 +359,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "bmi-calculator",
     "name": "Bmi Calculator",
-    "desc": "Calculate your Body Mass Index (BMI), BMI Prime, Ponderal Index, and healthy weight category",
+    "desc": "Calculate Body Mass Index (BMI), BMI Prime, Ponderal Index, and healthy weight range in metric or imperial units with WHO and Asian cutoffs—runs offline.",
     "href": "/calculators/bmi-calculator/",
     "category": "calculators",
     "icon": null,
@@ -378,7 +393,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "bmp-converter",
     "name": "BMP Converter",
-    "desc": "Convert images to the uncompressed BMP format",
+    "desc": "Convert PNG, JPEG, WebP, HEIC, and TIFF images to uncompressed 24-bit BMP bitmap files with custom background fill locally in your browser.",
     "href": "/image-tools/bmp-converter/",
     "category": "image",
     "icon": null,
@@ -403,7 +418,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "border-generator",
     "name": "Border Generator",
-    "desc": "Add decorative borders to your images with custom styles",
+    "desc": "Add solid, dashed, dotted, or double decorative borders to images with custom width, color, rounded corners, and PNG/JPEG/WebP export in browser.",
     "href": "/image-tools/border-generator/",
     "category": "image",
     "icon": null,
@@ -430,7 +445,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "box-shadow-generator",
     "name": "Box Shadow Generator",
-    "desc": "Design CSS box shadows visually and copy clean CSS snippets for layouts.",
+    "desc": "Design multi-layer CSS box shadows visually with live preview, presets, inset controls, and instant CSS or Tailwind snippet export.",
     "href": "/developer-tools/box-shadow-generator/",
     "category": "developer",
     "icon": null,
@@ -438,7 +453,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "box shadow generator",
       "developer"
@@ -452,7 +467,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "bulk-resizer",
     "name": "Bulk Image Resize",
-    "desc": "Resize many images at once",
+    "desc": "Resize dozens of images at once in your browser with target pixel dimensions, optional aspect ratio lock, and single or ZIP batch download.",
     "href": "/image-tools/bulk-resizer/",
     "category": "image",
     "icon": null,
@@ -476,7 +491,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "cagr-calculator",
     "name": "CAGR Calculator",
-    "desc": "Compound Annual Growth Rate",
+    "desc": "Calculate Compound Annual Growth Rate (CAGR) and absolute return from initial value, final value, and duration in years—offline with shareable links.",
     "href": "/calculators/cagr-calculator/",
     "category": "calculators",
     "icon": null,
@@ -500,7 +515,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "calculator",
     "name": "Calculator",
-    "desc": "Unified calculator with seamless standard and scientific modes",
+    "desc": "Standard and scientific calculator with trigonometry, logarithms, memory keys, keyboard shortcuts, and history—runs offline in your browser.",
     "href": "/calculators/calculator/",
     "category": "calculators",
     "icon": null,
@@ -528,7 +543,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "calendar",
     "name": "Calendar",
-    "desc": "Professional, local-first calendar with Tamil mode support.",
+    "desc": "Manage private schedules offline with Month, Week, Day, Agenda, and Year views, ICS import/export, and world observances.",
     "href": "/productivity/calendar/",
     "category": "productivity",
     "icon": null,
@@ -540,21 +555,27 @@ export const CORE_TOOLS: ToolEntry[] = [
     "keywords": [
       "calendar",
       "productivity",
-      "tamil calendar",
-      "events",
       "schedule",
+      "events",
+      "ics",
+      "world holidays",
       "local-first"
     ],
     "input": "none",
     "output": "none",
-    "related": [],
+    "related": [
+      "notes",
+      "task-reminder",
+      "world-clock",
+      "countdown-timer"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "canvas-resize",
     "name": "Canvas Resize",
-    "desc": "Resize the canvas workspace around your image without scaling",
+    "desc": "Expand or crop an image canvas workspace in your browser without scaling pixels, with 9-point anchoring, custom fills, and PNG, JPEG, or WebP export.",
     "href": "/image-tools/canvas-resize/",
     "category": "image",
     "icon": null,
@@ -580,7 +601,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "card-masker",
     "name": "Card Masker",
-    "desc": "Mask card numbers automatically to securely display and store sensitive financial info.",
+    "desc": "Detect Luhn-valid payment card numbers in text or logs and mask middle digits locally using configurable PCI-DSS first/last digit rules.",
     "href": "/security-tools/card-masker/",
     "category": "security",
     "icon": null,
@@ -588,7 +609,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "card masker",
       "security"
@@ -602,15 +623,15 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "chart-generator",
     "name": "Chart & Graph Generator",
-    "desc": "Create beautiful charts from your data",
+    "desc": "Build bar, line, area, pie, and doughnut charts in your browser from CSV or manual data with custom palettes and instant SVG or PNG export.",
     "href": "/productivity/chart-generator/",
     "category": "productivity",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-06-05",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "chart",
       "graph",
@@ -619,16 +640,21 @@ export const CORE_TOOLS: ToolEntry[] = [
       "line graph",
       "data visualization"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
-    "subCategory": null,
+    "input": "csv",
+    "output": "image",
+    "related": [
+      "json-to-csv",
+      "csv-to-json",
+      "excel-viewer",
+      "word-counter"
+    ],
+    "subCategory": "Visualization",
     "requiresNetwork": false
   },
   {
     "id": "cipher-tools",
     "name": "Cipher Tools",
-    "desc": "Encrypt and decrypt text using classical ciphers like Caesar or Vigenère.",
+    "desc": "Encode and decode text with Caesar, ROT13, ROT47, Atbash, Vigenère, XOR, and Morse ciphers locally with live frequency analysis.",
     "href": "/security-tools/cipher-tools/",
     "category": "security",
     "icon": null,
@@ -636,7 +662,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "cipher tools",
       "security"
@@ -650,7 +676,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "code-minifier",
     "name": "Code Minifier",
-    "desc": "Minify CSS, JS, and HTML",
+    "desc": "Minify CSS, JavaScript, and HTML code snippets or batch files locally in your browser via Web Workers with instant ZIP export.",
     "href": "/developer-tools/code-minifier/",
     "category": "developer",
     "icon": null,
@@ -674,7 +700,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "color-converter",
     "name": "Color Converter",
-    "desc": "Convert color formats (HEX, RGB, HSL) to style web applications.",
+    "desc": "Convert colors between HEX, RGB, HSL, HSV, CMYK, and GLSL vec3 with a live color picker, WCAG contrast checks, and shareable URLs.",
     "href": "/developer-tools/color-converter/",
     "category": "developer",
     "icon": null,
@@ -682,7 +708,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "color converter",
       "developer"
@@ -696,14 +722,14 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "color-match",
     "name": "Color Match",
-    "desc": "Pick the exact color swatch under time pressure to test your visual accuracy.",
+    "desc": "Spot the target color swatch under time pressure across escalating rounds to test hue perception and reflexes right in your browser.",
     "href": "/break-time-tools/color-match/",
     "category": "break-time",
     "icon": null,
     "color": "#8B5CF6",
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": "2026-07-10",
     "keywords": [
       "color match",
@@ -713,11 +739,12 @@ export const CORE_TOOLS: ToolEntry[] = [
       "reflex",
       "game"
     ],
-    "input": null,
-    "output": null,
+    "input": "none",
+    "output": "none",
     "related": [
       "reaction-time",
-      "memory-match"
+      "memory-match",
+      "word-guess"
     ],
     "subCategory": "Skill Tests",
     "requiresNetwork": false
@@ -725,7 +752,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "color-palette-extractor",
     "name": "Color Palette Extractor",
-    "desc": "Extract dominant color palettes from any image to design themes.",
+    "desc": "Extract 2 to 15 dominant HEX color swatches from any image locally in your browser using Web Worker K-means clustering, with one-click copy.",
     "href": "/image-tools/color-palette-extractor/",
     "category": "image",
     "icon": null,
@@ -733,7 +760,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "color palette extractor",
       "image"
@@ -747,7 +774,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "command-cheat-sheet",
     "name": "Command Cheat Sheet",
-    "desc": "Look up development and system commands instantly to speed up your workflow.",
+    "desc": "Search CLI commands across Git, Linux, macOS, Windows, Docker, Kubernetes, SSH, and OpenSSL with syntax, examples, and OS equivalents.",
     "href": "/developer-tools/command-cheat-sheet/",
     "category": "developer",
     "icon": null,
@@ -755,7 +782,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "command cheat sheet",
       "developer"
@@ -769,7 +796,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "compound-interest",
     "name": "Compound Interest Calculator",
-    "desc": "Calculate exponential compound interest, recurring monthly contributions, APY yields, and inflation-adjusted future value",
+    "desc": "Calculate compound interest, recurring monthly contributions, effective APY yields, and inflation-adjusted future value—runs offline locally.",
     "href": "/calculators/compound-interest/",
     "category": "calculators",
     "icon": null,
@@ -802,7 +829,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "compress-pdf",
     "name": "Compress PDF",
-    "desc": "Reduce PDF file size",
+    "desc": "Reduce PDF file size locally in your browser with zero uploads, optimizing documents for email, portals, and offline workflows.",
     "href": "/pdf-tools/compress-pdf/",
     "category": "pdf",
     "icon": null,
@@ -831,7 +858,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "compress",
     "name": "Compress",
-    "desc": "Bundle files and folders into optimized ZIP archives to save storage space.",
+    "desc": "Compress JPEG, PNG, WebP, and AVIF images locally in your browser with single or batch modes, adjustable quality controls, and zero server uploads.",
     "href": "/image-tools/compress/",
     "category": "image",
     "icon": null,
@@ -839,7 +866,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "compress",
       "image"
@@ -853,7 +880,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "contrast-checker",
     "name": "Contrast Checker",
-    "desc": "Verify background and foreground contrast to meet WCAG accessibility standards.",
+    "desc": "Check foreground and background color contrast ratios against WCAG AA and AAA accessibility standards with live text and UI previews.",
     "href": "/developer-tools/contrast-checker/",
     "category": "developer",
     "icon": null,
@@ -861,7 +888,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "contrast checker",
       "developer"
@@ -875,7 +902,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "core-banking-parser",
     "name": "Core Banking Parser",
-    "desc": "Parse core banking trace logs into JSON",
+    "desc": "Parse ISO 8583 core banking trace logs, MTI headers, and primary or secondary bitmaps into structured JSON locally in your browser.",
     "href": "/developer-tools/core-banking-parser/",
     "category": "developer",
     "icon": null,
@@ -883,9 +910,10 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
-      "finacle tools",
+      "core banking parser",
+      "iso 8583",
       "banking"
     ],
     "input": null,
@@ -897,29 +925,36 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "countdown-timer",
     "name": "Countdown Timer",
-    "desc": "Set timers for upcoming milestones or deadlines to keep track of tasks.",
+    "desc": "Set custom countdown timers in your browser with quick presets, millisecond precision, fullscreen dashboard mode, and audio or browser alerts.",
     "href": "/productivity/countdown-timer/",
     "category": "productivity",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "countdown timer",
+      "timer",
+      "alarm",
       "productivity"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
-    "subCategory": null,
+    "input": "none",
+    "output": "none",
+    "related": [
+      "pomodoro-timer",
+      "stopwatch",
+      "world-clock",
+      "task-reminder"
+    ],
+    "subCategory": "Time Management",
     "requiresNetwork": false
   },
   {
     "id": "crontab-editor",
     "name": "Crontab Editor",
-    "desc": "Build crontab expressions visually and translate them to plain English.",
+    "desc": "Build and edit 5-field cron expressions visually, translate schedules into plain English, and preview upcoming execution times locally in your browser.",
     "href": "/developer-tools/crontab-editor/",
     "category": "developer",
     "icon": null,
@@ -927,7 +962,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "crontab editor",
       "developer"
@@ -941,7 +976,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "crop-pdf",
     "name": "Crop PDF",
-    "desc": "Crop PDF pages to a specific area",
+    "desc": "Trim margins and set custom CropBox coordinates (x, y, width, height in points) across PDF pages locally in your browser with zero uploads.",
     "href": "/pdf-tools/crop-pdf/",
     "category": "pdf",
     "icon": "Crop",
@@ -953,19 +988,25 @@ export const CORE_TOOLS: ToolEntry[] = [
     "keywords": [
       "pdf",
       "crop",
-      "edit",
+      "cropbox",
+      "trim margins",
       "layout"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "compress-pdf",
+      "delete-blank-pages",
+      "edit-metadata",
+      "duplicate-pages"
+    ],
     "subCategory": "Optimize & Format",
     "requiresNetwork": false
   },
   {
     "id": "csp-builder",
     "name": "Csp Builder",
-    "desc": "Construct secure Content Security Policy headers to protect sites from XSS.",
+    "desc": "Build, import, and audit Content Security Policy headers with security scoring and HTTP, HTML meta, Nginx, and Apache export snippets.",
     "href": "/security-tools/csp-builder/",
     "category": "security",
     "icon": null,
@@ -973,7 +1014,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "csp builder",
       "security"
@@ -987,7 +1028,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "csr-generator",
     "name": "Csr Generator",
-    "desc": "Generate CSR requests and private keys locally to secure web servers.",
+    "desc": "Generate PKCS#10 Certificate Signing Requests (CSR) and RSA 2048 or 4096-bit private keys locally in your browser using Web Crypto.",
     "href": "/security-tools/csr-generator/",
     "category": "security",
     "icon": null,
@@ -995,7 +1036,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "csr generator",
       "security"
@@ -1009,7 +1050,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "csv-to-json",
     "name": "Csv To Json",
-    "desc": "Convert tabular CSV file content into structured JSON objects.",
+    "desc": "Convert CSV to JSON and JSON to CSV with auto-detected delimiters, header mapping, type inference, and live table preview locally in your browser.",
     "href": "/developer-tools/csv-to-json/",
     "category": "developer",
     "icon": null,
@@ -1017,7 +1058,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "csv to json",
       "developer"
@@ -1031,7 +1072,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "currency-converter",
     "name": "Currency Converter",
-    "desc": "Convert between world currencies",
+    "desc": "Convert between 150+ world currencies using live mid-market exchange rates with offline rate caching, quick swap, and rate tables.",
     "href": "/calculators/currency-converter/",
     "category": "calculators",
     "icon": null,
@@ -1057,7 +1098,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "data-calculator",
     "name": "Data Calculator",
-    "desc": "Units, transfer time, cost, & hashes",
+    "desc": "Convert SI/IEC data units, estimate network transfer times and cloud storage costs, and compute local file checksums privately in your browser.",
     "href": "/calculators/data-calculator/",
     "category": "calculators",
     "icon": null,
@@ -1088,7 +1129,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "date-calculator",
     "name": "Date Calculator",
-    "desc": "Calculate date differences or add/subtract time from any date with offline precision math",
+    "desc": "Calculate exact date differences in years, months, days, and business days, or add and subtract time from any date—runs offline locally.",
     "href": "/calculators/date-calculator/",
     "category": "calculators",
     "icon": null,
@@ -1121,14 +1162,14 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "delete-blank-pages",
     "name": "Delete Blank Pages",
-    "desc": "Automatically detect and remove blank pages from your PDF document.",
+    "desc": "Automatically scan PDF pages locally in your browser to detect and remove blank pages with zero uploads and instant offline PDF export.",
     "href": "/pdf-tools/delete-blank-pages/",
     "category": "pdf",
     "icon": "📄",
     "color": "#B91C1C",
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "delete blank pages",
@@ -1137,14 +1178,19 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "pdf",
     "output": "pdf",
-    "related": [],
+    "related": [
+      "even-pages-extractor",
+      "duplicate-pages",
+      "compress-pdf",
+      "crop-pdf"
+    ],
     "subCategory": "Organize & Edit",
     "requiresNetwork": false
   },
   {
     "id": "diff-checker",
     "name": "Diff Checker",
-    "desc": "Compare two text snippets",
+    "desc": "Compare two text blocks or uploaded files side by side or in unified view with character-level diffing and whitespace options locally in your browser.",
     "href": "/developer-tools/diff-checker/",
     "category": "developer",
     "icon": null,
@@ -1167,7 +1213,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "directory-manifest",
     "name": "Directory Manifest",
-    "desc": "Generate recursive folder maps of local directories to document structure.",
+    "desc": "Hash every file in a local folder using MD5, SHA-256, or SHA-512 in a Web Worker and export JSON, CSV, or sha256sum manifests.",
     "href": "/security-tools/directory-manifest/",
     "category": "security",
     "icon": null,
@@ -1175,7 +1221,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "directory manifest",
       "security"
@@ -1189,7 +1235,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "discount-calculator",
     "name": "Discount Calculator",
-    "desc": "Calculate sale price, double-stacked promo discounts, sales tax, and reverse original price",
+    "desc": "Calculate sale prices, stacked promo discounts, sales tax, required markdown percentages, and original MSRP offline in your browser.",
     "href": "/calculators/discount-calculator/",
     "category": "calculators",
     "icon": null,
@@ -1219,16 +1265,47 @@ export const CORE_TOOLS: ToolEntry[] = [
     "requiresNetwork": false
   },
   {
+    "id": "document-scanner",
+    "name": "Document & Book Scanner",
+    "desc": "Scan multi-page documents and 2-page book spreads using live camera perspective crop, deskew, scan filters, and local PDF export.",
+    "href": "/pdf-tools/document-scanner/",
+    "category": "pdf",
+    "icon": null,
+    "color": null,
+    "featured": false,
+    "popular": false,
+    "status": "new",
+    "lastAdded": null,
+    "keywords": [
+      "document scanner",
+      "book scanner",
+      "camera to pdf",
+      "scan to pdf",
+      "perspective crop",
+      "deskew"
+    ],
+    "input": "image",
+    "output": "pdf",
+    "related": [
+      "compress-pdf",
+      "crop-pdf",
+      "ai-pdf-cleanup",
+      "delete-blank-pages"
+    ],
+    "subCategory": "Convert & Export",
+    "requiresNetwork": false
+  },
+  {
     "id": "duplicate-pages",
     "name": "Duplicate PDF Pages",
-    "desc": "Duplicate and copy specific pages in a PDF document offline.",
+    "desc": "Duplicate specific pages in a PDF document, choose copy counts or reorder pages, and export locally in your browser with zero uploads.",
     "href": "/pdf-tools/duplicate-pages/",
     "category": "pdf",
     "icon": "📑",
     "color": "#B91C1C",
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "duplicate pdf pages",
@@ -1237,14 +1314,19 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "pdf",
     "output": "pdf",
-    "related": [],
+    "related": [
+      "even-pages-extractor",
+      "delete-blank-pages",
+      "compress-pdf",
+      "crop-pdf"
+    ],
     "subCategory": "Organize & Edit",
     "requiresNetwork": false
   },
   {
     "id": "ecdh-key-exchange",
     "name": "Ecdh Key Exchange",
-    "desc": "Generate shared cryptographic keys using ECDH protocols.",
+    "desc": "Simulate Elliptic Curve Diffie-Hellman (ECDH) key exchange across P-256, P-384, and P-521 curves in your browser to derive shared secrets.",
     "href": "/security-tools/ecdh-key-exchange/",
     "category": "security",
     "icon": null,
@@ -1252,7 +1334,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "ecdh key exchange",
       "security"
@@ -1266,7 +1348,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "ecdsa-sign",
     "name": "Ecdsa Sign",
-    "desc": "Sign and verify payload strings using secure ECDSA certificates.",
+    "desc": "Generate ECDSA keypairs (P-256, P-384, P-521), sign text payloads, and verify Base64 digital signatures locally in your browser.",
     "href": "/security-tools/ecdsa-sign/",
     "category": "security",
     "icon": null,
@@ -1274,7 +1356,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "ecdsa sign",
       "security"
@@ -1288,7 +1370,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "edit-metadata",
     "name": "Edit PDF Metadata",
-    "desc": "View and edit PDF properties like Title, Author, and Subject",
+    "desc": "View and edit PDF metadata fields including Title, Author, Subject, Keywords, Creator, and Producer locally in your browser with zero uploads.",
     "href": "/pdf-tools/edit-metadata/",
     "category": "pdf",
     "icon": "FileEdit",
@@ -1302,18 +1384,24 @@ export const CORE_TOOLS: ToolEntry[] = [
       "metadata",
       "properties",
       "author",
-      "title"
+      "title",
+      "keywords"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "compress-pdf",
+      "crop-pdf",
+      "delete-blank-pages",
+      "document-scanner"
+    ],
     "subCategory": "Security & Metadata",
     "requiresNetwork": false
   },
   {
     "id": "emi-calculator",
     "name": "EMI Calculator",
-    "desc": "Calculate home loan & car loan EMI, reducing balance interest, amortization schedule, and prepayment savings",
+    "desc": "Calculate home, car, and personal loan EMI with reducing-balance amortization schedules, prepayment savings, and floating-rate checks locally.",
     "href": "/calculators/emi-calculator/",
     "category": "calculators",
     "icon": null,
@@ -1348,7 +1436,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "emv-tlv-tree",
     "name": "Emv Tlv Tree",
-    "desc": "Inspect and parse EMV TLV payment packets for bank transaction analysis.",
+    "desc": "Parse hex-encoded EMV BER-TLV payment data into a structured JSON tree with tag names, byte lengths, and nested values locally in your browser.",
     "href": "/developer-tools/emv-tlv-tree/",
     "category": "developer",
     "icon": null,
@@ -1356,7 +1444,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "emv tlv tree",
       "banking"
@@ -1370,14 +1458,14 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "even-pages-extractor",
     "name": "Even Pages Extractor",
-    "desc": "Extract only the even-numbered pages from a PDF document.",
+    "desc": "Extract all even-numbered pages (2, 4, 6, and onward) from a PDF document locally in your browser with preview and zero file uploads.",
     "href": "/pdf-tools/even-pages-extractor/",
     "category": "pdf",
     "icon": "🔢",
     "color": "#B91C1C",
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "extract even pages",
@@ -1386,14 +1474,19 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "pdf",
     "output": "pdf",
-    "related": [],
+    "related": [
+      "duplicate-pages",
+      "delete-blank-pages",
+      "compress-pdf",
+      "crop-pdf"
+    ],
     "subCategory": "Organize & Edit",
     "requiresNetwork": false
   },
   {
     "id": "extract-images",
     "name": "Extract Images",
-    "desc": "Pull images out of a PDF",
+    "desc": "Extract embedded raster images from PDF files and download them as PNGs inside a ZIP archive, processed locally in your browser.",
     "href": "/pdf-tools/extract-images/",
     "category": "pdf",
     "icon": null,
@@ -1416,7 +1509,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "extract-pages",
     "name": "Extract PDF Pages",
-    "desc": "Extract specific pages or page ranges from a PDF into a new document.",
+    "desc": "Visually select, remove, reorder, or rotate PDF pages and export the remaining pages into a new PDF document locally in your browser.",
     "href": "/pdf-tools/extract-pages/",
     "category": "pdf",
     "icon": "📥",
@@ -1439,7 +1532,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "face-blur",
     "name": "AI Face Blur & Privacy Shield",
-    "desc": "Automatically blur faces and PII objects in photos using local AI",
+    "desc": "Automatically detect and blur faces in photos using local YOLOv8 AI in your browser with adjustable pixelate or Gaussian blur and zero uploads.",
     "href": "/image-tools/face-blur/",
     "category": "image",
     "icon": null,
@@ -1465,7 +1558,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "fake-data-generator",
     "name": "Fake Data Generator",
-    "desc": "Generate realistic fake data for testing",
+    "desc": "Generate up to 2,000 mock records with names, emails, IPs, and financial fields, then export as JSON, CSV, or SQL locally in your browser.",
     "href": "/developer-tools/fake-data-generator/",
     "category": "developer",
     "icon": null,
@@ -1495,7 +1588,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "fd-calculator",
     "name": "Fixed Deposit (FD) Calculator",
-    "desc": "Calculate FD maturity value, interest payouts, senior citizen rates, APY, TDS deductions, and amortization schedule",
+    "desc": "Calculate FD maturity value, periodic payouts, senior citizen rates, effective APY, Section 194A TDS, and yearly schedule offline.",
     "href": "/calculators/fd-calculator/",
     "category": "calculators",
     "icon": null,
@@ -1533,7 +1626,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "file-viewer-diff",
     "name": "File Viewer & Diff",
-    "desc": "Local text editor and diff checker",
+    "desc": "View, edit, and beautify code or text files with syntax highlighting and compare file differences side by side locally with no uploads.",
     "href": "/file-tools/file-viewer-diff/",
     "category": "developer",
     "icon": null,
@@ -1564,7 +1657,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "financial-freedom-calculator",
     "name": "Financial Freedom Calculator",
-    "desc": "Calculate your FIRE number, required SIP, and projected wealth accumulation",
+    "desc": "Plan FIRE with Regular, Coast, Lean, Fat, and Barista models, life milestone events, trajectory charts, and Monte Carlo stress tests.",
     "href": "/calculators/financial-freedom-calculator/",
     "category": "calculators",
     "icon": null,
@@ -1593,7 +1686,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "format",
     "name": "Code Formatter",
-    "desc": "Auto-format code in many languages",
+    "desc": "Format and beautify JSON, HTML, XML, CSS, SQL, and Markdown code with byte-size comparison and word-wrap controls locally in your browser.",
     "href": "/developer-tools/format/",
     "category": "developer",
     "icon": null,
@@ -1616,14 +1709,14 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "game-2048",
     "name": "2048",
-    "desc": "Slide and merge tiles to reach 2048. Addictive puzzle game — fully offline.",
+    "desc": "Slide and merge numbered tiles on a 4x4 grid to reach 2048 in your browser, with undo history, swipe controls, and local best scores.",
     "href": "/break-time-tools/game-2048/",
     "category": "break-time",
     "icon": null,
     "color": "#8B5CF6",
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": "2026-07-09",
     "keywords": [
       "2048",
@@ -1634,41 +1727,49 @@ export const CORE_TOOLS: ToolEntry[] = [
       "brain training",
       "fun"
     ],
-    "input": null,
-    "output": null,
+    "input": "none",
+    "output": "none",
     "related": [
       "tic-tac-toe",
-      "memory-match"
+      "memory-match",
+      "sudoku"
     ],
     "subCategory": "Games",
     "requiresNetwork": false
   },
   {
     "id": "gif-creator",
-    "name": "Gif Creator",
-    "desc": "Convert videos or image frames into optimized, loopable animated GIF files.",
+    "name": "GIF Creator",
+    "desc": "Combine and reorder PNG, JPG, or WebP image frames into loopable animated GIFs directly in your browser with custom frame delay and local export.",
     "href": "/media-tools/gif-creator/",
     "category": "media",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "gif creator",
+      "animated gif",
+      "image to gif",
       "media"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
-    "subCategory": null,
+    "input": "image",
+    "output": "image",
+    "related": [
+      "image-compressor",
+      "webp-converter",
+      "video-trim",
+      "video-metadata-viewer"
+    ],
+    "subCategory": "Animation",
     "requiresNetwork": false
   },
   {
     "id": "gif-extractor",
     "name": "GIF Frame Extractor",
-    "desc": "Extract individual frames from animated GIFs",
+    "desc": "Extract individual frames from animated GIFs as lossless PNGs locally in your browser, inspect frame dimensions, copy images, or download a ZIP.",
     "href": "/image-tools/gif-extractor/",
     "category": "image",
     "icon": null,
@@ -1693,7 +1794,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "glassmorphism-generator",
     "name": "Glassmorphism Generator",
-    "desc": "Generate CSS code for modern frosted-glass card designs.",
+    "desc": "Design frosted-glass UI cards with live blur, transparency, border, radius, shadow, and color controls, then export CSS or Tailwind classes locally.",
     "href": "/developer-tools/glassmorphism-generator/",
     "category": "developer",
     "icon": null,
@@ -1701,7 +1802,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "glassmorphism generator",
       "developer"
@@ -1715,49 +1816,59 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "gradient-generator",
     "name": "Gradient Generator",
-    "desc": "Design linear and radial CSS gradients visually for backgrounds.",
+    "desc": "Design linear, radial, and conic CSS gradients visually with multi-stop controls, presets, and one-click CSS or Tailwind output in your browser.",
     "href": "/developer-tools/gradient-generator/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "gradient generator",
-      "developer"
+      "css gradient",
+      "linear gradient",
+      "radial gradient",
+      "conic gradient",
+      "tailwind gradient"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "glassmorphism-generator",
+      "palette-generator",
+      "color-converter"
+    ],
     "subCategory": "Generators",
     "requiresNetwork": false
   },
   {
     "id": "grammar-checker",
     "name": "Grammar & Spell Checker",
-    "desc": "100% private, client-side grammar, spell, and readability checker for your text.",
+    "desc": "Check spelling, basic grammar rules, passive voice, filler words, and readability privately in your browser with personal dictionary support.",
     "href": "/utilities/grammar-checker/",
     "category": "utilities",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": "2026-07-19",
     "keywords": [
       "grammar checker",
       "spell checker",
-      "text editor",
-      "readability",
-      "privacy-first",
+      "passive voice checker",
+      "readability score",
+      "proofreading",
       "offline"
     ],
     "input": "text",
     "output": "text",
     "related": [
-      "markdown"
+      "markdown",
+      "word-counter",
+      "text-utility"
     ],
     "subCategory": "Text",
     "requiresNetwork": false
@@ -1765,7 +1876,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "gratuity-calculator",
     "name": "Gratuity Calculator",
-    "desc": "Estimate standard gratuity benefits based on salary and tenure.",
+    "desc": "Calculate Indian Gratuity Act 1972 payouts with 26-day vs 30-day formulas, tenure rounding, and ₹20L tax-exempt limits offline.",
     "href": "/calculators/gratuity-calculator/",
     "category": "calculators",
     "icon": null,
@@ -1773,7 +1884,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "gratuity calculator",
       "calculators"
@@ -1787,7 +1898,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "gst-calculator",
     "name": "GST Calculator",
-    "desc": "Calculate GST (Add/Remove) for Indian tax slabs (3%, 5%, 12%, 18%, 28%) with CGST, SGST, and IGST breakdown.",
+    "desc": "Calculate exclusive or inclusive Indian GST across 3%, 5%, 12%, 18%, and 28% slabs with CGST, SGST, and IGST breakdowns offline in your browser.",
     "href": "/calculators/gst-calculator/",
     "category": "calculators",
     "icon": null,
@@ -1823,7 +1934,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "hash-generator",
     "name": "Hash Generator",
-    "desc": "MD5, SHA-1/256/512 hashes",
+    "desc": "Generate MD5, SHA-1, SHA-256, SHA-512, SHA-3, and BLAKE3 hashes or HMACs for text and files with hex/Base64 encoding and verification.",
     "href": "/security-tools/hash-generator/",
     "category": "security",
     "icon": null,
@@ -1847,29 +1958,36 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "hash-map-visualizer",
     "name": "Hash Map Visualizer",
-    "desc": "Visualize collision resolution strategies in hash map indexes.",
+    "desc": "Visualize separate-chaining hash map lookups, key-value inserts, and bucket collisions across an 8-bucket table interactively in your browser.",
     "href": "/developer-tools/hash-map-visualizer/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "hash map visualizer",
+      "hash table",
+      "separate chaining",
+      "data structures",
       "developer"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "json-formatter",
+      "emv-tlv-tree",
+      "algorithm-visualizer"
+    ],
     "subCategory": "Analyzers & Viewers",
     "requiresNetwork": false
   },
   {
     "id": "heic-converter",
     "name": "HEIC to JPG",
-    "desc": "Convert Apple HEIC photos to standard JPEG locally in your browser",
+    "desc": "Convert Apple HEIC and HEIF photos to standard JPEG locally in your browser with batch processing, adjustable quality from 50% to 100%, and preview.",
     "href": "/image-tools/heic-converter/",
     "category": "image",
     "icon": null,
@@ -1900,7 +2018,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "hkdf-generator",
     "name": "Hkdf Generator",
-    "desc": "Derive cryptographically strong keys from raw input using HKDF.",
+    "desc": "Derive 128, 256, or 512-bit cryptographic keys via HKDF (SHA-256/384/512) with custom salt and info strings locally in your browser.",
     "href": "/security-tools/hkdf-generator/",
     "category": "security",
     "icon": null,
@@ -1908,7 +2026,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "hkdf generator",
       "security"
@@ -1922,7 +2040,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "hmac-generator",
     "name": "Hmac Generator",
-    "desc": "Calculate keyed-hash message authentication codes (HMAC) to verify integrity.",
+    "desc": "Generate and verify HMAC signatures using SHA-1, SHA-256, SHA-384, or SHA-512 with Hex, Base64, and Base64URL output in your browser.",
     "href": "/security-tools/hmac-generator/",
     "category": "security",
     "icon": null,
@@ -1930,7 +2048,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "hmac generator",
       "security"
@@ -1944,7 +2062,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "hra-calculator",
     "name": "Hra Calculator",
-    "desc": "Calculate your House Rent Allowance tax exemptions.",
+    "desc": "Calculate House Rent Allowance (HRA) tax exemption under Section 10(13A) for metro and non-metro cities with monthly and annual splits.",
     "href": "/calculators/hra-calculator/",
     "category": "calculators",
     "icon": null,
@@ -1952,7 +2070,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "hra calculator",
       "calculators"
@@ -1966,7 +2084,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "html-entities",
     "name": "HTML Entities",
-    "desc": "Convert characters to HTML entities",
+    "desc": "Encode special HTML characters into safe entities, decode named or numeric entities back to text, and browse common entity references.",
     "href": "/security-tools/html-entities/",
     "category": "security",
     "icon": null,
@@ -1989,7 +2107,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "html-viewer",
     "name": "HTML Online Viewer",
-    "desc": "Professional live HTML/CSS/JS editor and sandboxed preview",
+    "desc": "Write and preview HTML, CSS, and JavaScript live inside a sandboxed iframe with console logging, CDN support, and local HTML export.",
     "href": "/developer-tools/html-viewer/",
     "category": "developer",
     "icon": null,
@@ -2020,7 +2138,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "iban-validator",
     "name": "Iban Validator",
-    "desc": "Check the validity and checksums of IBAN bank account numbers.",
+    "desc": "Validate IBAN numbers with ISO 13616 Mod-97 checksums and country lengths, inspect BBAN parts, and verify SWIFT/BIC codes locally.",
     "href": "/security-tools/iban-validator/",
     "category": "security",
     "icon": null,
@@ -2028,7 +2146,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "iban validator",
       "security"
@@ -2042,7 +2160,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "ico-generator",
     "name": "ICO Generator",
-    "desc": "Create Windows .ico icon files from standard images",
+    "desc": "Create Windows .ico icon files from PNG, JPG, WebP, or GIF images locally in sizes from 16x16 to 256x256 with contain, cover, or stretch modes.",
     "href": "/image-tools/ico-generator/",
     "category": "image",
     "icon": null,
@@ -2068,7 +2186,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "image-base64",
     "name": "Image to Base64",
-    "desc": "Encode images as Base64 data URIs",
+    "desc": "Encode images into Base64 Data URIs, HTML img tags, and CSS snippets, or decode Base64 image strings back to downloadable files in your browser.",
     "href": "/image-tools/image-base64/",
     "category": "image",
     "icon": null,
@@ -2091,7 +2209,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "image-compress",
     "name": "Image Compressor",
-    "desc": "Reduce image file size",
+    "desc": "Compress JPG, PNG, WebP, and AVIF images locally in your browser with quality presets, optional resizing, and batch ZIP download with zero uploads.",
     "href": "/image-tools/image-compressor/",
     "category": "image",
     "icon": null,
@@ -2116,7 +2234,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "image-converter",
     "name": "Image Converter",
-    "desc": "Convert between JPG, PNG, WebP, AVIF, and BMP",
+    "desc": "Convert images between JPG, PNG, WebP, AVIF, and BMP formats locally in your browser with quality sliders and batch download, zero uploads.",
     "href": "/image-tools/image-converter/",
     "category": "image",
     "icon": null,
@@ -2143,7 +2261,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "image-crop",
     "name": "Image Crop",
-    "desc": "Crop images to ratio or freeform",
+    "desc": "Crop photos and graphics locally in your browser with preset aspect ratios, freeform pixel handles, and instant PNG/JPG/WebP export.",
     "href": "/image-tools/image-crop/",
     "category": "image",
     "icon": null,
@@ -2166,7 +2284,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "image-flip",
     "name": "Image Flip",
-    "desc": "Flip images horizontally, vertically, or both directions instantly",
+    "desc": "Flip images horizontally, vertically, or along both axes simultaneously in your browser with live canvas preview and local download.",
     "href": "/image-tools/image-flip/",
     "category": "image",
     "icon": null,
@@ -2192,7 +2310,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "image-mirror",
     "name": "Image Mirror",
-    "desc": "Mirror images with a horizontal reflection",
+    "desc": "Mirror PNG, JPEG, and WebP images horizontally in your browser with instant side-by-side preview, format export, and zero uploads.",
     "href": "/image-tools/image-mirror/",
     "category": "image",
     "icon": null,
@@ -2211,14 +2329,19 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "image",
     "output": "image",
-    "related": [],
+    "related": [
+      "image-flip",
+      "image-padding",
+      "image-crop",
+      "image-resizer"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "image-padding",
     "name": "Image Padding",
-    "desc": "Add uniform or per-side padding around your images",
+    "desc": "Add uniform or custom per-side padding around PNG, JPEG, and WebP images with background color controls locally in your browser.",
     "href": "/image-tools/image-padding/",
     "category": "image",
     "icon": null,
@@ -2237,14 +2360,19 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "image",
     "output": "image",
-    "related": [],
+    "related": [
+      "image-resizer",
+      "image-crop",
+      "image-flip",
+      "image-converter"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "image-resizer",
     "name": "Image Resizer",
-    "desc": "Resize images to exact dimensions",
+    "desc": "Resize JPG, PNG, and WebP images to exact pixel dimensions with aspect ratio lock and fit, fill, or stretch modes in your browser.",
     "href": "/image-tools/image-resizer/",
     "category": "image",
     "icon": null,
@@ -2260,36 +2388,48 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "image",
     "output": "image",
-    "related": [],
+    "related": [
+      "image-crop",
+      "image-compress",
+      "image-padding",
+      "image-converter"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "image-seo",
-    "name": "Image Seo",
-    "desc": "Optimize image file names and alt attributes to rank higher on search engines.",
+    "name": "Image SEO Optimizer",
+    "desc": "Generate SEO-friendly image filenames and alt tags locally, batch-rename assets, and preview clean markup for faster search indexing.",
     "href": "/developer-tools/image-seo/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "image seo",
+      "alt text generator",
+      "seo filename",
+      "image optimization",
       "seo"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "image-resizer",
+      "meta-tags",
+      "og-preview"
+    ],
     "subCategory": "SEO Tools",
     "requiresNetwork": false
   },
   {
     "id": "image-to-pdf",
     "name": "Image to PDF",
-    "desc": "Convert images into a single PDF",
+    "desc": "Convert JPG, PNG, WebP, GIF, BMP, and AVIF images into a single PDF locally, with page reordering, rotation, and custom page sizing.",
     "href": "/pdf-tools/image-to-pdf/",
     "category": "pdf",
     "icon": null,
@@ -2314,7 +2454,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "image-watermark",
     "name": "Image Watermark",
-    "desc": "Add text or image watermarks to your pictures.",
+    "desc": "Add customizable text or logo watermarks to single or batch images locally in your browser with opacity, position, and tiling.",
     "href": "/image-tools/image-watermark/",
     "category": "image",
     "icon": null,
@@ -2332,14 +2472,19 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "image-compress",
+      "image-resizer",
+      "image-converter",
+      "image-padding"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "income-tax",
     "name": "Income Tax",
-    "desc": "Calculate annual income tax estimates and select the best tax regime.",
+    "desc": "Compare Indian Old vs New Income Tax regimes for FY 2025-26 with slab breakdowns, Section 87A rebate, deductions, and monthly take-home.",
     "href": "/calculators/income-tax/",
     "category": "calculators",
     "icon": null,
@@ -2347,7 +2492,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "income tax",
       "calculators"
@@ -2361,7 +2506,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "inflation-calculator",
     "name": "Inflation Calculator",
-    "desc": "Calculate compound price escalation, future purchasing power erosion, loss percentage, and Rule of 70 halving time",
+    "desc": "Calculate compound price inflation, future purchasing power erosion, Rule of 70 halving time, sector presets, and yearly CSV schedules.",
     "href": "/calculators/inflation-calculator/",
     "category": "calculators",
     "icon": null,
@@ -2397,7 +2542,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "interest-calculator",
     "name": "Interest Calculator (16 Modes)",
-    "desc": "Calculate simple, daily, loan amortization, flat rate, APY, EAR, and rate utilities in one comprehensive tool.",
+    "desc": "Calculate simple interest, daily interest, loan amortization, flat rate, APY, EAR, Rule of 72, and 16 rate modes locally in your browser.",
     "href": "/calculators/interest-calculator/",
     "category": "calculators",
     "icon": null,
@@ -2435,33 +2580,38 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "internet-speed-test",
     "name": "Speed Tester",
-    "desc": "Measure your internet connection speed",
+    "desc": "Measure download speed, upload throughput, HTTP latency, and jitter from your browser via live Cloudflare test endpoints.",
     "href": "/utilities/internet-speed-test/",
     "category": "utilities",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
-      "speed",
-      "test",
-      "internet",
-      "wifi",
+      "speed test",
+      "internet speed",
+      "bandwidth",
+      "wifi speed",
       "ping",
-      "latency"
+      "latency",
+      "jitter"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
+    "input": "none",
+    "output": "text",
+    "related": [
+      "subnet-calculator",
+      "url-parser",
+      "url-cleaner"
+    ],
     "subCategory": null,
     "requiresNetwork": true
   },
   {
     "id": "invoice-generator",
     "name": "Invoice Generator",
-    "desc": "Build professional custom invoices and download them as PDFs.",
+    "desc": "Create itemized invoices with custom currency, tax, discount, and logo branding, then download formatted A4 PDFs locally in your browser.",
     "href": "/calculators/invoice-generator/",
     "category": "calculators",
     "icon": null,
@@ -2469,7 +2619,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "invoice generator",
       "calculators"
@@ -2483,7 +2633,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "iso8583-bitmap-decoder",
     "name": "Iso8583 Bitmap Decoder",
-    "desc": "Parse and visualize ISO 8583 payment card transaction bitmaps.",
+    "desc": "Decode 64-bit and 128-bit ISO 8583 hex bitmaps into a visual bit grid and fields matrix, or build payment bitmaps interactively.",
     "href": "/security-tools/iso8583-bitmap-decoder/",
     "category": "security",
     "icon": null,
@@ -2491,7 +2641,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "iso8583 bitmap decoder",
       "security"
@@ -2505,7 +2655,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "iso8583-message-parser",
     "name": "Iso8583 Message Parser",
-    "desc": "Decode raw financial transaction strings into human-readable messages.",
+    "desc": "Parse raw ISO 8583 payment messages into MTI breakdowns, hex bitmaps, and searchable data elements with JSON export in your browser.",
     "href": "/security-tools/iso8583-message-parser/",
     "category": "security",
     "icon": null,
@@ -2513,7 +2663,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "iso8583 message parser",
       "security"
@@ -2527,7 +2677,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "json-csv",
     "name": "JSON ↔ CSV",
-    "desc": "Convert between JSON and CSV",
+    "desc": "Convert JSON arrays to CSV and CSV rows to JSON with proper comma and quote escaping—fast, private, and completely offline in your browser.",
     "href": "/developer-tools/json-csv/",
     "category": "developer",
     "icon": null,
@@ -2559,7 +2709,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "json-formatter",
     "name": "JSON Formatter",
-    "desc": "Format and validate JSON",
+    "desc": "Format, validate, and minify JSON locally in your browser with syntax error detection and zero server uploads or accounts.",
     "href": "/developer-tools/json-formatter/",
     "category": "developer",
     "icon": null,
@@ -2587,7 +2737,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "json-to-ts",
     "name": "JSON to TypeScript",
-    "desc": "Generate TypeScript interfaces from JSON",
+    "desc": "Generate clean TypeScript interfaces from raw JSON objects and nested arrays locally in your browser with zero data uploaded to any server.",
     "href": "/developer-tools/json-to-ts/",
     "category": "developer",
     "icon": null,
@@ -2616,16 +2766,16 @@ export const CORE_TOOLS: ToolEntry[] = [
   },
   {
     "id": "json-to-xml",
-    "name": "Json To Xml",
-    "desc": "Convert JSON to XML and XML to JSON.",
+    "name": "JSON to XML Converter",
+    "desc": "Convert between JSON objects and indented XML markup in your browser with configurable root tags, indentation levels, and instant copy.",
     "href": "/developer-tools/json-to-xml/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "json to xml",
       "xml to json",
@@ -2637,7 +2787,9 @@ export const CORE_TOOLS: ToolEntry[] = [
     "input": null,
     "output": null,
     "related": [
-      "csv-to-json"
+      "csv-to-json",
+      "json-formatter",
+      "xml-formatter"
     ],
     "subCategory": "Converters",
     "requiresNetwork": false
@@ -2645,7 +2797,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "jwt-decoder",
     "name": "JWT Decoder",
-    "desc": "Inspect JSON Web Tokens",
+    "desc": "Decode and inspect JSON Web Token headers, payload claims, and expiry timestamps locally in your browser with zero server uploads.",
     "href": "/security-tools/jwt-decoder/",
     "category": "security",
     "icon": null,
@@ -2669,7 +2821,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "llms-txt-generator",
     "name": "LLMs.txt Generator",
-    "desc": "Generate llms.txt files for AI agents and LLMs to index your site.",
+    "desc": "Generate clean, structured llms.txt markdown manifests and rules so AI agents and LLMs accurately understand your website.",
     "href": "/developer-tools/llms-txt-generator/",
     "category": "developer",
     "icon": null,
@@ -2688,14 +2840,18 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "robots-txt",
+      "sitemap-generator",
+      "meta-tags"
+    ],
     "subCategory": "Generators",
     "requiresNetwork": false
   },
   {
     "id": "lock-unlock-pdf",
     "name": "Lock / Unlock PDF",
-    "desc": "Add or remove PDF passwords",
+    "desc": "Review PDF password protection settings locally; note that pdf-lib currently lacks native encryption and password decryption support.",
     "href": "/pdf-tools/lock-unlock/",
     "category": "pdf",
     "icon": null,
@@ -2720,73 +2876,93 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "log-analyzer",
     "name": "Log Analyzer",
-    "desc": "Analyze and filter server and application access log files.",
+    "desc": "Parse, filter by severity level, search key-value pairs, extract IP addresses, and inspect JSON server logs locally in browser.",
     "href": "/developer-tools/log-analyzer/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "log analyzer",
+      "server logs",
+      "json logs",
+      "log parser",
       "developer"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "regex-tester",
+      "json-formatter",
+      "diff-checker"
+    ],
     "subCategory": "Analyzers & Viewers",
     "requiresNetwork": false
   },
   {
     "id": "lorem-ipsum",
-    "name": "Lorem Ipsum",
-    "desc": "Generate custom dummy placeholder text for layouts and copy.",
+    "name": "Lorem Ipsum Generator",
+    "desc": "Generate customizable classic, tech, hipster, or mixed Lorem Ipsum words, sentences, and HTML paragraphs locally in browser.",
     "href": "/developer-tools/lorem-ipsum/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "lorem ipsum",
+      "placeholder text",
+      "dummy copy",
       "developer"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "word-counter",
+      "text-case-converter",
+      "markdown"
+    ],
     "subCategory": "Generators",
     "requiresNetwork": false
   },
   {
     "id": "luhn-validator",
     "name": "Luhn Validator",
-    "desc": "Check identification card numbers using the Luhn checksum algorithm.",
+    "desc": "Verify credit card, IMEI, and account ID numbers using the Luhn Mod 10 checksum algorithm and compute check digits offline.",
     "href": "/developer-tools/luhn-validator/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "luhn validator",
+      "mod 10 checksum",
+      "imei check digit",
+      "card validation",
       "developer"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "uuid-generator",
+      "nanoid-generator",
+      "hash-generator"
+    ],
     "subCategory": "Validators & Checkers",
     "requiresNetwork": false
   },
   {
     "id": "lumpsum-calculator",
     "name": "Lumpsum Calculator",
-    "desc": "Future value of one-time investment",
+    "desc": "Calculate future maturity value and compound wealth growth for one-time lumpsum investments with year-by-year projections offline.",
     "href": "/calculators/lumpsum-calculator/",
     "category": "calculators",
     "icon": null,
@@ -2810,7 +2986,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "margin-adjustment",
     "name": "Margin Adjustment",
-    "desc": "Adjust margins of PDF pages",
+    "desc": "Add custom top, right, bottom, and left margins in points around every PDF page locally in your browser without uploading files.",
     "href": "/pdf-tools/margin-adjustment/",
     "category": "pdf",
     "icon": "Maximize",
@@ -2834,7 +3010,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "markdown",
     "name": "Markdown Editor",
-    "desc": "Professional Markdown editor with live GitHub-style preview, Mermaid diagrams, and high-performance export options.",
+    "desc": "Write and preview GitHub-flavored Markdown with live side-by-side rendering, Mermaid diagrams, syntax highlighting, and HTML or DOCX export.",
     "href": "/utilities/markdown/",
     "category": "utilities",
     "icon": null,
@@ -2850,14 +3026,14 @@ export const CORE_TOOLS: ToolEntry[] = [
       "preview",
       "mermaid",
       "diagrams",
-      "export pdf",
+      "export html",
       "export docx"
     ],
-    "input": null,
-    "output": null,
+    "input": "text",
+    "output": "html",
     "related": [
-      "html-viewer",
-      "code-minifier",
+      "notes",
+      "grammar-checker",
       "text-utility",
       "word-counter"
     ],
@@ -2867,14 +3043,14 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "memory-match",
     "name": "Memory Match",
-    "desc": "Flip cards and match pairs. A classic memory-training game with best-score tracking.",
+    "desc": "Flip cards and match pairs across 3x4, 4x4, and 5x4 grids to train recall with move counters, timers, and local best-score tracking.",
     "href": "/break-time-tools/memory-match/",
     "category": "break-time",
     "icon": null,
     "color": "#8B5CF6",
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": "2026-07-09",
     "keywords": [
       "memory match",
@@ -2885,11 +3061,12 @@ export const CORE_TOOLS: ToolEntry[] = [
       "game",
       "fun"
     ],
-    "input": null,
-    "output": null,
+    "input": "none",
+    "output": "none",
     "related": [
       "tic-tac-toe",
-      "game-2048"
+      "game-2048",
+      "word-guess"
     ],
     "subCategory": "Brain Training",
     "requiresNetwork": false
@@ -2897,7 +3074,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "merge-pdf",
     "name": "Merge PDF",
-    "desc": "Combine multiple PDFs into one",
+    "desc": "Combine and reorder multiple PDF files into one document directly in your browser using local processing with zero file uploads.",
     "href": "/pdf-tools/merge-pdf/",
     "category": "pdf",
     "icon": null,
@@ -2924,37 +3101,44 @@ export const CORE_TOOLS: ToolEntry[] = [
   },
   {
     "id": "meta-tags",
-    "name": "Meta Tags",
-    "desc": "Generate and preview HTML meta tags to optimize website social sharing.",
+    "name": "Meta Tags Generator",
+    "desc": "Generate valid SEO HTML title, description, canonical, Open Graph, and Twitter Card meta tags with live search snippet preview.",
     "href": "/developer-tools/meta-tags/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "meta tags",
+      "open graph generator",
+      "twitter card tags",
       "seo"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "og-preview",
+      "seo-title",
+      "robots-txt",
+      "sitemap-generator"
+    ],
     "subCategory": "SEO Tools",
     "requiresNetwork": false
   },
   {
     "id": "metadata-viewer",
     "name": "Metadata Viewer",
-    "desc": "Inspect file forensics, magic signatures, EXIF data, and privacy warnings entirely offline.",
+    "desc": "Inspect file forensics, magic byte signatures, EXIF data, embedded metadata, and privacy risks locally in your browser with zero uploads.",
     "href": "/security-tools/metadata-viewer/",
     "category": "security",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "metadata",
@@ -2966,7 +3150,9 @@ export const CORE_TOOLS: ToolEntry[] = [
     "input": null,
     "output": null,
     "related": [
-      "hash-generator"
+      "hash-generator",
+      "remove-metadata",
+      "pem-viewer"
     ],
     "subCategory": null,
     "requiresNetwork": false
@@ -2974,39 +3160,44 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "mic-camera-tester",
     "name": "Mic & Camera Tester",
-    "desc": "Test your microphone and camera",
+    "desc": "Test your webcam feed, microphone input levels, device selectors, and local PNG snapshots privately in your browser before calls.",
     "href": "/utilities/mic-camera-tester/",
     "category": "utilities",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "mic test",
       "camera test",
       "webcam",
       "microphone",
+      "audio level",
       "online meeting"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
+    "input": "none",
+    "output": "image",
+    "related": [
+      "audio-converter",
+      "video-metadata-viewer",
+      "barcode-scanner"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "minesweeper",
     "name": "Minesweeper",
-    "desc": "Classic Minesweeper puzzle. Clear the board without clicking on hidden mines. Multiple difficulties and mobile friendly controls.",
+    "desc": "Clear Minesweeper boards safely with guaranteed-safe opening clicks, flag mode, flood-fill reveals, and local best time tracking.",
     "href": "/break-time-tools/minesweeper/",
     "category": "break-time",
     "icon": null,
     "color": "#8B5CF6",
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": "2026-07-11",
     "keywords": [
       "minesweeper",
@@ -3016,8 +3207,8 @@ export const CORE_TOOLS: ToolEntry[] = [
       "brain break",
       "offline"
     ],
-    "input": null,
-    "output": null,
+    "input": "none",
+    "output": "none",
     "related": [
       "sudoku",
       "game-2048",
@@ -3029,7 +3220,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "move-pages",
     "name": "Move PDF Pages",
-    "desc": "Drag and drop to move pages around in your PDF document.",
+    "desc": "Drag and drop PDF pages to move and reorder them visually, rotate or remove unwanted pages, and export locally in your browser.",
     "href": "/pdf-tools/move-pages/",
     "category": "pdf",
     "icon": "↕️",
@@ -3052,7 +3243,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "mutual-fund-returns",
     "name": "Mutual Fund Returns",
-    "desc": "Calculate absolute and annualized returns",
+    "desc": "Estimate mutual fund wealth projections across lumpsum and SIP investments with total gains, absolute return, and yearly breakdowns locally.",
     "href": "/calculators/mutual-fund-returns/",
     "category": "calculators",
     "icon": null,
@@ -3076,52 +3267,68 @@ export const CORE_TOOLS: ToolEntry[] = [
   },
   {
     "id": "nanoid-generator",
-    "name": "Nanoid Generator",
-    "desc": "Generate secure, URL-friendly unique string IDs using NanoID.",
+    "name": "NanoID Generator",
+    "desc": "Generate cryptographically secure, URL-friendly NanoID strings offline with rejection sampling and customizable alphabets.",
     "href": "/developer-tools/nanoid-generator/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "nanoid generator",
+      "url safe id",
+      "crypto random id",
       "developer"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "uuid-generator",
+      "password-generator",
+      "luhn-validator"
+    ],
     "subCategory": "Generators",
     "requiresNetwork": false
   },
   {
     "id": "notes",
     "name": "Notes",
-    "desc": "Write and save markdown notes locally in your browser.",
+    "desc": "Write private Markdown notes, checklists, sketches, and AES-GCM encrypted notes offline in IndexedDB with ZIP and JSON export.",
     "href": "/productivity/notes/",
     "category": "productivity",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "notes",
+      "markdown notes",
+      "encrypted notes",
+      "checklist",
+      "ocr",
+      "offline notes",
       "productivity"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
+    "input": "text",
+    "output": "text",
+    "related": [
+      "calendar",
+      "task-reminder",
+      "text-utility",
+      "word-counter"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "nps-calculator",
-    "name": "Nps Calculator",
-    "desc": "Calculate National Pension Scheme (NPS) maturity amounts.",
+    "name": "NPS Calculator",
+    "desc": "Estimate National Pension System retirement corpus, tax-free lump-sum withdrawal, annuity allocation, and monthly pension privately.",
     "href": "/calculators/nps-calculator/",
     "category": "calculators",
     "icon": null,
@@ -3129,7 +3336,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": false,
     "popular": false,
     "status": "new",
-    "lastAdded": "2026-12-11",
+    "lastAdded": "2026-12-23",
     "keywords": [
       "nps calculator",
       "calculators"
@@ -3143,7 +3350,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "numeral-converter",
     "name": "Numeral & Encoding Converter",
-    "desc": "Universal encoding converter. Paste hex, binary, Base64, URL-encoded, HTML entities, Unicode escapes, or plain text. Auto-detect format and convert to all others instantly. Supports UTF-8, UTF-16, UTF-32, Base64, URL encoding, HTML entities, JavaScript/Python/CSS escapes, Morse code, ROT13, JWT decode, and more. 100% local — nothing leaves your browser.",
+    "desc": "Convert hex, binary, Base64, URL encoding, HTML entities, and Unicode escapes locally in your browser with instant format auto-detection.",
     "href": "/calculators/numeral-converter/",
     "category": "calculators",
     "icon": null,
@@ -3193,30 +3400,34 @@ export const CORE_TOOLS: ToolEntry[] = [
   },
   {
     "id": "oauth-token-decoder",
-    "name": "Oauth Token Decoder",
-    "desc": "Inspect and decode OAuth 2.0 access and refresh token payloads.",
+    "name": "OAuth Token Decoder",
+    "desc": "Inspect and decode OAuth 2.0 JWT bearer and ID tokens locally, viewing JOSE header parameters, claims payload, and expiration status.",
     "href": "/security-tools/oauth-token-decoder/",
     "category": "security",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "oauth token decoder",
       "security"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "jwt-decoder",
+      "saml-decoder",
+      "base64url-converter"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "odd-pages-extractor",
     "name": "Odd Pages Extractor",
-    "desc": "Extract only the odd-numbered pages from a PDF document.",
+    "desc": "Automatically extract all odd-numbered pages (1, 3, 5, ...) from any PDF document into a new PDF file locally in your browser.",
     "href": "/pdf-tools/odd-pages-extractor/",
     "category": "pdf",
     "icon": "🔢",
@@ -3238,37 +3449,43 @@ export const CORE_TOOLS: ToolEntry[] = [
   },
   {
     "id": "og-preview",
-    "name": "Og Preview",
-    "desc": "Preview Open Graph card layouts for social media platforms.",
+    "name": "Open Graph Preview",
+    "desc": "Preview how your page title, description, URL, and og:image render across Google Search, Facebook Open Graph, and Twitter/X Cards.",
     "href": "/developer-tools/og-preview/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "og preview",
+      "open graph preview",
+      "twitter card preview",
       "seo"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "meta-tags",
+      "seo-title",
+      "robots-txt"
+    ],
     "subCategory": "SEO Tools",
     "requiresNetwork": false
   },
   {
     "id": "organize-pdf",
     "name": "Organize PDF",
-    "desc": "Sort, reorder, and organize pages in your PDF document visually.",
+    "desc": "Reorder, rotate, and delete PDF pages visually with drag-and-drop sorting in your browser, then download your updated PDF with zero uploads.",
     "href": "/pdf-tools/organize-pdf/",
     "category": "pdf",
     "icon": "🗂️",
     "color": "#B91C1C",
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "organize pdf",
@@ -3277,14 +3494,18 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "pdf",
     "output": "pdf",
-    "related": [],
+    "related": [
+      "merge-pdf",
+      "split-pdf",
+      "rotate-pdf"
+    ],
     "subCategory": "Organize & Edit",
     "requiresNetwork": false
   },
   {
     "id": "page-numbering",
     "name": "Page Numbering",
-    "desc": "Add page numbers to PDF",
+    "desc": "Add custom page numbers to PDF documents locally with configurable prefix, suffix, total page count, position, font size, and color.",
     "href": "/pdf-tools/page-numbering/",
     "category": "pdf",
     "icon": null,
@@ -3300,21 +3521,25 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "pdf",
     "output": "pdf",
-    "related": [],
+    "related": [
+      "merge-pdf",
+      "pdf-editor",
+      "organize-pdf"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "page-size-converter",
     "name": "Page Size Converter",
-    "desc": "Convert PDF pages to a specific size",
+    "desc": "Convert PDF pages to standard A4, Letter, or Legal dimensions locally in your browser with scale-to-fit and page orientation controls.",
     "href": "/pdf-tools/page-size-converter/",
     "category": "pdf",
     "icon": "Maximize",
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "pdf",
@@ -3324,14 +3549,18 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "crop-pdf",
+      "rotate-pdf",
+      "organize-pdf"
+    ],
     "subCategory": "Convert & Export",
     "requiresNetwork": false
   },
   {
     "id": "password-generator",
     "name": "Password Generator",
-    "desc": "Strong, random passwords",
+    "desc": "Generate cryptographically random passwords locally with Web Crypto, view entropy and crack-time stats, and check breaches via HIBP k-anonymity.",
     "href": "/security-tools/password-generator/",
     "category": "security",
     "icon": null,
@@ -3350,44 +3579,49 @@ export const CORE_TOOLS: ToolEntry[] = [
     "output": null,
     "related": [
       "hash-generator",
-      "base64"
+      "base64",
+      "pbkdf2-generator"
     ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "pbkdf2-generator",
-    "name": "Pbkdf2 Generator",
-    "desc": "Derive cryptographic keys using PBKDF2 password hashing.",
+    "name": "PBKDF2 Generator",
+    "desc": "Derive cryptographic keys from passwords using PBKDF2 with SHA-1, SHA-256, SHA-384, or SHA-512 in a local Web Worker with hex and Base64 output.",
     "href": "/security-tools/pbkdf2-generator/",
     "category": "security",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "pbkdf2 generator",
       "security"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "hash-generator",
+      "hmac-generator",
+      "hkdf-generator"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "pdf-attachments",
     "name": "PDF Attachments",
-    "desc": "Extract embedded files and attachments from PDFs",
+    "desc": "Inspect and extract hidden embedded files and attachments from any PDF locally in your browser, individually or bundled as a ZIP archive.",
     "href": "/pdf-tools/pdf-attachments/",
     "category": "pdf",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "pdf",
@@ -3398,21 +3632,25 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "pdf",
     "output": "any-file",
-    "related": [],
+    "related": [
+      "pdf-bookmarks",
+      "pdf-preview",
+      "pdf-editor"
+    ],
     "subCategory": "Security & Metadata",
     "requiresNetwork": false
   },
   {
     "id": "pdf-bookmarks",
     "name": "PDF Bookmarks",
-    "desc": "View and export PDF bookmarks (outline)",
+    "desc": "View your PDF document outline and bookmark hierarchy locally in your browser, then export the table of contents as JSON or plain text.",
     "href": "/pdf-tools/pdf-bookmarks/",
     "category": "pdf",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "pdf",
@@ -3423,14 +3661,18 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "pdf",
     "output": "json",
-    "related": [],
+    "related": [
+      "pdf-attachments",
+      "pdf-preview",
+      "pdf-editor"
+    ],
     "subCategory": "Security & Metadata",
     "requiresNetwork": false
   },
   {
     "id": "pdf-compare",
     "name": "Compare PDFs",
-    "desc": "Highlight textual and visual differences between two PDF files.",
+    "desc": "Compare text between two PDF files side-by-side or in unified diff view with character-level highlights and whitespace filtering locally.",
     "href": "/pdf-tools/pdf-compare/",
     "category": "pdf",
     "icon": null,
@@ -3460,7 +3702,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "pdf-editor",
     "name": "PDF Editor",
-    "desc": "View and annotate PDF documents",
+    "desc": "Annotate PDFs locally with text, highlights, shapes, arrows, freehand drawing, signatures, and page reordering right in your browser.",
     "href": "/pdf-tools/pdf-editor/",
     "category": "pdf",
     "icon": null,
@@ -3486,7 +3728,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "pdf-preview",
     "name": "Preview PDF",
-    "desc": "A native, fast, offline PDF viewer with search and zoom capabilities.",
+    "desc": "Preview PDF documents offline in your browser with page-by-page navigation, 50% to 300% zoom controls, and sandboxed canvas rendering.",
     "href": "/pdf-tools/pdf-preview/",
     "category": "pdf",
     "icon": null,
@@ -3515,7 +3757,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "pdf-to-image",
     "name": "PDF to Image",
-    "desc": "Convert PDF pages to JPG or PNG images",
+    "desc": "Convert PDF pages into high-resolution JPG or PNG images and download individual pages or a ZIP bundle privately in your browser.",
     "href": "/pdf-tools/pdf-to-image/",
     "category": "pdf",
     "icon": null,
@@ -3534,14 +3776,19 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "pdf",
     "output": "image",
-    "related": [],
+    "related": [
+      "image-to-pdf",
+      "extract-pdf-images",
+      "compress-pdf",
+      "split-pdf"
+    ],
     "subCategory": "Convert & Export",
     "requiresNetwork": false
   },
   {
     "id": "pdf-to-word",
     "name": "PDF to Word",
-    "desc": "Convert PDF text to editable Word",
+    "desc": "Extract text from PDF documents and export editable Word (.docx) files completely in your browser with zero server uploads.",
     "href": "/pdf-tools/pdf-to-word/",
     "category": "pdf",
     "icon": null,
@@ -3558,36 +3805,48 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "pdf",
     "output": "text",
-    "related": [],
+    "related": [
+      "word-to-pdf",
+      "pdf-to-text",
+      "pdf-to-image",
+      "edit-metadata"
+    ],
     "subCategory": "Convert & Export",
     "requiresNetwork": false
   },
   {
     "id": "pem-viewer",
-    "name": "Pem Viewer",
-    "desc": "Inspect and parse PEM certificate and private key files.",
+    "name": "PEM Viewer",
+    "desc": "Inspect PEM-encoded certificates, public keys, and private keys with ASN.1 DER structure decoding and hex dumps locally in your browser.",
     "href": "/security-tools/pem-viewer/",
     "category": "security",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "pem viewer",
+      "asn1 decoder",
+      "x509 certificate",
+      "der hex dump",
       "security"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "x509-viewer",
+      "public-key-inspector",
+      "private-key-checker"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "percentage-calculator",
     "name": "Percentage Calculator",
-    "desc": "Calculate percentages, percentage increase/decrease, ratios, and reverse original values with precision math",
+    "desc": "Calculate percentages, percentage ratios, percent increase or decrease, and reverse original values with step-by-step formulas locally.",
     "href": "/calculators/percentage-calculator/",
     "category": "calculators",
     "icon": null,
@@ -3620,14 +3879,14 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "phone-mockup-generator",
     "name": "Phone Mockup Generator",
-    "desc": "Wrap screenshots in realistic device frames",
+    "desc": "Wrap app screenshots inside realistic iPhone 15 Pro, Pixel 8, and iPad Pro frames with custom Space Black or Silver finishes.",
     "href": "/image-tools/phone-mockup-generator/",
     "category": "image",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "mockup",
@@ -3639,36 +3898,47 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "image-resizer",
+      "image-crop",
+      "image-padding",
+      "image-compress"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "pomodoro-timer",
     "name": "Pomodoro Timer",
-    "desc": "Boost your focus and productivity using the Pomodoro technique.",
+    "desc": "Stay focused with a customizable browser Pomodoro timer featuring focus and break intervals, session history, fullscreen mode, and audio alerts.",
     "href": "/productivity/pomodoro-timer/",
     "category": "productivity",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "pomodoro timer",
+      "focus timer",
       "productivity"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
-    "subCategory": null,
+    "input": "none",
+    "output": "none",
+    "related": [
+      "countdown-timer",
+      "stopwatch",
+      "task-reminder",
+      "typing-speed-test"
+    ],
+    "subCategory": "Focus & Skills",
     "requiresNetwork": false
   },
   {
     "id": "ppf-calculator",
     "name": "PPF Calculator",
-    "desc": "Public Provident Fund maturity & interest",
+    "desc": "Calculate Public Provident Fund (PPF) maturity value, tax-free interest earned, and year-by-year compounding balance over 15+ years locally.",
     "href": "/calculators/ppf-calculator/",
     "category": "calculators",
     "icon": null,
@@ -3693,58 +3963,72 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "private-key-checker",
     "name": "Private Key Checker",
-    "desc": "Validate private key structures and format compatibility.",
+    "desc": "Inspect PKCS#8 and PKCS#1 private key structures, detect key algorithms, and compute SHA-256 fingerprints locally in your browser.",
     "href": "/security-tools/private-key-checker/",
     "category": "security",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "private key checker",
+      "pkcs8",
+      "pkcs1",
+      "pem validator",
       "security"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "public-key-inspector",
+      "pem-viewer",
+      "rsa-key-generator"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "public-key-inspector",
     "name": "Public Key Inspector",
-    "desc": "Inspect and display properties of public keys.",
+    "desc": "Inspect X.509 SPKI public keys locally to extract algorithm OIDs, DER bit lengths, and SHA-256 fingerprints with zero server uploads.",
     "href": "/security-tools/public-key-inspector/",
     "category": "security",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "public key inspector",
+      "spki pem",
+      "sha256 fingerprint",
+      "asn1",
       "security"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "private-key-checker",
+      "pem-viewer",
+      "x509-viewer"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "qa-workbench",
     "name": "QA Workbench",
-    "desc": "Unified testing suite for developers: API requests, Regex, Text Diff, JSON formatting, and Mock Data.",
+    "desc": "All-in-one developer QA suite with browser API request testing, regex matching, JSON formatting, and text diff comparison in one workspace.",
     "href": "/developer-tools/qa-workbench/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": true,
     "popular": false,
-    "status": "beta",
+    "status": "stable",
     "lastAdded": "2026-07-25",
     "keywords": [
       "qa",
@@ -3753,7 +4037,6 @@ export const CORE_TOOLS: ToolEntry[] = [
       "regex",
       "diff",
       "json",
-      "mock data",
       "api tester"
     ],
     "input": "text",
@@ -3761,8 +4044,8 @@ export const CORE_TOOLS: ToolEntry[] = [
     "related": [
       "regex-tester",
       "json-formatter",
-      "text-diff",
-      "fake-data-generator"
+      "diff-checker",
+      "log-analyzer"
     ],
     "subCategory": "Developer",
     "requiresNetwork": false
@@ -3770,7 +4053,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "qrcode",
     "name": "QR Code Generator",
-    "desc": "Make QR codes for URLs, text, Wi-Fi",
+    "desc": "Generate customizable QR codes for URLs, plain text, UPI payments, Wi-Fi networks, and vCards offline in your browser with PNG download.",
     "href": "/utilities/qrcode/",
     "category": "utilities",
     "icon": null,
@@ -3782,18 +4065,25 @@ export const CORE_TOOLS: ToolEntry[] = [
     "keywords": [
       "qr",
       "qrcode",
-      "barcode"
+      "qr code generator",
+      "upi qr",
+      "wifi qr",
+      "vcard qr"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
+    "input": "text",
+    "output": "image",
+    "related": [
+      "barcode-scanner",
+      "wifi-qr-code",
+      "url-cleaner"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "rd-calculator",
     "name": "Recurring Deposit (RD) Calculator",
-    "desc": "Calculate RD maturity amount, quarterly compound interest, senior citizen rate boost, and Section 194A TDS deductions",
+    "desc": "Calculate Recurring Deposit (RD) maturity amount, quarterly compound interest, senior citizen rate boost, and Section 194A TDS deductions offline.",
     "href": "/calculators/rd-calculator/",
     "category": "calculators",
     "icon": null,
@@ -3828,14 +4118,14 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "reaction-time",
     "name": "Reaction Time Test",
-    "desc": "Test your reflexes and measure your reaction speed in milliseconds.",
+    "desc": "Measure your visual reaction speed in milliseconds across randomized delays in the browser with attempt history and average latency stats.",
     "href": "/break-time-tools/reaction-time/",
     "category": "break-time",
     "icon": null,
     "color": "#8B5CF6",
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": "2026-07-10",
     "keywords": [
       "reaction time",
@@ -3845,11 +4135,12 @@ export const CORE_TOOLS: ToolEntry[] = [
       "brain game",
       "cognitive"
     ],
-    "input": null,
-    "output": null,
+    "input": "none",
+    "output": "none",
     "related": [
       "color-match",
-      "tic-tac-toe"
+      "tic-tac-toe",
+      "snake-game"
     ],
     "subCategory": "Skill Tests",
     "requiresNetwork": false
@@ -3857,7 +4148,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "regex-tester",
     "name": "Regex Tester",
-    "desc": "Test regular expressions live",
+    "desc": "Test and debug JavaScript regular expressions live with match highlighting, capture groups, replacement mode, and a 100+ pattern regex library.",
     "href": "/developer-tools/regex/",
     "category": "developer",
     "icon": null,
@@ -3874,21 +4165,26 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": null,
     "output": null,
-    "related": [],
-    "subCategory": "Other",
+    "related": [
+      "json-formatter",
+      "diff-checker",
+      "slug-generator",
+      "url-encoder"
+    ],
+    "subCategory": "Text & Regex",
     "requiresNetwork": false
   },
   {
     "id": "remove-metadata",
     "name": "Remove PDF Metadata",
-    "desc": "Clear all metadata and properties from a PDF document",
+    "desc": "Scrub hidden author, title, creation date, and embedded XMP metadata streams from PDF documents locally in your browser.",
     "href": "/pdf-tools/remove-metadata/",
     "category": "pdf",
     "icon": "Eraser",
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "pdf",
@@ -3896,25 +4192,31 @@ export const CORE_TOOLS: ToolEntry[] = [
       "properties",
       "remove",
       "clear",
-      "privacy"
+      "privacy",
+      "xmp"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
+    "input": "pdf",
+    "output": "pdf",
+    "related": [
+      "edit-metadata",
+      "lock-unlock-pdf",
+      "compress-pdf",
+      "watermark-pdf"
+    ],
     "subCategory": "Security & Metadata",
     "requiresNetwork": false
   },
   {
     "id": "remove-pages",
     "name": "Remove PDF Pages",
-    "desc": "Easily delete and remove unwanted pages from any PDF document offline.",
+    "desc": "Inspect PDF thumbnails visually and delete unwanted pages cleanly before exporting a trimmed PDF locally in your browser.",
     "href": "/pdf-tools/remove-pages/",
     "category": "pdf",
     "icon": "🗑️",
     "color": "#B91C1C",
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "remove pdf pages",
@@ -3923,21 +4225,26 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "pdf",
     "output": "pdf",
-    "related": [],
+    "related": [
+      "split-pdf",
+      "reorder-pages",
+      "delete-blank-pages",
+      "compress-pdf"
+    ],
     "subCategory": "Organize & Edit",
     "requiresNetwork": false
   },
   {
     "id": "reorder-pages",
     "name": "Reorder PDF Pages",
-    "desc": "Easily reorder the pages of your PDF document.",
+    "desc": "Drag and drop PDF page thumbnails to rearrange document order, rotate pages, or delete extras locally inside your browser.",
     "href": "/pdf-tools/reorder-pages/",
     "category": "pdf",
     "icon": "🔃",
     "color": "#B91C1C",
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "reorder pdf pages",
@@ -3946,21 +4253,26 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "pdf",
     "output": "pdf",
-    "related": [],
+    "related": [
+      "reverse-pages",
+      "remove-pages",
+      "merge-pdf",
+      "split-pdf"
+    ],
     "subCategory": "Organize & Edit",
     "requiresNetwork": false
   },
   {
     "id": "retirement-calculator",
     "name": "Retirement Planner",
-    "desc": "Corpus needed for your retirement",
+    "desc": "Estimate the retirement corpus you need with inflation-adjusted monthly expenses, life expectancy, and post-retirement returns.",
     "href": "/calculators/retirement-calculator/",
     "category": "calculators",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "retirement",
@@ -3971,21 +4283,26 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "swp-calculator",
+      "sip-calculator",
+      "ppf-calculator",
+      "nps-calculator"
+    ],
     "subCategory": "Financial",
     "requiresNetwork": false
   },
   {
     "id": "reverse-pages",
     "name": "Reverse PDF Pages",
-    "desc": "Reverse the order of pages in a PDF document instantly.",
+    "desc": "Flip the entire page order of any PDF from last to first automatically and preview or download changes locally in your browser.",
     "href": "/pdf-tools/reverse-pages/",
     "category": "pdf",
     "icon": "🔄",
     "color": "#B91C1C",
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "reverse pdf",
@@ -3994,36 +4311,47 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "pdf",
     "output": "pdf",
-    "related": [],
+    "related": [
+      "reorder-pages",
+      "remove-pages",
+      "split-pdf",
+      "rotate-pdf"
+    ],
     "subCategory": "Organize & Edit",
     "requiresNetwork": false
   },
   {
     "id": "robots-txt",
-    "name": "Robots Txt",
-    "desc": "Generate and validate robots.txt configurations for SEO crawlers.",
+    "name": "Robots.txt Generator",
+    "desc": "Create, preview, and download robots.txt files in your browser with custom User-agent rules, Allow/Disallow paths, crawl-delay, and sitemap directives.",
     "href": "/developer-tools/robots-txt/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "robots txt",
+      "robots.txt",
       "seo"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "sitemap-generator",
+      "meta-tags",
+      "seo-title",
+      "seo-tools"
+    ],
     "subCategory": "SEO Tools",
     "requiresNetwork": false
   },
   {
     "id": "rotate-pdf",
     "name": "Rotate PDF",
-    "desc": "Rotate one or all pages",
+    "desc": "Rotate all PDF pages or adjust individual page orientations by 90, 180, or 270 degrees losslessly right inside your browser.",
     "href": "/pdf-tools/rotate-pdf/",
     "category": "pdf",
     "icon": null,
@@ -4040,21 +4368,26 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "pdf",
     "output": "pdf",
-    "related": [],
+    "related": [
+      "rotate-selected-pages",
+      "reorder-pages",
+      "merge-pdf",
+      "split-pdf"
+    ],
     "subCategory": "Organize & Edit",
     "requiresNetwork": false
   },
   {
     "id": "rotate-selected-pages",
     "name": "Rotate Selected Pages",
-    "desc": "Rotate specific pages in your PDF without rotating the whole document.",
+    "desc": "Click individual PDF page thumbnails to select and rotate only specific pages cleanly without altering the rest of your file.",
     "href": "/pdf-tools/rotate-selected-pages/",
     "category": "pdf",
     "icon": "⤵️",
     "color": "#B91C1C",
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "rotate specific pages",
@@ -4063,80 +4396,105 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "pdf",
     "output": "pdf",
-    "related": [],
+    "related": [
+      "rotate-pdf",
+      "reorder-pages",
+      "remove-pages",
+      "split-pdf"
+    ],
     "subCategory": "Organize & Edit",
     "requiresNetwork": false
   },
   {
     "id": "rsa-encrypt-decrypt",
-    "name": "Rsa Encrypt Decrypt",
-    "desc": "Encrypt or decrypt payloads using secure RSA key pairs.",
+    "name": "RSA Encrypt & Decrypt",
+    "desc": "Encrypt plaintext with an SPKI RSA public key or decrypt Base64 ciphertext with a PKCS#8 private key locally via Web Crypto OAEP.",
     "href": "/security-tools/rsa-encrypt-decrypt/",
     "category": "security",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
-      "rsa encrypt decrypt",
+      "rsa encrypt",
+      "rsa decrypt",
+      "rsa oaep",
+      "public key encryption",
       "security"
     ],
     "input": null,
     "output": null,
-    "related": [],
-    "subCategory": null,
+    "related": [
+      "rsa-key-generator",
+      "rsa-sign-verify",
+      "aes-encrypt-decrypt"
+    ],
+    "subCategory": "Asymmetric Cryptography",
     "requiresNetwork": false
   },
   {
     "id": "rsa-key-generator",
-    "name": "Rsa Key Generator",
-    "desc": "Generate public and private RSA key pairs locally for authentication.",
+    "name": "RSA Key Generator",
+    "desc": "Generate RSA public (SPKI) and private (PKCS#8) PEM key pairs from 1024 to 4096 bits locally in your browser via Web Crypto.",
     "href": "/security-tools/rsa-key-generator/",
     "category": "security",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "rsa key generator",
+      "pem key pair",
+      "spki pkcs8",
       "security"
     ],
     "input": null,
     "output": null,
-    "related": [],
-    "subCategory": null,
+    "related": [
+      "rsa-encrypt-decrypt",
+      "rsa-sign-verify",
+      "pem-viewer"
+    ],
+    "subCategory": "Asymmetric Cryptography",
     "requiresNetwork": false
   },
   {
     "id": "rsa-sign-verify",
-    "name": "Rsa Sign Verify",
-    "desc": "Sign messages or verify signatures using RSA keys.",
+    "name": "RSA Sign & Verify",
+    "desc": "Sign messages with a PKCS#8 private key or verify Base64 RSA signatures with an SPKI public key using SHA-256 or SHA-512.",
     "href": "/security-tools/rsa-sign-verify/",
     "category": "security",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
-      "rsa sign verify",
+      "rsa sign",
+      "rsa verify",
+      "digital signature",
+      "pkcs8 spki",
       "security"
     ],
     "input": null,
     "output": null,
-    "related": [],
-    "subCategory": null,
+    "related": [
+      "rsa-key-generator",
+      "rsa-encrypt-decrypt",
+      "pem-viewer"
+    ],
+    "subCategory": "Asymmetric Cryptography",
     "requiresNetwork": false
   },
   {
     "id": "safe-to-spend",
     "name": "Safe-to-Spend",
-    "desc": "Daily budget planner",
+    "desc": "Plan your daily and weekly safe-to-spend budget from monthly income after fixed bills, variable expenses, and savings goals.",
     "href": "/calculators/safe-to-spend/",
     "category": "calculators",
     "icon": null,
@@ -4152,7 +4510,11 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "expense-split-calculator",
+      "sip-calculator",
+      "percentage-calculator"
+    ],
     "subCategory": "Financial",
     "requiresNetwork": false
   },
@@ -4195,68 +4557,86 @@ export const CORE_TOOLS: ToolEntry[] = [
   },
   {
     "id": "saml-decoder",
-    "name": "Saml Decoder",
-    "desc": "Decode and format SAML assertion payloads for identity analysis.",
+    "name": "SAML Decoder",
+    "desc": "Decode and inspect Base64, URL-encoded, Deflate-compressed, or raw SAML 2.0 AuthnRequest and Assertion XML payloads locally.",
     "href": "/security-tools/saml-decoder/",
     "category": "security",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "saml decoder",
+      "saml assertion",
+      "sso debug",
       "security"
     ],
     "input": null,
     "output": null,
-    "related": [],
-    "subCategory": null,
+    "related": [
+      "jwt-decoder",
+      "oauth-token-decoder",
+      "x509-viewer"
+    ],
+    "subCategory": "Authentication & Tokens",
     "requiresNetwork": false
   },
   {
     "id": "seo-title",
-    "name": "Seo Title",
-    "desc": "Optimize SEO title tags to maximize search engine click-through rates.",
+    "name": "SEO Title Tester",
+    "desc": "Analyze SEO title tags in your browser with character counts, SERP truncation checks, power-word scoring, and actionable CTR feedback.",
     "href": "/developer-tools/seo-title/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "seo title",
+      "title tag",
       "seo"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "meta-tags",
+      "og-preview",
+      "slug-generator",
+      "seo-tools"
+    ],
     "subCategory": "SEO Tools",
     "requiresNetwork": false
   },
   {
     "id": "seo-tools",
-    "name": "Seo Tools",
-    "desc": "Inspect and optimize website SEO meta tags and preview search snippets.",
+    "name": "SEO Tools",
+    "desc": "All-in-one browser SEO toolkit: generate meta tags, robots.txt, XML sitemaps, URL slugs, llms.txt, image alt text, and preview social cards.",
     "href": "/developer-tools/seo-tools/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "seo tools",
+      "meta tags",
       "developer"
     ],
     "input": null,
     "output": null,
-    "related": [],
-    "subCategory": "SEO & Marketing",
+    "related": [
+      "meta-tags",
+      "robots-txt",
+      "sitemap-generator",
+      "llms-txt-generator"
+    ],
+    "subCategory": "SEO Tools",
     "requiresNetwork": false
   },
   {
@@ -4297,51 +4677,63 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "sitemap-generator",
     "name": "Sitemap Generator",
-    "desc": "Generate XML sitemaps to index website pages.",
+    "desc": "Build and export XML sitemaps locally with visual URL editing, bulk path import, lastmod dates, changefreq, priority controls, and CSV/JSON export.",
     "href": "/developer-tools/sitemap-generator/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "sitemap generator",
+      "xml sitemap",
       "seo"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "robots-txt",
+      "meta-tags",
+      "slug-generator",
+      "seo-tools"
+    ],
     "subCategory": "SEO Tools",
     "requiresNetwork": false
   },
   {
     "id": "slug-generator",
     "name": "Slug Generator",
-    "desc": "Convert text into URL-friendly slug strings.",
+    "desc": "Convert titles and headings into clean, SEO-friendly URL slugs in single or bulk mode with custom separators, stop-word removal, and max length.",
     "href": "/developer-tools/slug-generator/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "slug generator",
+      "url slug",
       "seo"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "seo-title",
+      "url-encoder",
+      "meta-tags",
+      "seo-tools"
+    ],
     "subCategory": "SEO Tools",
     "requiresNetwork": false
   },
   {
     "id": "smart-converter",
     "name": "Smart Unit Converter",
-    "desc": "Natural-language unit conversion",
+    "desc": "Convert length, weight, volume, temperature, speed, and approximate currency using natural-language phrases like 5kg to lbs.",
     "href": "/calculators/smart-converter/",
     "category": "calculators",
     "icon": null,
@@ -4357,21 +4749,25 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "unit-converter",
+      "percentage-calculator",
+      "numeral-converter"
+    ],
     "subCategory": "Math & Units",
     "requiresNetwork": false
   },
   {
     "id": "snake-game",
     "name": "Snake Game",
-    "desc": "Play the classic retro Snake game. Eat food, grow longer, and set new high scores entirely in your browser.",
+    "desc": "Play classic grid Snake in your browser with wrap-around walls, timed power-ups, Boss Mode, theme unlocks, and local score tracking.",
     "href": "/break-time-tools/snake-game/",
     "category": "break-time",
     "icon": null,
     "color": "#8B5CF6",
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": "2026-07-11",
     "keywords": [
       "snake",
@@ -4382,8 +4778,8 @@ export const CORE_TOOLS: ToolEntry[] = [
       "fun",
       "offline"
     ],
-    "input": null,
-    "output": null,
+    "input": "none",
+    "output": "none",
     "related": [
       "game-2048",
       "reaction-time",
@@ -4395,7 +4791,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "split-copy",
     "name": "Split & Copy",
-    "desc": "Break long text into chunks",
+    "desc": "Split long text into equal parts, character-count chunks, line groups, or custom delimiters and copy each section individually in your browser.",
     "href": "/utilities/split-copy/",
     "category": "utilities",
     "icon": null,
@@ -4405,28 +4801,33 @@ export const CORE_TOOLS: ToolEntry[] = [
     "status": "stable",
     "lastAdded": null,
     "keywords": [
-      "split",
-      "copy",
-      "text",
-      "chunks"
+      "split text",
+      "chunk text",
+      "copy chunks",
+      "character limit",
+      "delimiter split"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
+    "input": "text",
+    "output": "text",
+    "related": [
+      "text-utility",
+      "word-counter",
+      "text-sorter-deduper"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "split-pdf",
     "name": "Split PDF",
-    "desc": "Extract pages from a PDF",
+    "desc": "Extract specific page ranges or split every PDF page into separate files packaged as PDF or ZIP locally inside your browser.",
     "href": "/pdf-tools/split-pdf/",
     "category": "pdf",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "pdf",
@@ -4436,43 +4837,54 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "pdf",
     "output": "pdf",
-    "related": [],
+    "related": [
+      "merge-pdf",
+      "remove-pages",
+      "reorder-pages",
+      "compress-pdf"
+    ],
     "subCategory": "Organize & Edit",
     "requiresNetwork": false
   },
   {
     "id": "sql-formatter",
-    "name": "Sql Formatter",
-    "desc": "Beautify and format complex SQL queries to improve readability.",
+    "name": "SQL Formatter",
+    "desc": "Format and beautify SQL queries directly in your browser with configurable 2- or 4-space indentation and uppercase or lowercase keyword styling.",
     "href": "/developer-tools/sql-formatter/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "sql formatter",
+      "sql beautifier",
       "developer"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "json-formatter",
+      "xml-formatter",
+      "yaml-json-converter",
+      "code-formatter"
+    ],
     "subCategory": "Formatters & Minifiers",
     "requiresNetwork": false
   },
   {
     "id": "stock-average-calculator",
-    "name": "Stock Average",
-    "desc": "Weighted average buy price for stocks",
+    "name": "Stock Average Calculator",
+    "desc": "Calculate weighted average buy price, total shares, and total investment cost across multiple stock purchase orders in browser.",
     "href": "/calculators/stock-average-calculator/",
     "category": "calculators",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "stock",
@@ -4483,43 +4895,58 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "sip-calculator",
+      "lumpsum-calculator",
+      "cagr-calculator",
+      "percentage-calculator"
+    ],
     "subCategory": "Financial",
     "requiresNetwork": false
   },
   {
     "id": "stopwatch",
     "name": "Stopwatch",
-    "desc": "Track elapsed time with lap support for productivity logging.",
+    "desc": "Measure monotonic elapsed time with lap splits, pace analytics, countdown starts, HIIT intervals, and a reaction benchmark offline.",
     "href": "/productivity/stopwatch/",
     "category": "productivity",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "stopwatch",
+      "lap timer",
+      "split timer",
+      "interval timer",
+      "hiit timer",
+      "reaction time test",
       "productivity"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
-    "subCategory": null,
+    "input": "none",
+    "output": "text",
+    "related": [
+      "countdown-timer",
+      "pomodoro-timer",
+      "reaction-time",
+      "world-clock"
+    ],
+    "subCategory": "Time Management",
     "requiresNetwork": false
   },
   {
     "id": "sudoku",
     "name": "Sudoku",
-    "desc": "Classic 9x9 Sudoku logical number placement puzzle with multiple difficulty modes, hints, and local best times.",
+    "desc": "Solve 9x9 Sudoku puzzles across multiple difficulties in your browser with conflict checks, candidate hints, and local best times.",
     "href": "/break-time-tools/sudoku/",
     "category": "break-time",
     "icon": null,
     "color": "#8B5CF6",
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": "2026-07-11",
     "keywords": [
       "sudoku",
@@ -4529,8 +4956,8 @@ export const CORE_TOOLS: ToolEntry[] = [
       "puzzle",
       "offline"
     ],
-    "input": null,
-    "output": null,
+    "input": "none",
+    "output": "none",
     "related": [
       "game-2048",
       "memory-match",
@@ -4541,8 +4968,8 @@ export const CORE_TOOLS: ToolEntry[] = [
   },
   {
     "id": "super-resolution",
-    "name": "AI Image Upscaler",
-    "desc": "Upscale and enhance images 2x or 4x locally using Real-ESRGAN AI",
+    "name": "Image Upscaler (2x / 4x)",
+    "desc": "Upscale PNG, JPEG, and WebP images 2x or 4x locally in your browser with split comparison and local ONNX runtime pipeline.",
     "href": "/image-tools/super-resolution/",
     "category": "image",
     "icon": null,
@@ -4555,20 +4982,24 @@ export const CORE_TOOLS: ToolEntry[] = [
       "image",
       "upscale",
       "super resolution",
-      "realesrgan",
-      "enhance",
-      "clarity"
+      "resize 2x 4x",
+      "enlarge image"
     ],
     "input": "image",
     "output": "image",
-    "related": [],
+    "related": [
+      "image-resizer",
+      "image-compress",
+      "image-converter",
+      "webp-converter"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "svg-converter",
     "name": "SVG to PNG",
-    "desc": "Rasterize vector SVG files to transparent PNGs",
+    "desc": "Rasterize vector SVG graphics into crisp, transparent or custom-background PNG images at exact pixel scales in your browser.",
     "href": "/image-tools/svg-converter/",
     "category": "image",
     "icon": null,
@@ -4587,43 +5018,53 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "image",
     "output": "image",
-    "related": [],
+    "related": [
+      "image-converter",
+      "image-resizer",
+      "webp-converter"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "swift-mt-mx",
-    "name": "Swift Mt Mx",
-    "desc": "Parse and inspect SWIFT MT and MX banking message structures.",
+    "name": "SWIFT MT & MX Parser",
+    "desc": "Parse and inspect SWIFT MT (FIN) blocks and ISO 20022 MX XML banking messages locally in your browser with structured field breakdown and JSON output.",
     "href": "/developer-tools/swift-mt-mx/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "swift mt mx",
+      "iso 20022",
       "banking"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "iso-8583",
+      "track-2-parser",
+      "xml-formatter",
+      "json-formatter"
+    ],
     "subCategory": "Banking Tools",
     "requiresNetwork": false
   },
   {
     "id": "swp-calculator",
     "name": "SWP Calculator",
-    "desc": "Systematic Withdrawal Plan planning",
+    "desc": "Calculate mutual fund Systematic Withdrawal Plan (SWP) sustainability, final corpus balance, total withdrawals, and yearly cash flow.",
     "href": "/calculators/swp-calculator/",
     "category": "calculators",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "swp",
@@ -4634,14 +5075,19 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "retirement-calculator",
+      "sip-calculator",
+      "fd-calculator",
+      "lumpsum-calculator"
+    ],
     "subCategory": "Financial",
     "requiresNetwork": false
   },
   {
     "id": "task-reminder",
     "name": "Task Reminder",
-    "desc": "Lightweight private to-do list",
+    "desc": "Manage a private to-do list with due dates, overdue alerts, completion filters, and browser reminders stored locally on your device.",
     "href": "/utilities/task-reminder/",
     "category": "utilities",
     "icon": null,
@@ -4651,72 +5097,92 @@ export const CORE_TOOLS: ToolEntry[] = [
     "status": "stable",
     "lastAdded": null,
     "keywords": [
-      "task",
-      "todo",
-      "reminder",
-      "list"
+      "task reminder",
+      "todo list",
+      "overdue alerts",
+      "local tasks",
+      "productivity"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
+    "input": "text",
+    "output": "none",
+    "related": [
+      "calendar",
+      "notes",
+      "pomodoro-timer"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "tds-calculator",
-    "name": "Tds Calculator",
-    "desc": "Calculate Tax Deducted at Source (TDS) percentages.",
+    "name": "TDS Calculator",
+    "desc": "Calculate TDS deductions across Indian Income Tax sections (194A–194Q) with threshold limits and Sec 206AA PAN rules privately in your browser.",
     "href": "/calculators/tds-calculator/",
     "category": "calculators",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "tds calculator",
+      "section 194j",
+      "section 194q",
+      "income tax tds",
       "calculators"
     ],
     "input": null,
     "output": null,
-    "related": [],
-    "subCategory": null,
+    "related": [
+      "salary-calculator",
+      "gst-calculator",
+      "percentage-calculator"
+    ],
+    "subCategory": "Tax & Payroll",
     "requiresNetwork": false
   },
   {
     "id": "text-case-converter",
     "name": "Text Case Converter",
-    "desc": "Convert text between UPPERCASE, lowercase, and sentence case styles.",
+    "desc": "Convert text instantly between UPPERCASE, lowercase, Title Case, Sentence case, camelCase, PascalCase, snake_case, and kebab-case offline.",
     "href": "/productivity/text-case-converter/",
     "category": "productivity",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "text case converter",
+      "uppercase converter",
+      "camelcase",
+      "snake_case",
       "productivity"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
-    "subCategory": null,
+    "input": "text",
+    "output": "text",
+    "related": [
+      "text-sorter-deduper",
+      "word-counter",
+      "slug-generator",
+      "grammar-checker"
+    ],
+    "subCategory": "Writing & Text",
     "requiresNetwork": false
   },
   {
     "id": "text-sorter-deduper",
     "name": "Text Sorter & Deduplicator",
-    "desc": "Sort and remove duplicates from text",
+    "desc": "Sort lines alphabetically or by length, remove duplicate entries, trim whitespace, reverse order, and shuffle lists privately in your browser.",
     "href": "/productivity/text-sorter-deduper/",
     "category": "productivity",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "sort",
@@ -4725,16 +5191,21 @@ export const CORE_TOOLS: ToolEntry[] = [
       "lines",
       "alphabetical"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
-    "subCategory": null,
+    "input": "text",
+    "output": "text",
+    "related": [
+      "text-case-converter",
+      "word-counter",
+      "diff-checker",
+      "slug-generator"
+    ],
+    "subCategory": "Writing & Text",
     "requiresNetwork": false
   },
   {
     "id": "text-utility",
     "name": "Text Utility",
-    "desc": "Clean, case convert, count words",
+    "desc": "Transform and analyze text in your browser with case conversion, line sorting, deduplication, whitespace cleanup, and live word statistics.",
     "href": "/utilities/text-utility/",
     "category": "utilities",
     "icon": null,
@@ -4744,28 +5215,33 @@ export const CORE_TOOLS: ToolEntry[] = [
     "status": "stable",
     "lastAdded": null,
     "keywords": [
-      "text",
-      "case",
+      "text utility",
+      "case converter",
       "word count",
-      "clean"
+      "clean whitespace",
+      "sort lines"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
+    "input": "text",
+    "output": "text",
+    "related": [
+      "text-case-converter",
+      "word-counter",
+      "split-copy"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "tic-tac-toe",
     "name": "Tic-Tac-Toe",
-    "desc": "Classic 2-player Tic-Tac-Toe right in your browser. No downloads, no sign-in.",
+    "desc": "Play classic Tic-Tac-Toe right in your browser with crisp X and O controls, instant win detection, scoreboard tracking, and zero setup.",
     "href": "/break-time-tools/tic-tac-toe/",
     "category": "break-time",
     "icon": null,
     "color": "#8B5CF6",
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": "2026-07-09",
     "keywords": [
       "tic tac toe",
@@ -4775,11 +5251,12 @@ export const CORE_TOOLS: ToolEntry[] = [
       "two player",
       "noughts and crosses"
     ],
-    "input": null,
-    "output": null,
+    "input": "none",
+    "output": "none",
     "related": [
       "memory-match",
-      "game-2048"
+      "game-2048",
+      "sudoku"
     ],
     "subCategory": "Games",
     "requiresNetwork": false
@@ -4787,7 +5264,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "tiff-converter",
     "name": "TIFF Converter",
-    "desc": "Convert to and from the professional TIFF image format",
+    "desc": "Decode lossless TIFF images to PNG, JPEG, or WebP—or encode standard web photos into archival TIFF locally in your browser.",
     "href": "/image-tools/tiff-converter/",
     "category": "image",
     "icon": null,
@@ -4806,14 +5283,18 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "image",
     "output": "image",
-    "related": [],
+    "related": [
+      "image-converter",
+      "webp-converter",
+      "image-compress"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "time-calculator",
     "name": "Time Calculator",
-    "desc": "Calculate time intervals, sum durations, or add/subtract time with midnight rollover precision",
+    "desc": "Calculate elapsed intervals, sum timesheet durations, and add or subtract hours with overnight rollover and decimal hours offline.",
     "href": "/calculators/time-calculator/",
     "category": "calculators",
     "icon": null,
@@ -4846,14 +5327,14 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "timezone-converter",
     "name": "Time Zone Converter",
-    "desc": "Compare and convert time between multiple global time zones. Real-time offsets and DST support.",
+    "desc": "Compare and convert times across global IANA time zones in your browser with an interactive time scrubber, DST awareness, and offset differences.",
     "href": "/productivity/timezone-converter/",
     "category": "productivity",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "timezone",
@@ -4874,64 +5355,76 @@ export const CORE_TOOLS: ToolEntry[] = [
       "date-calculator",
       "time-calculator"
     ],
-    "subCategory": null,
+    "subCategory": "Time Management",
     "requiresNetwork": false
   },
   {
     "id": "tlv-parser",
-    "name": "Tlv Parser",
-    "desc": "Parse and visualize EMV TLV hex streams into clear tree structures.",
+    "name": "EMV TLV Parser",
+    "desc": "Decode EMV BER-TLV hexadecimal byte streams into hierarchical Tag-Length-Value JSON structures locally for payment debugging.",
     "href": "/security-tools/tlv-parser/",
     "category": "security",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "tlv parser",
+      "emv ber-tlv",
+      "payment terminal",
       "security"
     ],
     "input": null,
     "output": null,
-    "related": [],
-    "subCategory": null,
+    "related": [
+      "track-2-parser",
+      "base64",
+      "hash-generator"
+    ],
+    "subCategory": "Payment & Protocol Analysis",
     "requiresNetwork": false
   },
   {
     "id": "track-2-parser",
     "name": "Track 2 Parser",
-    "desc": "Decode magnetic stripe Track 2 data for payment card testing.",
+    "desc": "Decode magnetic stripe Track 2 payment card strings locally into PAN, expiration date, service code, discretionary data, and LRC check fields.",
     "href": "/developer-tools/track-2-parser/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "track 2 parser",
+      "iso 7813",
       "banking"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
+    "input": "text",
+    "output": "json",
+    "related": [
+      "iso-8583",
+      "swift-mt-mx",
+      "luhn-validator",
+      "tlv-parser"
+    ],
     "subCategory": "Banking Tools",
     "requiresNetwork": false
   },
   {
     "id": "typing-speed-test",
     "name": "Typing Speed Test",
-    "desc": "Test and improve your typing WPM",
+    "desc": "Measure your typing speed in WPM and accuracy offline in your browser with live mistake tracking, personal bests, and trouble-key analysis.",
     "href": "/productivity/typing-speed-test/",
     "category": "productivity",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "typing test",
@@ -4942,14 +5435,19 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": null,
     "output": null,
-    "related": [],
-    "subCategory": null,
+    "related": [
+      "word-counter",
+      "stopwatch",
+      "pomodoro-timer",
+      "reaction-time"
+    ],
+    "subCategory": "Focus & Skills",
     "requiresNetwork": false
   },
   {
     "id": "unit-converter",
     "name": "Unit Converter",
-    "desc": "Length, weight, volume, and more",
+    "desc": "Convert length, weight, volume, temperature, area, and speed between metric and imperial units with instant comparison tables offline.",
     "href": "/calculators/unit-converter/",
     "category": "calculators",
     "icon": null,
@@ -4968,7 +5466,11 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "smart-converter",
+      "data-calculator",
+      "numeral-converter"
+    ],
     "subCategory": "Math & Units",
     "requiresNetwork": false
   },
@@ -4983,7 +5485,7 @@ export const CORE_TOOLS: ToolEntry[] = [
     "featured": true,
     "popular": true,
     "status": "stable",
-    "lastAdded": "2026-08-27",
+    "lastAdded": null,
     "keywords": [
       "unix timestamp",
       "epoch converter",
@@ -5008,7 +5510,7 @@ export const CORE_TOOLS: ToolEntry[] = [
   {
     "id": "url-cleaner",
     "name": "URL Cleaner",
-    "desc": "Strip tracking parameters",
+    "desc": "Strip UTM tags, click IDs, and tracking parameters from links instantly in your browser to create clean, privacy-safe shareable URLs.",
     "href": "/utilities/url-cleaner/",
     "category": "utilities",
     "icon": null,
@@ -5018,21 +5520,26 @@ export const CORE_TOOLS: ToolEntry[] = [
     "status": "stable",
     "lastAdded": null,
     "keywords": [
-      "url",
-      "clean",
-      "tracking",
-      "utm"
+      "url cleaner",
+      "strip utm",
+      "remove tracking parameters",
+      "fbclid",
+      "gclid"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
+    "input": "url",
+    "output": "url",
+    "related": [
+      "url-parser",
+      "url-encoder",
+      "qrcode"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "url-encoder",
     "name": "URL Encoder",
-    "desc": "Percent-encode and decode URLs",
+    "desc": "Percent-encode and decode URLs and query parameters locally in your browser, with automatic URL breakdown of protocol, host, path, and parameters.",
     "href": "/developer-tools/url-encoder/",
     "category": "developer",
     "icon": null,
@@ -5049,14 +5556,19 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "base64-encoder",
+      "slug-generator",
+      "json-formatter",
+      "hash-generator"
+    ],
     "subCategory": "Converters",
     "requiresNetwork": false
   },
   {
     "id": "utc-ist-converter",
-    "name": "UTC ↔ IST",
-    "desc": "Convert between UTC and IST",
+    "name": "UTC ↔ IST Converter",
+    "desc": "Convert UTC to IST (UTC+5:30) and IST to UTC with Unix epoch timestamps, ISO 8601 output, rollover alerts, and batch CSV/JSON export in your browser.",
     "href": "/calculators/utc-ist-converter/",
     "category": "calculators",
     "icon": null,
@@ -5068,41 +5580,54 @@ export const CORE_TOOLS: ToolEntry[] = [
     "keywords": [
       "utc",
       "ist",
+      "utc to ist",
       "timezone",
       "india"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "world-clock",
+      "unix-timestamp",
+      "time-calculator",
+      "date-calculator"
+    ],
     "subCategory": "Date & Time",
     "requiresNetwork": false
   },
   {
     "id": "uuid-generator",
-    "name": "Uuid Generator",
-    "desc": "Generate secure v4 UUIDs for database and entity keys.",
+    "name": "UUID Generator",
+    "desc": "Generate and validate UUIDs (v1, v4, v5, v7) locally using Web Crypto with bulk generation and standard, uppercase, brace, or URN formatting.",
     "href": "/developer-tools/uuid-generator/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "uuid generator",
+      "guid",
+      "uuid v7",
       "developer"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
+    "input": "text",
+    "output": "text",
+    "related": [
+      "nanoid-generator",
+      "hash-generator",
+      "hmac-generator",
+      "password-generator"
+    ],
     "subCategory": "Generators",
     "requiresNetwork": false
   },
   {
     "id": "validate",
     "name": "File Validator",
-    "desc": "Validate file size and type",
+    "desc": "Inspect file metadata, verify magic byte signatures against extensions, check PDF page counts, image dimensions, and SHA-256 hashes locally.",
     "href": "/utilities/validate/",
     "category": "utilities",
     "icon": null,
@@ -5112,65 +5637,84 @@ export const CORE_TOOLS: ToolEntry[] = [
     "status": "stable",
     "lastAdded": null,
     "keywords": [
-      "validate",
-      "file",
-      "size",
-      "type"
+      "file validator",
+      "magic bytes",
+      "mime type checker",
+      "sha256",
+      "pdf pages"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
+    "input": "any-file",
+    "output": "text",
+    "related": [
+      "hash",
+      "file-hash-generator",
+      "pdf-info"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "video-metadata-viewer",
     "name": "Video Metadata Viewer",
-    "desc": "Extract and inspect resolution, codec, and duration metadata from video files.",
+    "desc": "Inspect local video dimensions, duration, file size, container type, and average bitrate directly in your browser without uploading files.",
     "href": "/media-tools/video-metadata-viewer/",
     "category": "media",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "video metadata viewer",
+      "video resolution",
+      "bitrate checker",
       "media"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
-    "subCategory": null,
+    "input": "any-file",
+    "output": "json",
+    "related": [
+      "video-trim",
+      "audio-converter",
+      "gif-creator",
+      "metadata-viewer"
+    ],
+    "subCategory": "Video",
     "requiresNetwork": false
   },
   {
     "id": "video-trim",
-    "name": "Video Trim",
-    "desc": "Trim and cut MP4 video clips directly in your browser.",
+    "name": "Video Trimmer",
+    "desc": "Select start and end timestamps to clip and export local videos in your browser with real-time range preview and zero server uploads.",
     "href": "/media-tools/video-trim/",
     "category": "media",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
-      "video trim",
+      "video trimmer",
+      "trim video",
+      "cut clip",
       "media"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
-    "subCategory": null,
+    "input": "any-file",
+    "output": "any-file",
+    "related": [
+      "video-metadata-viewer",
+      "audio-converter",
+      "gif-creator",
+      "mic-camera-tester"
+    ],
+    "subCategory": "Video",
     "requiresNetwork": false
   },
   {
     "id": "watermark-pdf",
     "name": "Watermark PDF",
-    "desc": "Add text or image watermark",
+    "desc": "Stamp custom diagonal text or PNG/JPG logo watermarks across multiple PDF pages with adjustable opacity and angle in your browser.",
     "href": "/pdf-tools/watermark-pdf/",
     "category": "pdf",
     "icon": null,
@@ -5186,14 +5730,19 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "pdf",
     "output": "pdf",
-    "related": [],
+    "related": [
+      "lock-unlock-pdf",
+      "remove-metadata",
+      "merge-pdf",
+      "protect-pdf"
+    ],
     "subCategory": "Security & Metadata",
     "requiresNetwork": false
   },
   {
     "id": "webp-converter",
     "name": "WebP Converter",
-    "desc": "Convert any image to the highly optimized WebP format",
+    "desc": "Convert PNG, JPEG, HEIC, TIFF, BMP, and GIF images into lightweight, browser-optimized WebP files with quality sliders locally.",
     "href": "/image-tools/webp-converter/",
     "category": "image",
     "icon": null,
@@ -5211,21 +5760,25 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": "image",
     "output": "image",
-    "related": [],
+    "related": [
+      "image-converter",
+      "image-compress",
+      "tiff-converter"
+    ],
     "subCategory": null,
     "requiresNetwork": false
   },
   {
     "id": "wifi-qr-code",
     "name": "WiFi QR Code Generator",
-    "desc": "Generate QR code to connect to WiFi",
+    "desc": "Generate scannable WiFi QR codes locally in your browser for WPA, WEP, or open networks, including hidden SSIDs, with instant PNG download.",
     "href": "/productivity/wifi-qr-code/",
     "category": "productivity",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": null,
     "keywords": [
       "wifi",
@@ -5235,45 +5788,57 @@ export const CORE_TOOLS: ToolEntry[] = [
       "wep",
       "network"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
-    "subCategory": null,
+    "input": "text",
+    "output": "image",
+    "related": [
+      "qr-code",
+      "password-generator",
+      "barcode-scanner",
+      "url-encoder"
+    ],
+    "subCategory": "Utilities",
     "requiresNetwork": false
   },
   {
     "id": "word-counter",
     "name": "Word Counter",
-    "desc": "Count characters, words, sentences, and reading times for any text.",
+    "desc": "Count words, characters, sentences, paragraphs, and reading time in your browser by typing text or dropping local TXT and DOCX files offline.",
     "href": "/productivity/word-counter/",
     "category": "productivity",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "word counter",
+      "character counter",
+      "reading time",
       "productivity"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
-    "subCategory": null,
+    "input": "text",
+    "output": "text",
+    "related": [
+      "text-case-converter",
+      "text-sorter-deduper",
+      "grammar-checker",
+      "markdown-editor"
+    ],
+    "subCategory": "Writing & Text",
     "requiresNetwork": false
   },
   {
     "id": "word-guess",
     "name": "Word Guess",
-    "desc": "A word guessing puzzle game. Find the secret 5-letter word in 6 tries using visual feedback.",
+    "desc": "Guess the secret 5-letter word within 6 attempts using exact and misplaced letter hints, keyboard tracking, and local streak storage.",
     "href": "/break-time-tools/word-guess/",
     "category": "break-time",
     "icon": null,
     "color": "#8B5CF6",
     "featured": false,
     "popular": false,
-    "status": "new",
+    "status": "stable",
     "lastAdded": "2026-07-11",
     "keywords": [
       "word guess",
@@ -5285,8 +5850,8 @@ export const CORE_TOOLS: ToolEntry[] = [
       "spelling",
       "offline"
     ],
-    "input": null,
-    "output": null,
+    "input": "none",
+    "output": "none",
     "related": [
       "memory-match",
       "color-match",
@@ -5297,30 +5862,36 @@ export const CORE_TOOLS: ToolEntry[] = [
   },
   {
     "id": "word-to-pdf",
-    "name": "Word To Pdf",
-    "desc": "Convert Word documents (DOCX) into standard PDF files locally.",
+    "name": "Word to PDF",
+    "desc": "Convert text-based Microsoft Word (.docx) files into clean, printable A4 PDF documents privately inside your browser offline.",
     "href": "/pdf-tools/word-to-pdf/",
     "category": "pdf",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "word to pdf",
+      "docx to pdf",
       "pdf"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
+    "input": "text",
+    "output": "pdf",
+    "related": [
+      "pdf-to-word",
+      "merge-pdf",
+      "compress-pdf",
+      "watermark-pdf"
+    ],
     "subCategory": "Convert & Export",
     "requiresNetwork": false
   },
   {
     "id": "work-hours",
-    "name": "Work Hours",
-    "desc": "Timesheet and overtime tracker",
+    "name": "Work Hours Calculator",
+    "desc": "Track daily work shifts, deduct breaks, compute overtime hours and estimated earnings, and export timesheet summaries privately in your browser.",
     "href": "/calculators/work-hours/",
     "category": "calculators",
     "icon": null,
@@ -5330,21 +5901,26 @@ export const CORE_TOOLS: ToolEntry[] = [
     "status": "stable",
     "lastAdded": null,
     "keywords": [
-      "work",
-      "hours",
-      "timesheet",
-      "overtime"
+      "work hours",
+      "timesheet calculator",
+      "overtime tracker",
+      "shift hours"
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "time-calculator",
+      "date-calculator",
+      "salary-calculator",
+      "world-clock"
+    ],
     "subCategory": "Date & Time",
     "requiresNetwork": false
   },
   {
     "id": "world-clock",
     "name": "World Clock",
-    "desc": "Track time across multiple cities with business hour indicators. Ideal for global teams.",
+    "desc": "Compare live local times across global cities with UTC offsets, 9–6 business hour status, meeting time-travel planning, and CSV export in your browser.",
     "href": "/calculators/world-clock/",
     "category": "calculators",
     "icon": null,
@@ -5364,95 +5940,125 @@ export const CORE_TOOLS: ToolEntry[] = [
     ],
     "input": null,
     "output": null,
-    "related": [],
+    "related": [
+      "utc-ist-converter",
+      "time-calculator",
+      "date-calculator",
+      "work-hours"
+    ],
     "subCategory": "Date & Time",
     "requiresNetwork": false
   },
   {
     "id": "x509-viewer",
-    "name": "X509 Viewer",
-    "desc": "Inspect and validate X.509 security certificates and expiry details.",
+    "name": "X.509 Certificate Viewer",
+    "desc": "Inspect PEM or Base64 X.509 SSL/TLS certificates, Subject, Issuer, validity dates, extensions, and SHA-256 fingerprints offline.",
     "href": "/security-tools/x509-viewer/",
     "category": "security",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "x509 viewer",
+      "ssl certificate inspector",
+      "asn1 pem",
       "security"
     ],
     "input": null,
     "output": null,
-    "related": [],
-    "subCategory": null,
+    "related": [
+      "pem-viewer",
+      "public-key-inspector",
+      "rsa-key-generator"
+    ],
+    "subCategory": "Certificates & Keys",
     "requiresNetwork": false
   },
   {
     "id": "xml-formatter",
-    "name": "Xml Formatter",
-    "desc": "Format and prettify nested XML documents to inspect data tags.",
+    "name": "XML Formatter",
+    "desc": "Format, minify, and validate XML documents locally in your browser with configurable indentation, syntax error reporting, and element statistics.",
     "href": "/developer-tools/xml-formatter/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "xml formatter",
+      "xml validator",
       "developer"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
+    "input": "code",
+    "output": "code",
+    "related": [
+      "json-formatter",
+      "yaml-json-converter",
+      "swift-mt-mx",
+      "saml-decoder"
+    ],
     "subCategory": "Formatters & Minifiers",
     "requiresNetwork": false
   },
   {
     "id": "yaml-json-converter",
-    "name": "Yaml Json Converter",
-    "desc": "Convert between YAML formatting and JSON objects.",
+    "name": "YAML ↔ JSON Converter",
+    "desc": "Convert between YAML and JSON bi-directionally in your browser with syntax validation, 2-space JSON output formatting, and instant copy output.",
     "href": "/developer-tools/yaml-json-converter/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "yaml json converter",
+      "yaml to json",
+      "json to yaml",
       "developer"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
+    "input": "code",
+    "output": "json",
+    "related": [
+      "yaml-validator",
+      "json-formatter",
+      "xml-formatter",
+      "toml-json"
+    ],
     "subCategory": "Converters",
     "requiresNetwork": false
   },
   {
     "id": "yaml-validator",
-    "name": "Yaml Validator",
-    "desc": "Verify and validate YAML syntax correctness.",
+    "name": "YAML Validator",
+    "desc": "Validate YAML syntax and convert between YAML and JSON in a background Web Worker, with URL-shared input support and clear error reporting.",
     "href": "/developer-tools/yaml-validator/",
     "category": "developer",
     "icon": null,
     "color": null,
     "featured": false,
     "popular": false,
-    "status": "new",
-    "lastAdded": "2026-12-11",
+    "status": "stable",
+    "lastAdded": null,
     "keywords": [
       "yaml validator",
+      "yaml linter",
       "developer"
     ],
-    "input": null,
-    "output": null,
-    "related": [],
+    "input": "code",
+    "output": "text",
+    "related": [
+      "yaml-json-converter",
+      "json-validator",
+      "xml-formatter",
+      "toml-json"
+    ],
     "subCategory": "Validators & Checkers",
     "requiresNetwork": false
   }

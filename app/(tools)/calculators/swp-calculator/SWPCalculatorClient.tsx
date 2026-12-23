@@ -107,8 +107,10 @@ const SWPCalculatorClient = memo(function SWPCalculatorClient() {
           <div className="flex justify-end gap-3">
             <CopyButton text={summary} label="Copy Summary" />
             <button
+              type="button"
+              aria-expanded={showTable}
               onClick={() => setShowTable((v) => !v)}
-              className="px-4 py-2 text-sm font-bold bg-surface border border-border rounded-xl hover:border-blue hover:text-blue transition-all"
+              className="px-4 py-2 min-h-11 text-sm font-bold bg-surface border border-border rounded-xl hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus transition-colors"
             >
               {showTable ? "Hide" : "Show"} Yearly Breakdown
             </button>
@@ -132,8 +134,8 @@ const SWPCalculatorClient = memo(function SWPCalculatorClient() {
                   {result.rows.map((row) => (
                     <tr key={row.month} className="border-b border-border/50 hover:bg-bg/30 transition-colors">
                       <td className="px-4 py-3 font-bold">Year {row.year}</td>
-                      <td className="px-4 py-3 text-right text-green-500">{inr(row.withdrawal)}</td>
-                      <td className="px-4 py-3 text-right font-bold text-blue">{inr(row.balance)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-success">{inr(row.withdrawal)}</td>
+                      <td className="px-4 py-3 text-right font-bold tabular-nums text-primary">{inr(row.balance)}</td>
                     </tr>
                   ))}
                 </tbody>

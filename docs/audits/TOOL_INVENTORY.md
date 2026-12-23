@@ -1,6 +1,8 @@
 # Tool Inventory
 
-Total Tools: 193
+> **Snapshot & Discrepancy Notice (Verified 2026-12-22):** This file is a stale 2026-07-23 snapshot whose header declares `193` tools while the table below contains `157` tool rows (159 Markdown table lines including header and separator). It is preserved as a historical artifact. Authoritative live metrics on disk are `216` tool definitions in `src/registry/tools/*.ts` / `src/registry/core-registry.ts` (including uncommitted `document-scanner.ts`), `226` `app/(tools)/**/page.tsx` routes (`216` tool pages + `9` category hubs + `1` alternate `/text/grammar-checker/` route), `201` `*Wrapper*.tsx` (`ssr: false`), and `164` `*Client.tsx` files.
+
+Historical Snapshot Header Count: 193 (157 rows listed below)
 
 | Tool Name | Category | Route | Status | Privacy | Offline |
 |---|---|---|---|---|---|

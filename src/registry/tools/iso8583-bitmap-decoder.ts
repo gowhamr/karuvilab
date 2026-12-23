@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const iso8583BitmapDecoder: ToolEntry = {
   "id": "iso8583-bitmap-decoder",
   "name": "Iso8583 Bitmap Decoder",
-  "desc": "Parse and visualize ISO 8583 payment card transaction bitmaps.",
+  "desc": "Decode 64-bit and 128-bit ISO 8583 hex bitmaps into a visual bit grid and fields matrix, or build payment bitmaps interactively.",
   "href": "/security-tools/iso8583-bitmap-decoder/",
   "category": "security",
   "icon": null,

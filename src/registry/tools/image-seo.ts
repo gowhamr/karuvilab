@@ -2,8 +2,8 @@ import { ToolEntry } from '../types';
 
 export const imageSeo: ToolEntry = {
   "id": "image-seo",
-  "name": "Image Seo",
-  "desc": "Optimize image file names and alt attributes to rank higher on search engines.",
+  "name": "Image SEO Optimizer",
+  "desc": "Generate SEO-friendly image filenames and alt tags locally, batch-rename assets, and preview clean markup for faster search indexing.",
   "href": "/developer-tools/image-seo/",
   "category": "developer",
   "subCategory": "SEO Tools",
@@ -11,14 +11,20 @@ export const imageSeo: ToolEntry = {
   "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "image seo",
+    "alt text generator",
+    "seo filename",
+    "image optimization",
     "seo"
   ],
   "input": null,
   "output": null,
-  "related": [],
+  "related": [
+    "image-resizer",
+    "meta-tags",
+    "og-preview"
+  ],
   "requiresNetwork": false
 };

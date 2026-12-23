@@ -2,23 +2,22 @@ import { ToolEntry } from '../types';
 
 export const gifCreator: ToolEntry = {
   "id": "gif-creator",
-  "name": "Gif Creator",
-  "desc": "Convert videos or image frames into optimized, loopable animated GIF files.",
+  "name": "GIF Creator",
+  "desc": "Combine and reorder PNG, JPG, or WebP image frames into loopable animated GIFs directly in your browser with custom frame delay and local export.",
   "href": "/media-tools/gif-creator/",
   "category": "media",
-  "icon": null,
-  "color": null,
+  "subCategory": "Animation",
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "gif creator",
+    "animated gif",
+    "image to gif",
     "media"
   ],
-  "input": null,
-  "output": null,
-  "related": [],
-  "subCategory": null,
+  "input": "image",
+  "output": "image",
+  "related": ["image-compressor", "webp-converter", "video-trim", "video-metadata-viewer"],
   "requiresNetwork": false
 };

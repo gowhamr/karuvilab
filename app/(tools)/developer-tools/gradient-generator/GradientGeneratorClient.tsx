@@ -28,7 +28,7 @@ const PRESETS = [
 ];
 
 function generateCSS(config: GradientConfig): string {
-  const stops = config.colorStops
+  const stops = [...config.colorStops]
     .sort((a, b) => a.position - b.position)
     .map(s => `${s.color} ${s.position}%`)
     .join(', ');
@@ -134,10 +134,12 @@ export default function GradientGeneratorClient() {
                 {(['linear', 'radial', 'conic'] as GradientType[]).map(t => (
                   <button
                     key={t}
+                    type="button"
+                    aria-pressed={config.type === t}
                     onClick={() => setConfig({ ...config, type: t })}
                     className={cn(
-                      "flex-1 px-4 py-2.5 rounded-xl text-xs font-bold transition-all capitalize",
-                      config.type === t ? "bg-blue text-white shadow-md shadow-blue/20" : "text-text-muted hover:text-text"
+                      "flex-1 min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold transition-all capitalize focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
+                      config.type === t ? "bg-primary text-primary-foreground shadow-md" : "text-text-muted hover:text-text"
                     )}
                   >
                     {t}
@@ -146,39 +148,41 @@ export default function GradientGeneratorClient() {
               </div>
 
               <div className="flex gap-2 w-full sm:w-auto">
-                 <button onClick={reverseStops} className="flex-1 sm:flex-none p-2.5 bg-bg border border-border rounded-xl text-text-3 hover:text-text hover:border-blue transition-all" title="Reverse Gradient"><ArrowLeftRight className="w-4 h-4 mx-auto" /></button>
-                 <button onClick={randomize} className="flex-1 sm:flex-none p-2.5 bg-bg border border-border rounded-xl text-text-3 hover:text-text hover:border-blue transition-all" title="Randomize Colors"><RefreshCw className="w-4 h-4 mx-auto" /></button>
+                 <button type="button" onClick={reverseStops} className="flex-1 sm:flex-none min-h-11 min-w-11 p-2.5 bg-bg border border-border rounded-xl text-text-3 hover:text-text hover:border-primary transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus" aria-label="Reverse Gradient" title="Reverse Gradient"><ArrowLeftRight className="w-4 h-4 mx-auto" aria-hidden="true" /></button>
+                 <button type="button" onClick={randomize} className="flex-1 sm:flex-none min-h-11 min-w-11 p-2.5 bg-bg border border-border rounded-xl text-text-3 hover:text-text hover:border-primary transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus" aria-label="Randomize Colors" title="Randomize Colors"><RefreshCw className="w-4 h-4 mx-auto" aria-hidden="true" /></button>
               </div>
             </div>
 
             <div className="space-y-4">
-              <h3 className="text-tiny font-bold uppercase tracking-widest-sm-lg text-text-muted flex items-center gap-2">
-                <SlidersHorizontal className="w-3.5 h-3.5" /> Adjustments
+              <h3 className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted flex items-center gap-2">
+                <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" /> Adjustments
               </h3>
               
               {(config.type === 'linear' || config.type === 'conic') && (
                 <div className="space-y-3">
                   <div className="flex justify-between">
-                    <label className="text-xs font-bold text-text-3">Angle</label>
-                    <span className="text-xs font-bold text-text-muted">{config.angle}°</span>
+                    <label htmlFor={`${baseId}-angle`} className="text-xs font-bold text-text-3">Angle</label>
+                    <span className="text-xs font-bold text-text-muted tabular-nums">{config.angle}°</span>
                   </div>
                   <input
+                    id={`${baseId}-angle`}
                     type="range"
                     min={0} max={360}
                     value={config.angle}
                     onChange={(e) => setConfig({ ...config, angle: Number(e.target.value) })}
-                    className="w-full h-1.5 bg-border rounded-full appearance-none cursor-pointer accent-blue"
+                    className="w-full h-1.5 bg-border rounded-full appearance-none cursor-pointer accent-primary"
                   />
                 </div>
               )}
 
               {config.type === 'radial' && (
                 <div className="space-y-3 pt-2">
-                  <label className="text-xs font-bold text-text-3 block">Shape</label>
+                  <label htmlFor={`${baseId}-shape`} className="text-xs font-bold text-text-3 block">Shape</label>
                   <select
+                    id={`${baseId}-shape`}
                     value={config.shape}
-                    onChange={(e) => setConfig({ ...config, shape: e.target.value as any })}
-                    className="w-full bg-bg border border-border rounded-xl p-3 text-sm font-bold text-text focus:ring-2 focus:ring-blue/20 outline-none"
+                    onChange={(e) => setConfig({ ...config, shape: e.target.value as 'circle' | 'ellipse' })}
+                    className="w-full min-h-11 bg-bg border border-border rounded-xl p-3 text-sm font-bold text-text focus:ring-2 focus:ring-border-focus outline-none"
                   >
                     <option value="circle">Circle</option>
                     <option value="ellipse">Ellipse</option>
@@ -191,22 +195,23 @@ export default function GradientGeneratorClient() {
         optionsPanel={
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-tiny font-bold uppercase tracking-widest-sm-lg text-text-muted flex items-center gap-2">
-                <Palette className="w-3.5 h-3.5" /> Color Stops ({config.colorStops.length}/8)
+              <h3 className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted flex items-center gap-2">
+                <Palette className="w-3.5 h-3.5" aria-hidden="true" /> Color Stops ({config.colorStops.length}/8)
               </h3>
-              <button 
-                onClick={addStop} 
+              <button
+                type="button"
+                onClick={addStop}
                 disabled={config.colorStops.length >= 8}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-blue/10 text-blue rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-blue/20 disabled:opacity-50 transition-colors"
+                className="flex items-center gap-1.5 min-h-11 px-3 py-1.5 bg-primary/10 text-primary rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-primary/20 disabled:opacity-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
-                <Plus className="w-3 h-3" /> Add Stop
+                <Plus className="w-3 h-3" aria-hidden="true" /> Add Stop
               </button>
             </div>
 
             <div className="space-y-3">
-              {config.colorStops.sort((a,b) => a.position - b.position).map((stop, i) => (
-                <div key={stop.id} className="flex items-center gap-3 p-3 bg-bg border border-border rounded-2xl group transition-all hover:border-blue/30">
-                  <div className="relative w-10 h-10 rounded-xl overflow-hidden shadow-sm shrink-0 border border-border/50">
+              {[...config.colorStops].sort((a,b) => a.position - b.position).map((stop, i) => (
+                <div key={stop.id} className="flex items-center gap-3 p-3 bg-bg border border-border rounded-2xl group transition-all hover:border-primary/30">
+                  <div className="relative w-11 h-11 rounded-xl overflow-hidden shadow-sm shrink-0 border border-border/50">
                     <input
                       id={`${baseId}-stop-color-${stop.id}`}
                       type="color"
@@ -220,7 +225,7 @@ export default function GradientGeneratorClient() {
                   <div className="flex-1 space-y-2">
                     <div className="flex justify-between">
                       <label htmlFor={`${baseId}-stop-pos-${stop.id}`} className="text-xs font-mono font-bold text-text">{stop.color.toUpperCase()}</label>
-                      <span className="text-xs font-bold text-text-muted">{stop.position}%</span>
+                      <span className="text-xs font-bold text-text-muted tabular-nums">{stop.position}%</span>
                     </div>
                     <input
                       id={`${baseId}-stop-pos-${stop.id}`}
@@ -228,17 +233,19 @@ export default function GradientGeneratorClient() {
                       min={0} max={100}
                       value={stop.position}
                       onChange={(e) => updateStop(stop.id, 'position', Number(e.target.value))}
-                      className="w-full h-1 bg-border rounded-full appearance-none cursor-pointer accent-blue"
+                      className="w-full h-1 bg-border rounded-full appearance-none cursor-pointer accent-primary"
                       aria-label={`Position for stop ${i + 1}`}
                     />
                   </div>
 
                   <button
+                    type="button"
                     onClick={() => removeStop(stop.id)}
                     disabled={config.colorStops.length <= 2}
-                    className="p-2 text-text-muted hover:text-red-500 disabled:opacity-20 transition-colors shrink-0"
+                    aria-label={`Remove color stop ${i + 1}`}
+                    className="min-h-11 min-w-11 inline-flex items-center justify-center p-2 text-text-muted hover:text-error disabled:opacity-20 transition-colors shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
               ))}
@@ -254,14 +261,15 @@ export default function GradientGeneratorClient() {
         }
         infoPanel={
           <div className="bg-surface border border-border p-6 rounded-4xl shadow-sm space-y-4">
-             <h3 className="text-tiny font-bold uppercase tracking-widest-sm-lg text-text-muted">Preset Gallery</h3>
+             <h3 className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted">Preset Gallery</h3>
              <div className="grid grid-cols-4 sm:grid-cols-8 gap-3">
                {PRESETS.map((p, i) => (
                  <button
                    key={i}
+                   type="button"
                    onClick={() => setConfig({ type: 'linear', angle: 90, shape: 'circle', colorStops: [...p.stops] })}
                    aria-label={`Apply ${p.name} preset`}
-                   className="group relative aspect-square rounded-2xl border border-border overflow-hidden shadow-sm hover:ring-2 hover:ring-blue hover:border-transparent transition-all"
+                   className="group relative aspect-square min-h-11 rounded-2xl border border-border overflow-hidden shadow-sm hover:ring-2 hover:ring-primary hover:border-transparent transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                    title={p.name}
                  >
                    <div className="absolute inset-0 transition-transform group-hover:scale-110" style={{ background: generateCSS({ type: 'linear', angle: 135, shape: 'circle', colorStops: p.stops }) }} />

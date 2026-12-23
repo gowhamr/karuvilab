@@ -1,12 +1,11 @@
 "use client";
 import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { CopyButton } from "@/components/ui/CopyButton";
-import { DiffEditor } from "@monaco-editor/react";
-import { configureMonacoLoader } from "@/src/core/monaco/MonacoLoader";
-configureMonacoLoader();
 import { Upload, AlignJustify, Columns, Eye, EyeOff } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 import { useToast } from "@/components/ui/Toast";
+import { logger } from "@/src/lib/logger";
+import { computeDiff } from "@/src/lib/diff-utils";
 
 type DiffLine = { type: "added" | "removed" | "equal"; text: string; lineA?: number; lineB?: number };
 
@@ -17,6 +16,12 @@ function charDiff(a: string, b: string): { a: CharPart[]; b: CharPart[] } {
   const lb = b.split("");
   const m = la.length;
   const n = lb.length;
+  if (m * n > 100000) {
+    return {
+      a: [{ text: a, changed: a !== b }],
+      b: [{ text: b, changed: a !== b }],
+    };
+  }
   const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
   for (let i = m - 1; i >= 0; i--)
     for (let j = n - 1; j >= 0; j--)
@@ -41,8 +46,6 @@ function charDiff(a: string, b: string): { a: CharPart[]; b: CharPart[] } {
   return { a: partsA, b: partsB };
 }
 
-import { computeDiff } from "@/src/lib/diff-utils";
-
 function toUnifiedDiff(diff: DiffLine[]): string {
   return diff.map(l =>
     l.type === "added" ? `+ ${l.text}` :
@@ -64,12 +67,14 @@ function CharDiffLine({ text, type, otherText }: { text: string; type: "added" |
     <span className="whitespace-pre">
       {parts.map((p, i) =>
         p.changed
-          ? <mark key={i} className={cn("rounded-sm", type === "removed" ? "bg-red-500/40 text-red-200" : "bg-green-500/40 text-green-200")}>{p.text}</mark>
+          ? <mark key={i} className={cn("rounded-sm text-text", type === "removed" ? "bg-error/30" : "bg-success/30")}>{p.text}</mark>
           : <span key={i}>{p.text}</span>
       )}
     </span>
   );
 }
+
+const MAX_DIFF_CHARS = 500000;
 
 function DropArea({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (v: string) => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -77,12 +82,22 @@ function DropArea({ id, label, value, onChange }: { id: string; label: string; v
   const { toast } = useToast();
 
   const handleChange = useCallback((v: string) => {
-    if (v.length > 500000) {
+    if (v.length > MAX_DIFF_CHARS) {
       toast("Text exceeds maximum 500KB limit for diffing", "error");
-      onChange(v.slice(0, 500000));
+      onChange(v.slice(0, MAX_DIFF_CHARS));
     } else {
       onChange(v);
     }
+  }, [onChange, toast]);
+
+  const readFile = useCallback((file: File) => {
+    const slice = file.size > MAX_DIFF_CHARS ? file.slice(0, MAX_DIFF_CHARS) : file;
+    if (file.size > MAX_DIFF_CHARS) {
+      toast("File exceeds maximum 500KB limit; loaded first 500KB", "error");
+    }
+    const reader = new FileReader();
+    reader.onload = ev => onChange(typeof ev.target?.result === "string" ? ev.target.result : "");
+    reader.readAsText(slice);
   }, [onChange, toast]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
@@ -90,10 +105,8 @@ function DropArea({ id, label, value, onChange }: { id: string; label: string; v
     setDragging(false);
     const file = e.dataTransfer.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => handleChange(ev.target?.result as string ?? "");
-    reader.readAsText(file);
-  }, [handleChange]);
+    readFile(file);
+  }, [readFile]);
 
   return (
     <div
@@ -102,14 +115,14 @@ function DropArea({ id, label, value, onChange }: { id: string; label: string; v
       onDragLeave={() => setDragging(false)}
       onDrop={handleDrop}
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <label htmlFor={id} className="text-sm font-bold text-text-2">{label}</label>
         <div className="flex items-center gap-2">
           {value && (
             <button
               type="button"
               onClick={() => onChange("")}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border bg-bg text-text-4 hover:text-red-500 hover:border-red-500/40 text-xs font-bold transition-colors"
+              className="flex items-center gap-1.5 min-h-11 px-3 py-1 rounded-lg border border-border bg-bg text-text-4 hover:text-error hover:border-error/40 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
               aria-label={`Clear ${label}`}
             >
               Clear
@@ -118,25 +131,24 @@ function DropArea({ id, label, value, onChange }: { id: string; label: string; v
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border bg-bg text-text-4 hover:text-blue hover:border-blue/40 text-xs font-bold transition-colors"
+            className="flex items-center gap-1.5 min-h-11 px-3 py-1 rounded-lg border border-border bg-bg text-text-4 hover:text-blue hover:border-blue/40 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
             aria-label={`Upload file for ${label}`}
           >
-            <Upload className="w-3 h-3" /> Upload File
+            <Upload className="w-3.5 h-3.5" aria-hidden="true" /> Upload File
           </button>
         </div>
         <input ref={inputRef} type="file" accept="text/*,.json,.ts,.js,.md,.yaml,.yml,.csv,.xml,.html,.css" className="hidden" onChange={e => {
           const file = e.target.files?.[0];
+          e.target.value = "";
           if (!file) return;
-          const reader = new FileReader();
-          reader.onload = ev => handleChange(ev.target?.result as string ?? "");
-          reader.readAsText(file);
+          readFile(file);
         }} />
       </div>
       <textarea
         id={id}
         aria-label={label}
         className={cn(
-          "w-full px-4 py-3 bg-bg border border-border rounded-xl font-mono text-sm focus:ring-2 focus:ring-blue outline-none transition-all resize-none",
+          "w-full px-4 py-3 bg-bg border border-border rounded-xl font-mono text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus transition-all resize-none",
           dragging && "ring-2 ring-blue"
         )}
         rows={20}
@@ -174,12 +186,17 @@ export default function DiffCheckerClient() {
     setIsDiffing(true);
     
     computeDiff(textA, textB, ignoreWs, undefined, abortController.signal)
-      .then((res: any) => {
+      .then((res: DiffLine[]) => {
         setDiff(res);
       })
-      .catch((err: any) => {
-        if (err.name !== 'AbortError' && err.message !== 'Task cancelled') {
-          console.error(err);
+      .catch((err: unknown) => {
+        const errName = err instanceof Error ? err.name : '';
+        const errMsg = err instanceof Error ? err.message : '';
+        if (errName !== 'AbortError' && errMsg !== 'Task cancelled') {
+          logger.error('Diff computation failed', {
+            toolId: 'diff-checker',
+            error: errMsg || String(err),
+          });
           toast("Failed to compute diff", "error");
         }
       })
@@ -235,21 +252,29 @@ export default function DiffCheckerClient() {
       </div>
 
       {/* Toolbar */}
+      {isDiffing && !diff && (
+        <div role="status" aria-live="polite" className="text-xs font-bold text-text-muted px-2">
+          Computing diff...
+        </div>
+      )}
       {diff && stats && (
         <div className="bg-surface border border-border rounded-2xl p-4 space-y-4">
           {/* Stats */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3" aria-live="polite">
             <div className="flex items-center gap-2 text-sm">
-              <span className="w-3 h-3 rounded-sm bg-green-500/20 border border-green-500/30 inline-block" />
-              <span className="text-green-600 dark:text-green-400 font-bold">+{stats.added} added</span>
+              <span className="w-3 h-3 rounded-sm bg-success/20 border border-success/30 inline-block" aria-hidden="true" />
+              <span className="text-success font-bold tabular-nums">+{stats.added} added</span>
             </div>
             <div className="flex items-center gap-2 text-sm">
-              <span className="w-3 h-3 rounded-sm bg-red-500/20 border border-red-500/30 inline-block" />
-              <span className="text-red-500 font-bold">−{stats.removed} removed</span>
+              <span className="w-3 h-3 rounded-sm bg-error/20 border border-error/30 inline-block" aria-hidden="true" />
+              <span className="text-error font-bold tabular-nums">−{stats.removed} removed</span>
             </div>
             <div className="flex items-center gap-2 text-sm text-text-4">
-              <span className="font-bold">{stats.equal} unchanged</span>
+              <span className="font-bold tabular-nums">{stats.equal} unchanged</span>
             </div>
+            {isDiffing && (
+              <span role="status" className="text-xs font-medium text-text-muted">Updating...</span>
+            )}
             <div className="ml-auto flex flex-wrap gap-2">
               <CopyButton text={toUnifiedDiff(diff)} label="Copy Unified Diff" />
             </div>
@@ -260,43 +285,48 @@ export default function DiffCheckerClient() {
             {/* View mode */}
             <div className="flex rounded-xl border border-border overflow-hidden">
               <button
+                type="button"
                 onClick={() => setViewMode("split")}
-                className={cn("px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 transition-colors", viewMode === "split" ? "bg-blue text-white" : "bg-bg text-text-3 hover:bg-surface")}
+                className={cn("min-h-11 px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer", viewMode === "split" ? "bg-blue text-white" : "bg-bg text-text-3 hover:bg-surface")}
                 aria-pressed={viewMode === "split"}
               >
-                <Columns className="w-3 h-3" /> Split
+                <Columns className="w-3.5 h-3.5" aria-hidden="true" /> Split
               </button>
               <button
+                type="button"
                 onClick={() => setViewMode("unified")}
-                className={cn("px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 transition-colors", viewMode === "unified" ? "bg-blue text-white" : "bg-bg text-text-3 hover:bg-surface")}
+                className={cn("min-h-11 px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer", viewMode === "unified" ? "bg-blue text-white" : "bg-bg text-text-3 hover:bg-surface")}
                 aria-pressed={viewMode === "unified"}
               >
-                <AlignJustify className="w-3 h-3" /> Unified
+                <AlignJustify className="w-3.5 h-3.5" aria-hidden="true" /> Unified
               </button>
             </div>
 
             <button
+              type="button"
               onClick={() => setIgnoreWs(v => !v)}
               aria-pressed={ignoreWs}
-              className={cn("px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors", ignoreWs ? "bg-blue/10 border-blue text-blue" : "bg-bg border-border text-text-3 hover:border-blue/40")}
+              className={cn("min-h-11 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer", ignoreWs ? "bg-blue/10 border-blue text-blue" : "bg-bg border-border text-text-3 hover:border-blue/40")}
             >
               Ignore Whitespace
             </button>
 
             <button
+              type="button"
               onClick={() => setCharLevel(v => !v)}
               aria-pressed={charLevel}
-              className={cn("px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors", charLevel ? "bg-blue/10 border-blue text-blue" : "bg-bg border-border text-text-3 hover:border-blue/40")}
+              className={cn("min-h-11 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer", charLevel ? "bg-blue/10 border-blue text-blue" : "bg-bg border-border text-text-3 hover:border-blue/40")}
             >
               Char-level Diff
             </button>
 
             <button
+              type="button"
               onClick={() => setShowEqual(v => !v)}
-              className="px-3 py-1.5 rounded-xl border border-border bg-bg text-text-3 hover:border-blue/40 text-xs font-bold flex items-center gap-1.5 transition-colors"
+              className="min-h-11 px-3 py-1.5 rounded-xl border border-border bg-bg text-text-3 hover:border-blue/40 text-xs font-bold flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
               aria-pressed={showEqual}
             >
-              {showEqual ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+              {showEqual ? <EyeOff className="w-3.5 h-3.5" aria-hidden="true" /> : <Eye className="w-3.5 h-3.5" aria-hidden="true" />}
               {showEqual ? "Hide" : "Show"} Unchanged
             </button>
           </div>
@@ -313,14 +343,14 @@ export default function DiffCheckerClient() {
                   {filteredDiff.map(({ line }, i) => (
                     <tr
                       key={i}
-                      className={line.type === "added" ? "bg-green-500/10" : line.type === "removed" ? "bg-red-500/10" : ""}
+                      className={line.type === "added" ? "bg-success/10" : line.type === "removed" ? "bg-error/10" : ""}
                     >
-                      <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none">{line.lineA ?? ""}</td>
-                      <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none">{line.lineB ?? ""}</td>
-                      <td className={`px-3 py-0.5 w-4 border-r border-border font-bold ${line.type === "added" ? "text-green-500" : line.type === "removed" ? "text-red-500" : "text-text-4"}`}>
+                      <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none tabular-nums">{line.lineA ?? ""}</td>
+                      <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none tabular-nums">{line.lineB ?? ""}</td>
+                      <td className={`px-3 py-0.5 w-4 border-r border-border font-bold ${line.type === "added" ? "text-success" : line.type === "removed" ? "text-error" : "text-text-4"}`}>
                         {line.type === "added" ? "+" : line.type === "removed" ? "−" : " "}
                       </td>
-                      <td className={`px-3 py-0.5 ${line.type === "added" ? "text-green-700 dark:text-green-300" : line.type === "removed" ? "text-red-600 dark:text-red-300" : "text-text"}`}>
+                      <td className={`px-3 py-0.5 ${line.type === "added" ? "text-success" : line.type === "removed" ? "text-error" : "text-text"}`}>
                         {charLevel && (line.type === "added" || line.type === "removed") && filteredDiff[i]
                           ? <CharDiffLine text={line.text} type={line.type} otherText={filteredDiff[i]!.partner ?? line.text} />
                           : <span className="whitespace-pre">{line.text}</span>
@@ -340,13 +370,13 @@ export default function DiffCheckerClient() {
                       if (line.type === "added") return (
                         <tr key={i} className="h-[1.5rem]">
                           <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none" />
-                          <td className="px-3 py-0.5 bg-green-500/5" />
+                          <td className="px-3 py-0.5 bg-success/5" />
                         </tr>
                       );
                       return (
-                        <tr key={i} className={line.type === "removed" ? "bg-red-500/10" : ""}>
-                          <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none">{line.lineA ?? ""}</td>
-                          <td className={`px-3 py-0.5 ${line.type === "removed" ? "text-red-600 dark:text-red-300" : "text-text"}`}>
+                        <tr key={i} className={line.type === "removed" ? "bg-error/10" : ""}>
+                          <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none tabular-nums">{line.lineA ?? ""}</td>
+                          <td className={`px-3 py-0.5 ${line.type === "removed" ? "text-error" : "text-text"}`}>
                             {charLevel && line.type === "removed" && partner
                               ? <CharDiffLine text={line.text} type="removed" otherText={partner} />
                               : <span className="whitespace-pre">{line.text}</span>
@@ -364,13 +394,13 @@ export default function DiffCheckerClient() {
                       if (line.type === "removed") return (
                         <tr key={i} className="h-[1.5rem]">
                           <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none" />
-                          <td className="px-3 py-0.5 bg-red-500/5" />
+                          <td className="px-3 py-0.5 bg-error/5" />
                         </tr>
                       );
                       return (
-                        <tr key={i} className={line.type === "added" ? "bg-green-500/10" : ""}>
-                          <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none">{line.lineB ?? ""}</td>
-                          <td className={`px-3 py-0.5 ${line.type === "added" ? "text-green-700 dark:text-green-300" : "text-text"}`}>
+                        <tr key={i} className={line.type === "added" ? "bg-success/10" : ""}>
+                          <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none tabular-nums">{line.lineB ?? ""}</td>
+                          <td className={`px-3 py-0.5 ${line.type === "added" ? "text-success" : "text-text"}`}>
                             {charLevel && line.type === "added" && partner
                               ? <CharDiffLine text={line.text} type="added" otherText={partner} />
                               : <span className="whitespace-pre">{line.text}</span>

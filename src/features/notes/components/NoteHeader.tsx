@@ -11,6 +11,7 @@ import {
 import { cn } from "@/src/lib/utils";
 import { Note } from "../types";
 import { useNotesStore } from "../store";
+import { NoteExportShareMenu } from "./NoteExportShareMenu";
 
 interface NoteHeaderProps {
   localNote: Note;
@@ -47,29 +48,34 @@ export function NoteHeader({
     <div className="flex items-center justify-between px-4 md:px-6 py-4 border-b border-border/50 bg-bg/30">
       <div className="flex items-center gap-2">
         <button 
+          type="button"
           onClick={onClose}
-          className="p-2 hover:bg-surface rounded-xl text-text-3 hover:text-text transition-all md:hidden"
+          className="min-w-11 min-h-11 flex items-center justify-center p-2 hover:bg-surface rounded-xl text-text-3 hover:text-text transition-all md:hidden"
           aria-label="Back to notes"
         >
-          <ChevronLeft size={20} />
+          <ChevronLeft size={20} aria-hidden="true" />
         </button>
         
         <div className="flex items-center gap-1 bg-surface border border-border rounded-xl p-1">
           <button
+            type="button"
             onClick={() => onUpdate({ isChecklist: false })}
-            className={cn("p-2 rounded-lg transition-all", !localNote.isChecklist ? "bg-blue text-white shadow-md shadow-blue/20" : "text-text-3 hover:bg-bg hover:text-text")}
+            aria-pressed={!localNote.isChecklist}
+            className={cn("min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg transition-all", !localNote.isChecklist ? "bg-primary text-light-text shadow-md" : "text-text-3 hover:bg-bg hover:text-text")}
             title="Note Mode"
             aria-label="Switch to note mode"
           >
-            <Type size={16} />
+            <Type size={16} aria-hidden="true" />
           </button>
           <button
+            type="button"
             onClick={() => onUpdate({ isChecklist: true })}
-            className={cn("p-2 rounded-lg transition-all", localNote.isChecklist ? "bg-blue text-white shadow-md shadow-blue/20" : "text-text-3 hover:bg-bg hover:text-text")}
+            aria-pressed={localNote.isChecklist}
+            className={cn("min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg transition-all", localNote.isChecklist ? "bg-primary text-light-text shadow-md" : "text-text-3 hover:bg-bg hover:text-text")}
             title="Checklist Mode"
             aria-label="Switch to checklist mode"
           >
-            <CheckSquare size={16} />
+            <CheckSquare size={16} aria-hidden="true" />
           </button>
         </div>
         
@@ -78,20 +84,24 @@ export function NoteHeader({
             <div className="h-6 w-px bg-border/50 mx-1 md:mx-2" />
             <div className="flex items-center gap-1 bg-surface border border-border rounded-xl p-1">
               <button
+                type="button"
                 onClick={() => setIsPreview(false)}
-                className={cn("p-2 rounded-lg transition-all", !isPreview ? "bg-blue/10 text-blue" : "text-text-3 hover:bg-bg hover:text-text")}
+                aria-pressed={!isPreview}
+                className={cn("min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg transition-all", !isPreview ? "bg-primary/10 text-primary" : "text-text-3 hover:bg-bg hover:text-text")}
                 title="Edit Markdown"
                 aria-label="Edit mode"
               >
-                <Edit3 size={16} />
+                <Edit3 size={16} aria-hidden="true" />
               </button>
               <button
+                type="button"
                 onClick={() => setIsPreview(true)}
-                className={cn("p-2 rounded-lg transition-all", isPreview ? "bg-blue/10 text-blue" : "text-text-3 hover:bg-bg hover:text-text")}
+                aria-pressed={isPreview}
+                className={cn("min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg transition-all", isPreview ? "bg-primary/10 text-primary" : "text-text-3 hover:bg-bg hover:text-text")}
                 title="Preview Rendered"
                 aria-label="Preview mode"
               >
-                <Eye size={16} />
+                <Eye size={16} aria-hidden="true" />
               </button>
             </div>
           </>
@@ -99,30 +109,35 @@ export function NoteHeader({
       </div>
 
       <div className="flex items-center gap-1">
+        <NoteExportShareMenu note={localNote} />
+
         <Popover.Root>
           <Popover.Trigger asChild>
             <button 
-              className={cn("p-2 rounded-xl transition-all outline-none", localNote.folderId ? "text-blue bg-blue/10" : "text-text-3 hover:bg-surface hover:text-text")}
+              type="button"
+              className={cn("min-w-11 min-h-11 flex items-center justify-center p-2 rounded-xl transition-all outline-none", localNote.folderId ? "text-primary bg-primary/10" : "text-text-3 hover:bg-surface hover:text-text")}
               aria-label="Move to Folder"
               title="Move to Folder"
             >
-              <FolderIcon size={20} className={localNote.folderId ? "fill-current opacity-20" : ""} />
+              <FolderIcon size={20} className={localNote.folderId ? "fill-current opacity-20" : ""} aria-hidden="true" />
             </button>
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Content align="end" sideOffset={8} className="z-modal w-56 bg-surface border border-border rounded-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 p-1 max-h-64 overflow-y-auto">
+            <Popover.Content align="end" sideOffset={8} className="z-modal w-56 bg-surface border border-border rounded-2xl shadow-xl overflow-hidden p-1 max-h-64 overflow-y-auto">
               <button
+                type="button"
                 onClick={() => onUpdate({ folderId: null })}
-                className={cn("w-full flex items-center gap-3 px-3 py-2.5 text-sm font-bold rounded-xl transition-all", !localNote.folderId ? "bg-blue/10 text-blue" : "text-text-3 hover:text-text hover:bg-bg")}
+                className={cn("w-full min-h-11 flex items-center gap-3 px-3 py-2 text-sm font-bold rounded-xl transition-all", !localNote.folderId ? "bg-primary/10 text-primary" : "text-text-3 hover:text-text hover:bg-bg")}
               >
                 No Folder
               </button>
               {folders.length > 0 && <div className="h-px bg-border/50 my-1 mx-2" />}
               {folders.map(f => (
                 <button
+                  type="button"
                   key={f.id}
                   onClick={() => onUpdate({ folderId: f.id })}
-                  className={cn("w-full flex items-center gap-3 px-3 py-2.5 text-sm font-bold rounded-xl transition-all truncate", localNote.folderId === f.id ? "bg-blue/10 text-blue" : "text-text-3 hover:text-text hover:bg-bg")}
+                  className={cn("w-full min-h-11 flex items-center gap-3 px-3 py-2 text-sm font-bold rounded-xl transition-all truncate", localNote.folderId === f.id ? "bg-primary/10 text-primary" : "text-text-3 hover:text-text hover:bg-bg")}
                 >
                   <span className="truncate">{f.name}</span>
                 </button>
@@ -134,26 +149,29 @@ export function NoteHeader({
         <Popover.Root>
           <Popover.Trigger asChild>
             <button 
-              className="p-2 text-text-3 hover:bg-surface hover:text-text rounded-xl transition-all outline-none"
+              type="button"
+              className="min-w-11 min-h-11 flex items-center justify-center p-2 text-text-3 hover:bg-surface hover:text-text rounded-xl transition-all outline-none"
               aria-label="More options"
             >
-              <MoreVertical size={20} />
+              <MoreVertical size={20} aria-hidden="true" />
             </button>
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Content align="end" sideOffset={8} className="z-modal w-56 bg-surface border border-border rounded-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 p-1">
+            <Popover.Content align="end" sideOffset={8} className="z-modal w-56 bg-surface border border-border rounded-2xl shadow-xl overflow-hidden p-1">
               <button
+                type="button"
                 onClick={() => onTogglePin(localNote.id)}
-                className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-bold text-text-3 hover:text-text hover:bg-bg rounded-xl transition-all"
+                className="w-full min-h-11 flex items-center gap-3 px-3 py-2 text-sm font-bold text-text-3 hover:text-text hover:bg-bg rounded-xl transition-all"
               >
-                <Pin size={16} fill={localNote.pinned ? "currentColor" : "none"} className={localNote.pinned ? "text-blue" : ""} />
+                <Pin size={16} fill={localNote.pinned ? "currentColor" : "none"} className={localNote.pinned ? "text-primary" : ""} aria-hidden="true" />
                 {localNote.pinned ? "Unpin Note" : "Pin Note"}
               </button>
               <button
+                type="button"
                 onClick={() => onToggleArchive(localNote.id)}
-                className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-bold text-text-3 hover:text-text hover:bg-bg rounded-xl transition-all"
+                className="w-full min-h-11 flex items-center gap-3 px-3 py-2 text-sm font-bold text-text-3 hover:text-text hover:bg-bg rounded-xl transition-all"
               >
-                <Archive size={16} className={localNote.isArchived ? "text-blue" : ""} />
+                <Archive size={16} className={localNote.isArchived ? "text-primary" : ""} aria-hidden="true" />
                 {localNote.isArchived ? "Unarchive Note" : "Archive Note"}
               </button>
               
@@ -162,33 +180,37 @@ export function NoteHeader({
               {localNote.isEncrypted ? (
                 <>
                   <button
+                    type="button"
                     onClick={() => onLock(localNote.id)}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-bold text-text-3 hover:text-text hover:bg-bg rounded-xl transition-all"
+                    className="w-full min-h-11 flex items-center gap-3 px-3 py-2 text-sm font-bold text-text-3 hover:text-text hover:bg-bg rounded-xl transition-all"
                   >
-                    <Lock size={16} className="text-error" />
+                    <Lock size={16} className="text-error" aria-hidden="true" />
                     Lock Note
                   </button>
                   <button
+                    type="button"
                     onClick={onDecrypt}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-bold text-text-3 hover:text-text hover:bg-bg rounded-xl transition-all"
+                    className="w-full min-h-11 flex items-center gap-3 px-3 py-2 text-sm font-bold text-text-3 hover:text-text hover:bg-bg rounded-xl transition-all"
                   >
-                    <Unlock size={16} className="text-success" />
+                    <Unlock size={16} className="text-success" aria-hidden="true" />
                     Decrypt Note
                   </button>
                   <button
+                    type="button"
                     onClick={onCopyCiphertext}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-bold text-text-3 hover:text-text hover:bg-bg rounded-xl transition-all"
+                    className="w-full min-h-11 flex items-center gap-3 px-3 py-2 text-sm font-bold text-text-3 hover:text-text hover:bg-bg rounded-xl transition-all"
                   >
-                    <Copy size={16} className="text-blue" />
+                    <Copy size={16} className="text-primary" aria-hidden="true" />
                     Copy Ciphertext
                   </button>
                 </>
               ) : (
                 <button
+                  type="button"
                   onClick={onEncrypt}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-bold text-text-3 hover:text-text hover:bg-bg rounded-xl transition-all"
+                  className="w-full min-h-11 flex items-center gap-3 px-3 py-2 text-sm font-bold text-text-3 hover:text-text hover:bg-bg rounded-xl transition-all"
                 >
-                  <Key size={16} className="text-blue" />
+                  <Key size={16} className="text-primary" aria-hidden="true" />
                   Encrypt Note
                 </button>
               )}
@@ -196,10 +218,11 @@ export function NoteHeader({
               <div className="h-px bg-border/50 my-1" />
               
               <button
+                type="button"
                 onClick={() => onToggleDelete(localNote.id)}
-                className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-bold text-error hover:bg-error/10 rounded-xl transition-all"
+                className="w-full min-h-11 flex items-center gap-3 px-3 py-2 text-sm font-bold text-error hover:bg-error/10 rounded-xl transition-all"
               >
-                <Trash2 size={16} />
+                <Trash2 size={16} aria-hidden="true" />
                 Move to Trash
               </button>
             </Popover.Content>
@@ -208,10 +231,10 @@ export function NoteHeader({
         
         <div className="h-6 w-px bg-border/50 mx-1 md:mx-2 hidden md:block" />
         <Dialog.Close 
-          className="hidden md:flex p-2 hover:bg-surface hover:text-text rounded-xl text-text-3 transition-all active:scale-90"
+          className="hidden md:flex min-w-11 min-h-11 items-center justify-center p-2 hover:bg-surface hover:text-text rounded-xl text-text-3 transition-all active:scale-90"
           aria-label="Close editor"
         >
-          <X size={20} />
+          <X size={20} aria-hidden="true" />
         </Dialog.Close>
       </div>
     </div>

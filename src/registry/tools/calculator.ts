@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const calculator: ToolEntry = {
   id: "calculator",
   name: "Calculator",
-  desc: "Unified calculator with seamless standard and scientific modes",
+  desc: "Standard and scientific calculator with trigonometry, logarithms, memory keys, keyboard shortcuts, and history—runs offline in your browser.",
   href: "/calculators/calculator/",
   category: "calculators",
   icon: null,

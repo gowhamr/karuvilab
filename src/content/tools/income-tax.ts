@@ -10,17 +10,17 @@ Welcome to the engineering guide to Taxation. This handbook debunks the most des
 
 ## 1. Prerequisites: The "Marginal Tax" Myth
 
-**The Myth:** *"I earn $99,000 and pay 20% tax. If I accept a $2,000 raise, I cross the $100,000 boundary and jump into the 30% tax bracket. Now my entire $101,000 salary is taxed at 30%, so I will actually lose money by accepting the raise!"*
+**The Myth:** *"I earn &#36;99,000 and pay 20% tax. If I accept a &#36;2,000 raise, I cross the &#36;100,000 boundary and jump into the 30% tax bracket. Now my entire &#36;101,000 salary is taxed at 30%, so I will actually lose money by accepting the raise!"*
 
 **The Reality:** This is mathematically impossible in a Progressive Tax system. 
 Tax brackets act like a series of buckets. 
 
-- **Bucket 1 ($0 to $50k):** Taxed at 10%
-- **Bucket 2 ($50k to $100k):** Taxed at 20%
-- **Bucket 3 ($100k+):** Taxed at 30%
+- **Bucket 1 (&#36;0 to &#36;50k):** Taxed at 10%
+- **Bucket 2 (&#36;50k to &#36;100k):** Taxed at 20%
+- **Bucket 3 (&#36;100k+):** Taxed at 30%
 
-If you earn $101,000, your money fills the first bucket, then fills the second bucket, and only the final **$1,000 spills over** into the third bucket.
-Therefore, only that final $1,000 is taxed at 30%. The first $100k remains perfectly safe in the lower tax buckets. **You will never take home less money by getting a raise.**
+If you earn &#36;101,000, your money fills the first bucket, then fills the second bucket, and only the final **&#36;1,000 spills over** into the third bucket.
+Therefore, only that final &#36;1,000 is taxed at 30%. The first &#36;100k remains perfectly safe in the lower tax buckets. **You will never take home less money by getting a raise.**
 
 ---
 
@@ -28,7 +28,7 @@ Therefore, only that final $1,000 is taxed at 30%. The first $100k remains perfe
 
 Because of the bucket system, you have two different tax rates:
 1. **Marginal Tax Rate:** The highest tax bracket your income touched. (In the example above, 30%). This tells you how much tax you will pay on the *next* dollar you earn.
-2. **Effective Tax Rate:** Your true average tax. If your total tax bill on $101,000 is $15,300, your Effective Tax Rate is 15.1%. This is the actual percentage of your salary the government took.
+2. **Effective Tax Rate:** Your true average tax. If your total tax bill on &#36;101,000 is &#36;15,300, your Effective Tax Rate is 15.1%. This is the actual percentage of your salary the government took.
 
 ---
 
@@ -37,10 +37,10 @@ Because of the bucket system, you have two different tax rates:
 Tax calculators must process complex algorithmic rules to reduce your taxable income before applying the bucket math.
 
 ### Exemptions (e.g., HRA, LTA)
-Exemptions are specific allowances given by an employer (like House Rent Allowance) that the government agrees completely ignore. If your salary is $100k and you get a $10k HRA exemption, the calculator instantly pretends your salary is only $90k.
+Exemptions are specific allowances given by an employer (like House Rent Allowance) that the government agrees completely ignore. If your salary is &#36;100k and you get a &#36;10k HRA exemption, the calculator instantly pretends your salary is only &#36;90k.
 
 ### Deductions (e.g., 80C, 401k)
-Deductions are actions you take with your own money that the government incentivizes. If you invest $15,000 into a government-approved retirement fund, the calculator deducts that $15,000 from your total income, preventing it from touching the highest tax buckets.
+Deductions are actions you take with your own money that the government incentivizes. If you invest &#36;15,000 into a government-approved retirement fund, the calculator deducts that &#36;15,000 from your total income, preventing it from touching the highest tax buckets.
 
 ---
 
@@ -65,13 +65,13 @@ A professional tax calculator runs two parallel simulation threads on your incom
 ## 6. Interactive Quiz
 
 **Beginner:**
-1. If a $1,000 raise pushes you into a higher tax bracket, will you end up with less money overall? *(Answer: No. A progressive tax system only applies the higher rate to the specific dollars that spilled over the threshold. You always make more money with a raise).*
+1. If a &#36;1,000 raise pushes you into a higher tax bracket, will you end up with less money overall? *(Answer: No. A progressive tax system only applies the higher rate to the specific dollars that spilled over the threshold. You always make more money with a raise).*
 
 **Intermediate:**
 2. What is the difference between a Marginal Tax Rate and an Effective Tax Rate? *(Answer: The Marginal rate is the highest bracket you touched (e.g., 30%). The Effective rate is the actual percentage of your total income paid in tax (e.g., 15%)).*
 
 **Advanced:**
-3. How does investing in a tax-deductible fund (like a 401k or Section 80C) mathematically save you money? *(Answer: It removes that specific amount from your topmost tax buckets. If you invest $10k and your marginal rate is 30%, you instantly save $3,000 in taxes that year).*
+3. How does investing in a tax-deductible fund (like a 401k or Section 80C) mathematically save you money? *(Answer: It removes that specific amount from your topmost tax buckets. If you invest &#36;10k and your marginal rate is 30%, you instantly save &#36;3,000 in taxes that year).*
 
 ---
 

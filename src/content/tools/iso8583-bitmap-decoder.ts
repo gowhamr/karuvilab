@@ -2,9 +2,9 @@ import { ToolContent } from '../../registry/types';
 
 export const iso8583BitmapDecoder: ToolContent = {
   detailedDescription: `
-The **Iso8583 Bitmap Decoder** tool is a privacy-first utility designed to run entirely in your browser.
+The **ISO 8583 Bitmap Decoder** tool is a privacy-first utility designed to run entirely in your browser.
 
-Parse and visualize ISO 8583 payment card transaction bitmaps..
+Parse and visualize ISO 8583 payment card transaction bitmaps.
 
 In line with KaruviLab's strict privacy policy, all processing happens locally on your device. Your data is never uploaded to external servers, ensuring maximum security and speed.
 `,

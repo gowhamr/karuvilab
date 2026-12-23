@@ -16,18 +16,19 @@ export const CalculatorKey: React.FC<CalculatorKeyProps> = React.memo(({
   className = '',
   gridArea
 }) => {
-  const baseClasses = "flex items-center justify-center rounded-2xl text-xl font-medium transition-colors select-none outline-none focus-visible:ring-2 focus-visible:ring-primary";
+  const baseClasses = "min-h-11 flex items-center justify-center rounded-2xl text-xl font-medium transition-colors select-none outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer";
   
   const variants = {
-    default: "bg-surface hover:bg-surface-2 text-text-primary border border-border",
+    default: "bg-surface hover:bg-elevated text-text-primary border border-border",
     primary: "bg-primary hover:brightness-110 text-white shadow-lg",
-    danger: "bg-danger/10 hover:bg-danger/20 text-danger",
-    secondary: "bg-surface-2 hover:bg-surface text-primary border border-border",
+    danger: "bg-error/10 hover:bg-error/20 text-error",
+    secondary: "bg-elevated hover:bg-surface text-primary border border-border",
     ghost: "bg-transparent hover:bg-surface text-text-3"
   };
 
   return (
     <m.button
+      type="button"
       whileTap={{ scale: 0.92 }}
       onClick={onClick}
       style={{ gridArea }}

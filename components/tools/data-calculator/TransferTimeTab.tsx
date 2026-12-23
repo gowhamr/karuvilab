@@ -32,7 +32,7 @@ export function TransferTimeTab() {
         <div className="bg-surface border border-border p-8 rounded-4xl shadow-sm space-y-8">
           <div className="space-y-6">
             <h3 className="text-tiny font-bold uppercase tracking-widest-sm text-blue flex items-center gap-2">
-              <FileText className="w-4 h-4" />
+              <FileText className="w-4 h-4" aria-hidden="true" />
               File Configuration
             </h3>
             
@@ -49,7 +49,7 @@ export function TransferTimeTab() {
                   id="file-unit-select"
                   value={fileUnit}
                   onChange={(e) => setFileUnit(e.target.value)}
-                  className="w-full px-4 py-3 bg-bg border border-border rounded-2xl focus:ring-2 focus:ring-blue outline-none transition-all text-sm font-bold"
+                  className="w-full min-h-12 px-4 py-3 bg-bg border border-border rounded-2xl focus-visible:ring-2 focus-visible:ring-border-focus outline-none transition-all text-sm font-bold"
                 >
                   {DATA_UNITS.filter(u => u.id !== 'b').map((u) => (
                     <option key={u.id} value={u.id}>{u.label}</option>
@@ -61,7 +61,7 @@ export function TransferTimeTab() {
 
           <div className="space-y-6">
             <h3 className="text-tiny font-bold uppercase tracking-widest-sm text-blue flex items-center gap-2">
-              <Wifi className="w-4 h-4" />
+              <Wifi className="w-4 h-4" aria-hidden="true" />
               Network Configuration
             </h3>
             
@@ -78,7 +78,7 @@ export function TransferTimeTab() {
                   id="bandwidth-unit-select"
                   value={bandwidthUnit}
                   onChange={(e) => setBandwidthUnit(e.target.value)}
-                  className="w-full px-4 py-3 bg-bg border border-border rounded-2xl focus:ring-2 focus:ring-blue outline-none transition-all text-sm font-bold"
+                  className="w-full min-h-12 px-4 py-3 bg-bg border border-border rounded-2xl focus-visible:ring-2 focus-visible:ring-border-focus outline-none transition-all text-sm font-bold"
                 >
                   {BANDWIDTH_UNITS.map((u) => (
                     <option key={u.id} value={u.id}>{u.label}</option>
@@ -90,7 +90,7 @@ export function TransferTimeTab() {
 
           <div className="space-y-6 pt-4 border-t border-border/50">
             <h3 className="text-tiny font-bold uppercase tracking-widest-sm text-text-4 flex items-center gap-2">
-              <Settings2 className="w-4 h-4" />
+              <Settings2 className="w-4 h-4" aria-hidden="true" />
               Advanced Settings
             </h3>
             <SliderField
@@ -109,7 +109,7 @@ export function TransferTimeTab() {
           </div>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-6" aria-live="polite">
           <MetricCard
             label="Estimated Transfer Time"
             value={formatDuration(duration)}

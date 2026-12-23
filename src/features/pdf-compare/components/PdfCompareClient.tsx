@@ -1,6 +1,5 @@
 "use client";
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { useObjectUrlManager } from "@/src/lib/hooks";
 import { DropZone } from "@/components/ui/DropZone";
 import { PrivacyBadge } from "@/components/system/PrivacyBadge";
 import { workerManager } from "@/src/workers/manager";
@@ -17,6 +16,13 @@ function charDiff(a: string, b: string): { a: CharPart[]; b: CharPart[] } {
   const lb = b.split("");
   const m = la.length;
   const n = lb.length;
+  // Cap DP table size to avoid O(m*n) main-thread OOM/freeze on very long extracted lines
+  if (m * n > 250000) {
+    return {
+      a: [{ text: a, changed: a !== b }],
+      b: [{ text: b, changed: a !== b }],
+    };
+  }
   const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
   for (let i = m - 1; i >= 0; i--)
     for (let j = n - 1; j >= 0; j--)
@@ -64,7 +70,7 @@ function CharDiffLine({ text, type, otherText }: { text: string; type: "added" |
     <span className="whitespace-pre">
       {parts.map((p, i) =>
         p.changed
-          ? <mark key={i} className={cn("rounded-sm", type === "removed" ? "bg-red-500/40 text-red-200" : "bg-green-500/40 text-green-200")}>{p.text}</mark>
+          ? <mark key={i} className={cn("rounded-sm", type === "removed" ? "bg-error/30 text-error" : "bg-success/30 text-success")}>{p.text}</mark>
           : <span key={i}>{p.text}</span>
       )}
     </span>
@@ -76,7 +82,10 @@ export default function PdfCompareClient() {
   const [fileB, setFileB] = useState<File | null>(null);
   const [textA, setTextA] = useState("");
   const [textB, setTextB] = useState("");
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [isExtractingA, setIsExtractingA] = useState(false);
+  const [isExtractingB, setIsExtractingB] = useState(false);
+  const [isDiffing, setIsDiffing] = useState(false);
+  const isProcessing = isExtractingA || isExtractingB || isDiffing;
   const [progressText, setProgressText] = useState("");
   const [error, setError] = useState("");
 
@@ -93,16 +102,16 @@ export default function PdfCompareClient() {
     setFileA(f);
     setTextA("");
     setError("");
-    setIsProcessing(true);
+    setIsExtractingA(true);
     setProgressText("Extracting text from Original PDF...");
     try {
       const bytes = await f.arrayBuffer();
       const text = await workerManager.extractTextFromPdf(bytes, (p) => setProgressText(`Original: ${p.message || "Extracting..."}`));
       setTextA(text);
-    } catch (e: any) {
+    } catch (e: unknown) {
       setError(`Original PDF Error: ${formatError(e)}`);
     } finally {
-      setIsProcessing(false);
+      setIsExtractingA(false);
       setProgressText("");
     }
   }, []);
@@ -113,39 +122,39 @@ export default function PdfCompareClient() {
     setFileB(f);
     setTextB("");
     setError("");
-    setIsProcessing(true);
+    setIsExtractingB(true);
     setProgressText("Extracting text from Modified PDF...");
     try {
       const bytes = await f.arrayBuffer();
       const text = await workerManager.extractTextFromPdf(bytes, (p) => setProgressText(`Modified: ${p.message || "Extracting..."}`));
       setTextB(text);
-    } catch (e: any) {
+    } catch (e: unknown) {
       setError(`Modified PDF Error: ${formatError(e)}`);
     } finally {
-      setIsProcessing(false);
+      setIsExtractingB(false);
       setProgressText("");
     }
   }, []);
 
   useEffect(() => {
-    if (!textA && !textB) {
-      setDiff(null);
+    if (!fileA || !fileB || isExtractingA || isExtractingB) {
+      if (!fileA || !fileB) setDiff(null);
       return;
     }
     const ac = new AbortController();
     let isCancelled = false;
     
     const runDiff = async () => {
-      setIsProcessing(true);
+      setIsDiffing(true);
       setProgressText("Computing differences...");
       try {
         const result = await workerManager.computeDiff(textA, textB, ignoreWs, undefined, ac.signal);
         if (!isCancelled) setDiff(result);
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (!isCancelled) setError(`Diff computation error: ${formatError(err)}`);
       } finally {
         if (!isCancelled) {
-          setIsProcessing(false);
+          setIsDiffing(false);
           setProgressText("");
         }
       }
@@ -157,7 +166,7 @@ export default function PdfCompareClient() {
       isCancelled = true;
       ac.abort();
     };
-  }, [textA, textB, ignoreWs]);
+  }, [fileA, fileB, isExtractingA, isExtractingB, textA, textB, ignoreWs]);
 
   const stats = useMemo(() => {
     if (!diff) return null;
@@ -214,31 +223,31 @@ export default function PdfCompareClient() {
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-xl text-red-600 text-sm font-bold">
+        <div role="alert" className="p-4 bg-error/10 border border-error/20 rounded-xl text-error text-sm font-bold">
           {error}
         </div>
       )}
 
       {isProcessing && (
-        <div className="p-4 bg-surface border border-border rounded-xl flex items-center justify-center gap-3 text-sm text-text-3 font-bold uppercase tracking-widest">
-          <Loader2 className="w-4 h-4 animate-spin text-blue" />
+        <div role="status" aria-live="polite" className="p-4 bg-surface border border-border rounded-xl flex items-center justify-center gap-3 text-sm text-text-3 font-bold uppercase tracking-widest">
+          <Loader2 className="w-4 h-4 animate-spin text-primary" aria-hidden="true" />
           {progressText}
         </div>
       )}
 
       {diff && stats && (
-        <div className="bg-surface border border-border rounded-2xl p-4 space-y-4">
+        <div aria-live="polite" className="bg-surface border border-border rounded-2xl p-4 space-y-4">
           {/* Stats */}
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 text-sm">
-              <span className="w-3 h-3 rounded-sm bg-green-500/20 border border-green-500/30 inline-block" />
-              <span className="text-green-600 dark:text-green-400 font-bold">+{stats.added} added</span>
+            <div className="flex items-center gap-2 text-sm tabular-nums">
+              <span className="w-3 h-3 rounded-sm bg-success/20 border border-success/30 inline-block" aria-hidden="true" />
+              <span className="text-success font-bold">+{stats.added} added</span>
             </div>
-            <div className="flex items-center gap-2 text-sm">
-              <span className="w-3 h-3 rounded-sm bg-red-500/20 border border-red-500/30 inline-block" />
-              <span className="text-red-500 font-bold">−{stats.removed} removed</span>
+            <div className="flex items-center gap-2 text-sm tabular-nums">
+              <span className="w-3 h-3 rounded-sm bg-error/20 border border-error/30 inline-block" aria-hidden="true" />
+              <span className="text-error font-bold">−{stats.removed} removed</span>
             </div>
-            <div className="flex items-center gap-2 text-sm text-text-4">
+            <div className="flex items-center gap-2 text-sm text-text-4 tabular-nums">
               <span className="font-bold">{stats.equal} unchanged</span>
             </div>
             <div className="ml-auto flex flex-wrap gap-2">
@@ -250,43 +259,48 @@ export default function PdfCompareClient() {
           <div className="flex flex-wrap gap-2 border-t border-border/40 pt-3">
             <div className="flex rounded-xl border border-border overflow-hidden">
               <button
+                type="button"
                 onClick={() => setViewMode("split")}
-                className={cn("px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 transition-colors", viewMode === "split" ? "bg-blue text-white" : "bg-bg text-text-3 hover:bg-surface")}
+                className={cn("min-h-11 px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus", viewMode === "split" ? "bg-primary text-primary-foreground" : "bg-bg text-text-3 hover:bg-surface")}
                 aria-pressed={viewMode === "split"}
               >
-                <Columns className="w-3 h-3" /> Split
+                <Columns className="w-3 h-3" aria-hidden="true" /> Split
               </button>
               <button
+                type="button"
                 onClick={() => setViewMode("unified")}
-                className={cn("px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 transition-colors", viewMode === "unified" ? "bg-blue text-white" : "bg-bg text-text-3 hover:bg-surface")}
+                className={cn("min-h-11 px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus", viewMode === "unified" ? "bg-primary text-primary-foreground" : "bg-bg text-text-3 hover:bg-surface")}
                 aria-pressed={viewMode === "unified"}
               >
-                <AlignJustify className="w-3 h-3" /> Unified
+                <AlignJustify className="w-3 h-3" aria-hidden="true" /> Unified
               </button>
             </div>
 
             <button
+              type="button"
               onClick={() => setIgnoreWs(v => !v)}
               aria-pressed={ignoreWs}
-              className={cn("px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors", ignoreWs ? "bg-blue/10 border-blue text-blue" : "bg-bg border-border text-text-3 hover:border-blue/40")}
+              className={cn("min-h-11 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus", ignoreWs ? "bg-primary/10 border-primary text-primary" : "bg-bg border-border text-text-3 hover:border-primary/40")}
             >
               Ignore Whitespace
             </button>
 
             <button
+              type="button"
               onClick={() => setCharLevel(v => !v)}
               aria-pressed={charLevel}
-              className={cn("px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors", charLevel ? "bg-blue/10 border-blue text-blue" : "bg-bg border-border text-text-3 hover:border-blue/40")}
+              className={cn("min-h-11 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus", charLevel ? "bg-primary/10 border-primary text-primary" : "bg-bg border-border text-text-3 hover:border-primary/40")}
             >
               Char-level Diff
             </button>
 
             <button
+              type="button"
               onClick={() => setShowEqual(v => !v)}
-              className="px-3 py-1.5 rounded-xl border border-border bg-bg text-text-3 hover:border-blue/40 text-xs font-bold flex items-center gap-1.5 transition-colors"
+              className="min-h-11 px-3 py-1.5 rounded-xl border border-border bg-bg text-text-3 hover:border-primary/40 text-xs font-bold flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               aria-pressed={showEqual}
             >
-              {showEqual ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+              {showEqual ? <EyeOff className="w-3 h-3" aria-hidden="true" /> : <Eye className="w-3 h-3" aria-hidden="true" />}
               {showEqual ? "Hide" : "Show"} Unchanged
             </button>
           </div>
@@ -303,14 +317,14 @@ export default function PdfCompareClient() {
                   {filteredDiff.map(({ line }, i) => (
                     <tr
                       key={i}
-                      className={line.type === "added" ? "bg-green-500/10" : line.type === "removed" ? "bg-red-500/10" : ""}
+                      className={line.type === "added" ? "bg-success/10" : line.type === "removed" ? "bg-error/10" : ""}
                     >
-                      <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none">{line.lineA ?? ""}</td>
-                      <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none">{line.lineB ?? ""}</td>
-                      <td className={`px-3 py-0.5 w-4 border-r border-border font-bold ${line.type === "added" ? "text-green-500" : line.type === "removed" ? "text-red-500" : "text-text-4"}`}>
+                      <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none tabular-nums">{line.lineA ?? ""}</td>
+                      <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none tabular-nums">{line.lineB ?? ""}</td>
+                      <td className={`px-3 py-0.5 w-4 border-r border-border font-bold ${line.type === "added" ? "text-success" : line.type === "removed" ? "text-error" : "text-text-4"}`}>
                         {line.type === "added" ? "+" : line.type === "removed" ? "−" : " "}
                       </td>
-                      <td className={`px-3 py-0.5 ${line.type === "added" ? "text-green-700 dark:text-green-300" : line.type === "removed" ? "text-red-600 dark:text-red-300" : "text-text"}`}>
+                      <td className={`px-3 py-0.5 ${line.type === "added" ? "text-success" : line.type === "removed" ? "text-error" : "text-text"}`}>
                         {charLevel && (line.type === "added" || line.type === "removed") && filteredDiff[i]
                           ? <CharDiffLine text={line.text} type={line.type} otherText={filteredDiff[i]!.partner ?? line.text} />
                           : <span className="whitespace-pre">{line.text}</span>
@@ -328,14 +342,14 @@ export default function PdfCompareClient() {
                     {filteredDiff.map(({ line, partner }, i) => {
                       if (line.type === "added") return (
                         <tr key={i} className="h-[1.5rem]">
-                          <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none" />
-                          <td className="px-3 py-0.5 bg-green-500/5" />
+                          <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none tabular-nums" />
+                          <td className="px-3 py-0.5 bg-success/5" />
                         </tr>
                       );
                       return (
-                        <tr key={i} className={line.type === "removed" ? "bg-red-500/10" : ""}>
-                          <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none">{line.lineA ?? ""}</td>
-                          <td className={`px-3 py-0.5 ${line.type === "removed" ? "text-red-600 dark:text-red-300" : "text-text"}`}>
+                        <tr key={i} className={line.type === "removed" ? "bg-error/10" : ""}>
+                          <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none tabular-nums">{line.lineA ?? ""}</td>
+                          <td className={`px-3 py-0.5 ${line.type === "removed" ? "text-error" : "text-text"}`}>
                             {charLevel && line.type === "removed" && partner
                               ? <CharDiffLine text={line.text} type="removed" otherText={partner} />
                               : <span className="whitespace-pre">{line.text}</span>
@@ -351,14 +365,14 @@ export default function PdfCompareClient() {
                     {filteredDiff.map(({ line, partner }, i) => {
                       if (line.type === "removed") return (
                         <tr key={i} className="h-[1.5rem]">
-                          <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none" />
-                          <td className="px-3 py-0.5 bg-red-500/5" />
+                          <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none tabular-nums" />
+                          <td className="px-3 py-0.5 bg-error/5" />
                         </tr>
                       );
                       return (
-                        <tr key={i} className={line.type === "added" ? "bg-green-500/10" : ""}>
-                          <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none">{line.lineB ?? ""}</td>
-                          <td className={`px-3 py-0.5 ${line.type === "added" ? "text-green-700 dark:text-green-300" : "text-text"}`}>
+                        <tr key={i} className={line.type === "added" ? "bg-success/10" : ""}>
+                          <td className="w-10 px-2 py-0.5 text-right text-text-4 text-xs border-r border-border select-none tabular-nums">{line.lineB ?? ""}</td>
+                          <td className={`px-3 py-0.5 ${line.type === "added" ? "text-success" : "text-text"}`}>
                             {charLevel && line.type === "added" && partner
                               ? <CharDiffLine text={line.text} type="added" otherText={partner} />
                               : <span className="whitespace-pre">{line.text}</span>

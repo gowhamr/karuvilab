@@ -15,7 +15,7 @@ export default function Page() {
   return (
     <ToolShell
       title="Image SEO & File Renamer"
-      description="Generate SEO alt text and optimized filenames for images, PDF, and documents."
+      description="Generate SEO alt text, HTML image tags, and clean hyphenated filenames for web images locally."
       category={cat}
       toolId={toolId}
     >

@@ -2,18 +2,43 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { CopyButton } from "@/components/ui/CopyButton";
-import { RefreshCw, Key, ShieldCheck } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 
 export const DEFAULT_ALPHABET = "A-Za-z0-9_-";
+const PRESET_ALPHABETS: Record<string, string> = {
+  default: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-",
+  alphanumeric: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+  numbers: "0123456789",
+  hex: "0123456789abcdef",
+};
 
-export function generateNanoId(size: number = 21, alphabetStr: string = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"): string {
-  const bytes = new Uint8Array(size);
-  crypto.getRandomValues(bytes);
+/**
+ * Unbiased NanoID generator using bitmask rejection sampling over Web Crypto randomness.
+ */
+export function generateNanoId(
+  size: number = 21,
+  alphabetStr: string = PRESET_ALPHABETS.default!
+): string {
+  const safeSize = Math.max(1, Math.min(128, Math.floor(size)));
+  const len = alphabetStr.length;
+  if (len === 0) return "";
+  if (len === 1) return alphabetStr.repeat(safeSize);
+
+  const mask = (2 << Math.floor(Math.log2(len - 1))) - 1;
+  const step = Math.ceil((1.6 * mask * safeSize) / len);
+
   let id = "";
-  for (let i = 0; i < size; i++) {
-    id += alphabetStr[bytes[i]! % alphabetStr.length];
+  while (id.length < safeSize) {
+    const bytes = new Uint8Array(Math.max(16, step));
+    crypto.getRandomValues(bytes);
+    for (let i = 0; i < bytes.length && id.length < safeSize; i++) {
+      const idx = bytes[i]! & mask;
+      if (idx < len) {
+        id += alphabetStr[idx];
+      }
+    }
   }
   return id;
 }
@@ -22,29 +47,18 @@ export default function NanoIdClient() {
   const [size, setSize] = useState(21);
   const [count, setCount] = useState(5);
   const [alphabetPreset, setAlphabetPreset] = useState("default");
-  const [customAlphabet, setCustomAlphabet] = useState("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-");
   const [generatedIds, setGeneratedIds] = useState<string[]>([]);
 
   const handleGenerate = useCallback(() => {
     const ids: string[] = [];
-    const alph = customAlphabet || "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-";
-    for (let i = 0; i < count; i++) {
-      ids.push(generateNanoId(size, alph));
+    const alph = PRESET_ALPHABETS[alphabetPreset] ?? PRESET_ALPHABETS.default!;
+    const safeCount = Math.max(1, Math.min(50, Math.floor(count) || 1));
+    const safeSize = Math.max(5, Math.min(128, Math.floor(size) || 21));
+    for (let i = 0; i < safeCount; i++) {
+      ids.push(generateNanoId(safeSize, alph));
     }
     setGeneratedIds(ids);
-  }, [size, count, customAlphabet]);
-
-  useEffect(() => {
-    if (alphabetPreset === "default") {
-      setCustomAlphabet("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-");
-    } else if (alphabetPreset === "alphanumeric") {
-      setCustomAlphabet("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789");
-    } else if (alphabetPreset === "numbers") {
-      setCustomAlphabet("0123456789");
-    } else if (alphabetPreset === "hex") {
-      setCustomAlphabet("0123456789abcdef");
-    }
-  }, [alphabetPreset]);
+  }, [size, count, alphabetPreset]);
 
   useEffect(() => {
     handleGenerate();
@@ -62,9 +76,12 @@ export default function NanoIdClient() {
                 type="number"
                 min={5}
                 max={128}
-                value={size || ''}
-                onChange={(e) => setSize(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-lg bg-surface border border-border text-sm font-mono"
+                value={size}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10);
+                  setSize(Number.isFinite(val) ? Math.max(5, Math.min(128, val)) : 21);
+                }}
+                className="w-full px-3 py-2 min-h-11 rounded-lg bg-surface border border-border text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-border-focus"
               />
             </div>
 
@@ -75,9 +92,12 @@ export default function NanoIdClient() {
                 type="number"
                 min={1}
                 max={50}
-                value={count || ''}
-                onChange={(e) => setCount(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-lg bg-surface border border-border text-sm font-mono"
+                value={count}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10);
+                  setCount(Number.isFinite(val) ? Math.max(1, Math.min(50, val)) : 1);
+                }}
+                className="w-full px-3 py-2 min-h-11 rounded-lg bg-surface border border-border text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-border-focus"
               />
             </div>
 
@@ -87,7 +107,7 @@ export default function NanoIdClient() {
                 id="nanoid-preset-select"
                 value={alphabetPreset}
                 onChange={(e) => setAlphabetPreset(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-surface border border-border text-sm"
+                className="w-full px-3 py-2 min-h-11 rounded-lg bg-surface border border-border text-sm focus:outline-none focus:ring-2 focus:ring-border-focus"
               >
                 <option value="default">Default URL-Safe (A-Za-z0-9_-)</option>
                 <option value="alphanumeric">Alphanumeric (A-Za-z0-9)</option>
@@ -98,11 +118,12 @@ export default function NanoIdClient() {
           </div>
 
           <button
+            type="button"
             id="nanoid-generate-btn"
             onClick={handleGenerate}
-            className="w-full py-3 rounded-xl bg-primary text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 transition"
+            className="w-full py-3 min-h-11 rounded-xl bg-primary text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
-            <RefreshCw className="w-5 h-5" />
+            <RefreshCw className="w-5 h-5" aria-hidden="true" />
             Generate NanoIDs
           </button>
         </div>
@@ -111,20 +132,20 @@ export default function NanoIdClient() {
         <div className="space-y-3 flex flex-col h-full">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-sm text-text">Generated NanoIDs</h3>
-            <CopyButton text={generatedIds.join("\n")} />
+            <CopyButton text={generatedIds.join("\n")} label="Copy All" />
           </div>
 
           {generatedIds.length > 0 ? (
-            <div className="space-y-2 overflow-auto flex-1">
+            <div className="space-y-2 overflow-auto flex-1" aria-live="polite">
               {generatedIds.map((id, index) => (
-                <div key={index} className="p-3 rounded-lg bg-bg border border-border flex items-center justify-between font-mono text-sm">
-                  <span className="text-emerald-700 dark:text-emerald-300 font-bold">{id}</span>
+                <div key={`${id}-${index}`} className="p-3 rounded-lg bg-bg border border-border flex items-center justify-between gap-2 font-mono text-sm">
+                  <span className="text-success font-bold break-all">{id}</span>
                   <CopyButton text={id} />
                 </div>
               ))}
             </div>
           ) : (
-            <div className="flex-1 flex items-center justify-center text-text-4 italic text-sm">
+            <div className="flex-1 flex items-center justify-center text-text-muted italic text-sm">
               Result will appear here...
             </div>
           )}

@@ -29,7 +29,7 @@ export function SessionRestoredBanner({ isVisible, onClear, onDismiss }: Session
           exit={{ opacity: 0, y: -20 }}
           role="status"
           aria-live="polite"
-          className="fixed top-20 left-1/2 -translate-x-1/2 z-toast bg-surface border border-blue/30 text-text p-4 rounded-2xl shadow-2xl flex items-center gap-4"
+          className="fixed bottom-24 right-4 md:bottom-6 md:right-6 z-toast max-w-[calc(100vw-2rem)] bg-surface border border-blue/30 text-text px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 sm:gap-4"
         >
           <p className="text-sm font-bold">Previous session restored.</p>
           <button onClick={onClear} className="text-sm font-bold underline text-blue hover:underline transition-colors">Clear</button>

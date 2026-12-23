@@ -1,7 +1,7 @@
 export const movePagesTool = {
   id: 'move-pages',
   name: 'Move PDF Pages',
-  desc: 'Drag and drop to move pages around in your PDF document.',
+  desc: 'Drag and drop PDF pages to move and reorder them visually, rotate or remove unwanted pages, and export locally in your browser.',
   href: '/pdf-tools/move-pages/',
   category: 'pdf',
   subCategory: 'Organize & Edit',

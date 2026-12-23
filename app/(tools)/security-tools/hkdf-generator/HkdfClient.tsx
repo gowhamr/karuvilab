@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { workerManager } from "@/src/workers/manager";
 import { Zap, AlertCircle } from "lucide-react";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
@@ -18,23 +18,38 @@ export default function HkdfClient() {
   const [b64Result, setB64Result] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const handleDerive = useCallback(async () => {
     if (!ikm) {
       setError("Input Keying Material (IKM) is required");
       return;
     }
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setIsProcessing(true);
     setError(null);
 
     try {
-      const res = await workerManager.run('hkdfDerive', [ikm, salt, info, hash, lengthBits]);
+      const res = await workerManager.run('hkdfDerive', [ikm, salt, info, hash, lengthBits], { signal: controller.signal });
+      if (controller.signal.aborted) return;
       setHexResult(res.hex);
       setB64Result(res.base64);
     } catch (err) {
+      if (controller.signal.aborted || (err instanceof Error && err.message === 'Task cancelled')) return;
       setError(err instanceof Error ? err.message : 'HKDF derivation failed');
     } finally {
-      setIsProcessing(false);
+      if (!controller.signal.aborted) {
+        setIsProcessing(false);
+      }
     }
   }, [ikm, salt, info, hash, lengthBits]);
 
@@ -104,17 +119,18 @@ export default function HkdfClient() {
 
           <button
             id="hkdf-derive-btn"
+            type="button"
             onClick={handleDerive}
             disabled={isProcessing}
-            className="w-full py-3 rounded-xl bg-primary text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 transition"
+            className="w-full min-h-11 py-3 rounded-xl bg-primary text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
-            <Zap className="w-5 h-5" />
+            <Zap className="w-5 h-5" aria-hidden="true" />
             {isProcessing ? 'Deriving Key...' : 'Derive HKDF Key'}
           </button>
 
           {error && (
-            <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-sm font-medium flex items-center gap-2">
-              <AlertCircle className="w-5 h-5" />
+            <div role="alert" className="p-4 rounded-xl bg-error/10 border border-error/20 text-error text-sm font-medium flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
               {error}
             </div>
           )}
@@ -122,7 +138,7 @@ export default function HkdfClient() {
       }
       output={
         (hexResult || b64Result) ? (
-          <div className="space-y-6 flex flex-col h-full">
+          <div className="space-y-6 flex flex-col h-full" aria-live="polite">
             {hexResult && (
               <ToolResultArea
                 label="Hex Encoded HKDF Key"

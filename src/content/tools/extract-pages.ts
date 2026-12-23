@@ -72,9 +72,9 @@ A professional extraction engine must detect annotations on the extracted page, 
 `,
   howTo: [
     "**Step 1:** Upload your source PDF document.",
-    "**Step 2:** Enter the specific page ranges you want to extract (e.g., '1-5, 8, 11-13').",
-    "**Step 3:** Click Extract. The engine will parse the Page Tree, isolate the dependencies, and package a new file.",
-    "**Step 4:** Download your newly extracted document."
+    "**Step 2:** Review the visual page thumbnails and remove any pages you do not want to keep (or drag and rotate pages as needed).",
+    "**Step 3:** Click 'Extract PDF Pages'. The local worker will copy only the kept pages and their shared dependencies into a new file.",
+    "**Step 4:** Download your newly extracted PDF document."
   ],
   faq: [
     {

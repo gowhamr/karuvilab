@@ -1,6 +1,5 @@
 "use client";
 import { useState, useCallback, useRef, useId } from "react";
-import { CATEGORIES } from "@/src/tool-registry";
 import { useObjectUrlManager } from "@/src/lib/hooks";
 import { useBatchStore, BatchItem, EMPTY_BATCH_ITEMS } from "@/src/store/useBatchStore";
 import { BatchQueue } from "@/components/ui/BatchQueue";
@@ -14,7 +13,6 @@ import { useWorkflowInput } from "@/src/lib/hooks/useWorkflowInput";
 import { useToast } from "@/components/ui/Toast";
 
 const toolId = "watermark-pdf";
-const cat = CATEGORIES.find(c => c.id === "pdf")!;
 
 export default function WatermarkPdfClient() {
   const textId = useId();
@@ -30,7 +28,6 @@ export default function WatermarkPdfClient() {
   const [color, setColor] = useState("#cc0000");
   const [angle, setAngle] = useState(45);
   const [scale, setScale] = useState(0.5); // For image scale
-  const imageRef = useRef<HTMLInputElement>(null);
 
   const [isProcessing, setIsProcessing] = useState(false);
   const processingRef = useRef(false);
@@ -134,7 +131,7 @@ export default function WatermarkPdfClient() {
     }
   }, []);
 
-  const inputClass = "w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all";
+  const inputClass = "w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all";
 
   return (
     <div className="space-y-8">
@@ -161,16 +158,20 @@ export default function WatermarkPdfClient() {
           <p className="text-xs text-text-4 font-medium">Configure the watermark for all selected PDFs</p>
         </div>
         
-        <div className="flex bg-bg p-1 rounded-xl border border-border">
+        <div className="flex bg-bg p-1 rounded-xl border border-border gap-1" role="group" aria-label="Watermark type">
           <button
+            type="button"
             onClick={() => setWatermarkType("text")}
-            className={`flex-1 px-4 py-2 rounded-lg text-sm font-bold transition-all ${watermarkType === "text" ? "bg-blue text-white shadow-md" : "text-text-3 hover:text-text-2"}`}
+            aria-pressed={watermarkType === "text"}
+            className={`flex-1 min-h-11 px-4 py-2 rounded-lg text-sm font-bold transition-all ${watermarkType === "text" ? "bg-primary text-white shadow-md" : "text-text-3 hover:text-text-2"}`}
           >
             Text
           </button>
           <button
+            type="button"
             onClick={() => setWatermarkType("image")}
-            className={`flex-1 px-4 py-2 rounded-lg text-sm font-bold transition-all ${watermarkType === "image" ? "bg-blue text-white shadow-md" : "text-text-3 hover:text-text-2"}`}
+            aria-pressed={watermarkType === "image"}
+            className={`flex-1 min-h-11 px-4 py-2 rounded-lg text-sm font-bold transition-all ${watermarkType === "image" ? "bg-primary text-white shadow-md" : "text-text-3 hover:text-text-2"}`}
           >
             Image
           </button>
@@ -183,9 +184,9 @@ export default function WatermarkPdfClient() {
           </div>
         ) : (
           <div className="space-y-1">
-            <label className="text-sm font-medium">Watermark Image</label>
+            <span className="text-sm font-medium block">Watermark Image</span>
             <DropZone
-              className="bg-bg border-border rounded-xl p-4 hover:border-blue transition-colors"
+              className="bg-bg border-border rounded-xl p-4 hover:border-primary transition-colors"
               onFilesSelected={(files) => {
                 const f = files[0];
                 if (f && (f.type === "image/png" || f.type === "image/jpeg" || f.name.endsWith(".png") || f.name.endsWith(".jpg"))) {
@@ -213,8 +214,8 @@ export default function WatermarkPdfClient() {
             <div className="space-y-1">
               <label htmlFor={colorId} className="text-sm font-medium">Color</label>
               <div className="flex items-center gap-2">
-                <input id={colorId} type="color" value={color} onChange={e => setColor(e.target.value)} className="w-10 h-10 rounded-xl border border-border cursor-pointer" />
-                <input type="text" className="flex-1 px-3 py-2 bg-bg border border-border rounded-xl font-mono text-sm focus:ring-2 focus:ring-blue outline-none" value={color} onChange={e => setColor(e.target.value)} />
+                <input id={colorId} type="color" value={color} onChange={e => setColor(e.target.value)} className="w-11 h-11 rounded-xl border border-border cursor-pointer" />
+                <input type="text" aria-label="Watermark hex color" className="flex-1 min-h-11 px-3 py-2 bg-bg border border-border rounded-xl font-mono text-sm focus:ring-2 focus:ring-primary outline-none" value={color} onChange={e => setColor(e.target.value)} />
               </div>
             </div>
           )}

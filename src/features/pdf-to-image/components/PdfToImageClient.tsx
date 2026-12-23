@@ -1,12 +1,11 @@
 "use client";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { EngineLoader } from "@/components/system/EngineLoader";
 import { DropZone } from "@/components/ui/DropZone";
 import { Loader2, Download, Settings2 } from "lucide-react";
 import { useObjectUrlManager } from "@/src/lib/hooks";
 import { logger } from "@/src/lib/logger";
 import { workerManager } from "@/src/workers/manager";
-import { useRef } from "react";
 
 interface ExtractedImage { url: string; width: number; height: number; page: number; }
 
@@ -21,6 +20,12 @@ export default function PdfToImageClient() {
   const { createUrl, revokeUrl } = useObjectUrlManager();
   const abortControllerRef = useRef<AbortController | null>(null);
 
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
   const cancelProcess = useCallback(() => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -32,7 +37,7 @@ export default function PdfToImageClient() {
   }, []);
 
   const checkLib = useCallback(() => {
-    return true; 
+    return typeof document !== "undefined" && typeof HTMLCanvasElement !== "undefined";
   }, []);
 
   const convert = async () => {
@@ -47,7 +52,7 @@ export default function PdfToImageClient() {
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
     const { signal } = abortController;
-    let pdf: any = null;
+    let pdf: { numPages: number; getPage: (n: number) => Promise<any>; destroy?: () => Promise<void> } | null = null;
 
     try {
       const pdfjsLib = await import("pdfjs-dist");
@@ -59,13 +64,15 @@ export default function PdfToImageClient() {
       if (pdfjsLib.GlobalWorkerOptions) {
         pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
       }
-      if ((pdfjsLib as any).default?.GlobalWorkerOptions) {
-        (pdfjsLib as any).default.GlobalWorkerOptions.workerSrc = workerUrl;
+      const libDefault = (pdfjsLib as unknown as { default?: { GlobalWorkerOptions?: { workerSrc: string } } }).default;
+      if (libDefault?.GlobalWorkerOptions) {
+        libDefault.GlobalWorkerOptions.workerSrc = workerUrl;
       }
 
       const bytes = await file.arrayBuffer();
-      pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
-      const totalPages = pdf.numPages;
+      const activePdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+      pdf = activePdf;
+      const totalPages = activePdf.numPages;
       const extracted: ExtractedImage[] = [];
 
       for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
@@ -73,7 +80,7 @@ export default function PdfToImageClient() {
         setProgress(`Rendering page ${pageNum} of ${totalPages}...`);
         setProgressPercent((pageNum / totalPages) * 100);
         
-        const page = await pdf.getPage(pageNum);
+        const page = await activePdf.getPage(pageNum);
         const viewport = page.getViewport({ scale: 2.0 }); 
         
         const canvas = document.createElement("canvas");
@@ -83,7 +90,7 @@ export default function PdfToImageClient() {
         canvas.width = viewport.width;
         canvas.height = viewport.height;
 
-        await page.render({ canvasContext: ctx, viewport, canvas: canvas as any }).promise;
+        await page.render({ canvasContext: ctx, viewport, canvas } as Parameters<typeof page.render>[0]).promise;
 
         const blob = await new Promise<Blob | null>((resolve) => {
           canvas.toBlob(resolve, `image/${format}`, 0.9);
@@ -97,20 +104,22 @@ export default function PdfToImageClient() {
             page: pageNum
           });
         }
+        await new Promise((r) => setTimeout(r, 0));
       }
 
       setImages(extracted);
       setProgress("");
       setProgressPercent(0);
       if (extracted.length === 0) setError("Failed to convert any pages.");
-    } catch (e: any) {
-      console.error("PDF to Image conversion error:", e);
-      setError(e?.message === "Cancelled" ? "Conversion cancelled." : (e?.message || "Failed to convert PDF pages."));
+    } catch (e: unknown) {
+      logger.error("PDF to Image conversion error", { error: e });
+      const msg = e instanceof Error ? e.message : "Failed to convert PDF pages.";
+      setError(msg === "Cancelled" ? "Conversion cancelled." : msg);
       setProgress("");
       setProgressPercent(0);
     } finally {
-      if (pdf) {
-        try { await pdf.destroy(); } catch (e) {}
+      if (pdf?.destroy) {
+        try { await pdf.destroy(); } catch { /* ignore */ }
       }
       setProcessing(false);
       abortControllerRef.current = null;
@@ -147,16 +156,16 @@ export default function PdfToImageClient() {
       
       const zipData = await workerManager.runZip(files, undefined, signal);
       
-      const blob = new Blob([zipData as any], { type: "application/zip" });
+      const blob = new Blob([zipData as BlobPart], { type: "application/zip" });
       const url = createUrl(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = `converted-pages.zip`;
       a.click();
-      
-    } catch (e: any) {
-      console.error("ZIP creation error:", e);
-      if (e.name !== "AbortError" && e.message !== "Cancelled") {
+    } catch (e: unknown) {
+      logger.error("ZIP creation error", { error: e });
+      const isAbort = e instanceof Error && (e.name === "AbortError" || e.message === "Cancelled");
+      if (!isAbort) {
         setError("Failed to create ZIP file.");
       }
     }
@@ -171,22 +180,24 @@ export default function PdfToImageClient() {
       <EngineLoader
         checkInit={checkLib}
         loadingMessage="Preparing PDF rendering engine..."
-        errorMessage="Failed to load PDF engine."
+        errorMessage="Canvas rendering is not supported in this browser."
       >
         <div className="bg-surface border border-border p-5 rounded-3xl shadow-sm space-y-6">
           <div className="flex items-center gap-4 border-b border-border pb-4">
-             <Settings2 className="w-5 h-5 text-blue" />
-             <h3 className="font-bold text-text uppercase tracking-widest text-sm">Conversion Settings</h3>
+            <Settings2 className="w-5 h-5 text-primary" />
+            <h3 className="font-bold text-text uppercase tracking-widest text-sm">Conversion Settings</h3>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div className="space-y-3">
-              <label className="text-xs font-bold text-text-3 uppercase tracking-widest block">Output Format</label>
-              <div className="flex bg-surface-2 p-1 rounded-xl">
+              <span className="text-xs font-bold text-text-3 uppercase tracking-widest block">Output Format</span>
+              <div className="flex bg-elevated p-1 rounded-xl gap-1" role="group" aria-label="Output image format">
                 {(["jpeg", "png"] as const).map((fmt) => (
                   <button
                     key={fmt}
+                    type="button"
                     onClick={() => setFormat(fmt)}
-                    className={`flex-1 py-2 text-xs font-bold uppercase tracking-widest rounded-lg transition-all ${format === fmt ? "bg-blue text-white shadow-md shadow-blue/20" : "text-text-3 hover:text-text hover:bg-surface-3"}`}
+                    aria-pressed={format === fmt}
+                    className={`flex-1 min-h-11 py-2 text-xs font-bold uppercase tracking-widest rounded-lg transition-all ${format === fmt ? "bg-primary text-white shadow-md shadow-primary/20" : "text-text-3 hover:text-text hover:bg-surface"}`}
                   >
                     {fmt.toUpperCase()}
                   </button>
@@ -198,8 +209,8 @@ export default function PdfToImageClient() {
 
         <DropZone
           onFilesSelected={(files) => {
-            const f = files instanceof FileList ? files[0] : files[0];
-            if (f) { setFile(f); setImages([]); }
+            const f = files[0];
+            if (f) { setFile(f); setImages([]); setError(""); }
           }}
           accept=".pdf,application/pdf"
           title={file ? file.name : "Drop a PDF here or click to select"}
@@ -207,19 +218,23 @@ export default function PdfToImageClient() {
           icon={<div className="text-4xl">{file ? "📄" : "🖼️"}</div>}
         />
 
-        {error && <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-xl text-red-600 text-sm font-bold">{error}</div>}
+        {error && (
+          <div role="alert" className="p-4 bg-error/10 border border-error/20 rounded-xl text-error text-sm font-bold">
+            {error}
+          </div>
+        )}
         
         {progress && (
-          <div className="p-4 bg-surface border border-border rounded-xl space-y-3">
+          <div role="status" aria-live="polite" className="p-4 bg-surface border border-border rounded-xl space-y-3">
             <div className="text-sm text-text-3 flex items-center gap-2 font-bold uppercase tracking-widest">
-              <Loader2 className="w-4 h-4 animate-spin text-blue" />
+              <Loader2 className="w-4 h-4 animate-spin text-primary" />
               {progress}
             </div>
             {progressPercent > 0 && (
-              <div className="w-full bg-surface-2 rounded-full h-1.5 overflow-hidden">
-                <div 
-                  className="bg-blue h-1.5 rounded-full transition-all duration-300" 
-                  style={{ width: `${progressPercent}%` }} 
+              <div className="w-full bg-elevated rounded-full h-1.5 overflow-hidden">
+                <div
+                  className="bg-primary h-1.5 w-full origin-left rounded-full transition-transform duration-300"
+                  style={{ transform: `scaleX(${Math.max(0, Math.min(100, progressPercent)) / 100})` }}
                 />
               </div>
             )}
@@ -228,17 +243,19 @@ export default function PdfToImageClient() {
 
         <div className="flex gap-4">
           <button
+            type="button"
             onClick={convert}
             disabled={!file || processing}
-            className="flex-1 py-4 bg-blue text-white font-black uppercase tracking-widest rounded-2xl hover:opacity-90 active:scale-95 transition-all disabled:opacity-40 disabled:scale-100 shadow-lg shadow-blue/20"
+            className="flex-1 min-h-12 py-4 bg-primary text-white font-black uppercase tracking-widest rounded-2xl hover:opacity-90 active:scale-95 transition-all disabled:opacity-40 disabled:scale-100 shadow-lg shadow-primary/20"
           >
             {processing ? "Converting…" : "Convert to Images"}
           </button>
           
           {processing && (
             <button
+              type="button"
               onClick={cancelProcess}
-              className="px-8 py-4 bg-red-500/10 text-red-500 border border-red-500/20 font-black uppercase tracking-widest rounded-2xl hover:bg-red-500/20 active:scale-95 transition-all"
+              className="min-h-12 px-8 py-4 bg-error/10 text-error border border-error/20 font-black uppercase tracking-widest rounded-2xl hover:bg-error/20 active:scale-95 transition-all"
             >
               Cancel
             </button>
@@ -248,11 +265,12 @@ export default function PdfToImageClient() {
         {images.length > 0 && (
           <div className="bg-surface border border-border p-5 rounded-4xl shadow-sm space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-black text-text-2 text-xs uppercase tracking-widest-lg">{images.length} page{images.length !== 1 ? "s" : ""} converted</h2>
-              <button 
-                onClick={downloadAll} 
+              <h2 className="font-black text-text-2 text-xs uppercase tracking-widest">{images.length} page{images.length !== 1 ? "s" : ""} converted</h2>
+              <button
+                type="button"
+                onClick={downloadAll}
                 disabled={processing}
-                className="flex items-center gap-2 px-4 py-2 bg-blue text-white text-tiny font-bold uppercase tracking-widest-sm rounded-xl hover:opacity-90 transition-all shadow-md shadow-blue/10 disabled:opacity-50"
+                className="min-h-11 flex items-center gap-2 px-4 py-2 bg-primary text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:opacity-90 transition-all shadow-md shadow-primary/10 disabled:opacity-50"
               >
                 <Download className="w-3.5 h-3.5" /> Download All
               </button>
@@ -260,17 +278,18 @@ export default function PdfToImageClient() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {images.map((img, i) => (
                 <div key={i} className="bg-bg border border-border rounded-2xl overflow-hidden group flex flex-col">
-                  <div className="aspect-[1/1.4] bg-white flex items-center justify-center p-2 relative overflow-hidden">
+                  <div className="aspect-[1/1.4] bg-surface flex items-center justify-center p-2 relative overflow-hidden">
                     <img src={img.url} alt={`Converted page ${img.page}`} className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-500" />
                   </div>
                   <div className="p-3 bg-surface border-t border-border space-y-2 mt-auto">
-                    <p className="text-tiny font-bold text-text-4 uppercase tracking-tighter">Page {img.page}</p>
-                    <a 
-                      href={img.url} 
-                      download={`page-${img.page}.${format}`} 
-                      className="inline-flex items-center gap-1.5 text-tiny font-black text-blue uppercase tracking-widest hover:underline"
+                    <p className="text-xs font-bold text-text-4 uppercase tracking-tight">Page {img.page}</p>
+                    <a
+                      href={img.url}
+                      download={`page-${img.page}.${format}`}
+                      aria-label={`Download page ${img.page} as ${format.toUpperCase()}`}
+                      className="min-h-11 inline-flex items-center gap-1.5 text-xs font-black text-primary uppercase tracking-wider hover:underline"
                     >
-                      <Download size={10} /> Download
+                      <Download className="w-3.5 h-3.5" /> Download
                     </a>
                   </div>
                 </div>

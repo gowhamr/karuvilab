@@ -2,23 +2,19 @@ import { ToolEntry } from '../types';
 
 export const sqlFormatter: ToolEntry = {
   "id": "sql-formatter",
-  "name": "Sql Formatter",
-  "desc": "Beautify and format complex SQL queries to improve readability.",
+  "name": "SQL Formatter",
+  "desc": "Format and beautify SQL queries directly in your browser with configurable 2- or 4-space indentation and uppercase or lowercase keyword styling.",
   "href": "/developer-tools/sql-formatter/",
   "category": "developer",
   "subCategory": "Formatters & Minifiers",
-  "icon": null,
-  "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "sql formatter",
+    "sql beautifier",
     "developer"
   ],
-  "input": null,
-  "output": null,
-  "related": [],
+  "related": ["json-formatter", "xml-formatter", "yaml-json-converter", "code-formatter"],
   "requiresNetwork": false
 };

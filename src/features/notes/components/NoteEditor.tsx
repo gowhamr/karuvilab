@@ -13,6 +13,7 @@ import { useAutoSave } from "../hooks/useAutoSave";
 import { renderMarkdown, generateId, formatFullDate } from "../utils";
 import { cn } from "@/src/lib/utils";
 import { useToast } from "@/components/ui/Toast";
+import { copyToClipboard } from "@/src/lib/clipboard";
 
 import { NoteHeader } from "./NoteHeader";
 import { NotePasswordGate } from "./NotePasswordGate";
@@ -20,6 +21,23 @@ import { useSpeechRecognition } from "../hooks/useSpeechRecognition";
 import { DrawingModal } from "./DrawingModal";
 import { OCRButton } from "./OCRButton";
 import { Mic, MicOff, PenTool } from "lucide-react";
+
+const EDITOR_FONT_CLASSES: Record<number, string> = {
+  12: "text-xs",
+  14: "text-sm",
+  16: "text-base",
+  18: "text-lg",
+  20: "text-xl",
+  22: "text-xl",
+  24: "text-2xl",
+};
+
+function getEditorFontClass(fontSize: number): string {
+  const nearest = Object.keys(EDITOR_FONT_CLASSES)
+    .map(Number)
+    .reduce((prev, curr) => (Math.abs(curr - fontSize) < Math.abs(prev - fontSize) ? curr : prev), 14);
+  return EDITOR_FONT_CLASSES[nearest] ?? "text-sm";
+}
 
 export function NoteEditor() {
   const notes = useNotesStore(state => state.notes);
@@ -104,9 +122,14 @@ export function NoteEditor() {
     }
   }, [initialNote]);
 
-  useAutoSave(localNote, (note) => {
-    if (note) updateNote(note);
-  });
+  const autoSaveStatus = useAutoSave(
+    localNote,
+    async (note) => {
+      if (note) await updateNote(note);
+    },
+    undefined,
+    localNote?.id ?? null
+  );
 
   useEffect(() => {
     if (isPreview && localNote && !localNote.isChecklist) {
@@ -170,13 +193,17 @@ export function NoteEditor() {
     }
   };
 
-  const handleCopyCiphertext = () => {
+  const handleCopyCiphertext = async () => {
     if (!localNote.encryptedData) {
       toast("Note is not encrypted or missing data.", "error");
       return;
     }
-    navigator.clipboard.writeText(localNote.encryptedData);
-    toast("Ciphertext copied to clipboard!", "success");
+    const ok = await copyToClipboard(localNote.encryptedData);
+    if (ok) {
+      toast("Ciphertext copied to clipboard!", "success");
+    } else {
+      toast("Clipboard access blocked. Use Export & Share menu to view/copy ciphertext.", "warn");
+    }
   };
 
 
@@ -218,12 +245,15 @@ export function NoteEditor() {
   return (
     <Dialog.Root open={!!selectedNoteId} onOpenChange={(open) => !open && setSelectedNoteId(null)}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-modal-backdrop bg-bg/60 backdrop-blur-sm animate-in fade-in duration-300" />
+        <Dialog.Overlay className="fixed inset-0 z-modal-backdrop bg-bg/60 backdrop-blur-sm" />
         
         <Dialog.Content className={cn(
           "fixed z-modal bg-surface border border-border shadow-2xl overflow-hidden flex flex-col transition-all duration-300 outline-none",
           "inset-0 md:inset-10 lg:inset-20 md:rounded-4xl md:max-w-4xl md:mx-auto"
         )}>
+          <Dialog.Title className="sr-only">
+            {localNote.title || "Note Editor"}
+          </Dialog.Title>
           {localNote.isEncrypted && !isUnlocked ? (
             <NotePasswordGate 
               isEncrypted={true}
@@ -281,7 +311,9 @@ export function NoteEditor() {
               />
 
               <div className="flex-1 overflow-y-auto p-6 md:p-10 space-y-8 custom-scrollbar">
+                <label htmlFor="note-editor-title" className="sr-only">Note Title</label>
                 <input
+                  id="note-editor-title"
                   type="text"
                   value={localNote.title}
                   onChange={(e) => handleChange({ title: e.target.value })}
@@ -293,48 +325,59 @@ export function NoteEditor() {
                   {localNote.isChecklist ? (
                     <div className="space-y-3">
                       {localNote.checklistItems.map((item) => (
-                        <div key={item.id} className="flex items-center gap-3 group animate-in slide-in-from-left-4 duration-200">
+                        <div key={item.id} className="flex items-center gap-3 group">
                           <button
+                            type="button"
                             onClick={() => handleUpdateChecklistItem(item.id, { checked: !item.checked })}
                             aria-label={item.checked ? "Uncheck item" : "Check item"}
+                            aria-pressed={item.checked}
                             className={cn(
-                              "w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all",
-                              item.checked ? "bg-blue border-blue text-white shadow-md shadow-blue/20" : "border-border hover:border-blue/50"
+                              "min-w-11 min-h-11 flex items-center justify-center rounded-xl transition-all"
                             )}
                           >
-                            {item.checked && <CheckSquare size={14} />}
+                            <span
+                              className={cn(
+                                "w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all",
+                                item.checked ? "bg-primary border-primary text-light-text shadow-md" : "border-border hover:border-primary/50"
+                              )}
+                            >
+                              {item.checked && <CheckSquare size={14} aria-hidden="true" />}
+                            </span>
                           </button>
                           <input
                             type="text"
+                            aria-label="Checklist item text"
                             value={item.text}
                             onChange={(e) => handleUpdateChecklistItem(item.id, { text: e.target.value })}
                             placeholder="List item..."
                             className={cn(
-                              "flex-1 bg-transparent outline-none border-none text-lg transition-all",
+                              "flex-1 min-h-11 bg-transparent outline-none border-none text-lg transition-all",
                               item.checked ? "text-text-4 line-through italic" : "text-text"
                             )}
                           />
                           <button
+                            type="button"
                             onClick={() => handleRemoveChecklistItem(item.id)}
                             aria-label="Remove checklist item"
-                            className="p-2 text-text-4 hover:text-error opacity-0 group-hover:opacity-100 transition-all"
+                            className="min-w-11 min-h-11 flex items-center justify-center p-2 text-text-4 hover:text-error opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-all"
                           >
-                            <Trash size={14} />
+                            <Trash size={14} aria-hidden="true" />
                           </button>
                         </div>
                       ))}
                       <button
+                        type="button"
                         onClick={handleAddChecklistItem}
                         aria-label="Add new checklist item"
-                        className="flex items-center gap-3 text-blue hover:bg-blue/5 px-2 py-2 rounded-xl transition-all w-full text-left font-bold text-sm"
+                        className="min-h-11 flex items-center gap-3 text-primary hover:bg-primary/5 px-3 py-2 rounded-xl transition-all w-full text-left font-bold text-sm"
                       >
-                        <Plus size={18} />
+                        <Plus size={18} aria-hidden="true" />
                         Add Item
                       </button>
                     </div>
                   ) : isPreview ? (
                     <div 
-                      className="prose prose-invert max-w-none text-lg text-text-2"
+                      className="prose dark:prose-invert max-w-none text-lg text-text-2"
                       dangerouslySetInnerHTML={{ __html: previewHtml || "Nothing to preview..." }}
                     />
                   ) : (
@@ -343,16 +386,19 @@ export function NoteEditor() {
                       <div className="absolute top-2 right-2 flex items-center gap-2 z-content">
                         {speechSupported && (
                           <button
+                            type="button"
                             onClick={toggleListening}
+                            aria-label={isListening ? "Stop voice dictation" : "Start voice dictation"}
+                            aria-pressed={isListening}
                             className={cn(
-                              "p-2 rounded-xl backdrop-blur-md border transition-all",
+                              "min-w-11 min-h-11 flex items-center justify-center p-2 rounded-xl backdrop-blur-md border transition-all",
                               isListening 
-                                ? "bg-error/20 border-error/50 text-error shadow-[0_0_15px_rgba(239,68,68,0.3)] animate-pulse" 
-                                : "bg-surface/50 border-border text-text-muted hover:text-text hover:bg-surface"
+                                ? "bg-error/20 border-error/50 text-error motion-safe:animate-pulse" 
+                                : "bg-surface/50 border-border text-text-3 hover:text-text hover:bg-surface"
                             )}
                             title={isListening ? "Stop Voice Note" : "Start Voice Note"}
                           >
-                            {isListening ? <MicOff size={16} /> : <Mic size={16} />}
+                            {isListening ? <MicOff size={16} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}
                           </button>
                         )}
                         <OCRButton 
@@ -363,21 +409,28 @@ export function NoteEditor() {
                           }}
                         />
                         <button
+                          type="button"
                           onClick={() => setIsDrawingModalOpen(true)}
-                          className="p-2 rounded-xl backdrop-blur-md bg-surface/50 border border-border text-text-muted hover:text-text hover:bg-surface transition-all"
+                          aria-label="Add hand-drawn sketch"
+                          className="min-w-11 min-h-11 flex items-center justify-center p-2 rounded-xl backdrop-blur-md bg-surface/50 border border-border text-text-3 hover:text-text hover:bg-surface transition-all"
                           title="Add Sketch"
                         >
-                          <PenTool size={16} />
+                          <PenTool size={16} aria-hidden="true" />
                         </button>
                       </div>
 
                       <div className="w-full">
+                        <label htmlFor="note-editor-content" className="sr-only">Note Content</label>
                         <textarea
+                          id="note-editor-content"
                           value={localNote.content}
                           onChange={(e) => handleChange({ content: e.target.value })}
                           placeholder="Start writing your thoughts... (Markdown supported)"
-                          className={`w-full h-full bg-transparent outline-none border-none text-lg text-text-2 leading-relaxed resize-none min-h-[400px] pt-12 ${wordWrap ? '' : 'whitespace-pre overflow-x-auto'}`}
-                          style={{ fontSize: `${fontSize}px` }}
+                          className={cn(
+                            "w-full h-full bg-transparent outline-none border-none text-text-2 leading-relaxed resize-none min-h-[400px] pt-14",
+                            getEditorFontClass(fontSize),
+                            wordWrap ? "" : "whitespace-pre overflow-x-auto"
+                          )}
                         />
                       </div>
                     </div>
@@ -387,36 +440,56 @@ export function NoteEditor() {
 
               <div className="px-6 py-4 border-t border-border/50 bg-bg/30 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Hash size={14} className="text-text-4" />
+                  <Hash size={14} className="text-text-4" aria-hidden="true" />
                   {localNote.tags.map((tag) => (
                     <span 
                       key={tag} 
-                      className="flex items-center gap-1 px-2 py-1 bg-blue/5 text-blue text-xs font-black rounded-lg uppercase tracking-widest border border-blue/10 group animate-in zoom-in-75"
+                      className="flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary text-xs font-black rounded-lg uppercase tracking-widest border border-primary/20 group"
                     >
                       {tag}
-                      <button onClick={() => handleRemoveTag(tag)} aria-label={`Remove tag ${tag}`} className="hover:text-error">
-                        <X size={10} />
+                      <button type="button" onClick={() => handleRemoveTag(tag)} aria-label={`Remove tag ${tag}`} className="hover:text-error p-1">
+                        <X size={12} aria-hidden="true" />
                       </button>
                     </span>
                   ))}
+                  <label htmlFor="note-add-tag" className="sr-only">Add tag</label>
                   <input
+                    id="note-add-tag"
                     type="text"
                     value={newTag}
                     onChange={(e) => setNewTag(e.target.value)}
                     onKeyDown={handleAddTag}
                     placeholder="Add tag..."
-                    className="bg-transparent text-tiny font-bold uppercase tracking-widest-sm text-text outline-none w-20 placeholder:text-text-4"
+                    className="bg-transparent text-tiny font-bold uppercase tracking-widest-sm text-text outline-none w-24 min-h-11 placeholder:text-text-4"
                   />
                 </div>
 
                 <div className="flex items-center justify-between md:justify-end gap-6">
                   <span className="text-xs font-bold text-text-4 uppercase tracking-widest flex items-center gap-2">
-                    <Sparkles size={12} className="text-blue" />
+                    <Sparkles size={12} className="text-primary" aria-hidden="true" />
                     Updated {formatFullDate(localNote.updatedAt)}
                   </span>
-                  <div className="flex items-center gap-1.5 text-text-4">
-                    <CheckSquare size={14} className="text-success" />
-                    <span className="text-xs font-bold uppercase tracking-widest">Saved</span>
+                  <div className="flex items-center gap-1.5 text-text-4" aria-live="polite">
+                    <CheckSquare
+                      size={14}
+                      className={cn(
+                        autoSaveStatus === "error"
+                          ? "text-error"
+                          : autoSaveStatus === "saving" || autoSaveStatus === "unsaved"
+                          ? "text-warning"
+                          : "text-success"
+                      )}
+                      aria-hidden="true"
+                    />
+                    <span className="text-xs font-bold uppercase tracking-widest">
+                      {autoSaveStatus === "saving"
+                        ? "Saving..."
+                        : autoSaveStatus === "unsaved"
+                        ? "Unsaved"
+                        : autoSaveStatus === "error"
+                        ? "Save Error"
+                        : "Saved"}
+                    </span>
                   </div>
                 </div>
               </div>

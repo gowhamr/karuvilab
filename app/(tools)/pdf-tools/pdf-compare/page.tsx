@@ -18,52 +18,52 @@ export default function Page() {
     <ToolShell 
       toolId={toolId} 
       title="Compare PDFs"
-      description="Visually highlight the differences between two PDF documents."
+      description="Extract and compare text differences between two PDF documents locally."
       category={cat}
     >
       <PdfCompareClientWrapper />
 
-      <LearningHub title="Understanding PDF Diffing Algorithms">
+      <LearningHub title="Understanding PDF Text Diffing">
         
-        <LearningSection type="architecture" title="Why Comparing PDFs is Hard">
-          <p>When a programmer compares two source code files, the computer simply runs a string comparison algorithm (like Myers Diff) on the text. PDFs, however, are complex visual layout documents.</p>
-          <p className="mt-2">If a lawyer changes the font size of a contract by 1pt, the actual text strings inside the file remain identical, but the visual layout has shifted. A simple text diff would miss this entirely.</p>
+        <LearningSection type="architecture" title="Text Extraction Before Diffing">
+          <p>Unlike plain source-code files, PDFs store glyphs and positioned text runs inside page content streams rather than simple newline-delimited strings.</p>
+          <p className="mt-2">Before comparing two documents, the tool extracts the readable text content from each page of both PDFs in order, normalizing it into comparable line sequences.</p>
         </LearningSection>
         
-        <LearningSection type="algorithm" title="Visual Pixel Comparison">
-          <p>The most reliable way to compare two PDFs is to rasterize them into images and mathematically compare the exact pixel values at every coordinate.</p>
-          <p className="mt-2">This tool uses a <strong>Pixel Matching algorithm</strong> (similar to <code>pixelmatch</code>) that analyzes the RGB values of both documents. When it detects a mismatch between Pixel A and Pixel B, it paints that coordinate bright red, ensuring no sneaky visual changes slip by.</p>
+        <LearningSection type="algorithm" title="Line and Character-Level Diffing">
+          <p>Once text is extracted from both documents, a line-level diff algorithm identifies added, removed, and unchanged lines across the Original and Modified files.</p>
+          <p className="mt-2">Paired modifications also run a bounded character-level diff so small edits—like a changed number, date, or clause word—stand out inside Split or Unified view, with an option to ignore whitespace changes.</p>
         </LearningSection>
 
         <LearningSection type="performance" title="Web Worker Execution">
-          <p>Comparing high-resolution images pixel-by-pixel requires looping over millions of data points per page.</p>
-          <p className="mt-2">If we ran this loop on the main browser thread, the entire webpage would freeze. By running this intensive pixel matching algorithm in a background Web Worker, we keep the UI thread unblocked even when you are comparing dozens of pages.</p>
+          <p>Parsing PDF streams and computing diffs across long documents can take significant CPU time.</p>
+          <p className="mt-2">By offloading PDF text extraction and line diff computation to background Web Workers with abort support, the main UI thread stays responsive and your files never leave your browser.</p>
         </LearningSection>
 
         <LearningSection type="general" title="Check Your Knowledge" fullWidth>
           <QuizWidget 
             questions={[
               {
-                question: "Why is a visual pixel diff more secure than a text diff for legal documents?",
+                question: "What happens if you compare two scanned PDFs that contain only flat images and no OCR text layer?",
                 options: [
-                  "Because it is faster.",
-                  "Because a text diff might miss a change in font size, color, or image replacement that alters the document's meaning.",
-                  "Because text diffs require passwords.",
-                  "Because pixels take up less memory."
+                  "The tool performs automatic cloud OCR.",
+                  "No text differences will be detected because there is no embedded text stream to extract.",
+                  "The browser crashes immediately.",
+                  "It converts both PDFs into Word files first."
                 ],
                 correctIndex: 1,
-                explanation: "In a PDF, an attacker could hide a clause by making the text white or changing the layout. A visual diff catches exactly what the human eye would (or wouldn't) see."
+                explanation: "This tool compares extracted text streams. Image-only scans require an embedded OCR text layer before text diffing can detect changes."
               },
               {
-                question: "How does the tool prevent the browser from freezing during the comparison?",
+                question: "How does the tool keep the browser responsive while extracting text and computing diffs?",
                 options: [
                   "It uploads the files to a server.",
                   "It only compares the first paragraph.",
-                  "It offloads the heavy pixel-looping mathematics to a background Web Worker thread.",
-                  "It compresses the PDFs first."
+                  "It offloads PDF text extraction and diff computation to background Web Workers.",
+                  "It disables scrolling during comparison."
                 ],
                 correctIndex: 2,
-                explanation: "Web Workers allow browsers to run heavy CPU tasks in the background without interrupting the user interface."
+                explanation: "Web Workers allow browsers to run heavy PDF parsing and diff tasks in the background without blocking the UI thread."
               }
             ]}
           />

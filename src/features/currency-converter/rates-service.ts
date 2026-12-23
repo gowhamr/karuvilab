@@ -125,8 +125,8 @@ async function fetchFromFrankfurter(base: string): Promise<{ data: RatesData; la
   const now = Date.now();
   return {
     data: {
-      base,
-      rates: json.rates,
+      base: base.toUpperCase(),
+      rates: { ...json.rates, [base.toUpperCase()]: 1 },
       timestamp: now,
       source: 'fallback',
       expiresAt: now + FRESH_DURATION,

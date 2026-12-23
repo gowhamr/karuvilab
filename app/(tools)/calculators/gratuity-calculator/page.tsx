@@ -29,7 +29,7 @@ export default function Page() {
         
         <LearningSection type="api" title="The Official Formula">
           <p>If your company is covered under the Act, the formula is legally defined as:</p>
-          <pre className="bg-surface-2 p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>Gratuity = (15 / 26) * Last Drawn Salary * Years of Service</code></pre>
+          <pre className="bg-elevated p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>Gratuity = (15 / 26) * Last Drawn Salary * Years of Service</code></pre>
           <ul className="list-disc pl-5 mt-2 space-y-1">
             <li><strong>Last Drawn Salary:</strong> This only includes your Basic Salary plus Dearness Allowance (DA). It legally cannot include HRA, bonuses, or other special allowances.</li>
             <li><strong>15 / 26:</strong> You are paid for 15 days of wages for every year of service. The law specifically considers a working month to be 26 days (excluding 4 Sundays), not 30 days.</li>

@@ -1,6 +1,5 @@
 "use client";
 import { useState, useCallback } from "react";
-import { CATEGORIES } from "@/src/tool-registry";
 import { useObjectUrlManager } from "@/src/lib/hooks";
 import { DropZone } from "@/components/ui/DropZone";
 import { PrivacyBadge } from "@/components/system/PrivacyBadge";
@@ -8,6 +7,7 @@ import { workerManager } from "@/src/workers/manager";
 import { formatError } from "@/src/lib/formatError";
 import { Loader2, Download, Paperclip } from "lucide-react";
 import { workerOrchestrator } from "@/src/engine/workers/WorkerOrchestrator";
+import { logger } from "@/src/lib/logger";
 
 interface Attachment {
   filename: string;
@@ -71,12 +71,17 @@ export default function PdfAttachmentsClient() {
     try {
       const zipData: Record<string, Uint8Array> = {};
       const transferList: ArrayBuffer[] = [];
+      const seenNames = new Map<string, number>();
       for (const att of attachments) {
-        zipData[att.filename] = att.content;
-        // Do NOT transfer buffer away if we want user to be able to re-download individual files,
-        // but fflate copies it synchronously anyway so transferring is safe, wait actually if we transfer it,
-        // the original Uint8Array is empty. So we'll slice a copy to transfer.
-        transferList.push((att.content.buffer as ArrayBuffer).slice(0)); 
+        const count = seenNames.get(att.filename) ?? 0;
+        seenNames.set(att.filename, count + 1);
+        const uniqueName = count === 0 ? att.filename : `${count}-${att.filename}`;
+        const copyBuf = att.content.buffer.slice(
+          att.content.byteOffset,
+          att.content.byteOffset + att.content.byteLength
+        ) as ArrayBuffer;
+        zipData[uniqueName] = new Uint8Array(copyBuf);
+        transferList.push(copyBuf);
       }
       
       const zipBytes = await workerOrchestrator.dispatch<Uint8Array>(
@@ -91,9 +96,9 @@ export default function PdfAttachmentsClient() {
       a.href = url;
       a.download = `${file?.name.replace(/\.pdf$/i, "")}-attachments.zip`;
       a.click();
-      revokeUrl(url);
-    } catch (e: any) {
-      console.error("Failed to create ZIP:", e);
+      setTimeout(() => revokeUrl(url), 1000);
+    } catch (e: unknown) {
+      logger.error("Failed to create ZIP", { toolId: "pdf-attachments", error: e });
       setError("Failed to create ZIP archive.");
     } finally {
       setIsZipping(false);
@@ -110,52 +115,54 @@ export default function PdfAttachmentsClient() {
         multiple={false}
         title={file ? file.name : "Drop a PDF here or click to select"}
         description={file ? `${(file.size / 1024).toFixed(0)} KB` : "Extract embedded files/attachments from PDF"}
-        icon={<div className="text-4xl">{file ? "📄" : "📎"}</div>}
+        icon={<div className="text-4xl" aria-hidden="true">{file ? "📄" : "📎"}</div>}
       />
 
       {error && (
-        <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-xl text-red-600 text-sm font-bold">
+        <div role="alert" className="p-4 bg-error/10 border border-error/20 rounded-xl text-error text-sm font-bold">
           {error}
         </div>
       )}
 
       {isProcessing && (
-        <div className="p-4 bg-surface border border-border rounded-xl flex items-center justify-center gap-3 text-sm text-text-3 font-bold uppercase tracking-widest">
-          <Loader2 className="w-4 h-4 animate-spin text-blue" />
+        <div role="status" aria-live="polite" className="p-4 bg-surface border border-border rounded-xl flex items-center justify-center gap-3 text-sm text-text-3 font-bold uppercase tracking-widest">
+          <Loader2 className="w-4 h-4 animate-spin text-primary" aria-hidden="true" />
           {progressText}
         </div>
       )}
 
       {attachments.length > 0 && (
-        <div className="bg-surface border border-border p-5 rounded-4xl shadow-sm space-y-4">
+        <div aria-live="polite" className="bg-surface border border-border p-5 rounded-4xl shadow-sm space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-black text-text-2 text-xs uppercase tracking-widest-lg">{attachments.length} attachment{attachments.length !== 1 ? "s" : ""} found</h2>
-            <button 
+            <h2 className="font-black text-text-2 text-xs uppercase tracking-widest-lg tabular-nums">{attachments.length} attachment{attachments.length !== 1 ? "s" : ""} found</h2>
+            <button
+              type="button"
               onClick={downloadAll} 
               disabled={isZipping}
-              className="flex items-center gap-2 px-4 py-2 bg-blue text-white text-tiny font-bold uppercase tracking-widest-sm rounded-xl hover:opacity-90 transition-all shadow-md shadow-blue/10 disabled:opacity-50"
+              className="min-h-11 flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground text-tiny font-bold uppercase tracking-widest-sm rounded-xl hover:opacity-90 transition-opacity shadow-md disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
-              {isZipping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+              {isZipping ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Download className="w-3.5 h-3.5" aria-hidden="true" />}
               {isZipping ? "Zipping..." : "Download All as ZIP"}
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {attachments.map((att, i) => (
               <div key={i} className="bg-bg border border-border rounded-2xl p-4 flex items-center gap-4 group">
-                <div className="w-12 h-12 bg-surface border border-border rounded-xl flex flex-shrink-0 items-center justify-center text-text-3 group-hover:text-blue transition-colors">
-                  <Paperclip className="w-5 h-5" />
+                <div className="w-12 h-12 bg-surface border border-border rounded-xl flex flex-shrink-0 items-center justify-center text-text-3 group-hover:text-primary transition-colors">
+                  <Paperclip className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-text-2 truncate" title={att.filename}>{att.filename}</p>
-                  <p className="text-xs text-text-4 font-medium">{(att.content.byteLength / 1024).toFixed(1)} KB</p>
+                  <p className="text-xs text-text-4 font-medium tabular-nums">{(att.content.byteLength / 1024).toFixed(1)} KB</p>
                 </div>
                 <a 
                   href={att.url} 
                   download={att.filename}
-                  className="w-10 h-10 bg-blue/10 hover:bg-blue text-blue hover:text-white rounded-full flex flex-shrink-0 items-center justify-center transition-all"
-                  title="Download"
+                  aria-label={`Download ${att.filename}`}
+                  className="w-11 h-11 bg-primary/10 hover:bg-primary text-primary hover:text-primary-foreground rounded-full flex flex-shrink-0 items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                  title={`Download ${att.filename}`}
                 >
-                  <Download className="w-4 h-4" />
+                  <Download className="w-4 h-4" aria-hidden="true" />
                 </a>
               </div>
             ))}

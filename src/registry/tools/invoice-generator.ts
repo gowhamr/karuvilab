@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const invoiceGenerator: ToolEntry = {
   "id": "invoice-generator",
   "name": "Invoice Generator",
-  "desc": "Build professional custom invoices and download them as PDFs.",
+  "desc": "Create itemized invoices with custom currency, tax, discount, and logo branding, then download formatted A4 PDFs locally in your browser.",
   "href": "/calculators/invoice-generator/",
   "category": "calculators",
   "icon": null,

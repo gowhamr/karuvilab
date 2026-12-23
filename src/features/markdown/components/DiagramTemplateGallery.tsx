@@ -198,9 +198,23 @@ export function DiagramTemplateGallery({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-modal flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-xs">
-          {/* Backdrop Click */}
-          <div className="absolute inset-0" onClick={onClose} />
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mermaid Diagram Gallery"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") onClose();
+          }}
+          className="fixed inset-0 z-modal flex items-center justify-center p-3 sm:p-6 bg-bg/80 backdrop-blur-xs"
+        >
+          {/* Backdrop Dismiss */}
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Close diagram gallery"
+            className="absolute inset-0 w-full h-full cursor-default"
+            onClick={onClose}
+          />
 
           {/* Modal Container */}
           <m.div

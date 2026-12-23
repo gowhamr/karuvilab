@@ -93,9 +93,9 @@ function TreeNode({ value, depth = 0, maxAutoExpandDepth = 10 }: TreeNodeProps) 
   const [showAll, setShowAll] = useState(false);
 
   if (value === null) return <span className="text-text-4">null</span>;
-  if (typeof value === "boolean") return <span className="text-blue font-bold">{String(value)}</span>;
-  if (typeof value === "number") return <span className="text-emerald-500 font-mono">{value}</span>;
-  if (typeof value === "string") return <span className="text-amber-500">"{value}"</span>;
+  if (typeof value === "boolean") return <span className="text-primary font-bold">{String(value)}</span>;
+  if (typeof value === "number") return <span className="text-success font-mono">{value}</span>;
+  if (typeof value === "string") return <span className="text-warning">&quot;{value}&quot;</span>;
 
   if (Array.isArray(value)) {
     if (value.length === 0) return <span className="text-text-3">[]</span>;
@@ -105,16 +105,19 @@ function TreeNode({ value, depth = 0, maxAutoExpandDepth = 10 }: TreeNodeProps) 
     return (
       <span className="font-mono">
         <button 
+          type="button"
           onClick={() => setCollapsed(c => !c)} 
           aria-label={collapsed ? "Expand array" : "Collapse array"}
-          className="text-text-4 hover:text-blue transition-colors text-xs mr-1 inline-flex items-center justify-center w-4 h-4 rounded hover:bg-blue/5"
+          aria-expanded={!collapsed}
+          className="text-text-4 hover:text-primary transition-colors text-xs mr-1 inline-flex items-center justify-center w-6 h-6 rounded hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
         >
-          {collapsed ? <ChevronRight size={10} /> : <ChevronDown size={10} />}
+          {collapsed ? <ChevronRight size={10} aria-hidden="true" /> : <ChevronDown size={10} aria-hidden="true" />}
         </button>
         <span className="text-text-3">{"["}</span>
         {collapsed
           ? <button 
-              className="text-text-4 hover:text-text transition-colors italic text-xs px-1" 
+              type="button"
+              className="text-text-4 hover:text-text transition-colors italic text-xs px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded" 
               onClick={() => setCollapsed(false)}
               aria-label={`Show ${value.length} items`}
             > 
@@ -130,8 +133,9 @@ function TreeNode({ value, depth = 0, maxAutoExpandDepth = 10 }: TreeNodeProps) 
               ))}
               {hasMore && (
                 <button 
+                  type="button"
                   onClick={() => setShowAll(true)}
-                  className="text-blue hover:underline text-tiny font-bold uppercase tracking-widest-sm mt-2 block"
+                  className="text-primary hover:underline text-tiny font-bold uppercase tracking-widest-sm mt-2 block min-h-11 px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded"
                 >
                   + Show all {value.length} items
                 </button>
@@ -154,16 +158,19 @@ function TreeNode({ value, depth = 0, maxAutoExpandDepth = 10 }: TreeNodeProps) 
     return (
       <span className="font-mono">
         <button 
+          type="button"
           onClick={() => setCollapsed(c => !c)} 
           aria-label={collapsed ? "Expand object" : "Collapse object"}
-          className="text-text-4 hover:text-blue transition-colors text-xs mr-1 inline-flex items-center justify-center w-4 h-4 rounded hover:bg-blue/5"
+          aria-expanded={!collapsed}
+          className="text-text-4 hover:text-primary transition-colors text-xs mr-1 inline-flex items-center justify-center w-6 h-6 rounded hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
         >
-          {collapsed ? <ChevronRight size={10} /> : <ChevronDown size={10} />}
+          {collapsed ? <ChevronRight size={10} aria-hidden="true" /> : <ChevronDown size={10} aria-hidden="true" />}
         </button>
         <span className="text-text-3">{"{"}</span>
         {collapsed
           ? <button 
-              className="text-text-4 hover:text-text transition-colors italic text-xs px-1" 
+              type="button"
+              className="text-text-4 hover:text-text transition-colors italic text-xs px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded" 
               onClick={() => setCollapsed(false)}
               aria-label={`Show ${entries.length} keys`}
             > 
@@ -173,7 +180,7 @@ function TreeNode({ value, depth = 0, maxAutoExpandDepth = 10 }: TreeNodeProps) 
             <div className="ml-4 border-l border-border/30 pl-4 my-1">
               {items.map(([k, v], i) => (
                 <div key={k} className="flex items-start gap-1">
-                  <span className="text-blue font-bold flex-shrink-0">"{k}"</span>
+                  <span className="text-primary font-bold flex-shrink-0">&quot;{k}&quot;</span>
                   <span className="text-text-3 flex-shrink-0">: </span>
                   <TreeNode value={v} depth={depth + 1} maxAutoExpandDepth={maxAutoExpandDepth} />
                   {i < entries.length - 1 ? <span className="text-text-4">,</span> : null}
@@ -181,8 +188,9 @@ function TreeNode({ value, depth = 0, maxAutoExpandDepth = 10 }: TreeNodeProps) 
               ))}
               {hasMore && (
                 <button 
+                  type="button"
                   onClick={() => setShowAll(true)}
-                  className="text-blue hover:underline text-tiny font-bold uppercase tracking-widest-sm mt-2 block"
+                  className="text-primary hover:underline text-tiny font-bold uppercase tracking-widest-sm mt-2 block min-h-11 px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded"
                 >
                   + Show all {entries.length} keys
                 </button>
@@ -314,9 +322,12 @@ export default function JSONFormatterClient() {
 
   // Derived: TypeScript interface and YAML outputs
   const tsOutput = useMemo(() => {
-    if (!result.parsed) return "";
+    if (result.parsed === null || result.parsed === undefined) return "";
     const sorted = sortKeys ? sortKeysDeep(result.parsed) : result.parsed;
-    return `interface Root ${jsonToTs(sorted, 0)}`;
+    if (typeof sorted === "object" && !Array.isArray(sorted)) {
+      return `interface Root ${jsonToTs(sorted, 0)}`;
+    }
+    return `type Root = ${jsonToTs(sorted, 0)};`;
   }, [result.parsed, sortKeys]);
 
   const yamlOutput = useMemo(() => {
@@ -446,7 +457,7 @@ export default function JSONFormatterClient() {
         </aside>
       </div>
 
-      <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 min-w-0">
+      <div className="space-y-8 transition-opacity duration-300 min-w-0" aria-live="polite">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
           <div className="flex items-center gap-3 flex-wrap min-w-0">
             <h2 className="text-sm font-black uppercase tracking-widest-lg text-blue flex items-center gap-3">

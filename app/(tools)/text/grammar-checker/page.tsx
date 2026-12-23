@@ -21,18 +21,14 @@ export default function Page() {
         >
           <div className="prose prose-sm md:prose-base dark:prose-invert max-w-none">
             <p>
-              When you use a tool like Grammarly, your text is sent to a remote server where massive AI models analyze it. While powerful, this means a third-party company is logging everything you write.
+              Traditional cloud grammar checkers send every keystroke to remote servers for analysis. That convenience comes with an obvious tradeoff when proofreading confidential emails, drafts, or code comments.
             </p>
-            <h3>Rule-Based Parsing</h3>
+            <h3>Client-Side Rule &amp; Dictionary Engine</h3>
             <p>
-              This tool takes a different approach by utilizing <strong>LanguageTool</strong>, an open-source grammar checker. Rather than relying entirely on AI, it uses thousands of hand-crafted XML rules written by linguists to detect patterns.
+              This tool runs linguistic heuristics, dictionary spell checking, subject-verb agreement patterns, article rules, passive-voice detection, and Flesch-Kincaid readability scoring inside a dedicated browser Web Worker.
             </p>
             <p>
-              For example, it has a rule that says: <em>If the word "an" is followed by a word starting with a consonant sound, flag it as an error.</em>
-            </p>
-            <h3>Privacy First</h3>
-            <p>
-              By using an open-source API (or running it locally in a WASM environment when supported), your sensitive emails and documents are checked against these linguistic rules without being fed into a permanent machine learning training dataset.
+              Because execution stays local, your text never crosses the network and your personal dictionary words persist privately in IndexedDB. For deep contextual rewriting, dedicated tools like Grammarly or LanguageTool offer heavier server models; for fast, zero-upload proofreading, local rule-based checks give immediate privacy.
             </p>
           </div>
         </ToolInfoSection>

@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const hraCalculator: ToolEntry = {
   "id": "hra-calculator",
   "name": "Hra Calculator",
-  "desc": "Calculate your House Rent Allowance tax exemptions.",
+  "desc": "Calculate House Rent Allowance (HRA) tax exemption under Section 10(13A) for metro and non-metro cities with monthly and annual splits.",
   "href": "/calculators/hra-calculator/",
   "category": "calculators",
   "icon": null,

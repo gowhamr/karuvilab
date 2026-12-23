@@ -2,61 +2,68 @@ import { ToolContent } from '../../registry/types';
 
 export const pomodoroTimer: ToolContent = {
   detailedDescription: `
-<p>The Pomodoro Technique is a world-renowned time management method developed by Francesco Cirillo in the late 1980s. It uses a timer to break work into intervals, traditionally 25 minutes in length, separated by short breaks. Each interval is known as a <em>pomodoro</em>, from the Italian word for tomato, after the tomato-shaped kitchen timer Cirillo used as a university student.</p>
+<p>The <strong>Pomodoro Timer</strong> implements Francesco Cirillo's timeboxing workflow directly inside your browser—pairing customizable <strong>Focus</strong>, <strong>Short Break</strong>, and automatic <strong>Long Break</strong> (every 4 completed focus cycles) intervals with a distraction-free fullscreen mode, persistent IndexedDB history, Web Audio completion alerts, and browser notifications.</p>
 
-<p>Our Pomodoro Timer is built on KaruviLab's local-first architecture, ensuring your productivity data stays strictly on your device. By alternating focused work sessions with structured breaks, you can maintain high levels of mental agility and prevent burnout. This tool allows you to fully customize your intervals, toggle notification alerts, and track your completed sessions in real-time.</p>
-
-<p>Whether you are a developer diving into deep work, a student preparing for exams, or a creative professional managing multiple projects, the KaruviLab Pomodoro Timer provides the perfect balance of simplicity and functionality to help you conquer your to-do list.</p>
+<p>Because session counts, cycle streaks, and custom durations stay strictly inside local IndexedDB storage, deep-work routines never leak to third-party productivity trackers.</p>
 `,
   howTo: [
-    "<strong>Choose Your Mode:</strong> Select 'Focus' for deep work or 'Break' for relaxation.",
-    "<strong>Start the Timer:</strong> Click the large Play button to begin your session.",
-    "<strong>Stay Focused:</strong> Work until the timer reaches zero and the alert sounds.",
-    "<strong>Take a Break:</strong> Use the break interval to step away from your screen and recharge.",
-    "<strong>Customize:</strong> Use the Settings icon to adjust the duration of your focus and break periods.",
-  ],
-  faq: [
-    {
-      question: "Why 25 minutes?",
-      answer: "25 minutes is considered the 'sweet spot' for maintaining peak concentration without mental fatigue. However, you can adjust this in Settings to find what works best for you.",
-    },
-    {
-      question: "What is a 'Long Break'?",
-      answer: "Traditionally, after completing four focus sessions (pomodoros), you should take a longer break (15-30 minutes) to allow your brain to fully reset.",
-    },
-    {
-      question: "Do I need to keep the tab open?",
-      answer: "Yes, for the timer to function reliably, the tab should remain open. However, it is designed to be lightweight and will continue running in the background.",
-    },
-    {
-      question: "Is my data stored?",
-      answer: "None of your timing data is uploaded. Your settings and session history are stored locally in your browser using IndexedDB/LocalStorage.",
-    },
-    {
-      question: "Can I use it offline?",
-      answer: "Absolutely. Once loaded, the KaruviLab Pomodoro Timer functions 100% offline, making it perfect for distraction-free environments.",
-    },
-  ],
-  useCases: [
-    "Software development and deep-coding sessions.",
-    "Intensive studying and academic research.",
-    "Writing blog posts, documentation, or creative content.",
-    "Managing household chores or repetitive daily tasks.",
-    "Practicing mindful focus for ADHD management.",
+    "Select Focus, Short Break, or Long Break tabs—or adjust custom minute lengths inside Timer Settings.",
+    "Click the central Play button to begin counting down (progress updates cleanly in both ring arc and browser tab title).",
+    "Pause anytime without losing your remaining seconds, resume later, or Reset to restart the current mode.",
+    "After 4 completed Focus sessions, the timer rotates smoothly into your configured Long Break duration automatically.",
   ],
   examples: [
     {
-      label: "Classic Pomodoro",
-      input: "Focus: 25m | Short Break: 5m",
-      output: "4 Cycles then 15m Long Break",
-      description: "The standard rhythm for most productivity enthusiasts."
+      label: "Classic 25 / 5 Deep-Work Block",
+      input: "Focus: 25m -> complete -> automatic Short Break: 5m",
+      output: "DailyCompleted counter increments cleanly and logs session locally in IndexedDB",
+      description: "Tracks daily focus momentum completely offline.",
     },
     {
-      label: "Extended Deep Work",
-      input: "Focus: 50m | Break: 10m",
-      output: "2 Cycles then 20m Long Break",
-      description: "Ideal for complex tasks like architecture design or debugging."
-    }
+      label: "Pause Mid-Focus Without Losing Progress",
+      input: "Pause at 14:22 remaining -> resume 5 minutes later",
+      output: "Continues right from 14:22 instead of resetting to 25:00",
+      description: "Safe pause/resume handling during unexpected interruptions.",
+    },
+    {
+      label: "Long Break Cycle Every 4 Pomodoros",
+      input: "Complete 4th Focus session (default 15m Long Break)",
+      output: "Automatically transitions into Long Break mode for mental recovery",
+      description: "Implements the complete 4-cycle Pomodoro cadence.",
+    },
   ],
-  alternatives: ["Forest app", "Focus To-Do", "Pomofocus.io", "TomatoTimer"],
+  faq: [
+    {
+      question: "How do Long Breaks work automatically?",
+      answer: "After every 4th completed Focus session in a day, the timer transitions automatically to your configured Long Break interval instead of a Short Break.",
+    },
+    {
+      question: "Does clicking Pause reset my remaining focus minutes?",
+      answer: "No. Pausing preserves exact remaining seconds until you click Resume or manually click Reset.",
+    },
+    {
+      question: "Where is my session history and custom duration stored?",
+      answer: "Everything persists privately in your browser via IndexedDB with zero accounts or telemetry.",
+    },
+    {
+      question: "Does Pomodoro Timer function offline?",
+      answer: "Yes. Once loaded, timers, audio chimes, and IndexedDB history logging work offline cleanly.",
+    },
+    {
+      question: "Can I customize focus, short break, and long break lengths?",
+      answer: "Yes. Click the gear Settings icon to customize Focus (1–60m), Short Break (1–30m), and Long Break (1–45m).",
+    },
+  ],
+  useCases: [
+    "Structuring deep coding, writing, or exam study sprints with healthy breaks.",
+    "Tracking daily completed pomodoros privately offline.",
+    "Running calm fullscreen desk focus timers on secondary monitors.",
+  ],
+  commonErrors: [
+    {
+      error: "Desktop Notifications Blocked",
+      fix: "If browser notifications were blocked earlier, enable notifications in browser site settings—synthesized Web Audio alerts still chime locally.",
+    },
+  ],
+  alternatives: ["Countdown Timer", "Stopwatch", "Task Reminder"],
 };

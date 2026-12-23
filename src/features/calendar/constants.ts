@@ -1,15 +1,22 @@
 import { EventColor, RecurrenceType } from './types';
 
-export const COLOR_MAP: Record<EventColor, { bg: string; border: string; text: string; hex: string }> = {
-  indigo: { bg: 'bg-indigo-500/10', border: 'border-indigo-500', text: 'text-indigo-600 dark:text-indigo-400', hex: '#6366f1' },
-  blue: { bg: 'bg-blue-500/10', border: 'border-blue-500', text: 'text-blue-600 dark:text-blue-400', hex: '#3b82f6' },
-  green: { bg: 'bg-green-500/10', border: 'border-green-500', text: 'text-green-600 dark:text-green-400', hex: '#22c55e' },
-  yellow: { bg: 'bg-yellow-500/10', border: 'border-yellow-500', text: 'text-yellow-600 dark:text-yellow-400', hex: '#eab308' },
-  orange: { bg: 'bg-orange-500/10', border: 'border-orange-500', text: 'text-orange-600 dark:text-orange-400', hex: '#f97316' },
-  red: { bg: 'bg-red-500/10', border: 'border-red-500', text: 'text-red-600 dark:text-red-400', hex: '#ef4444' },
-  purple: { bg: 'bg-purple-500/10', border: 'border-purple-500', text: 'text-purple-600 dark:text-purple-400', hex: '#a855f7' },
-  pink: { bg: 'bg-pink-500/10', border: 'border-pink-500', text: 'text-pink-600 dark:text-pink-400', hex: '#ec4899' },
+export const COLOR_MAP: Record<EventColor, { bg: string; border: string; text: string; dot: string }> = {
+  indigo: { bg: 'bg-primary/10', border: 'border-primary', text: 'text-primary', dot: 'bg-primary' },
+  blue: { bg: 'bg-blue/10', border: 'border-blue', text: 'text-blue', dot: 'bg-blue' },
+  green: { bg: 'bg-success/10', border: 'border-success', text: 'text-success', dot: 'bg-success' },
+  yellow: { bg: 'bg-warning/10', border: 'border-warning', text: 'text-warning', dot: 'bg-warning' },
+  orange: { bg: 'bg-warning/15', border: 'border-warning', text: 'text-warning', dot: 'bg-warning' },
+  red: { bg: 'bg-error/10', border: 'border-error', text: 'text-error', dot: 'bg-error' },
+  purple: { bg: 'bg-secondary/10', border: 'border-secondary', text: 'text-secondary', dot: 'bg-secondary' },
+  pink: { bg: 'bg-danger/10', border: 'border-danger', text: 'text-danger', dot: 'bg-danger' },
 };
+
+export function getEventColorClasses(color?: string) {
+  if (color && color in COLOR_MAP) {
+    return COLOR_MAP[color as EventColor];
+  }
+  return COLOR_MAP.indigo;
+}
 
 export const RECURRENCE_LABELS: Record<RecurrenceType, string> = {
   none: 'Does not repeat',

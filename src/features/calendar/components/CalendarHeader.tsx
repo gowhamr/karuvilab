@@ -19,7 +19,8 @@ import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import * as Popover from "@radix-ui/react-popover";
 import { MiniCalendar } from "./MiniCalendar";
 import { cn } from "@/src/lib/utils";
-import { useState } from "react";
+import { CalendarView } from "../types";
+import { useState, type ComponentType } from "react";
 import { useDragScroll } from "@/src/hooks/useDragScroll";
 
 export function CalendarHeader({ 
@@ -63,9 +64,10 @@ export function CalendarHeader({
         {/* Navigation Group */}
         <div className="flex items-center gap-1 md:gap-3 bg-surface/40 backdrop-blur-md border border-border/30 rounded-2xl p-1 shadow-sm w-full md:w-auto justify-between md:justify-start">
           <button
+            type="button"
             onClick={handlePrev}
-            aria-label="Previous month"
-            className="p-2 md:p-2.5 hover:bg-surface rounded-xl text-text-3 hover:text-text transition-all active:scale-90"
+            aria-label="Previous period"
+            className="min-w-11 min-h-11 p-2 md:p-2.5 hover:bg-surface rounded-xl text-text-3 hover:text-text transition-all active:scale-90 flex items-center justify-center"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -73,26 +75,28 @@ export function CalendarHeader({
           <Popover.Root open={isPickerOpen} onOpenChange={setIsPickerOpen}>
             <Popover.Trigger asChild>
               <button 
+                type="button"
                 aria-label="Open date picker"
-                className="text-center group outline-none focus:ring-4 focus:ring-indigo-500/10 rounded-xl px-2 py-1 transition-all flex items-center gap-2"
+                className="text-center group outline-none focus-visible:ring-4 focus-visible:ring-primary/20 rounded-xl px-2 py-1 min-h-11 transition-all flex items-center gap-2"
               >
-                <h2 className="text-lg md:text-2xl font-black tracking-tight text-text group-hover:text-indigo-600 transition-colors">
+                <h2 className="text-lg md:text-2xl font-black tracking-tight text-text group-hover:text-primary transition-colors">
                   {currentView === 'year' ? format(currentDate, 'yyyy') : format(currentDate, 'MMMM')} {currentView !== 'year' && <span className="opacity-50">{format(currentDate, 'yyyy')}</span>}
                 </h2>
                 <ChevronDown className="w-4 h-4 text-text-4 opacity-40 group-hover:opacity-100 transition-all" />
               </button>
             </Popover.Trigger>
             <Popover.Portal>
-              <Popover.Content className="z-popover animate-in fade-in zoom-in-95 duration-200" sideOffset={12} align="center">
+              <Popover.Content className="z-popover" sideOffset={12} align="center">
                 <MiniCalendar onSelect={() => setIsPickerOpen(false)} />
               </Popover.Content>
             </Popover.Portal>
           </Popover.Root>
 
           <button
+            type="button"
             onClick={handleNext}
-            aria-label="Next month"
-            className="p-2 md:p-2.5 hover:bg-surface rounded-xl text-text-3 hover:text-text transition-all active:scale-90"
+            aria-label="Next period"
+            className="min-w-11 min-h-11 p-2 md:p-2.5 hover:bg-surface rounded-xl text-text-3 hover:text-text transition-all active:scale-90 flex items-center justify-center"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -101,37 +105,40 @@ export function CalendarHeader({
         {/* Action Group */}
         <div className="flex items-center gap-3 w-full md:w-auto overflow-x-auto no-scrollbar pb-1 md:pb-0 shrink-0">
           <button
+            type="button"
             onClick={onSearch}
-            className="flex items-center justify-center gap-2 px-4 py-3 md:py-2.5 bg-surface border border-border/30 rounded-xl font-bold text-xs uppercase tracking-widest hover:text-indigo-600 hover:border-indigo-500/30 transition-all active:scale-95 text-text-2 min-h-11 md:min-h-0 whitespace-nowrap shrink-0 animate-in fade-in duration-200"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-surface border border-border/30 rounded-xl font-bold text-xs uppercase tracking-widest hover:text-primary hover:border-primary/30 transition-all active:scale-95 text-text-2 min-h-11 whitespace-nowrap shrink-0"
             aria-label="Open search dialog"
           >
-            <Search className="w-4 h-4 text-indigo-500" />
+            <Search className="w-4 h-4 text-primary" />
             <span>Search</span>
           </button>
 
           <button
+            type="button"
             onClick={handleToday}
-            className="px-4 py-3 md:py-2.5 bg-surface border border-border/30 text-xs font-bold uppercase tracking-widest text-text-3 hover:text-indigo-600 hover:border-indigo-500/30 rounded-xl transition-all active:scale-95 min-h-11 md:min-h-0 whitespace-nowrap"
+            className="px-4 py-2.5 bg-surface border border-border/30 text-xs font-bold uppercase tracking-widest text-text-3 hover:text-primary hover:border-primary/30 rounded-xl transition-all active:scale-95 min-h-11 whitespace-nowrap"
           >
             Today
           </button>
 
           <button
+            type="button"
             onClick={onToggleSidebar}
-            className="lg:hidden flex items-center justify-center gap-2 px-4 py-3 bg-surface border border-border/30 rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-hover active:scale-95 transition-all text-text-2 min-h-11 shrink-0"
+            className="lg:hidden flex items-center justify-center gap-2 px-4 py-2.5 bg-surface border border-border/30 rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-hover active:scale-95 transition-all text-text-2 min-h-11 shrink-0"
             aria-label="Toggle calendar settings"
           >
-            <Settings className="w-4 h-4 text-indigo-500" />
+            <Settings className="w-4 h-4 text-primary" />
             <span>Filters</span>
           </button>
 
           <button
+            type="button"
             onClick={onAddEvent}
-            className="flex items-center justify-center gap-2 px-5 py-3 md:py-2.5 bg-indigo-600 text-white rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-indigo-700 transition-all shadow-md shadow-indigo-500/20 active:scale-95 group min-h-11 md:min-h-0 shrink-0"
+            className="flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-light-text rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-primary-hover transition-all shadow-md active:scale-95 group min-h-11 shrink-0"
           >
             <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform duration-300" />
-            <span className="hidden sm:inline">New Event</span>
-            <span className="sm:hidden">New Event</span>
+            <span>New Event</span>
           </button>
         </div>
       </div>
@@ -147,7 +154,7 @@ export function CalendarHeader({
           value={currentView}
           onValueChange={(value) => {
             if (dragged) return;
-            if (value) setCurrentView(value as any);
+            if (value) setCurrentView(value as CalendarView);
           }}
           className="flex bg-surface/30 backdrop-blur-xl border border-border/20 rounded-2xl p-1.5 w-max md:w-auto"
         >
@@ -162,13 +169,13 @@ export function CalendarHeader({
   );
 }
 
-function ToggleGroupItem({ value, icon: Icon, label }: { value: string, icon: any, label: string }) {
+function ToggleGroupItem({ value, icon: Icon, label }: { value: string, icon: ComponentType<{ className?: string }>, label: string }) {
   return (
     <ToggleGroup.Item
       value={value}
       className={cn(
-        "flex items-center gap-3 px-6 py-3.5 md:py-3 rounded-xl text-xs md:text-tiny font-bold uppercase tracking-widest-sm-md transition-all relative group min-h-11",
-        "data-[state=on]:bg-indigo-600 data-[state=on]:text-white data-[state=on]:shadow-lg data-[state=on]:shadow-indigo-500/20",
+        "flex items-center gap-3 px-6 py-3 rounded-xl text-xs md:text-tiny font-bold uppercase tracking-widest-md transition-all relative group min-h-11",
+        "data-[state=on]:bg-primary data-[state=on]:text-light-text data-[state=on]:shadow-lg",
         "data-[state=off]:text-text-4 data-[state=off]:hover:bg-surface/50 data-[state=off]:hover:text-text-2"
       )}
       title={label}

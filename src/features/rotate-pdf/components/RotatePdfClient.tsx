@@ -1,15 +1,11 @@
 "use client";
-import { useState, useRef } from "react";
-import { CATEGORIES } from "@/src/tool-registry";
-import { ToolShell } from "@/components/ui/ToolShell";
+import { useState, useRef, useEffect } from "react";
 import { useObjectUrlManager } from "@/src/lib/hooks";
 import { DropZone } from "@/components/ui/DropZone";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { workerManager } from "@/src/workers/manager";
 import { useProgress } from "@/src/contexts/ProgressContext";
 import { PdfPagePreview } from "@/components/ui/PdfPagePreview";
-
-const cat = CATEGORIES.find(c => c.id === "pdf")!;
 
 export default function RotatePdfClient() {
   const [file, setFile] = useState<File | null>(null);
@@ -18,28 +14,37 @@ export default function RotatePdfClient() {
   const [allAngle, setAllAngle] = useState(90);
   const [pageAngles, setPageAngles] = useState<number[]>([]);
   const [error, setError] = useState("");
-  const fileRef = useRef<HTMLInputElement>(null);
-  const { createUrl, revokeUrl } = useObjectUrlManager();
+  const { createUrl } = useObjectUrlManager();
   
   const { state: progressState, startProcessing, setStage, setProgress, finishProcessing } = useProgress();
-  const [abortController, setAbortController] = useState<AbortController | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const loadFile = async (f: File) => {
     setFile(f);
     setError("");
     try {
       const bytes = await f.arrayBuffer();
-      const count = await workerManager.getPdfPageCount(bytes);
+      const count = await workerManager.getPdfPageCount(bytes.slice(0));
       setPageCount(count);
-      setPageAngles(Array(count).fill(90));
-    } catch { setPageCount(0); }
+      setPageAngles(Array(count).fill(0));
+    } catch {
+      setPageCount(0);
+      setPageAngles([]);
+      setError("Failed to read PDF page structure.");
+    }
   };
 
   const rotate = async () => {
     if (!file) { setError("Please select a PDF file."); return; }
     
     const controller = new AbortController();
-    setAbortController(controller);
+    abortControllerRef.current = controller;
     startProcessing("heavy");
     setStage("Preparing to rotate...");
     setProgress(0);
@@ -47,13 +52,14 @@ export default function RotatePdfClient() {
 
     try {
       const bytes = await file.arrayBuffer();
-      if (pageAngles.length === 0) setPageAngles(Array(pageCount).fill(90));
+      const normalizedAngles = pageAngles.length === pageCount ? pageAngles : Array(pageCount).fill(0);
+      if (pageAngles.length !== pageCount) setPageAngles(normalizedAngles);
       
       const outBytes = await workerManager.rotatePdf(
         bytes,
         rotateAll,
         allAngle,
-        pageAngles,
+        normalizedAngles,
         (p) => {
           setStage(p.message || "Rotating...");
           setProgress(p.percent);
@@ -61,27 +67,24 @@ export default function RotatePdfClient() {
         controller.signal
       );
       
-      const blob = new Blob([outBytes as any], { type: "application/pdf" });
+      const blob = new Blob([outBytes as BlobPart], { type: "application/pdf" });
       const url = createUrl(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = file.name.replace(/\.pdf$/i, "") + "-rotated.pdf";
       a.click();
-      revokeUrl(url);
-    } catch (e: any) {
-      if (e.message === "Task cancelled") {
+      finishProcessing(true);
+    } catch (e: unknown) {
+      const err = e instanceof Error ? e : new Error("Failed to rotate PDF.");
+      if (err.message === "Task cancelled" || err.name === "AbortError") {
         setError("Rotate cancelled.");
       } else {
-        setError(e?.message || "Failed to rotate PDF.");
+        setError(err.message || "Failed to rotate PDF.");
       }
+      finishProcessing(false, err);
     } finally {
-      finishProcessing(true);
-      setAbortController(null);
+      abortControllerRef.current = null;
     }
-  };
-
-  const cancelRotate = () => {
-    abortController?.abort();
   };
 
   return (
@@ -103,13 +106,15 @@ export default function RotatePdfClient() {
 
         {rotateAll ? (
           <div className="space-y-4">
-            <label className="text-sm font-bold text-text-2">Rotation Angle</label>
-            <div className="flex gap-3 flex-wrap">
+            <span className="text-sm font-bold text-text-2 block">Rotation Angle</span>
+            <div className="flex gap-3 flex-wrap" role="group" aria-label="Rotation angle presets">
               {[90, 180, 270, -90].map(a => (
                 <button
                   key={a}
+                  type="button"
                   onClick={() => setAllAngle(a)}
-                  className={`px-6 py-3 rounded-xl text-sm font-bold transition-all ${allAngle === a ? "bg-blue text-white shadow-lg shadow-blue/20" : "bg-bg border border-border text-text-3 hover:border-blue hover:text-blue"}`}
+                  aria-pressed={allAngle === a}
+                  className={`min-h-11 px-6 py-3 rounded-xl text-sm font-bold transition-all ${allAngle === a ? "bg-primary text-white shadow-lg shadow-primary/20" : "bg-bg border border-border text-text-3 hover:border-primary hover:text-primary"}`}
                 >
                   {a === -90 ? "−90° (CCW)" : `${a}° CW`}
                 </button>
@@ -119,44 +124,58 @@ export default function RotatePdfClient() {
         ) : (
           pageCount > 0 && (
             <div className="space-y-4">
-              <label className="text-sm font-bold text-text-2">Per-page rotation</label>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar p-2">
-                {Array.from({ length: pageCount }, (_, i) => (
-                  <div 
-                    key={i} 
-                    className="flex flex-col items-center gap-3 bg-bg border border-border rounded-2xl p-4 cursor-pointer hover:border-blue transition-colors group"
-                    onClick={() => { const a = [...pageAngles]; a[i] = ((a[i] || 90) + 90) % 360; setPageAngles(a); }}
-                    title="Click to rotate 90° clockwise"
-                  >
-                    <div className="relative w-full aspect-[1/1.4] bg-surface flex items-center justify-center overflow-hidden rounded-xl border border-border/50 group-hover:shadow-md transition-shadow">
-                       {file && <PdfPagePreview file={file} pageIndex={i + 1} width={120} rotation={pageAngles[i] || 90} className="max-w-full max-h-full object-contain" />}
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <span className="text-tiny font-bold uppercase tracking-widest-sm text-text-3 group-hover:text-blue transition-colors">Page {i + 1}</span>
-                      <span className="text-[10px] font-medium text-text-4">{pageAngles[i] || 90}°</span>
-                    </div>
-                  </div>
-                ))}
+              <span className="text-sm font-bold text-text-2 block">Per-page rotation (click any page to rotate +90°)</span>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 max-h-96 overflow-y-auto pr-2 custom-scrollbar p-2">
+                {Array.from({ length: pageCount }, (_, i) => {
+                  const angle = pageAngles[i] ?? 0;
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => {
+                        const next = [...pageAngles];
+                        next[i] = ((next[i] ?? 0) + 90) % 360;
+                        setPageAngles(next);
+                      }}
+                      aria-label={`Rotate page ${i + 1}, current angle ${angle} degrees`}
+                      className="flex flex-col items-center gap-3 bg-bg border border-border rounded-2xl p-4 cursor-pointer hover:border-primary transition-colors group text-left"
+                    >
+                      <div className="relative w-full aspect-[1/1.4] bg-surface flex items-center justify-center overflow-hidden rounded-xl border border-border/50 group-hover:shadow-md transition-shadow">
+                        {file && <PdfPagePreview file={file} pageIndex={i + 1} width={120} rotation={angle} className="max-w-full max-h-full object-contain" />}
+                      </div>
+                      <div className="flex flex-col items-center">
+                        <span className="text-xs font-bold uppercase tracking-wider text-text-3 group-hover:text-primary transition-colors">Page {i + 1}</span>
+                        <span className="text-xs font-medium text-text-4">{angle}°</span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )
         )}
       </div>
 
-      {error && <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl text-red-500 text-xs font-bold uppercase tracking-wider text-center">{error}</div>}
+      {error && (
+        <div role="alert" className="p-4 bg-error/10 border border-error/20 rounded-2xl text-error text-xs font-bold uppercase tracking-wider text-center">
+          {error}
+        </div>
+      )}
 
       <div className="flex gap-4">
         <button
+          type="button"
           onClick={rotate}
           disabled={!file || progressState.isProcessing}
-          className="flex-1 py-4 bg-blue text-white font-black rounded-xl hover:scale-102 active:scale-98 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:scale-100 shadow-lg shadow-blue/20"
+          className="flex-1 min-h-12 py-4 bg-primary text-white font-black rounded-xl hover:scale-102 active:scale-98 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:scale-100 shadow-lg shadow-primary/20"
         >
           {progressState.isProcessing ? "Rotating…" : "Rotate & Download"}
         </button>
         {progressState.isProcessing && (
           <button
-            onClick={cancelRotate}
-            className="px-6 py-4 bg-red-500/10 text-red-500 font-bold rounded-xl hover:bg-red-500/20 transition-all"
+            type="button"
+            onClick={() => abortControllerRef.current?.abort()}
+            className="min-h-12 px-6 py-4 bg-error/10 text-error font-bold rounded-xl hover:bg-error/20 transition-all"
           >
             Cancel
           </button>

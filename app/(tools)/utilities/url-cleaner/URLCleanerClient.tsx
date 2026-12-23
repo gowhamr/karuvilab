@@ -81,14 +81,14 @@ export default function URLCleanerClient() {
           <div className="space-y-6 flex flex-col h-full">
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="bg-bg border border-border p-4 rounded-xl text-center">
-                <dd className="text-2xl font-black text-blue">{removed.length}</dd>
-                <dt className="text-xs text-text-muted mt-1">Parameters Removed</dt>
+                <dd className="text-2xl font-black text-primary">{removed.length}</dd>
+                <dt className="text-xs text-text-3 mt-1">Parameters Removed</dt>
               </div>
               <div className="bg-bg border border-border p-4 rounded-xl text-center">
                 <dd className="text-2xl font-black text-text">
-                  {Math.round(((input.length - cleaned.length) / input.length) * 100)}%
+                  {Math.max(0, Math.round(((input.trim().length - cleaned.length) / Math.max(1, input.trim().length)) * 100))}%
                 </dd>
-                <dt className="text-xs text-text-muted mt-1">URL Shorter</dt>
+                <dt className="text-xs text-text-3 mt-1">URL Shorter</dt>
               </div>
             </dl>
 
@@ -102,7 +102,7 @@ export default function URLCleanerClient() {
                 <h2 className="text-sm font-bold text-text-2">Removed Parameters</h2>
                 <div className="flex flex-wrap gap-2">
                   {removed.map(param => (
-                    <span key={param} className="px-3 py-1.5 text-xs font-mono font-bold bg-red-500/10 text-red-500 border border-red-500/20 rounded-full">
+                    <span key={param} className="px-3 py-1.5 text-xs font-mono font-bold bg-error/10 text-error border border-error/20 rounded-full">
                       {param}
                     </span>
                   ))}

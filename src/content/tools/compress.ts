@@ -2,17 +2,17 @@ import { ToolContent } from '../../registry/types';
 
 export const compress: ToolContent = {
   detailedDescription: `
-The **Compress** tool is a privacy-first utility designed to run entirely in your browser.
+The **Image Compressor** tool is a privacy-first utility designed to run entirely in your browser.
 
-Bundle files and folders into optimized ZIP archives to save storage space..
+Compress JPEG, PNG, WebP, and AVIF images in single or batch mode using local Web Worker encoders and adjustable quality settings.
 
-In line with KaruviLab's strict privacy policy, all processing happens locally on your device. Your data is never uploaded to external servers, ensuring maximum security and speed.
+In line with KaruviLab's strict privacy policy, all processing happens locally on your device. Your images are never uploaded to external servers, ensuring maximum security and speed.
 `,
   howTo: [
-    "**Step 1:** Select or upload your input data.",
-    "**Step 2:** Adjust the available settings to your preference.",
-    "**Step 3:** The tool will process your data instantly.",
-    "**Step 4:** Copy or download the results securely to your device."
+    "**Step 1:** Choose Single or Batch mode and upload your image files.",
+    "**Step 2:** Select your target format and adjust compression settings in Simple or Advanced mode.",
+    "**Step 3:** Preview the file size savings locally in your browser.",
+    "**Step 4:** Download the compressed image or batch results directly to your device."
   ],
   faq: [
     {

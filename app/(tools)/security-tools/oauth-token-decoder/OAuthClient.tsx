@@ -52,19 +52,20 @@ export default function OAuthClient() {
 
           <button
             id="oauth-decode-btn"
+            type="button"
             onClick={handleDecode}
-            className="w-full py-3 rounded-xl bg-primary text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 transition"
+            className="w-full min-h-11 py-3 rounded-xl bg-primary text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
           >
-            <Key className="w-5 h-5" />
+            <Key className="w-5 h-5" aria-hidden="true" />
             Decode OAuth Token
           </button>
         </div>
       }
       output={
-        <div className="space-y-6 h-full flex flex-col">
+        <div aria-live="polite" className="space-y-6 h-full flex flex-col">
           {error && (
-            <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-sm font-medium flex items-center gap-2">
-              <AlertCircle className="w-5 h-5" />
+            <div role="alert" className="p-4 rounded-xl bg-error/10 border border-error/20 text-error text-sm font-medium flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
               {error}
             </div>
           )}
@@ -72,19 +73,21 @@ export default function OAuthClient() {
           {parsed && (
             <>
               {/* Status Banner */}
-              <div className={`p-4 rounded-xl border flex items-center justify-between ${
-                parsed.isExpired
-                  ? 'bg-amber-500/10 border-amber-500/20 text-amber-500'
-                  : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500'
+              <div className={`p-4 rounded-xl border flex flex-wrap items-center justify-between gap-2 ${
+                parsed.isExpired === undefined
+                  ? 'bg-elevated border-border text-text'
+                  : parsed.isExpired
+                  ? 'bg-error/10 border-error/20 text-error'
+                  : 'bg-success/10 border-success/20 text-success'
               }`}>
                 <div className="flex items-center gap-2">
-                  <Clock className="w-5 h-5" />
+                  <Clock className="w-5 h-5 shrink-0" aria-hidden="true" />
                   <span className="font-bold text-sm">
-                    Status: {parsed.isExpired ? 'EXPIRED TOKEN' : 'ACTIVE / VALID EXPIRATION'}
+                    Status: {parsed.isExpired === undefined ? 'NO EXPIRY CLAIM' : parsed.isExpired ? 'EXPIRED TOKEN' : 'ACTIVE / VALID EXPIRATION'}
                   </span>
                 </div>
                 {parsed.expirationDate && (
-                  <span className="text-xs font-mono">Exp: {parsed.expirationDate}</span>
+                  <span className="text-xs font-mono tabular-nums">Exp: {parsed.expirationDate}</span>
                 )}
               </div>
 

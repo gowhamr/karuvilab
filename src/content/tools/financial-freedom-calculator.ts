@@ -7,7 +7,7 @@ export const financialFreedomCalculator: ToolContent = {
 <p>Achieving financial independence requires balancing several dynamic economic parameters:</p>
 <ul>
   <li><strong>Inflation-Adjusted Living Expenses:</strong> Projects your current monthly expenditure to your target retirement age using compounding annual inflation.</li>
-  <li><strong>Target FIRE Corpus:</strong> Computes the total required nest egg based on your chosen safe withdrawal rate ($\text{Target Corpus} = \text{Annual Future Expenses} / \text{Withdrawal Rate}$).</li>
+  <li><strong>Target FIRE Corpus:</strong> Computes the total required nest egg based on your chosen safe withdrawal rate (<code>Target Corpus = Annual Future Expenses / Withdrawal Rate</code>).</li>
   <li><strong>Required Monthly SIP:</strong> Derives the exact monthly savings necessary using future-value annuity formulas to bridge the gap between your existing portfolio and target corpus.</li>
   <li><strong>Projected Freedom Age:</strong> Identifies the exact chronological age when your compounded portfolio will surpass your inflation-adjusted FIRE requirement under your current monthly savings rate.</li>
 </ul>

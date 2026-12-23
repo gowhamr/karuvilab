@@ -230,7 +230,7 @@ export default function EditorCanvas({ pdfDoc, pageId, onPrevPage, onNextPage }:
         }
       } catch (err: any) {
         if (active && err.name !== "RenderingCancelledException") {
-          // No console.log in production code as per instructions
+          setLoading(false);
         }
       }
     };

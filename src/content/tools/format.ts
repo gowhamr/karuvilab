@@ -2,52 +2,52 @@ import { ToolContent } from '../../registry/types';
 
 export const format: ToolContent = {
   detailedDescription:
-    "A multi-language code formatter supporting JSON, HTML, CSS, SQL, and Markdown. Paste messy code and get properly indented, consistently styled output in one click using Prettier-compatible formatting rules. No code is sent to a server — formatting runs entirely in the browser.",
+    "A multi-language code formatter supporting JSON, HTML, XML, CSS, SQL, and Markdown. Paste messy code and get cleanly indented, consistently structured output right away. All formatting runs entirely in your browser using lightweight local parsers with zero server uploads.",
   howTo: [
-    "Select the language from the format tabs (JSON, HTML, CSS, SQL, Markdown).",
-    "Paste your unformatted code into the editor.",
-    "Click 'Format' or wait for the auto-format trigger.",
-    "Copy the formatted output or switch tabs to format another language.",
+    "Select the language tab (JSON, HTML, XML, CSS, SQL, or Markdown).",
+    "Paste your unformatted code into the Input editor.",
+    "Review the formatted output and original vs. formatted byte-size metrics immediately.",
+    "Copy the formatted output or switch language tabs to format another snippet.",
   ],
   faq: [
     {
-      question: "Which formatter is used under the hood?",
+      question: "Which languages are supported?",
       answer:
-        "The tool uses Prettier (for JS/HTML/CSS/Markdown) and sql-formatter for SQL, compiled to WebAssembly so everything runs in the browser.",
+        "The formatter supports JSON, HTML, XML, CSS, SQL, and Markdown, using lightweight browser-native formatting rules.",
     },
     {
-      question: "Can I configure the indentation width?",
+      question: "Are my code snippets sent to a server?",
       answer:
-        "Yes. Use the settings panel to set indent size (2 or 4 spaces, or tabs) and other style options.",
+        "No. Everything runs locally in your browser memory—no code is uploaded or logged externally.",
     },
     {
-      question: "Does it support JSX or TypeScript?",
+      question: "What happens if my JSON has a syntax error?",
       answer:
-        "TypeScript and JSX formatting may be available under the 'JS/TS' tab. Check the language selector for the full list.",
+        "Invalid JSON triggers an inline error alert showing the parse error so you can locate and fix malformed syntax.",
     },
   ],
   useCases: [
-    "Cleaning up HTML copied from a CMS or email builder",
-    "Formatting a long SQL query for readability",
-    "Standardising CSS before a code review",
-    "Rendering a Markdown document to check its preview",
+    "Cleaning up HTML or XML copied from a CMS or template",
+    "Formatting a long SQL query onto readable clause lines",
+    "Indenting compact CSS rules before a code review",
+    "Pretty-printing minified JSON payloads for debugging",
   ],
   examples: [
     {
       label: "Format SQL",
       input: "select id,name from users where active=1 order by name",
-      output: "SELECT\n  id,\n  name\nFROM users\nWHERE active = 1\nORDER BY name",
+      output: "SELECT id,name\nFROM users\nWHERE active = 1\nORDER BY name",
     },
   ],
   commonErrors: [
     {
-      error: "Formatter does nothing to the input",
-      fix: "Check that you selected the correct language tab. Formatting HTML as CSS (or vice versa) produces no output.",
+      error: "Formatter produces unexpected indentation",
+      fix: "Check that you selected the matching language tab. Formatting HTML as CSS (or vice versa) applies the wrong syntax rules.",
     },
     {
-      error: "SQL formatter reorders clauses unexpectedly",
-      fix: "The SQL formatter normalises clause order per SQL standards. Verify your query logic is preserved — it should be.",
+      error: "JSON syntax error alert",
+      fix: "Ensure keys and strings use double quotes and there are no trailing commas.",
     },
   ],
-  alternatives: ["Prettier.io", "SQL Formatter Online", "VS Code Prettier extension"],
+  alternatives: ["JSON Formatter", "XML Formatter", "SQL Formatter"],
 };

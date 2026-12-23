@@ -1,8 +1,11 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | KaruviLab",
+  title: "Privacy Policy",
   description: "Learn how KaruviLab protects your data. Discover our local-first, zero-upload processing philosophy and how we comply with GDPR and CCPA privacy standards.",
+  alternates: {
+    canonical: "https://karuvilab.com/privacy/",
+  },
 };
 
 export default function PrivacyPolicy() {

@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const discountCalculator: ToolEntry = {
   "id": "discount-calculator",
   "name": "Discount Calculator",
-  "desc": "Calculate sale price, double-stacked promo discounts, sales tax, and reverse original price",
+  "desc": "Calculate sale prices, stacked promo discounts, sales tax, required markdown percentages, and original MSRP offline in your browser.",
   "href": "/calculators/discount-calculator/",
   "category": "calculators",
   "subCategory": "Financial",

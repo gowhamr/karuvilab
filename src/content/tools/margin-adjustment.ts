@@ -9,10 +9,10 @@ Adjust margins of PDF pages.
 In line with KaruviLab's strict privacy policy, all processing happens locally on your device. Your data is never uploaded to external servers, ensuring maximum security and speed.
 `,
   howTo: [
-    "**Step 1:** Select or upload your input data.",
-    "**Step 2:** Adjust the available settings to your preference.",
-    "**Step 3:** The tool will process your data instantly.",
-    "**Step 4:** Copy or download the results securely to your device."
+    "**Step 1:** Drop or select a PDF file from your device.",
+    "**Step 2:** Enter Top, Right, Bottom, and Left margin values in points (pt).",
+    "**Step 3:** Click 'Adjust Margins' to expand each page's canvas locally in a Web Worker.",
+    "**Step 4:** Download the updated PDF with your new margins applied."
   ],
   faq: [
     {

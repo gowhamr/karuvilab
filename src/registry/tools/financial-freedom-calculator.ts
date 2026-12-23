@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const financialFreedomCalculator: ToolEntry = {
   "id": "financial-freedom-calculator",
   "name": "Financial Freedom Calculator",
-  "desc": "Calculate your FIRE number, required SIP, and projected wealth accumulation",
+  "desc": "Plan FIRE with Regular, Coast, Lean, Fat, and Barista models, life milestone events, trajectory charts, and Monte Carlo stress tests.",
   "href": "/calculators/financial-freedom-calculator/",
   "category": "calculators",
   "subCategory": "Finance & Investment",

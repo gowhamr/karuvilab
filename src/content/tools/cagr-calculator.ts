@@ -16,7 +16,7 @@ You invest $100.
 - **Year 1:** The fund drops by 50%. Your $100 becomes $50.
 - **Year 2:** The fund grows by 100%. Your $50 doubles back to $100.
 
-The salesman wasn't technically lying: $(-50\\% + 100\\%) / 2 \\text{ years} = +25\\% \\text{ Average Return}$.
+The salesman wasn't technically lying: <code>(-50% + 100%) / 2 years = +25% Average Return</code>.
 But you didn't make 25% profit! You started with $100 and you ended with $100. Your *actual* return was 0%.
 
 **The Problem:** Simple arithmetic averages completely ignore volatility and compounding. They are mathematically useless for measuring long-term wealth.
@@ -28,13 +28,13 @@ But you didn't make 25% profit! You started with $100 and you ended with $100. Y
 **CAGR (Compound Annual Growth Rate)** is the mathematical rate at which an investment would have grown if it grew at a perfectly steady rate every single year, compounding smoothly.
 
 **The Formula:**
-$$ CAGR = \\left( \\frac{EV}{BV} \\right)^{\\frac{1}{n}} - 1 $$
+<code>CAGR = (EV / BV)<sup>1/n</sup> − 1</code>
 
 - **EV:** Ending Value (e.g., $100)
 - **BV:** Beginning Value (e.g., $100)
 - **n:** Number of Years (e.g., 2)
 
-Using our example: $(100 / 100)^{1/2} - 1 = 1^0.5 - 1 = 1 - 1 = 0\\%$.
+Using our example: <code>(100 / 100)<sup>1/2</sup> − 1 = 1<sup>0.5</sup> − 1 = 0%</code>.
 The CAGR exposes the truth: Your actual compounded return was 0%.
 
 ---

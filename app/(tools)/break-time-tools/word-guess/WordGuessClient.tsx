@@ -204,57 +204,84 @@ export default function WordGuessClient() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleInput]);
 
-  // Compute used keyboard character colors
-  const characterStates = useMemo(() => {
-    const charMap = new Map<string, "correct" | "present" | "absent" | null>();
+  // Two-pass exact evaluation respecting duplicate letter counts
+  const evaluateGuess = useCallback((guess: string): ("correct" | "present" | "absent")[] => {
+    const result: ("correct" | "present" | "absent")[] = ["absent", "absent", "absent", "absent", "absent"];
+    const remaining: Record<string, number> = {};
 
-    guesses.forEach(guess => {
+    for (let i = 0; i < 5; i++) {
+      const targetChar = targetWord[i]!;
+      if (guess[i] === targetChar) {
+        result[i] = "correct";
+      } else {
+        remaining[targetChar] = (remaining[targetChar] || 0) + 1;
+      }
+    }
+
+    for (let i = 0; i < 5; i++) {
+      if (result[i] === "correct") continue;
+      const char = guess[i]!;
+      if ((remaining[char] || 0) > 0) {
+        result[i] = "present";
+        remaining[char] = remaining[char]! - 1;
+      }
+    }
+    return result;
+  }, [targetWord]);
+
+  const evaluatedGuesses = useMemo(() => {
+    return guesses.map((g) => evaluateGuess(g));
+  }, [guesses, evaluateGuess]);
+
+  // Compute used keyboard character colors from two-pass evaluation
+  const characterStates = useMemo(() => {
+    const charMap = new Map<string, "correct" | "present" | "absent">();
+
+    guesses.forEach((guess, gIdx) => {
+      const states = evaluatedGuesses[gIdx] || [];
       for (let i = 0; i < 5; i++) {
         const char = guess[i]!;
-        if (targetWord[i] === char) {
-          charMap.set(char, "correct");
-        } else if (targetWord.includes(char)) {
-          // Keep "correct" if it was already marked correct
-          if (charMap.get(char) !== "correct") {
-            charMap.set(char, "present");
-          }
-        } else {
-          charMap.set(char, "absent");
-        }
+        const status = states[i] || "absent";
+        const prev = charMap.get(char);
+        if (prev === "correct") continue;
+        if (prev === "present" && status === "absent") continue;
+        charMap.set(char, status);
       }
     });
 
     return charMap;
-  }, [guesses, targetWord]);
+  }, [guesses, evaluatedGuesses]);
 
   // Style evaluation helper
-  const getTileClass = (char: string, pos: number, isSubmitted: boolean) => {
+  const getTileClass = (rowIdx: number, pos: number, isSubmitted: boolean) => {
     if (!isSubmitted) return "bg-surface border-2 border-border text-text font-black text-2xl";
-    if (targetWord[pos] === char) {
-      return "bg-emerald-600 text-white font-black text-2xl border-emerald-700 shadow-md shadow-emerald-500/10";
+    const state = evaluatedGuesses[rowIdx]?.[pos] || "absent";
+    if (state === "correct") {
+      return "bg-success text-light-text font-black text-2xl border-success shadow-md";
     }
-    if (targetWord.includes(char)) {
-      return "bg-amber-500 text-white font-black text-2xl border-amber-600 shadow-md shadow-amber-500/10";
+    if (state === "present") {
+      return "bg-warning text-light-text font-black text-2xl border-warning shadow-md";
     }
-    return "bg-surface-elevated/40 border border-border/40 text-text-muted text-2xl font-bold opacity-60";
+    return "bg-surface-elevated/40 border border-border/40 text-text-3 text-2xl font-bold opacity-65";
   };
 
   const getKeyboardKeyClass = (key: string) => {
     const state = characterStates.get(key);
-    const base = "flex-1 aspect-square sm:aspect-[2/3] max-h-12 flex items-center justify-center rounded-lg text-xs sm:text-sm font-bold uppercase transition-all select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+    const isAction = key === "ENTER" || key === "DELETE";
+    const base = `${isAction ? "flex-[1.5]" : "flex-1"} aspect-square sm:aspect-[2/3] max-h-12 flex items-center justify-center rounded-lg text-xs sm:text-sm font-bold uppercase transition-all select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`;
 
-    if (key === "ENTER" || key === "DELETE") {
+    if (isAction) {
       return `${base} bg-surface-elevated text-text-2 border border-border/60 hover:border-primary/50 cursor-pointer`;
     }
 
     if (state === "correct") {
-      return `${base} bg-emerald-600 text-white border border-emerald-700 shadow-sm`;
+      return `${base} bg-success text-light-text border border-success shadow-sm`;
     }
     if (state === "present") {
-      return `${base} bg-amber-500 text-white border border-amber-600 shadow-sm`;
+      return `${base} bg-warning text-light-text border border-warning shadow-sm`;
     }
     if (state === "absent") {
-      return `${base} bg-surface-elevated/40 border border-border/20 text-text-muted opacity-50`;
+      return `${base} bg-surface-elevated/40 border border-border/20 text-text-3 opacity-50`;
     }
     return `${base} bg-surface border border-border text-text hover:border-primary/50 cursor-pointer`;
   };
@@ -276,7 +303,7 @@ export default function WordGuessClient() {
           }
 
           const hasChar = char !== "";
-          const tileClass = getTileClass(char, cellIdx, isSubmitted);
+          const tileClass = getTileClass(i, cellIdx, isSubmitted);
 
           return (
             <m.div
@@ -317,19 +344,20 @@ export default function WordGuessClient() {
               <div className="flex gap-2">
                 {[{ label: "Streak", val: stats.currentStreak }, { label: "Max Streak", val: stats.maxStreak }].map(({ label, val }) => (
                   <div key={label} className="rounded-xl bg-surface border border-border px-4 py-2 text-center min-w-[80px]">
-                    <div className="text-[10px] font-bold text-text-muted uppercase tracking-widest">{label}</div>
+                    <div className="text-tiny font-bold text-text-3 uppercase tracking-widest">{label}</div>
                     <div className="text-lg font-black text-text">{val}</div>
                   </div>
                 ))}
               </div>
               <div className="flex gap-2">
                 <m.button
+                  type="button"
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={initGame}
-                  className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="min-h-11 flex items-center gap-2 px-4 py-2 bg-primary text-light-text rounded-xl font-bold hover:bg-primary-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <RotateCcw className="w-4 h-4" /> New Game
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" /> New Game
                 </m.button>
               </div>
             </div>
@@ -348,21 +376,20 @@ export default function WordGuessClient() {
               {KEYBOARD_ROWS.map((row, rowIdx) => (
                 <div key={rowIdx} className="flex gap-1 justify-center max-w-full">
                   {row.map((key) => {
-                    const isAction = key === "ENTER" || key === "DELETE";
                     return (
                       <m.button
+                        type="button"
                         key={key}
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.95 }}
                         onClick={() => handleInput(key)}
                         className={getKeyboardKeyClass(key)}
-                        style={{ flex: isAction ? 1.5 : 1 }}
                         aria-label={key}
                       >
                         {key === "DELETE" ? (
-                          <Delete className="w-4 h-4" />
+                          <Delete className="w-4 h-4" aria-hidden="true" />
                         ) : key === "ENTER" ? (
-                          <CornerDownLeft className="w-4 h-4" />
+                          <CornerDownLeft className="w-4 h-4" aria-hidden="true" />
                         ) : (
                           key
                         )}
@@ -377,21 +404,21 @@ export default function WordGuessClient() {
         infoPanel={
           <div className="bg-surface border border-border p-4 rounded-xl space-y-4 text-sm text-text-2">
             <div className="flex items-center gap-2 text-text">
-              <HelpCircle className="w-5 h-5" />
+              <HelpCircle className="w-5 h-5" aria-hidden="true" />
               <h3 className="font-bold">How To Play</h3>
             </div>
             <p>Guess the Word in 6 tries. Each guess must be a valid 5-letter word.</p>
             <div className="space-y-2 mt-2">
               <div className="flex gap-3 items-center">
-                <div className="w-8 h-8 flex items-center justify-center bg-emerald-600 text-white font-bold rounded-md">W</div>
+                <div className="w-8 h-8 flex items-center justify-center bg-success text-light-text font-bold rounded-md">W</div>
                 <span className="text-text-3">is in the word and in the correct spot.</span>
               </div>
               <div className="flex gap-3 items-center">
-                <div className="w-8 h-8 flex items-center justify-center bg-amber-500 text-white font-bold rounded-md">O</div>
+                <div className="w-8 h-8 flex items-center justify-center bg-warning text-light-text font-bold rounded-md">O</div>
                 <span className="text-text-3">is in the word but in the wrong spot.</span>
               </div>
               <div className="flex gap-3 items-center">
-                <div className="w-8 h-8 flex items-center justify-center bg-surface-elevated/40 border border-border/20 text-text-muted font-bold rounded-md">R</div>
+                <div className="w-8 h-8 flex items-center justify-center bg-surface-elevated/40 border border-border/20 text-text-3 font-bold rounded-md">R</div>
                 <span className="text-text-3">is not in the word in any spot.</span>
               </div>
             </div>
@@ -406,6 +433,12 @@ export default function WordGuessClient() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={gameState === "won" ? "Word guessed" : "Out of guesses"}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") initGame();
+            }}
             className="fixed inset-0 bg-surface/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 z-modal"
           >
             <m.div

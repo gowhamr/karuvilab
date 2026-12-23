@@ -29,7 +29,7 @@ export default function CAGRCalculator() {
         
         <LearningSection type="api" title="The CAGR Solution">
           <p>To find the true return, finance professionals use the <strong>Compound Annual Growth Rate (CAGR)</strong>. CAGR measures the smooth, annualized rate of return as if the investment had grown at a perfectly steady rate every single year, compounding upon itself.</p>
-          <pre className="bg-surface-2 p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>CAGR = [(Final Value / Initial Value) ^ (1 / Years)] - 1</code></pre>
+          <pre className="bg-elevated p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>CAGR = [(Final Value / Initial Value) ^ (1 / Years)] - 1</code></pre>
           <ul className="list-disc pl-5 mt-2 space-y-1">
             <li><strong>Final / Initial Value:</strong> The total growth multiplier.</li>
             <li><strong>Exponent (1 / Years):</strong> This calculates the <em>nth root</em>, which perfectly reverses the geometric effect of compounding over the time period.</li>

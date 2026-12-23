@@ -28,9 +28,9 @@ export default function SafeToSpendClient() {
   }, [income, fixed, variable, savingsGoal]);
 
   const inc = parseFloat(income) || 0;
-  const utilizationPct = inc > 0 ? Math.min(100, ((result.totalExpenses + result.savingsAmt) / inc) * 100) : 0;
+  const utilizationPct = inc > 0 ? ((result.totalExpenses + result.savingsAmt) / inc) * 100 : 0;
 
-  const summary = `Safe-to-Spend Budget\n--------------------\nIncome: ${inr(parseFloat(income) || 0)}\nFixed Expenses: ${inr(parseFloat(fixed) || 0)}\nVariable Expenses: ${inr(parseFloat(variable) || 0)}\nSavings Goal: ${savingsGoal}%\n\nSavings: ${inr(result.savingsAmt)}\nTotal Expenses: ${inr(result.totalExpenses)}\nSafe to Spend: ${inr(result.remaining)}\nDaily Budget: ${inr(result.dailyBudget)}\nWeekly Budget: ${inr(result.weeklyBudget)}\n\nStatus: ${result.isOver ? "OVER BUDGET" : "Under Budget"}\n\nGenerated via KaruviLab`;
+  const summary = `Safe-to-Spend Budget\n--------------------\nIncome: ${inr(parseFloat(income) || 0)}\nFixed Expenses: ${inr(parseFloat(fixed) || 0)}\nVariable Expenses: ${inr(parseFloat(variable) || 0)}\nSavings Goal: ${savingsGoal}%\n\nSavings: ${inr(result.savingsAmt)}\nTotal Expenses: ${inr(result.totalExpenses)}\nSafe to Spend: ${result.isOver ? `Over budget by ${inr(Math.abs(result.remaining))}` : inr(result.remaining)}\nDaily Budget: ${result.isOver ? "—" : inr(result.dailyBudget)}\nWeekly Budget: ${result.isOver ? "—" : inr(result.weeklyBudget)}\n\nStatus: ${result.isOver ? "OVER BUDGET" : "Under Budget"}\n\nGenerated via KaruviLab`;
 
   return (
     <ToolWorkspace
@@ -44,15 +44,15 @@ export default function SafeToSpendClient() {
             <div key={id} className="space-y-2">
               <div className="flex items-center justify-between">
                 <label htmlFor={id} className="text-sm font-bold text-text-2">{label}</label>
-                <span className="text-sm font-black text-blue">{inr(parseFloat(state) || 0)}</span>
+                <span className="text-sm font-black tabular-nums text-primary">{inr(parseFloat(state) || 0)}</span>
               </div>
               <input
                 id={id}
                 type="number"
                 min={0}
-                value={state || ''}
+                value={state ?? ''}
                 onChange={(e) => setState(e.target.value)}
-                className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all"
+                className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-border-focus outline-none transition-all tabular-nums"
               />
             </div>
           ))}
@@ -74,16 +74,23 @@ export default function SafeToSpendClient() {
           <div className="bg-surface border border-border p-5 rounded-2xl shadow-sm space-y-3">
             <div className="flex justify-between text-sm font-bold text-text-2">
               <span>Budget Utilization</span>
-              <span className={utilizationPct > 100 ? "text-red-600 dark:text-red-400" : "text-green-500"}>
+              <span className={`tabular-nums ${utilizationPct > 100 ? "text-error" : utilizationPct > 80 ? "text-warning" : "text-success"}`}>
                 {utilizationPct.toFixed(1)}%
               </span>
             </div>
-            <div className="h-3 bg-bg rounded-full overflow-hidden border border-border">
+            <div
+              className="h-3 bg-bg rounded-full overflow-hidden border border-border"
+              role="progressbar"
+              aria-label="Budget utilization percentage"
+              aria-valuenow={Math.round(Math.min(100, Math.max(0, utilizationPct)))}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
               <div
-                className={`h-full rounded-full transition-all duration-500 ${
-                  utilizationPct > 100 ? "bg-red-400" : utilizationPct > 80 ? "bg-yellow-500" : "bg-green-500"
+                className={`h-full w-full origin-left rounded-full transition-transform duration-300 ${
+                  utilizationPct > 100 ? "bg-error" : utilizationPct > 80 ? "bg-warning" : "bg-success"
                 }`}
-                style={{ width: `${Math.min(100, utilizationPct)}%` }}
+                style={{ transform: `scaleX(${Math.min(1, Math.max(0, utilizationPct / 100))})` }}
               />
             </div>
             <div className="flex justify-between text-xs text-text-muted">
@@ -94,10 +101,12 @@ export default function SafeToSpendClient() {
 
           {/* Status banner */}
           <div
+            role="status"
+            aria-live="polite"
             className={`p-4 rounded-xl border flex items-center gap-3 ${
               result.isOver
-                ? "bg-red-500/10 border-red-500/30"
-                : "bg-green-500/10 border-green-500/30"
+                ? "bg-error/10 border-error/30"
+                : "bg-success/10 border-success/30"
             }`}
           >
             <div className={`text-2xl ${result.isOver ? "text-red-600 dark:text-red-400" : "text-green-500"}`}>

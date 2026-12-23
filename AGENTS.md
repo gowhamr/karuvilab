@@ -85,3 +85,19 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Agent skills
+
+> Note: Existing rules in `GEMINI.md` and `AGENTS.md` (`KL-01`..`KL-11`, `P-01`..`P-21`, `BUNDLE_DECISIONS.md`, `EXCEPTIONS.md`, and audit/TDD/review rules) remain authoritative and supersede any conflicting skill guidance.
+
+### Issue tracker
+
+Local markdown files under `.scratch/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Canonical 5-role local vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context (`GLOSSARY.md` and `docs/adr/` at repo root). See `docs/agents/domain.md`.

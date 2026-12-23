@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const safeToSpend: ToolEntry = {
   "id": "safe-to-spend",
   "name": "Safe-to-Spend",
-  "desc": "Daily budget planner",
+  "desc": "Plan your daily and weekly safe-to-spend budget from monthly income after fixed bills, variable expenses, and savings goals.",
   "href": "/calculators/safe-to-spend/",
   "category": "calculators",
   "subCategory": "Financial",
@@ -12,6 +12,9 @@ export const safeToSpend: ToolEntry = {
     "spending",
     "daily"
   ],
+  "difficulty": "beginner",
+  "status": "stable",
+  "related": ["expense-split-calculator", "sip-calculator", "percentage-calculator"],
   "searchIntent": "transactional",
   "schemaType": "WebApplication"
 };

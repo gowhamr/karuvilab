@@ -83,7 +83,7 @@ When you parse an EMV dump, you will see a massive tree of Hexadecimal tags. Her
 `,
   howTo: [
     "**Step 1:** Paste your raw Hexadecimal string containing the EMV TLV data (often found in ISO 8583 DE 55).",
-    "**Step 2:** The engine will parse the BER-TLV structure and generate an interactive, nested tree view.",
+    "**Step 2:** The engine will parse the BER-TLV structure and generate a nested JSON tree.",
     "**Step 3:** The parser automatically cross-references EMV Book 3 to label tags with their human-readable names (e.g., translating 9F02 to 'Amount Authorized')."
   ],
   faq: [

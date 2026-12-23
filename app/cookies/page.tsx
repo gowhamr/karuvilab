@@ -1,8 +1,11 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Cookie Policy | KaruviLab",
+  title: "Cookie Policy",
   description: "Learn how KaruviLab uses essential local storage and privacy-focused performance metrics without third-party advertising cookies.",
+  alternates: {
+    canonical: "https://karuvilab.com/cookies/",
+  },
 };
 
 export default function CookiePolicy() {

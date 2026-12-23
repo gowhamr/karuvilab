@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { m, AnimatePresence } from "framer-motion";
 import {
   Download,
@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useObjectUrlManager, useAsyncSafeState } from "@/src/lib/hooks";
 import { formatError } from "@/src/lib/formatError";
+import { logger } from "@/src/lib/logger";
 import { loadAny } from "@/src/format-utils";
 import { formatFileSize } from "@/src/lib/file-utils";
 import { downloadBlob, replaceExt } from "@/src/utils";
@@ -40,6 +41,7 @@ export default function AvifConverterClient() {
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [isFallback, setIsFallback] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const requestIdRef = useRef(0);
 
   // Conversion core logic
   const processAvifConversion = useCallback(
@@ -47,11 +49,13 @@ export default function AvifConverterClient() {
       source: HTMLImageElement | HTMLCanvasElement,
       q: number
     ) => {
+      const reqId = ++requestIdRef.current;
       setIsProcessing(true);
       setError(null);
 
       // Brief delay to allow UI spinner rendering before heavy sync operation
       await new Promise((r) => setTimeout(r, 60));
+      if (reqId !== requestIdRef.current) return;
 
       try {
         const width = "naturalWidth" in source ? source.naturalWidth : source.width;
@@ -85,6 +89,7 @@ export default function AvifConverterClient() {
           }
         });
 
+        if (reqId !== requestIdRef.current) return;
         if (!blob) {
           throw new Error("Failed to encode canvas image to AVIF blob.");
         }
@@ -99,10 +104,13 @@ export default function AvifConverterClient() {
           return newUrl;
         });
       } catch (err: unknown) {
-        console.error("AVIF conversion error:", err);
+        if (reqId !== requestIdRef.current) return;
+        logger.error("AVIF conversion error", { toolId: "avif-converter", error: err });
         setError(formatError(err));
       } finally {
-        setIsProcessing(false);
+        if (reqId === requestIdRef.current) {
+          setIsProcessing(false);
+        }
       }
     },
     [createUrl, revokeUrl, setIsProcessing]
@@ -134,7 +142,7 @@ export default function AvifConverterClient() {
 
         await processAvifConversion(loaded, quality);
       } catch (err: unknown) {
-        console.error("Failed to load image file:", err);
+        logger.error("Failed to load image file", { toolId: "avif-converter", error: err });
         setError(formatError(err));
       } finally {
         setIsProcessing(false);
@@ -173,7 +181,7 @@ export default function AvifConverterClient() {
   const handleDownload = useCallback(() => {
     if (!resultBlob || !file) return;
 
-    const outputName = replaceExt(file.name, "avif");
+    const outputName = replaceExt(file.name, isFallback ? "png" : "avif");
     if (resultUrl) {
       downloadBlob(resultUrl, outputName);
     } else {
@@ -181,7 +189,7 @@ export default function AvifConverterClient() {
       downloadBlob(tempUrl, outputName);
       revokeUrl(tempUrl);
     }
-  }, [resultBlob, file, resultUrl, createUrl, revokeUrl]);
+  }, [resultBlob, file, isFallback, resultUrl, createUrl, revokeUrl]);
 
   const originalSize = file ? file.size : 0;
   const convertedSize = resultBlob ? resultBlob.size : 0;
@@ -214,7 +222,7 @@ export default function AvifConverterClient() {
                   <p className="font-bold text-sm text-text truncate max-w-xs sm:max-w-md">
                     {file.name}
                   </p>
-                  <div className="flex items-center gap-3 text-xs text-text-muted font-medium mt-0.5">
+                  <div className="flex items-center gap-3 text-xs text-text-muted font-medium mt-0.5 tabular-nums">
                     <span>{formatFileSize(file.size)}</span>
                     {dimensions && (
                       <>
@@ -230,10 +238,11 @@ export default function AvifConverterClient() {
 
               <div className="flex items-center gap-3">
                 <button
+                  type="button"
                   onClick={handleReset}
-                  className="flex items-center gap-2 px-4 py-2 bg-surface-2 hover:bg-border border border-border rounded-xl text-xs font-bold text-text-3 transition-colors cursor-pointer"
+                  className="flex items-center gap-2 min-h-11 px-4 py-2 bg-elevated hover:bg-hover border border-border rounded-xl text-xs font-bold text-text-3 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="w-4 h-4" aria-hidden="true" />
                   Change Image
                 </button>
               </div>
@@ -246,12 +255,12 @@ export default function AvifConverterClient() {
                 <span className="text-xs font-black uppercase tracking-wider text-text-muted">
                   Original Image
                 </span>
-                <span className="text-xs font-bold px-2.5 py-1 bg-surface-2 rounded-lg text-text-3 border border-border">
+                <span className="text-xs font-bold px-2.5 py-1 bg-elevated rounded-lg text-text-3 border border-border tabular-nums">
                   {formatFileSize(originalSize)}
                 </span>
               </div>
 
-              <div className="relative rounded-2xl overflow-hidden border border-border bg-surface-2 min-h-64 flex items-center justify-center p-4">
+              <div className="relative rounded-2xl overflow-hidden border border-border bg-elevated min-h-64 flex items-center justify-center p-4">
                 {originalUrl && (
                   <img
                     src={originalUrl}
@@ -305,12 +314,13 @@ export default function AvifConverterClient() {
             <AnimatePresence>
               {isFallback && (
                 <m.div
+                  role="alert"
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
-                  className="bg-amber-500/10 border border-amber-500/30 p-5 rounded-2xl flex items-start gap-3 text-amber-600 dark:text-amber-400"
+                  className="bg-warning/10 border border-warning/30 p-5 rounded-2xl flex items-start gap-3 text-warning"
                 >
-                  <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+                  <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-1 text-xs font-medium">
                     <p className="font-bold text-sm">AVIF Encoding Not Supported</p>
                     <p>
@@ -326,30 +336,30 @@ export default function AvifConverterClient() {
             </AnimatePresence>
 
             {error && (
-              <div className="bg-error/10 border border-error/30 p-5 rounded-2xl flex items-center gap-3 text-error text-xs font-bold">
-                <AlertTriangle className="w-5 h-5 shrink-0" />
+              <div role="alert" className="bg-error/10 border border-error/30 p-5 rounded-2xl flex items-center gap-3 text-error text-xs font-bold">
+                <AlertTriangle className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>{error}</span>
               </div>
             )}
 
             <div className="space-y-3 flex-1 flex flex-col">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between" aria-live="polite">
                 <span className="text-xs font-black uppercase tracking-wider text-blue flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                   {isFallback ? "Fallback (PNG)" : "AVIF Output"}
                 </span>
 
                 {resultBlob && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 tabular-nums">
                     <span className="text-xs font-bold px-2.5 py-1 bg-blue/10 text-blue rounded-lg border border-blue/20">
                       {formatFileSize(convertedSize)}
                     </span>
                     {percentSavings > 0 ? (
-                      <span className="text-xs font-extrabold px-2.5 py-1 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-lg border border-emerald-500/20">
+                      <span className="text-xs font-extrabold px-2.5 py-1 bg-success/10 text-success rounded-lg border border-success/20">
                         -{percentSavings.toFixed(1)}%
                       </span>
                     ) : percentSavings < 0 ? (
-                      <span className="text-xs font-extrabold px-2.5 py-1 bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-lg border border-amber-500/20">
+                      <span className="text-xs font-extrabold px-2.5 py-1 bg-warning/10 text-warning rounded-lg border border-warning/20">
                         +{Math.abs(percentSavings).toFixed(1)}%
                       </span>
                     ) : null}
@@ -357,7 +367,7 @@ export default function AvifConverterClient() {
                 )}
               </div>
 
-              <div className="relative rounded-2xl overflow-hidden border border-border bg-surface-2 min-h-64 flex-1 flex items-center justify-center p-4">
+              <div className="relative rounded-2xl overflow-hidden border border-border bg-elevated min-h-64 flex-1 flex items-center justify-center p-4">
                 {isProcessing ? (
                   <div className="flex flex-col items-center justify-center gap-3 text-center p-8">
                     <Loader2 className="w-8 h-8 text-blue animate-spin" />
@@ -384,11 +394,12 @@ export default function AvifConverterClient() {
 
             <div className="space-y-3 pt-2 mt-auto">
               <button
+                type="button"
                 onClick={handleDownload}
                 disabled={!resultBlob || isProcessing}
-                className="w-full py-3 px-5 bg-blue hover:bg-blue-hover disabled:opacity-50 text-white rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-blue/20 cursor-pointer disabled:cursor-not-allowed"
+                className="w-full min-h-11 py-3 px-5 bg-blue hover:bg-blue-dark disabled:opacity-50 text-white rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-blue/20 cursor-pointer disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
               >
-                <Download className="w-4 h-4" />
+                <Download className="w-4 h-4" aria-hidden="true" />
                 <span>Download {isFallback ? "Converted Image" : "AVIF Image"}</span>
               </button>
             </div>

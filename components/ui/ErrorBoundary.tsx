@@ -9,6 +9,7 @@ import { logger } from "@/src/lib/logger";
 interface Props {
   children: ReactNode;
   fallback?: ReactNode;
+  onRetry?: () => void;
 }
 
 interface State {
@@ -81,6 +82,11 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="flex flex-col gap-3 w-full max-w-sm">
               <button
                 onClick={() => {
+                  try {
+                    this.props.onRetry?.();
+                  } catch (retryErr) {
+                    logger.error("ErrorBoundary onRetry callback failed", { error: retryErr, action: "error-boundary-retry" });
+                  }
                   this.setState({ hasError: false, error: undefined, showDetails: false });
                 }}
                 aria-label="Retry loading this component"

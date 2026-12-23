@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const cspBuilder: ToolEntry = {
   "id": "csp-builder",
   "name": "Csp Builder",
-  "desc": "Construct secure Content Security Policy headers to protect sites from XSS.",
+  "desc": "Build, import, and audit Content Security Policy headers with security scoring and HTTP, HTML meta, Nginx, and Apache export snippets.",
   "href": "/security-tools/csp-builder/",
   "category": "security",
   "icon": null,

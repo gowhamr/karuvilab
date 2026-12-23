@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const compress: ToolEntry = {
   "id": "compress",
   "name": "Compress",
-  "desc": "Bundle files and folders into optimized ZIP archives to save storage space.",
+  "desc": "Compress JPEG, PNG, WebP, and AVIF images locally in your browser with single or batch modes, adjustable quality controls, and zero server uploads.",
   "href": "/image-tools/compress/",
   "category": "image",
   "icon": null,

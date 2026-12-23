@@ -10,13 +10,13 @@ export const rdCalculator: ToolContent = {
 <p>In accordance with Reserve Bank of India (RBI) and Indian Banks' Association (IBA) guidelines, interest on recurring deposits is compounded on a <strong>quarterly basis</strong> (four times per financial year), even though deposits are collected monthly. Because every monthly installment stays invested in the bank for a different duration of time, the total maturity corpus is computed using the summation of a geometric progression of quarterly compound interest:</p>
 
 <p>The standard closed-form formula for Indian quarterly compounding RD maturity is:</p>
-<p>$$M = P \\times \\frac{(1 + i)^{n/3} - 1}{1 - (1 + i)^{-1/3}}$$</p>
+<p><code>M = P × [(1 + i)^(n/3) - 1] / [1 - (1 + i)^(-1/3)]</code></p>
 <p>Where:</p>
 <ul>
   <li><strong>M</strong> = Maturity amount payable at the conclusion of the deposit term.</li>
   <li><strong>P</strong> = Fixed monthly deposit installment (e.g. ₹5,000).</li>
   <li><strong>r</strong> = Annual nominal interest rate in percent (e.g. 7.0%).</li>
-  <li><strong>i</strong> = Quarterly interest rate, defined as $i = \\frac{r}{400}$.</li>
+  <li><strong>i</strong> = Quarterly interest rate, defined as <code>i = r / 400</code>.</li>
   <li><strong>n</strong> = Total tenure in months (e.g. 60 months for 5 years).</li>
   <li><strong>n/3</strong> = Total number of compounding quarters.</li>
 </ul>
@@ -24,7 +24,7 @@ export const rdCalculator: ToolContent = {
 <h3>Key Features Modeled in the KaruviLab RD Engine</h3>
 <ul>
   <li><strong>Senior Citizen Interest Rate Boost:</strong> Indian banks offer a preferential rate increase—typically an extra +0.50% (50 basis points)—to senior citizens aged 60 and above. The calculator dynamically recalculates the effective rate and APY when toggled.</li>
-  <li><strong>Effective Annual Percentage Yield (APY):</strong> Due to quarterly compounding, the actual annualized return is higher than the stated nominal interest rate. For example, a 7.00% nominal rate compounded quarterly yields an effective APY of approximately 7.19% per year ($APY = (1 + r/400)^4 - 1$).</li>
+  <li><strong>Effective Annual Percentage Yield (APY):</strong> Due to quarterly compounding, the actual annualized return is higher than the stated nominal interest rate. For example, a 7.00% nominal rate compounded quarterly yields an effective APY of approximately 7.19% per year (<code>APY = (1 + r / 400)^4 - 1</code>).</li>
   <li><strong>TDS (Tax Deducted at Source) Modeling:</strong> Under Section 194A of the Income Tax Act, banks deduct 10% TDS if total interest earned across all bank deposits in a financial year exceeds ₹40,000 for regular depositors or ₹50,000 for senior citizens (under Section 80TTB). The engine highlights when TDS thresholds are breached and calculates estimated net take-home maturity proceeds.</li>
   <li><strong>Flexible Compounding Options:</strong> While quarterly compounding is the default standard for Indian banks and Post Office RDs, the calculator also supports monthly, half-yearly, and annual compounding for international fixed-term deposit products.</li>
   <li><strong>Year-by-Year Amortization Schedule:</strong> Complete yearly breakdown mapping opening balances, new annual deposits, year-specific interest accruals, cumulative interest, and net maturity values.</li>

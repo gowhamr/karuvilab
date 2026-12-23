@@ -8,12 +8,12 @@ export const sipCalculator: ToolContent = {
 
 <p>The KaruviLab SIP Engine models both classic flat annuities and advanced dynamic portfolio variables:</p>
 <ul>
-  <li><strong>Standard Monthly SIP Annuity Due:</strong> Computes monthly compounding using the closed-form annuity formula $FV = P \times \frac{(1 + r)^n - 1}{r} \times (1 + r)$, accounting for interest credited at the beginning of each monthly payment period.</li>
-  <li><strong>Annual Step-Up Top-Up Multipliers:</strong> Simulates annual percentage increases in monthly contributions (e.g., increasing your monthly SIP by 10% each year in tandem with annual career raises or salary increments). Stepping up an SIP can double your terminal wealth over 20 years with minimal lifestyle impact.</li>
-  <li><strong>Initial Lump-Sum Injection:</strong> Combines an upfront capital deposit ($L \times (1+r)^n$) with ongoing monthly contributions to accurately project hybrid investment portfolios.</li>
-  <li><strong>Expense Ratio & Management Fees:</strong> Deducts fund manager expense ratios directly from gross annual yields ($r_{\text{eff}} = \max(0, r - \text{TER})$) to display realistic net portfolio performance.</li>
+  <li><strong>Standard Monthly SIP Annuity Due:</strong> Computes monthly compounding using the closed-form annuity formula <code>FV = P × [((1 + r)^n − 1) / r] × (1 + r)</code>, accounting for interest credited at the beginning of each monthly payment period.</li>
+  <li><strong>Annual Step-Up Top-Up Multipliers:</strong> Simulates annual percentage increases in monthly contributions (e.g., increasing your monthly SIP by 10% each year in tandem with annual career raises or salary increments). Stepping up an SIP can nearly double your terminal wealth over 15–20 years with minimal lifestyle impact.</li>
+  <li><strong>Initial Lump-Sum Injection:</strong> Combines an upfront capital deposit (<code>L × (1 + r)^n</code>) with ongoing monthly contributions to accurately project hybrid investment portfolios.</li>
+  <li><strong>Expense Ratio &amp; Management Fees:</strong> Deducts fund manager expense ratios directly from gross annual yields (<code>effective rate = max(0, r − TER)</code>) to display realistic net portfolio performance.</li>
   <li><strong>Capital Gains Tax (LTCG) Modeling:</strong> Applies long-term capital gains taxation to net profit yields, providing a realistic assessment of post-tax take-home wealth.</li>
-  <li><strong>Inflation-Adjusted Real Corpus:</strong> Discounts nominal future values against projected inflation rates ($FV_{\text{real}} = FV_{\text{net}} / (1 + i)^t$) to reveal the true future purchasing power of your retirement corpus in present-day currency.</li>
+  <li><strong>Inflation-Adjusted Real Corpus:</strong> Discounts nominal future values against projected inflation rates (<code>Real FV = Net FV / (1 + i)^t</code>) to reveal the true future purchasing power of your retirement corpus in present-day currency.</li>
 </ul>
 
 <p>All calculations, trajectory models, and year-by-year amortization schedules run deterministically in browser memory. Your financial targets, monthly salary allocations, and personal wealth models remain strictly private on your device at all times.</p>
@@ -62,13 +62,13 @@ export const sipCalculator: ToolContent = {
     {
       label: "10% Annual Step-Up Acceleration",
       input: "Monthly SIP: ₹10,000 | Annual Return: 12% | Duration: 15 Years | Step-Up: 10%",
-      output: "Total Invested: ₹38,12,698 | Future Value: ₹86,83,849 | Total Gains: ₹48,71,151 (Wealth Multiplier: 2.28x)",
+      output: "Total Invested: ₹38,12,698 | Future Value: ₹86,83,849 | Total Gains: ₹48,71,152 (Wealth Multiplier: 2.28x)",
       description: "Stepping up contributions by 10% each year dramatically accelerates your final maturity corpus.",
     },
     {
       label: "Hybrid Lumpsum + SIP with Inflation & Tax",
       input: "Lumpsum: ₹2,00,000 | Monthly SIP: ₹15,000 | Return: 12% | Years: 10 | Inflation: 6% | Tax: 12.5%",
-      output: "Total Invested: ₹20,00,000 | Gross Value: ₹39,78,088 | Real Post-Tax Value: ₹20,81,000+",
+      output: "Total Invested: ₹20,00,000 | Gross Value: ₹41,45,164 | Net Post-Tax Value: ₹38,77,018 | Real Value: ₹21,64,907",
       description: "Realistic post-tax and inflation-discounted wealth projection.",
     },
   ],

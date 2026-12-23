@@ -1,10 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { ToolSkeleton } from "@/components/ui/ToolSkeleton";
 
 const DataCalculatorClient = dynamic(
   () => import('@/components/tools/data-calculator/DataCalculatorClient'),
-  { ssr: false, loading: () => <div className="min-h-full animate-pulse bg-surface rounded-4xl" /> }
+  { ssr: false, loading: () => <ToolSkeleton /> }
 );
 
 export default function DataCalculatorWrapper() {

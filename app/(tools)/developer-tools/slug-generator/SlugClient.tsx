@@ -82,9 +82,9 @@ export default function SlugClient() {
     <>
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
-          <label className="text-sm font-bold text-text-2">Separator</label>
+          <label htmlFor="slug-separator" className="text-sm font-bold text-text-2 block">Separator</label>
           <div className="relative">
-            <select className={selectClass} value={sep} onChange={e => setSep(e.target.value)}>
+            <select id="slug-separator" className={selectClass} value={sep} onChange={e => setSep(e.target.value)}>
               <option value="-">Hyphen (-)</option>
               <option value="_">Underscore (_)</option>
             </select>
@@ -95,7 +95,7 @@ export default function SlugClient() {
           label="Max Length"
           type="number"
           value={String(maxLen)}
-          onChange={v => setMaxLen(Number(v))}
+          onChange={v => setMaxLen(Math.max(1, Number(v) || 1))}
         />
       </div>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { workerManager } from "@/src/workers/manager";
 import { Zap, AlertCircle } from "lucide-react";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
@@ -18,6 +18,13 @@ export default function Pbkdf2Client() {
   const [b64Result, setB64Result] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const handleDerive = useCallback(async () => {
     if (!password) {
@@ -36,17 +43,28 @@ export default function Pbkdf2Client() {
       setError("Iterations must be between 1 and 10,000,000.");
       return;
     }
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setIsProcessing(true);
     setError(null);
 
     try {
-      const res = await workerManager.run('pbkdf2Derive', [password, salt, iterations, hash, keyLengthBits]);
+      const res = await workerManager.run(
+        'pbkdf2Derive',
+        [password, salt, iterations, hash, keyLengthBits],
+        { signal: controller.signal }
+      );
       setHexResult(res.hex);
       setB64Result(res.base64);
     } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return;
       setError(err instanceof Error ? err.message : 'PBKDF2 derivation failed');
     } finally {
-      setIsProcessing(false);
+      if (abortControllerRef.current === controller) {
+        setIsProcessing(false);
+      }
     }
   }, [password, salt, iterations, hash, keyLengthBits]);
 
@@ -64,17 +82,18 @@ export default function Pbkdf2Client() {
           />
           <button
             id="pbkdf2-derive-btn"
+            type="button"
             onClick={handleDerive}
             disabled={isProcessing}
-            className="w-full py-3 rounded-xl bg-primary text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 transition"
+            className="w-full min-h-11 py-3 rounded-xl bg-primary text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
           >
-            <Zap className="w-5 h-5" />
+            <Zap className="w-5 h-5" aria-hidden="true" />
             {isProcessing ? 'Deriving Key...' : 'Derive PBKDF2 Key'}
           </button>
 
           {error && (
-            <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-sm font-medium flex items-center gap-2">
-              <AlertCircle className="w-5 h-5" />
+            <div role="alert" className="p-4 rounded-xl bg-error/10 border border-error/20 text-error text-sm font-medium flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
               {error}
             </div>
           )}
@@ -128,7 +147,7 @@ export default function Pbkdf2Client() {
         </div>
       }
       output={
-        <div className="space-y-4 flex flex-col h-full">
+        <div aria-live="polite" className="space-y-4 flex flex-col h-full">
           <ToolResultArea
             label="Hex Encoded Derived Key"
             value={hexResult}

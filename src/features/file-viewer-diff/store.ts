@@ -87,7 +87,7 @@ export const useFileViewerStore = create<FileViewerState>()(
       version: 1,
       name: 'kv-file-viewer-storage',
       storage: createJSONStorage(() => idbStorage),
-      migrate: (persistedState: any, version: number) => {
+      migrate: (persistedState: unknown) => {
         return persistedState as FileViewerState;
       },
       partialize: (state) => ({ settings: state.settings }), // Only persist settings

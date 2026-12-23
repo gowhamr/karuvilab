@@ -31,7 +31,7 @@ export default function Page() {
         
         <LearningSection type="api" title="The 9-Parameter Canvas API">
           <p>To execute the crop, the tool uses the complex 9-parameter version of the HTML5 Canvas <code>drawImage</code> API:</p>
-          <pre className="text-xs sm:text-sm mt-2 p-2 bg-gray-100 dark:bg-gray-800 rounded"><code>ctx.drawImage(image, sx, sy, sWidth, sHeight, dx, dy, dWidth, dHeight)</code></pre>
+          <pre className="text-xs sm:text-sm mt-2 p-3 bg-surface-elevated border border-border rounded-xl text-text overflow-x-auto"><code>ctx.drawImage(image, sx, sy, sWidth, sHeight, dx, dy, dWidth, dHeight)</code></pre>
           <p className="mt-2">When you drag the crop box on the screen, you are defining the <strong>Source Coordinates</strong> (<code>sx, sy, sWidth, sHeight</code>). This tells the browser exactly which rectangle of pixels to "cut out" of the original massive image array.</p>
         </LearningSection>
 

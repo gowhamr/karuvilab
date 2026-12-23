@@ -142,36 +142,47 @@ function parseCSV(csv: string, options: CSVParseOptions): ParseResult {
   };
 }
 
-function jsonToCSV(jsonStr: string, options: CSVParseOptions): string {
+function neutralizeCsvFormula(str: string): string {
+  return /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+}
+
+function escapeCsvCell(raw: string, delimiter: string): string {
+  const safe = neutralizeCsvFormula(raw);
+  if (safe.includes(delimiter) || safe.includes('\n') || safe.includes('\r') || safe.includes('"')) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+}
+
+function jsonToCSV(jsonStr: string, options: CSVParseOptions): { value: string; error?: string } {
   try {
     const data = JSON.parse(jsonStr);
-    if (!Array.isArray(data)) return 'Error: JSON must be an array of objects';
-    if (data.length === 0) return '';
+    if (!Array.isArray(data)) return { value: '', error: 'Error: JSON must be an array of objects' };
+    if (data.length === 0) return { value: '' };
 
     const actualDelimiter = options.delimiter === 'auto' ? ',' : options.delimiter;
-    const headers = Array.from(new Set(data.flatMap(Object.keys)));
+    const headers = Array.from(new Set(data.flatMap(item => (item && typeof item === 'object' ? Object.keys(item) : []))));
+    if (headers.length === 0) return { value: '', error: 'Error: JSON array items must be objects with keys' };
     
     let csv = '';
     if (options.hasHeader) {
-      csv += headers.join(actualDelimiter) + '\n';
+      csv += headers.map(h => escapeCsvCell(h, actualDelimiter)).join(actualDelimiter) + '\n';
     }
 
     data.forEach(row => {
+      const record = row && typeof row === 'object' ? (row as Record<string, unknown>) : {};
       const values = headers.map(h => {
-        const val = row[h];
+        const val = record[h];
         if (val === null || val === undefined) return '';
-        const str = String(val);
-        if (str.includes(actualDelimiter) || str.includes('\n') || str.includes('"')) {
-          return `"${str.replace(/"/g, '""')}"`;
-        }
-        return str;
+        const str = typeof val === 'object' ? JSON.stringify(val) : String(val);
+        return escapeCsvCell(str, actualDelimiter);
       });
       csv += values.join(actualDelimiter) + '\n';
     });
 
-    return csv;
+    return { value: csv };
   } catch (err) {
-    return `Error parsing JSON: ${err instanceof Error ? err.message : 'Unknown error'}`;
+    return { value: '', error: `Error parsing JSON: ${err instanceof Error ? err.message : 'Unknown error'}` };
   }
 }
 
@@ -195,18 +206,19 @@ export default function CsvToJsonClient() {
     return null;
   }, [input, options, mode]);
 
-  const output = useMemo(() => {
+  const outputResult = useMemo<{ value: string; error?: string }>(() => {
     if (mode === 'csv-to-json') {
-      if (!parsedResult) return '';
-      return JSON.stringify(parsedResult.data, null, 2);
+      if (!parsedResult || !input.trim()) return { value: '' };
+      return { value: JSON.stringify(parsedResult.data, null, 2) };
     } else {
-      if (!input.trim()) return '';
+      if (!input.trim()) return { value: '' };
       return jsonToCSV(input, options);
     }
   }, [mode, input, options, parsedResult]);
 
   const handleDownload = () => {
-    const blob = new Blob([output], { type: mode === 'csv-to-json' ? 'application/json' : 'text/csv' });
+    if (!outputResult.value) return;
+    const blob = new Blob([outputResult.value], { type: mode === 'csv-to-json' ? 'application/json' : 'text/csv' });
     const url = blobManager.create(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -228,19 +240,21 @@ export default function CsvToJsonClient() {
       input={
         <div className="space-y-4 flex flex-col h-full">
           <div className="flex justify-between items-center px-1">
-            <label className="text-sm font-bold text-text-2">
+            <label htmlFor="csv-json-input" className="text-sm font-bold text-text-2">
               Input {mode === 'csv-to-json' ? 'CSV' : 'JSON'}
             </label>
             {input && (
               <button 
+                type="button"
                 onClick={() => setInput('')}
-                className="text-xs font-bold text-red-500 hover:underline"
+                className="min-h-11 px-3 text-xs font-bold text-error hover:underline rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
               >
                 Clear
               </button>
             )}
           </div>
           <ToolInput
+            id="csv-json-input"
             value={input}
             onChange={(val) => {
               if (val.length > 5 * 1024 * 1024) {
@@ -262,57 +276,58 @@ export default function CsvToJsonClient() {
           
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             <div className="space-y-3">
-              <label className="text-xs font-bold text-text-2">Delimiter</label>
+              <label htmlFor="csv-delimiter-select" className="text-xs font-bold text-text-2">Delimiter</label>
               <select
+                id="csv-delimiter-select"
                 value={options.delimiter}
                 onChange={(e) => setOptions({ ...options, delimiter: e.target.value as Delimiter })}
-                className="w-full bg-bg border border-border rounded-xl p-2.5 text-sm font-medium text-text focus:ring-2 focus:ring-blue/20 outline-none transition-all"
+                className="w-full min-h-11 bg-bg border border-border rounded-xl p-2.5 text-sm font-medium text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus transition-all"
               >
                 <option value="auto">Auto-detect</option>
                 <option value=",">Comma (,)</option>
                 <option value=";">Semicolon (;)</option>
-                <option value="\t">Tab (\t)</option>
+                <option value={'\t'}>Tab (\t)</option>
                 <option value="|">Pipe (|)</option>
               </select>
             </div>
 
             <div className="space-y-3 flex flex-col justify-center">
-              <label className="flex items-center gap-3 cursor-pointer group">
+              <label className="flex items-center gap-3 min-h-11 cursor-pointer group">
                 <input
                   type="checkbox"
                   checked={options.hasHeader}
                   onChange={(e) => setOptions({ ...options, hasHeader: e.target.checked })}
-                  className="w-4 h-4 rounded text-blue focus:ring-blue/20 border-border"
+                  className="w-4 h-4 rounded text-blue focus-visible:ring-2 focus-visible:ring-border-focus border-border"
                 />
                 <span className="text-sm font-medium text-text-2 group-hover:text-text transition-colors">First row is header</span>
               </label>
-              <label className="flex items-center gap-3 cursor-pointer group">
+              <label className="flex items-center gap-3 min-h-11 cursor-pointer group">
                 <input
                   type="checkbox"
                   checked={options.skipEmptyRows}
                   onChange={(e) => setOptions({ ...options, skipEmptyRows: e.target.checked })}
-                  className="w-4 h-4 rounded text-blue focus:ring-blue/20 border-border"
+                  className="w-4 h-4 rounded text-blue focus-visible:ring-2 focus-visible:ring-border-focus border-border"
                 />
                 <span className="text-sm font-medium text-text-2 group-hover:text-text transition-colors">Skip empty rows</span>
               </label>
             </div>
 
             <div className="space-y-3 flex flex-col justify-center">
-              <label className="flex items-center gap-3 cursor-pointer group">
+              <label className="flex items-center gap-3 min-h-11 cursor-pointer group">
                 <input
                   type="checkbox"
                   checked={options.parseNumbers}
                   onChange={(e) => setOptions({ ...options, parseNumbers: e.target.checked })}
-                  className="w-4 h-4 rounded text-blue focus:ring-blue/20 border-border"
+                  className="w-4 h-4 rounded text-blue focus-visible:ring-2 focus-visible:ring-border-focus border-border"
                 />
                 <span className="text-sm font-medium text-text-2 group-hover:text-text transition-colors">Parse numbers</span>
               </label>
-              <label className="flex items-center gap-3 cursor-pointer group">
+              <label className="flex items-center gap-3 min-h-11 cursor-pointer group">
                 <input
                   type="checkbox"
                   checked={options.parseBooleans}
                   onChange={(e) => setOptions({ ...options, parseBooleans: e.target.checked })}
-                  className="w-4 h-4 rounded text-blue focus:ring-blue/20 border-border"
+                  className="w-4 h-4 rounded text-blue focus-visible:ring-2 focus-visible:ring-border-focus border-border"
                 />
                 <span className="text-sm font-medium text-text-2 group-hover:text-text transition-colors">Parse booleans</span>
               </label>
@@ -323,29 +338,29 @@ export default function CsvToJsonClient() {
       output={
         <ToolResultArea
           label={`Output ${mode === 'csv-to-json' ? 'JSON' : 'CSV'}`}
-          value={output.startsWith('Error:') ? '' : output}
+          value={outputResult.value}
           onDownload={handleDownload}
-          error={output.startsWith('Error:') ? output : undefined}
+          error={outputResult.error}
           language={mode === 'csv-to-json' ? "json" : "csv"}
           contentClassName="min-h-[384px]"
         />
       }
       infoPanel={
         mode === 'csv-to-json' && parsedResult && parsedResult.data.length > 0 && (
-          <div className="bg-surface border border-border p-6 sm:p-8 rounded-4xl shadow-sm space-y-6">
+          <div className="bg-surface border border-border p-6 sm:p-8 rounded-4xl shadow-sm space-y-6" aria-live="polite">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-2">
               <h3 className="text-sm font-bold text-text-2 flex items-center gap-2">
-                <TableIcon className="w-4 h-4" />
+                <TableIcon className="w-4 h-4" aria-hidden="true" />
                 Data Preview (First 5 Rows)
               </h3>
               <div className="flex items-center gap-4">
                 {parsedResult.errors.length > 0 && (
-                  <span className="flex items-center gap-1.5 text-amber-500 px-2.5 py-1 bg-amber-500/10 rounded-lg text-xs font-bold">
-                    <AlertTriangle className="w-3.5 h-3.5" />
+                  <span className="flex items-center gap-1.5 text-warning px-2.5 py-1 bg-warning/10 rounded-lg text-xs font-bold tabular-nums">
+                    <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                     {parsedResult.errors.length} Errors
                   </span>
                 )}
-                <span className="text-xs font-bold text-text-3">
+                <span className="text-xs font-bold text-text-3 tabular-nums">
                   {parsedResult.rowCount} rows × {parsedResult.colCount} columns
                 </span>
               </div>

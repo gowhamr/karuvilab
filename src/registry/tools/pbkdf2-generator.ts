@@ -2,23 +2,22 @@ import { ToolEntry } from '../types';
 
 export const pbkdf2Generator: ToolEntry = {
   "id": "pbkdf2-generator",
-  "name": "Pbkdf2 Generator",
-  "desc": "Derive cryptographic keys using PBKDF2 password hashing.",
+  "name": "PBKDF2 Generator",
+  "desc": "Derive cryptographic keys from passwords using PBKDF2 with SHA-1, SHA-256, SHA-384, or SHA-512 in a local Web Worker with hex and Base64 output.",
   "href": "/security-tools/pbkdf2-generator/",
   "category": "security",
   "icon": null,
   "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "pbkdf2 generator",
     "security"
   ],
   "input": null,
   "output": null,
-  "related": [],
+  "related": ["hash-generator", "hmac-generator", "hkdf-generator"],
   "subCategory": null,
   "requiresNetwork": false
 };

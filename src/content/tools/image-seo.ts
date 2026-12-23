@@ -32,16 +32,16 @@ In line with KaruviLab's core philosophy, all processing for this **image metada
       answer: "Ideally, alt text should be between 5 and 125 characters. Anything longer may be truncated by certain screen readers or flagged as keyword stuffing by search algorithms.",
     },
     {
-      question: "Does this tool strip EXIF metadata from my images?",
-      answer: "Yes. When you download a renamed image through our tool, it essentially creates a clean copy, which can help reduce file size and protect your privacy by removing location and camera settings.",
+      question: "Does this tool modify or re-encode my image pixels?",
+      answer: "No. Downloading a renamed image preserves your original image file and quality exactly as uploaded while giving it an SEO-friendly slug filename.",
     },
     {
-      question: "Is batch renaming supported for all file types?",
-      answer: "Our renamer is optimized for web-standard image formats (JPG, PNG, WebP, SVG), but it can also handle document formats like PDF and DOCX for general file organization.",
+      question: "Which file formats are supported for renaming?",
+      answer: "The optimizer and batch renamer accept standard web image formats including JPG, JPEG, PNG, WebP, GIF, and SVG directly in your browser.",
     },
     {
-      question: "Will this tool help my site load faster?",
-      answer: "Renaming alone won't reduce load times, but stripping unnecessary metadata can save a few kilobytes. For significant performance gains, we recommend pairing this with our 'Bulk Image Compressor' tool.",
+      question: "Will renaming image files help my SEO?",
+      answer: "Yes. Clear hyphenated filenames alongside descriptive alt attributes help search crawlers understand image context, and pairing with our Image Compressor improves page load speed.",
     },
   ],
   useCases: [

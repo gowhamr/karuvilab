@@ -9,17 +9,15 @@ import { ToolResultArea } from "@/components/ui/ToolResultArea";
 import { ToolInput } from "@/components/ui/ToolInput";
 type KeyMode = "passphrase" | "rawkey";
 
-function hexOrBase64ToHex(input: string): string {
+function normalizeRawKeyToHex(input: string, format: "hex" | "base64"): string {
   const clean = input.trim();
-  // If it looks like hex already (only 0-9a-f, even length)
-  if (/^[0-9a-fA-F]+$/.test(clean) && clean.length % 2 === 0) return clean;
-  // Try base64
-  try {
-    const binary = atob(clean);
-    return Array.from(binary).map(c => c.charCodeAt(0).toString(16).padStart(2, "0")).join("");
-  } catch {
-    return clean; // return as-is, worker will validate
+  if (format === "hex") {
+    return clean;
   }
+  const binary = atob(clean);
+  return Array.from(binary)
+    .map((c) => c.charCodeAt(0).toString(16).padStart(2, "0"))
+    .join("");
 }
 
 export default function AesClient() {
@@ -58,7 +56,15 @@ export default function AesClient() {
 
     // For raw key mode, normalise to hex before passing to worker
     const isRawKey = keyMode === "rawkey";
-    const keyForWorker = isRawKey ? hexOrBase64ToHex(credential) : credential;
+    let keyForWorker = credential;
+    if (isRawKey) {
+      try {
+        keyForWorker = normalizeRawKeyToHex(credential, rawKeyFormat);
+      } catch {
+        setError(`Invalid ${rawKeyFormat === "base64" ? "Base64" : "hex"} raw key`);
+        return;
+      }
+    }
 
     const ivForWorker = showCustomIv && customIv.trim() ? customIv.trim() : undefined;
 
@@ -87,7 +93,7 @@ export default function AesClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [action, inputText, keyMode, password, rawKey, mode, keySize, customIv, showCustomIv]);
+  }, [action, inputText, keyMode, password, rawKey, rawKeyFormat, mode, keySize, customIv, showCustomIv]);
 
   const switchAction = useCallback((a: 'encrypt' | 'decrypt') => {
     setAction(a);
@@ -122,17 +128,18 @@ export default function AesClient() {
 
           <button
             id="aes-submit-btn"
+            type="button"
             onClick={handleProcess}
             disabled={isProcessing}
-            className="w-full py-3 rounded-xl bg-primary text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 transition shadow-lg shadow-primary/20"
+            className="w-full min-h-11 py-3 rounded-xl bg-primary text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 transition shadow-lg shadow-primary/20 focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
           >
-            {action === 'encrypt' ? <Lock className="w-5 h-5" /> : <Unlock className="w-5 h-5" />}
+            {action === 'encrypt' ? <Lock className="w-5 h-5" aria-hidden="true" /> : <Unlock className="w-5 h-5" aria-hidden="true" />}
             {isProcessing ? 'Processing…' : action === 'encrypt' ? 'Encrypt Text' : 'Decrypt Text'}
           </button>
 
           {error && (
-            <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 flex items-center gap-2" role="alert">
-              <AlertCircle className="w-5 h-5 shrink-0" />
+            <div className="p-4 rounded-xl bg-error/10 border border-error/20 text-error flex items-center gap-2" role="alert">
+              <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
               <p className="text-sm font-medium">{error}</p>
             </div>
           )}
@@ -148,7 +155,7 @@ export default function AesClient() {
                 id="aes-mode-select"
                 value={mode}
                 onChange={(e) => setMode(e.target.value as 'GCM' | 'CBC')}
-                className="w-full px-4 py-3 bg-bg border border-border rounded-xl text-sm font-medium outline-none focus:border-primary transition-all"
+                className="w-full min-h-11 px-4 py-3 bg-bg border border-border rounded-xl text-sm font-medium outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-border-focus transition-all"
               >
                 <option value="GCM">AES-GCM (Recommended)</option>
                 <option value="CBC">AES-CBC (Cipher Block Chaining)</option>
@@ -161,7 +168,7 @@ export default function AesClient() {
                 id="aes-keysize-select"
                 value={keySize}
                 onChange={(e) => setKeySize(Number(e.target.value) as 128 | 192 | 256)}
-                className="w-full px-4 py-3 bg-bg border border-border rounded-xl text-sm font-medium outline-none focus:border-primary transition-all"
+                className="w-full min-h-11 px-4 py-3 bg-bg border border-border rounded-xl text-sm font-medium outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-border-focus transition-all"
               >
                 <option value={256}>256-bit (Strongest)</option>
                 <option value={192}>192-bit</option>
@@ -173,14 +180,16 @@ export default function AesClient() {
           {/* Key Mode toggle */}
           <div className="space-y-4 pt-4 border-t border-border">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-sm font-bold text-text-2 flex items-center gap-2">
-                <Key className="w-4 h-4 text-primary" /> Key Input Mode
-              </label>
+              <span className="text-sm font-bold text-text-2 flex items-center gap-2">
+                <Key className="w-4 h-4 text-primary" aria-hidden="true" /> Key Input Mode
+              </span>
               <div className="flex gap-1 p-1 bg-bg rounded-lg border border-border">
                 <button
                   id="aes-keymode-passphrase"
+                  type="button"
+                  aria-pressed={keyMode === "passphrase"}
                   onClick={() => setKeyMode("passphrase")}
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition ${
+                  className={`min-h-11 px-3 py-1.5 rounded-md text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-border-focus outline-none ${
                     keyMode === "passphrase" ? "bg-primary text-white" : "text-text-muted hover:text-text"
                   }`}
                 >
@@ -188,8 +197,10 @@ export default function AesClient() {
                 </button>
                 <button
                   id="aes-keymode-rawkey"
+                  type="button"
+                  aria-pressed={keyMode === "rawkey"}
                   onClick={() => setKeyMode("rawkey")}
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition ${
+                  className={`min-h-11 px-3 py-1.5 rounded-md text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-border-focus outline-none ${
                     keyMode === "rawkey" ? "bg-primary text-white" : "text-text-muted hover:text-text"
                   }`}
                 >
@@ -200,6 +211,7 @@ export default function AesClient() {
 
             {keyMode === "passphrase" ? (
               <ToolInput
+                id="aes-passphrase-input"
                 type="password"
                 label="Passphrase"
                 placeholder="Enter passphrase (key derived via PBKDF2 / 600k iterations)"
@@ -211,7 +223,8 @@ export default function AesClient() {
                 <div className="flex gap-2 items-end">
                   <div className="flex-1">
                     <ToolInput
-                      label={`Raw AES Key (${keyBits / 8} bytes = ${keyBits / 4} hex chars or ${Math.ceil(keyBits / 6)} base64 chars)`}
+                      id="aes-rawkey-input"
+                      label={`Raw AES Key (${keyBits / 8} bytes = ${keyBits / 4} hex chars or ${Math.ceil(keyBits / 8 / 3) * 4} base64 chars)`}
                       placeholder={rawKeyFormat === "hex"
                         ? `${keyBits / 4} hex chars e.g. 00112233...`
                         : `Base64-encoded ${keyBits / 8}-byte key`}
@@ -222,16 +235,17 @@ export default function AesClient() {
                   </div>
                   <select
                     id="aes-rawkey-format"
+                    aria-label="Raw key format"
                     value={rawKeyFormat}
                     onChange={(e) => setRawKeyFormat(e.target.value as "hex" | "base64")}
-                    className="px-4 py-3 bg-bg border border-border rounded-xl text-sm font-medium outline-none focus:border-primary transition-all h-[52px]"
+                    className="min-h-11 px-4 py-3 bg-bg border border-border rounded-xl text-sm font-medium outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-border-focus transition-all h-[52px]"
                   >
                     <option value="hex">Hex</option>
                     <option value="base64">Base64</option>
                   </select>
                 </div>
                 <p className="text-xs text-text-muted flex items-center gap-1">
-                  <Info className="w-3 h-3 shrink-0" />
+                  <Info className="w-3 h-3 shrink-0" aria-hidden="true" />
                   Raw key is used directly — no key derivation. Keep it secret and store it securely.
                 </p>
               </div>
@@ -240,16 +254,17 @@ export default function AesClient() {
 
           {/* IV Section */}
           <div className="border-t border-border pt-4 space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-text-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-bold text-text-2 tabular-nums">
                 Initialisation Vector (IV) — {ivLen} bytes
               </span>
               <button
                 id="aes-custom-iv-toggle"
+                type="button"
                 onClick={() => setShowCustomIv(v => !v)}
-                className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
+                className="min-h-11 px-2 text-xs font-semibold text-primary hover:underline flex items-center gap-1 rounded-md focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
               >
-                {showCustomIv ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                {showCustomIv ? <EyeOff className="w-3 h-3" aria-hidden="true" /> : <Eye className="w-3 h-3" aria-hidden="true" />}
                 {showCustomIv ? "Use auto-generated IV" : "Provide custom IV"}
               </button>
             </div>
@@ -257,13 +272,15 @@ export default function AesClient() {
             {showCustomIv ? (
               <div className="space-y-2">
                 <ToolInput
+                  id="aes-custom-iv-input"
+                  label="Custom IV (Hex)"
                   value={customIv}
                   onChange={setCustomIv}
                   placeholder={`${ivLen * 2} hex chars (${ivLen} bytes) — required for decryption when IV was custom`}
                   mono
                 />
                 <p className="text-xs text-text-muted flex items-center gap-1">
-                  <Info className="w-3 h-3 shrink-0" />
+                  <Info className="w-3 h-3 shrink-0" aria-hidden="true" />
                   For encryption: leave blank to auto-generate. For decryption: paste the IV shown after encrypting.
                 </p>
               </div>
@@ -278,15 +295,15 @@ export default function AesClient() {
       output={
         <div className="flex flex-col h-full min-h-[400px]">
           {ivHex && (
-            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-1 mb-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">
+            <div aria-live="polite" className="p-3 rounded-xl bg-warning/10 border border-warning/20 space-y-1 mb-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-warning">
                   IV (Initialisation Vector) — save this for decryption
                 </span>
-                <CopyButton text={ivHex} />
+                <CopyButton text={ivHex} aria-label="Copy Initialisation Vector" />
               </div>
-              <p className="font-mono text-xs text-amber-700 dark:text-amber-300 break-all">{ivHex}</p>
-              <p className="text-xs text-amber-600 dark:text-amber-400/70">
+              <p className="font-mono text-xs text-text break-all">{ivHex}</p>
+              <p className="text-xs text-text-2">
                 When using raw key mode, you must provide this IV to decrypt. For passphrase mode, the IV is embedded in the ciphertext automatically.
               </p>
             </div>

@@ -176,9 +176,9 @@ export default function UnixTimestampClient() {
       <QRModal url={shareUrl} isOpen={isQrOpen} onClose={() => setIsQrOpen(false)} />
 
       {/* Live Current Epoch Banner */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-surface-2 border border-border flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
+      <div className="p-4 sm:p-5 rounded-2xl bg-elevated border border-border flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-primary/10 text-primary animate-pulse">
+          <div className="p-2.5 rounded-xl bg-primary/10 text-primary motion-safe:animate-pulse">
             <Clock className="w-5 h-5" />
           </div>
           <div>
@@ -191,30 +191,34 @@ export default function UnixTimestampClient() {
 
         <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={() => handleLiveCopy('sec', String(liveEpochSec))}
-            className="px-3 py-1.5 rounded-lg bg-surface border border-border text-xs font-mono font-medium hover:border-primary transition-colors flex items-center gap-1.5 text-text"
+            className="min-h-11 px-3 py-2 rounded-lg bg-surface border border-border text-xs font-mono font-medium hover:border-primary transition-colors flex items-center gap-1.5 text-text"
           >
-            {liveCopiedUnit === 'sec' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 text-text-muted" />}
+            {liveCopiedUnit === 'sec' ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5 text-text-muted" />}
             Copy Sec
           </button>
           <button
+            type="button"
             onClick={() => handleLiveCopy('ms', String(liveEpochSec * 1000))}
-            className="px-3 py-1.5 rounded-lg bg-surface border border-border text-xs font-mono font-medium hover:border-primary transition-colors flex items-center gap-1.5 text-text"
+            className="min-h-11 px-3 py-2 rounded-lg bg-surface border border-border text-xs font-mono font-medium hover:border-primary transition-colors flex items-center gap-1.5 text-text"
           >
-            {liveCopiedUnit === 'ms' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 text-text-muted" />}
+            {liveCopiedUnit === 'ms' ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5 text-text-muted" />}
             Copy Millis (ms)
           </button>
           <button
+            type="button"
             onClick={() => handleLiveCopy('ns', String(BigInt(liveEpochSec) * 1000000000n))}
-            className="px-3 py-1.5 rounded-lg bg-surface border border-border text-xs font-mono font-medium hover:border-primary transition-colors flex items-center gap-1.5 text-text"
+            className="min-h-11 px-3 py-2 rounded-lg bg-surface border border-border text-xs font-mono font-medium hover:border-primary transition-colors flex items-center gap-1.5 text-text"
           >
-            {liveCopiedUnit === 'ns' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 text-text-muted" />}
+            {liveCopiedUnit === 'ns' ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5 text-text-muted" />}
             Copy Nanos (ns)
           </button>
           <button
+            type="button"
             onClick={() => setIsQrOpen(true)}
-            aria-label="Share conversion"
-            className="p-2 rounded-lg bg-surface border border-border hover:border-primary transition-colors text-text-muted hover:text-primary"
+            aria-label="Share conversion QR code"
+            className="min-w-11 min-h-11 p-2 rounded-lg bg-surface border border-border hover:border-primary transition-colors text-text-muted hover:text-primary flex items-center justify-center"
           >
             <QrCode className="w-4 h-4" />
           </button>
@@ -239,18 +243,22 @@ export default function UnixTimestampClient() {
             {activeTab === 'single' && (
               <div className="space-y-4">
                 {/* Submode Switcher */}
-                <div className="flex items-center gap-2 p-1 bg-surface-2 rounded-xl border border-border">
+                <div className="flex items-center gap-2 p-1 bg-elevated rounded-xl border border-border">
                   <button
+                    type="button"
+                    aria-pressed={subMode === 'epochToDate'}
                     onClick={() => setState({ subMode: 'epochToDate' })}
-                    className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+                    className={`min-h-11 flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
                       subMode === 'epochToDate' ? 'bg-primary text-white shadow-sm' : 'text-text-muted hover:text-text'
                     }`}
                   >
                     Epoch → Date & Time
                   </button>
                   <button
+                    type="button"
+                    aria-pressed={subMode === 'dateToEpoch'}
                     onClick={() => setState({ subMode: 'dateToEpoch' })}
-                    className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+                    className={`min-h-11 flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
                       subMode === 'dateToEpoch' ? 'bg-primary text-white shadow-sm' : 'text-text-muted hover:text-text'
                     }`}
                   >
@@ -273,13 +281,15 @@ export default function UnixTimestampClient() {
 
                     {/* Precision Unit Selection */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-text-muted">Unit Resolution:</label>
-                      <div className="flex flex-wrap gap-2">
+                      <span className="text-xs font-bold text-text-muted block">Unit Resolution:</span>
+                      <div className="flex flex-wrap gap-2" role="group" aria-label="Unit Resolution">
                         {(['auto', 'seconds', 'milliseconds', 'microseconds', 'nanoseconds'] as const).map(u => (
                           <button
                             key={u}
+                            type="button"
+                            aria-pressed={unitOverride === u}
                             onClick={() => setUnitOverride(u)}
-                            className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${
+                            className={`min-h-11 px-3 py-2 rounded-md text-xs font-medium border transition-colors ${
                               unitOverride === u
                                 ? 'bg-primary/10 border-primary text-primary font-bold'
                                 : 'bg-surface border-border text-text-muted hover:text-text'
@@ -293,27 +303,29 @@ export default function UnixTimestampClient() {
 
                     {/* Presets */}
                     <div className="space-y-1.5 pt-2">
-                      <label className="text-xs font-bold text-text-muted">Quick Epoch Presets:</label>
+                      <span className="text-xs font-bold text-text-muted block">Quick Epoch Presets:</span>
                       <div className="flex flex-wrap gap-2">
                         {EPOCH_PRESETS.map(p => (
                           <button
                             key={p.label}
+                            type="button"
                             onClick={() => {
                               setInputTs(p.value);
                               setState({ ts: p.value });
                             }}
-                            className="px-2.5 py-1 rounded-md bg-surface border border-border text-xs text-text-muted hover:border-primary hover:text-text transition-colors"
+                            className="min-h-11 px-3 py-2 rounded-md bg-surface border border-border text-xs text-text-muted hover:border-primary hover:text-text transition-colors"
                           >
                             {p.label}
                           </button>
                         ))}
                         <button
+                          type="button"
                           onClick={() => {
                             const nowSec = String(Math.floor(Date.now() / 1000));
                             setInputTs(nowSec);
                             setState({ ts: nowSec });
                           }}
-                          className="px-2.5 py-1 rounded-md bg-primary/10 border border-primary/30 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
+                          className="min-h-11 px-3 py-2 rounded-md bg-primary/10 border border-primary/30 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
                         >
                           ⚡ Current Now
                         </button>
@@ -365,21 +377,23 @@ export default function UnixTimestampClient() {
 
                     <div className="flex gap-2 pt-2">
                       <button
+                        type="button"
                         onClick={() => {
                           const d = new Date();
                           setInputDate(d.toISOString().slice(0, 10));
                           setInputTime(d.toTimeString().slice(0, 8));
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-primary/10 text-primary border border-primary/20 text-xs font-bold hover:bg-primary/20 transition-colors"
+                        className="min-h-11 px-3 py-2 rounded-lg bg-primary/10 text-primary border border-primary/20 text-xs font-bold hover:bg-primary/20 transition-colors"
                       >
                         Set to Current Time
                       </button>
                       <button
+                        type="button"
                         onClick={() => {
                           setInputDate('1970-01-01');
                           setInputTime('00:00:00');
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-surface border border-border text-xs text-text-muted hover:text-text transition-colors"
+                        className="min-h-11 px-3 py-2 rounded-lg bg-surface border border-border text-xs text-text-muted hover:text-text transition-colors"
                       >
                         Epoch Start
                       </button>
@@ -446,8 +460,9 @@ export default function UnixTimestampClient() {
 
                 <div className="flex gap-2">
                   <button
+                    type="button"
                     onClick={() => setArithmeticBaseTs(String(Math.floor(Date.now() / 1000)))}
-                    className="px-3 py-1.5 rounded-lg bg-surface border border-border text-xs text-text-muted hover:text-text transition-colors"
+                    className="min-h-11 px-3 py-2 rounded-lg bg-surface border border-border text-xs text-text-muted hover:text-text transition-colors"
                   >
                     Reset to Now
                   </button>
@@ -467,20 +482,23 @@ export default function UnixTimestampClient() {
                 />
                 <div className="flex flex-wrap gap-2">
                   <button
+                    type="button"
                     onClick={handleBatchConvert}
-                    className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-colors shadow-sm"
+                    className="min-h-11 px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-colors shadow-sm"
                   >
                     Process Batch List
                   </button>
                   <button
+                    type="button"
                     onClick={handleDownloadCsv}
-                    className="px-3 py-2 rounded-xl bg-surface border border-border text-xs font-bold hover:border-primary transition-colors flex items-center gap-1.5 text-text"
+                    className="min-h-11 px-3 py-2 rounded-xl bg-surface border border-border text-xs font-bold hover:border-primary transition-colors flex items-center gap-1.5 text-text"
                   >
                     <Download className="w-3.5 h-3.5 text-text-muted" /> Download CSV
                   </button>
                   <button
+                    type="button"
                     onClick={handleDownloadJson}
-                    className="px-3 py-2 rounded-xl bg-surface border border-border text-xs font-bold hover:border-primary transition-colors flex items-center gap-1.5 text-text"
+                    className="min-h-11 px-3 py-2 rounded-xl bg-surface border border-border text-xs font-bold hover:border-primary transition-colors flex items-center gap-1.5 text-text"
                   >
                     <Download className="w-3.5 h-3.5 text-text-muted" /> Download JSON
                   </button>
@@ -512,10 +530,11 @@ export default function UnixTimestampClient() {
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-bold text-text-muted">Get Current Timestamp</span>
                           <button
+                            type="button"
                             onClick={() => handleCopy(snippet.getEpoch, 'code-get')}
-                            className="text-xs font-medium text-primary hover:underline flex items-center gap-1"
+                            className="min-h-11 px-2 text-xs font-medium text-primary hover:underline flex items-center gap-1"
                           >
-                            {copiedKey === 'code-get' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                            {copiedKey === 'code-get' ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3" />}
                             Copy
                           </button>
                         </div>
@@ -528,10 +547,11 @@ export default function UnixTimestampClient() {
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-bold text-text-muted">Convert Epoch to Formatted Date</span>
                           <button
+                            type="button"
                             onClick={() => handleCopy(snippet.convertEpochToDate, 'code-convert')}
-                            className="text-xs font-medium text-primary hover:underline flex items-center gap-1"
+                            className="min-h-11 px-2 text-xs font-medium text-primary hover:underline flex items-center gap-1"
                           >
-                            {copiedKey === 'code-convert' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                            {copiedKey === 'code-convert' ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3" />}
                             Copy
                           </button>
                         </div>
@@ -553,8 +573,9 @@ export default function UnixTimestampClient() {
                     <History className="w-3.5 h-3.5" /> Recent Conversions
                   </span>
                   <button
+                    type="button"
                     onClick={() => setHistory([])}
-                    className="text-xs text-text-muted hover:text-rose-500 transition-colors"
+                    className="min-h-11 px-2 text-xs text-text-muted hover:text-error transition-colors"
                   >
                     Clear History
                   </button>
@@ -563,11 +584,12 @@ export default function UnixTimestampClient() {
                   {history.map(item => (
                     <button
                       key={item.id}
+                      type="button"
                       onClick={() => {
                         setInputTs(String(item.ts));
                         setState({ tab: 'single', subMode: 'epochToDate', ts: String(item.ts) });
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-surface-2 border border-border text-xs font-mono hover:border-primary text-text-muted hover:text-text transition-colors"
+                      className="min-h-11 px-3 py-1.5 rounded-lg bg-elevated border border-border text-xs font-mono hover:border-primary text-text-muted hover:text-text transition-colors"
                     >
                       {item.ts}
                     </button>
@@ -584,14 +606,16 @@ export default function UnixTimestampClient() {
                 {singleResult ? (
                   <div className="space-y-4" role="region" aria-live="polite">
                     {/* Primary Highlight Card */}
-                    <div className="p-4 rounded-2xl bg-surface-2 border border-border space-y-2 shadow-sm">
+                    <div className="p-4 rounded-2xl bg-elevated border border-border space-y-2 shadow-sm">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-text-muted">UTC Timestamp</span>
                         <button
+                          type="button"
                           onClick={() => handleCopy(singleResult.utcFormatted, 'utc')}
-                          className="p-1.5 rounded-lg bg-surface border border-border hover:border-primary text-xs font-mono text-text flex items-center gap-1"
+                          aria-label="Copy UTC timestamp"
+                          className="min-h-11 px-3 py-1.5 rounded-lg bg-surface border border-border hover:border-primary text-xs font-mono text-text flex items-center gap-1"
                         >
-                          {copiedKey === 'utc' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 text-text-muted" />}
+                          {copiedKey === 'utc' ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5 text-text-muted" />}
                           Copy
                         </button>
                       </div>
@@ -604,9 +628,9 @@ export default function UnixTimestampClient() {
                         <span>Day {singleResult.dayOfYear}</span>
                         <span>•</span>
                         <span>Week {singleResult.weekNumber}</span>
-                        {singleResult.isLeapYear && <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 font-bold">Leap Year</span>}
+                        {singleResult.isLeapYear && <span className="px-2 py-0.5 rounded-full bg-success/10 text-success font-bold">Leap Year</span>}
                         {singleResult.isYear2038Overflow && (
-                          <span className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-500 font-bold flex items-center gap-1">
+                          <span className="px-2 py-0.5 rounded-full bg-error/10 text-error font-bold flex items-center gap-1">
                             <AlertTriangle className="w-3 h-3" /> Y2038 Overflow
                           </span>
                         )}
@@ -618,8 +642,8 @@ export default function UnixTimestampClient() {
                       <div className="p-3 bg-surface border border-border rounded-xl space-y-1">
                         <div className="flex items-center justify-between text-xs text-text-muted font-bold">
                           <span>ISO 8601</span>
-                          <button onClick={() => handleCopy(singleResult.iso8601, 'iso')} className="hover:text-primary">
-                            {copiedKey === 'iso' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                          <button type="button" onClick={() => handleCopy(singleResult.iso8601, 'iso')} aria-label="Copy ISO 8601 timestamp" className="min-w-11 min-h-11 flex items-center justify-center hover:text-primary rounded-lg">
+                            {copiedKey === 'iso' ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
                           </button>
                         </div>
                         <div className="font-mono text-xs text-text break-all">{singleResult.iso8601}</div>
@@ -628,8 +652,8 @@ export default function UnixTimestampClient() {
                       <div className="p-3 bg-surface border border-border rounded-xl space-y-1">
                         <div className="flex items-center justify-between text-xs text-text-muted font-bold">
                           <span>Local Time</span>
-                          <button onClick={() => handleCopy(singleResult.localFormatted, 'local')} className="hover:text-primary">
-                            {copiedKey === 'local' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                          <button type="button" onClick={() => handleCopy(singleResult.localFormatted, 'local')} aria-label="Copy local formatted time" className="min-w-11 min-h-11 flex items-center justify-center hover:text-primary rounded-lg">
+                            {copiedKey === 'local' ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
                           </button>
                         </div>
                         <div className="font-mono text-xs text-text break-all">{singleResult.localFormatted}</div>
@@ -638,8 +662,8 @@ export default function UnixTimestampClient() {
                       <div className="p-3 bg-surface border border-border rounded-xl space-y-1">
                         <div className="flex items-center justify-between text-xs text-text-muted font-bold">
                           <span>RFC 2822</span>
-                          <button onClick={() => handleCopy(singleResult.rfc2822, 'rfc')} className="hover:text-primary">
-                            {copiedKey === 'rfc' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                          <button type="button" onClick={() => handleCopy(singleResult.rfc2822, 'rfc')} aria-label="Copy RFC 2822 timestamp" className="min-w-11 min-h-11 flex items-center justify-center hover:text-primary rounded-lg">
+                            {copiedKey === 'rfc' ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
                           </button>
                         </div>
                         <div className="font-mono text-xs text-text break-all">{singleResult.rfc2822}</div>
@@ -648,18 +672,18 @@ export default function UnixTimestampClient() {
                       <div className="p-3 bg-surface border border-border rounded-xl space-y-1">
                         <div className="flex items-center justify-between text-xs text-text-muted font-bold">
                           <span>Relative Time</span>
-                          <button onClick={() => handleCopy(singleResult.relativeTime, 'rel')} className="hover:text-primary">
-                            {copiedKey === 'rel' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3 text-text-muted" />}
+                          <button type="button" onClick={() => handleCopy(singleResult.relativeTime, 'rel')} aria-label="Copy relative time" className="min-w-11 min-h-11 flex items-center justify-center hover:text-primary rounded-lg">
+                            {copiedKey === 'rel' ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5 text-text-muted" />}
                           </button>
                         </div>
-                        <div className="font-mono text-xs text-emerald-500 font-bold">{singleResult.relativeTime}</div>
+                        <div className="font-mono text-xs text-success font-bold">{singleResult.relativeTime}</div>
                       </div>
 
                       <div className="p-3 bg-surface border border-border rounded-xl space-y-1">
                         <div className="flex items-center justify-between text-xs text-text-muted font-bold">
                           <span>Epoch Seconds (s)</span>
-                          <button onClick={() => handleCopy(String(singleResult.epochSeconds), 'sec_out')} className="hover:text-primary">
-                            {copiedKey === 'sec_out' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                          <button type="button" onClick={() => handleCopy(String(singleResult.epochSeconds), 'sec_out')} aria-label="Copy epoch seconds" className="min-w-11 min-h-11 flex items-center justify-center hover:text-primary rounded-lg">
+                            {copiedKey === 'sec_out' ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
                           </button>
                         </div>
                         <div className="font-mono text-xs text-text">{singleResult.epochSeconds}</div>
@@ -668,8 +692,8 @@ export default function UnixTimestampClient() {
                       <div className="p-3 bg-surface border border-border rounded-xl space-y-1">
                         <div className="flex items-center justify-between text-xs text-text-muted font-bold">
                           <span>Epoch Milliseconds (ms)</span>
-                          <button onClick={() => handleCopy(String(singleResult.epochMillis), 'ms_out')} className="hover:text-primary">
-                            {copiedKey === 'ms_out' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                          <button type="button" onClick={() => handleCopy(String(singleResult.epochMillis), 'ms_out')} aria-label="Copy epoch milliseconds" className="min-w-11 min-h-11 flex items-center justify-center hover:text-primary rounded-lg">
+                            {copiedKey === 'ms_out' ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
                           </button>
                         </div>
                         <div className="font-mono text-xs text-text">{singleResult.epochMillis}</div>
@@ -678,8 +702,8 @@ export default function UnixTimestampClient() {
                       <div className="p-3 bg-surface border border-border rounded-xl space-y-1">
                         <div className="flex items-center justify-between text-xs text-text-muted font-bold">
                           <span>32-Bit Hex Representation</span>
-                          <button onClick={() => handleCopy(singleResult.hex32, 'hex_out')} className="hover:text-primary">
-                            {copiedKey === 'hex_out' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                          <button type="button" onClick={() => handleCopy(singleResult.hex32, 'hex_out')} aria-label="Copy 32-bit hex timestamp" className="min-w-11 min-h-11 flex items-center justify-center hover:text-primary rounded-lg">
+                            {copiedKey === 'hex_out' ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
                           </button>
                         </div>
                         <div className="font-mono text-xs text-text">{singleResult.hex32}</div>
@@ -705,13 +729,13 @@ export default function UnixTimestampClient() {
               <div>
                 {arithmeticResult ? (
                   <div className="space-y-4" role="region" aria-live="polite">
-                    <div className="p-4 rounded-2xl bg-surface-2 border border-border space-y-2 shadow-sm">
+                    <div className="p-4 rounded-2xl bg-elevated border border-border space-y-2 shadow-sm">
                       <div className="text-xs font-bold uppercase tracking-wider text-text-muted">Calculated Result</div>
                       <div className="text-xl sm:text-2xl font-mono font-bold text-primary">
                         {arithmeticResult.epochSeconds} <span className="text-xs font-sans text-text-muted">seconds</span>
                       </div>
                       <div className="font-mono text-sm text-text">{arithmeticResult.utcFormatted}</div>
-                      <div className="text-xs text-emerald-500 font-medium">{arithmeticResult.relativeTime}</div>
+                      <div className="text-xs text-success font-medium">{arithmeticResult.relativeTime}</div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -737,7 +761,7 @@ export default function UnixTimestampClient() {
               <div className="space-y-4">
                 <div className="overflow-x-auto w-full max-w-full min-w-0 border border-border rounded-2xl">
                   <table className="w-full text-left text-xs font-mono">
-                    <thead className="bg-surface-2 border-b border-border text-text-muted uppercase">
+                    <thead className="bg-elevated border-b border-border text-text-muted uppercase">
                       <tr>
                         <th className="p-3">#</th>
                         <th className="p-3">Input</th>
@@ -748,14 +772,14 @@ export default function UnixTimestampClient() {
                     </thead>
                     <tbody className="divide-y divide-border">
                       {batchRows.map(row => (
-                        <tr key={row.id} className="hover:bg-surface-2/50 transition-colors">
+                        <tr key={row.id} className="hover:bg-elevated/50 transition-colors">
                           <td className="p-3 text-text-muted">{row.id}</td>
-                          <td className="p-3 text-text font-bold truncate max-w-[150px]">{row.input}</td>
+                          <td className="p-3 text-text font-bold truncate max-w-36">{row.input}</td>
                           <td className="p-3 text-primary">{row.epochSeconds ?? '—'}</td>
-                          <td className="p-3 text-text truncate max-w-[200px]">{row.iso8601 ?? '—'}</td>
+                          <td className="p-3 text-text truncate max-w-48">{row.iso8601 ?? '—'}</td>
                           <td className="p-3">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              row.status === 'valid' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500'
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                              row.status === 'valid' ? 'bg-success/10 text-success' : 'bg-error/10 text-error'
                             }`}>
                               {row.status}
                             </span>
@@ -769,7 +793,7 @@ export default function UnixTimestampClient() {
             )}
 
             {activeTab === 'code' && (
-              <div className="p-6 text-center border border-border rounded-2xl bg-surface-2 space-y-3">
+              <div className="p-6 text-center border border-border rounded-2xl bg-elevated space-y-3">
                 <Code2 className="w-8 h-8 text-primary mx-auto" />
                 <div className="text-sm font-bold text-text">Code Integration Cheat Sheet</div>
                 <p className="text-xs text-text-muted max-w-md mx-auto">

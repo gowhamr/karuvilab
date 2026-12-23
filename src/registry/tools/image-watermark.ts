@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const imageWatermark: ToolEntry = {
   "id": "image-watermark",
   "name": "Image Watermark",
-  "desc": "Add text or image watermarks to your pictures.",
+  "desc": "Add customizable text or logo watermarks to single or batch images locally in your browser with opacity, position, and tiling.",
   "href": "/image-tools/image-watermark/",
   "category": "image",
   "subCategory": null,
@@ -12,7 +12,7 @@ export const imageWatermark: ToolEntry = {
   "searchIntent": "informational",
   "priority": 0.6,
   "icon": "",
-  "related": [],
+  "related": ["image-compress", "image-resizer", "image-converter", "image-padding"],
   "status": "stable",
   "lastUpdated": "2026-08-15"
 };

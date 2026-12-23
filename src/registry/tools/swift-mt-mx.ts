@@ -2,23 +2,19 @@ import { ToolEntry } from '../types';
 
 export const swiftMtMx: ToolEntry = {
   "id": "swift-mt-mx",
-  "name": "Swift Mt Mx",
-  "desc": "Parse and inspect SWIFT MT and MX banking message structures.",
+  "name": "SWIFT MT & MX Parser",
+  "desc": "Parse and inspect SWIFT MT (FIN) blocks and ISO 20022 MX XML banking messages locally in your browser with structured field breakdown and JSON output.",
   "href": "/developer-tools/swift-mt-mx/",
   "category": "developer",
   "subCategory": "Banking Tools",
-  "icon": null,
-  "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "swift mt mx",
+    "iso 20022",
     "banking"
   ],
-  "input": null,
-  "output": null,
-  "related": [],
+  "related": ["iso-8583", "track-2-parser", "xml-formatter", "json-formatter"],
   "requiresNetwork": false
 };

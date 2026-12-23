@@ -44,12 +44,12 @@ sequenceDiagram
 
 ECDSA signatures consist of two integers: **r** and **s**.
 
-1. **The Hash:** The message is hashed (e.g., SHA-256) to create $e$.
-2. **The Nonce ($k$):** The signer generates a cryptographically secure, random, temporary number $k$. **(This is the most critical and dangerous part of ECDSA)**.
-3. **Calculate $r$:** The signer multiplies the generator point $G$ by $k$ to get a point on the curve $(x, y)$. The value $r = x \pmod n$.
-4. **Calculate $s$:** The signer uses their Private Key ($d$), the hash ($e$), and the nonce ($k$) to calculate $s = k^{-1}(e + r \times d) \pmod n$.
+1. **The Hash:** The message is hashed (e.g., SHA-256) to create <code>e</code>.
+2. **The Nonce (<code>k</code>):** The signer generates a cryptographically secure, random, temporary number <code>k</code>. **(This is the most critical and dangerous part of ECDSA)**.
+3. **Calculate <code>r</code>:** The signer multiplies the generator point <code>G</code> by <code>k</code> to get a point on the curve <code>(x, y)</code>. The value <code>r = x mod n</code>.
+4. **Calculate <code>s</code>:** The signer uses their Private Key (<code>d</code>), the hash (<code>e</code>), and the nonce (<code>k</code>) to calculate <code>s = k<sup>-1</sup>(e + r × d) mod n</code>.
 
-The signature sent over the internet is simply the pair $(r, s)$.
+The signature sent over the internet is simply the pair <code>(r, s)</code>.
 
 ---
 
@@ -57,21 +57,21 @@ The signature sent over the internet is simply the pair $(r, s)$.
 
 | Threat | Defended By | Explanation |
 |--------|-------------|-------------|
-| **Signature Forgery** | ✅ Math | Without the Private Key ($d$), an attacker cannot calculate a valid $s$. |
-| **Message Tampering** | ✅ Hashing | If the message changes, $e$ changes, and the verification equation fails. |
-| **Nonce Reuse ($k$)** | 🚨 **FATAL** | If a developer accidentally uses the exact same random number $k$ to sign two different messages, an attacker can use high school algebra to instantly calculate the Private Key ($d$). |
+| **Signature Forgery** | ✅ Math | Without the Private Key (<code>d</code>), an attacker cannot calculate a valid <code>s</code>. |
+| **Message Tampering** | ✅ Hashing | If the message changes, <code>e</code> changes, and the verification equation fails. |
+| **Nonce Reuse (<code>k</code>)** | 🚨 **FATAL** | If a developer accidentally uses the exact same random number <code>k</code> to sign two different messages, an attacker can use high school algebra to instantly calculate the Private Key (<code>d</code>). |
 
 ### The Sony PlayStation 3 Hack (2010)
-Sony required all PS3 games to be signed with their ECDSA Private Key. The console verified the $(r, s)$ signature using Sony's Public Key. However, Sony's engineers made a fatal error: their random number generator for the nonce $k$ was broken. They used the exact same $k$ for every signature. Hackers noticed that $r$ was identical across multiple games, solved the algebraic equation, extracted Sony's master Private Key, and published it online. This allowed anyone to sign pirated games, permanently compromising the console's security.
+Sony required all PS3 games to be signed with their ECDSA Private Key. The console verified the <code>(r, s)</code> signature using Sony's Public Key. However, Sony's engineers made a fatal error: their random number generator for the nonce <code>k</code> was broken. They used the exact same <code>k</code> for every signature. Hackers noticed that <code>r</code> was identical across multiple games, solved the algebraic equation, extracted Sony's master Private Key, and published it online. This allowed anyone to sign pirated games, permanently compromising the console's security.
 
 ---
 
 ## 5. Browser Internals & Web Crypto API
 
 When you sign a message with KaruviLab's ECDSA tool:
-1. **Entropy:** The browser's C++ engine generates the highly sensitive, cryptographically secure nonce $k$ using OS-level entropy (\`/dev/urandom\`). You don't have to manage this manually.
+1. **Entropy:** The browser's C++ engine generates the highly sensitive, cryptographically secure nonce <code>k</code> using OS-level entropy (\`/dev/urandom\`). You don't have to manage this manually.
 2. **Execution:** \`crypto.subtle.sign({name: 'ECDSA', hash: {name: 'SHA-256'}}, privateKey, data)\` is called.
-3. **Formatting:** The API returns an ArrayBuffer containing the raw $(r, s)$ coordinates. (Note: Some systems require converting this raw output into an ASN.1 DER format, which is why Web Crypto ECDSA signatures occasionally look different than OpenSSL signatures).
+3. **Formatting:** The API returns an ArrayBuffer containing the raw <code>(r, s)</code> coordinates. (Note: Some systems require converting this raw output into an ASN.1 DER format, which is why Web Crypto ECDSA signatures occasionally look different than OpenSSL signatures).
 
 ---
 
@@ -87,13 +87,13 @@ Where is ECDSA replacing RSA today?
 ## 7. Comparisons: ECDSA vs Ed25519
 
 While ECDSA is the current industry standard, a newer algorithm called **Ed25519** (EdDSA) is rapidly replacing it.
-- **Why?** Ed25519 completely removes the dangerous requirement for the random nonce $k$. It calculates $k$ deterministically from the message and the private key. This mathematically prevents the Sony PlayStation 3 catastrophe from ever happening again. Furthermore, Ed25519 is completely immune to side-channel timing attacks by design.
+- **Why?** Ed25519 completely removes the dangerous requirement for the random nonce <code>k</code>. It calculates <code>k</code> deterministically from the message and the private key. This mathematically prevents the Sony PlayStation 3 catastrophe from ever happening again. Furthermore, Ed25519 is completely immune to side-channel timing attacks by design.
 
 ---
 
 ## 8. Standards & References
 - **FIPS 186-4:** Digital Signature Standard (DSS) by NIST
-- **RFC 6979:** Deterministic Usage of the Digital Signature Algorithm (DSA) and Elliptic Curve Digital Signature Algorithm (ECDSA) — *A standard created specifically to fix the dangerous random $k$ issue.*
+- **RFC 6979:** Deterministic Usage of the Digital Signature Algorithm (DSA) and Elliptic Curve Digital Signature Algorithm (ECDSA) — *A standard created specifically to fix the dangerous random <code>k</code> issue.*
 
 ---
 
@@ -104,10 +104,10 @@ While ECDSA is the current industry standard, a newer algorithm called **Ed25519
 2. Can ECDSA be used to encrypt a file? *(Answer: No. It is strictly a Digital Signature algorithm used for authentication and integrity).*
 
 **Intermediate:**
-3. What happens if a developer reuses the random nonce $k$ when generating two different signatures? *(Answer: The mathematical security collapses, allowing anyone to instantly calculate the master Private Key using basic algebra).*
+3. What happens if a developer reuses the random nonce <code>k</code> when generating two different signatures? *(Answer: The mathematical security collapses, allowing anyone to instantly calculate the master Private Key using basic algebra).*
 
 **Advanced:**
-4. How does Ed25519 solve the biggest security flaw of ECDSA? *(Answer: It generates the nonce $k$ deterministically rather than relying on a random number generator that might be flawed or biased).*
+4. How does Ed25519 solve the biggest security flaw of ECDSA? *(Answer: It generates the nonce <code>k</code> deterministically rather than relying on a random number generator that might be flawed or biased).*
 
 ---
 
@@ -115,8 +115,8 @@ While ECDSA is the current industry standard, a newer algorithm called **Ed25519
   howTo: [
     "**Step 1:** Generate or paste an ECDSA Private Key.",
     "**Step 2:** Provide the message or data you wish to sign.",
-    "**Step 3:** Select a hashing algorithm (SHA-256 is recommended for P-256 curves).",
-    "**Step 4:** Click Sign. The tool will generate the cryptographic signature (the r and s values combined) in Hex format.",
+    "**Step 3:** Select an elliptic curve (P-256, P-384, or P-521; SHA-256/384/512 is matched automatically).",
+    "**Step 4:** Click Sign. The tool will generate the cryptographic signature in Base64 format.",
     "**Step 5:** Anyone with your Public Key can verify this signature to guarantee you wrote the message."
   ],
   faq: [

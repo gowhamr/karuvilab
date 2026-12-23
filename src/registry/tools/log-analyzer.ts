@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const logAnalyzer: ToolEntry = {
   "id": "log-analyzer",
   "name": "Log Analyzer",
-  "desc": "Analyze and filter server and application access log files.",
+  "desc": "Parse, filter by severity level, search key-value pairs, extract IP addresses, and inspect JSON server logs locally in browser.",
   "href": "/developer-tools/log-analyzer/",
   "category": "developer",
   "subCategory": "Analyzers & Viewers",
@@ -11,14 +11,17 @@ export const logAnalyzer: ToolEntry = {
   "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "difficulty": "beginner",
+  "status": "stable",
   "keywords": [
     "log analyzer",
+    "server logs",
+    "json logs",
+    "log parser",
     "developer"
   ],
   "input": null,
   "output": null,
-  "related": [],
+  "related": ["regex-tester", "json-formatter", "diff-checker"],
   "requiresNetwork": false
 };

@@ -8,11 +8,11 @@ export default function ReversePagesClient() {
       layout="stacked"
       input={
         <PdfOrganizer
-          mode="reorder"
+          mode="reverse"
           toolId="reverse-pages"
           title="Reverse PDF Pages"
-          description="Reverse the order of pages in your PDF."
-          actionLabel="Reverse PDF Pages"
+          description="Automatically reverse the order of all pages in your PDF."
+          actionLabel="Export Reversed PDF"
         />
       }
     />

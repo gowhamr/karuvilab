@@ -31,7 +31,7 @@ export default function Page() {
         
         <LearningSection type="api" title="The Math Formula">
           <p>To calculate contrast, the algorithm first calculates the <strong>Relative Luminance (L)</strong> of both colors using a heavily weighted formula:</p>
-          <pre className="bg-kv-surface-2 p-2 rounded-md mt-2 text-sm overflow-x-auto"><code>L = 0.2126 * Red + 0.7152 * Green + 0.0722 * Blue</code></pre>
+          <pre className="bg-elevated p-2 rounded-md mt-2 text-sm overflow-x-auto"><code>L = 0.2126 * Red + 0.7152 * Green + 0.0722 * Blue</code></pre>
           <p className="mt-2">Notice how Green represents 71% of the luminance calculation, while Blue is only 7%! This perfectly models human eye cones. Once the Luminance of the lighter color (L1) and darker color (L2) are found, the final contrast ratio is: <code>(L1 + 0.05) / (L2 + 0.05)</code>.</p>
         </LearningSection>
 

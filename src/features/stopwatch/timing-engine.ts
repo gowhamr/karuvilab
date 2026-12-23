@@ -109,7 +109,7 @@ export function getReactionBenchmarkTier(scoreMs: number): ReactionTierInfo {
       tier: 'top-tier',
       label: 'Excellent Reflexes (<200 ms)',
       badge: '⚡ Top Tier',
-      className: 'text-emerald-400',
+      className: 'text-success',
     };
   }
   if (scoreMs <= 260) {
@@ -117,7 +117,7 @@ export function getReactionBenchmarkTier(scoreMs: number): ReactionTierInfo {
       tier: 'fast',
       label: 'Fast / Above Average (200–260 ms)',
       badge: '🎯 Fast',
-      className: 'text-blue',
+      className: 'text-primary',
     };
   }
   if (scoreMs <= 340) {
@@ -125,13 +125,13 @@ export function getReactionBenchmarkTier(scoreMs: number): ReactionTierInfo {
       tier: 'typical',
       label: 'Typical Human Baseline (260–340 ms)',
       badge: '⏱️ Typical',
-      className: 'text-amber-400',
+      className: 'text-warning',
     };
   }
   return {
     tier: 'slow',
     label: 'Slower Response (>340 ms)',
     badge: '🐢 Slower',
-    className: 'text-text-muted',
+    className: 'text-text-3',
   };
 }

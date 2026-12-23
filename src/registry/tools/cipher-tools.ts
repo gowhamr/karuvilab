@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const cipherTools: ToolEntry = {
   "id": "cipher-tools",
   "name": "Cipher Tools",
-  "desc": "Encrypt and decrypt text using classical ciphers like Caesar or Vigenère.",
+  "desc": "Encode and decode text with Caesar, ROT13, ROT47, Atbash, Vigenère, XOR, and Morse ciphers locally with live frequency analysis.",
   "href": "/security-tools/cipher-tools/",
   "category": "security",
   "icon": null,

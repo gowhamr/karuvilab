@@ -1,13 +1,9 @@
 "use client";
-import { useState, useRef, useId } from "react";
-// Removed pdf-lib import
-import { CATEGORIES } from "@/src/tool-registry";
-import { ToolShell } from "@/components/ui/ToolShell";
+import { useState, useId } from "react";
 import { useObjectUrlManager } from "@/src/lib/hooks";
 import { SliderField } from "@/components/ui/SliderField";
 import { DropZone } from "@/components/ui/DropZone";
-
-const cat = CATEGORIES.find(c => c.id === "pdf")!;
+import { logger } from "@/src/lib/logger";
 
 type Position = "bottom-center" | "bottom-right" | "bottom-left" | "top-center" | "top-right" | "top-left";
 
@@ -28,12 +24,12 @@ export default function PageNumberingClient() {
   const [error, setError] = useState("");
   const [totalPages, setTotalPages] = useState<number | null>(null);
   const [includeTotal, setIncludeTotal] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
 
-  const inputClass = "w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all";
+  const inputClass = "w-full min-h-11 px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-border-focus outline-none transition-colors";
   const POSITIONS: Position[] = ["bottom-center","bottom-right","bottom-left","top-center","top-right","top-left"];
 
   const handleFileChange = async (f?: File | null) => {
+    setError("");
     if (!f) {
       setFile(null);
       setTotalPages(null);
@@ -46,7 +42,9 @@ export default function PageNumberingClient() {
       const count = await workerManager.getPdfPageCount(bytes);
       setTotalPages(count);
     } catch (e) {
-      console.error("Failed to get total pages:", e);
+      logger.error("Failed to get total pages", { toolId: "page-numbering", error: e });
+      setTotalPages(null);
+      setError("Could not read PDF page count; page numbering can still run without total pages.");
     }
   };
 
@@ -69,15 +67,15 @@ export default function PageNumberingClient() {
         colorHex: color,
       });
 
-      const blob = new Blob([outBytes as any], { type: "application/pdf" });
+      const blob = new Blob([outBytes as BlobPart], { type: "application/pdf" });
       const url = createUrl(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = file.name.replace(/\.pdf$/i, "") + "-numbered.pdf";
       a.click();
-      revokeUrl(url);
-    } catch (e: any) {
-      setError(e?.message || "Failed to add page numbers.");
+      setTimeout(() => revokeUrl(url), 1000);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to add page numbers.");
     }
     setProcessing(false);
   };
@@ -104,7 +102,17 @@ export default function PageNumberingClient() {
               </div>
               <div className="space-y-1">
                 <label htmlFor={startId} className="text-sm font-medium">Start #</label>
-                <input id={startId} type="number" className={inputClass} value={startNum} min={0} onChange={e => setStartNum(Number(e.target.value))} />
+                <input
+                  id={startId}
+                  type="number"
+                  className={`${inputClass} tabular-nums`}
+                  value={startNum}
+                  min={0}
+                  onChange={e => {
+                    const n = parseInt(e.target.value, 10);
+                    setStartNum(Number.isFinite(n) && n >= 0 ? n : 0);
+                  }}
+                />
               </div>
               <div className="space-y-1">
                 <label htmlFor={suffixId} className="text-sm font-medium">Suffix</label>
@@ -117,7 +125,7 @@ export default function PageNumberingClient() {
                   checked={includeTotal}
                   onChange={(e) => setIncludeTotal(e.target.checked)}
                   disabled={!totalPages}
-                  className="rounded border-border text-blue focus:ring-blue cursor-pointer disabled:opacity-50"
+                  className="rounded border-border text-primary focus:ring-border-focus cursor-pointer disabled:opacity-50"
                 />
                 <label htmlFor="includeTotal" className={`text-sm font-medium ${!totalPages ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}>
                   Include total pages (e.g. Page 1 {suffix} of {totalPages || 'N'})
@@ -126,10 +134,16 @@ export default function PageNumberingClient() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-sm font-medium">Position</label>
-              <div className="grid grid-cols-3 gap-2">
+              <span id="page-num-pos-label" className="text-sm font-medium block">Position</span>
+              <div className="grid grid-cols-3 gap-2" role="group" aria-labelledby="page-num-pos-label">
                 {POSITIONS.map(p => (
-                  <button key={p} onClick={() => setPosition(p)} className={`py-2 rounded-xl text-xs font-medium capitalize transition-colors ${position === p ? "bg-blue text-white" : "bg-bg border border-border text-text-3 hover:border-blue"}`}>
+                  <button
+                    key={p}
+                    type="button"
+                    aria-pressed={position === p}
+                    onClick={() => setPosition(p)}
+                    className={`min-h-11 py-2 rounded-xl text-xs font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${position === p ? "bg-primary text-primary-foreground" : "bg-bg border border-border text-text-3 hover:border-primary"}`}
+                  >
                     {p.replace("-", " ")}
                   </button>
                 ))}
@@ -149,8 +163,8 @@ export default function PageNumberingClient() {
               <div className="space-y-1">
                 <label htmlFor={colorId} className="text-sm font-medium">Color</label>
                 <div className="flex items-center gap-2">
-                  <input id={colorId} type="color" value={color} onChange={e => setColor(e.target.value)} className="w-10 h-10 rounded-lg border border-border cursor-pointer" />
-                  <input type="text" className="flex-1 px-3 py-2 bg-bg border border-border rounded-xl font-mono text-xs focus:ring-2 focus:ring-blue outline-none" value={color} onChange={e => setColor(e.target.value)} />
+                  <input id={colorId} type="color" value={color} onChange={e => setColor(e.target.value)} className="w-11 h-11 rounded-lg border border-border cursor-pointer" />
+                  <input type="text" aria-label="Hex color value" className="flex-1 min-h-11 px-3 py-2 bg-bg border border-border rounded-xl font-mono text-xs focus:ring-2 focus:ring-border-focus outline-none" value={color} onChange={e => setColor(e.target.value)} />
                 </div>
               </div>
             </div>
@@ -159,12 +173,12 @@ export default function PageNumberingClient() {
 
         <div className="bg-surface border border-border p-5 rounded-2xl shadow-sm space-y-3">
           <h2 className="font-bold text-text-2 text-sm uppercase tracking-wider">Preview</h2>
-          <div className="bg-white dark:bg-zinc-900 border border-border rounded-xl aspect-[3/4] relative overflow-hidden">
-            <div className="absolute inset-4 border-2 border-dashed border-gray-200 dark:border-zinc-700 rounded flex items-center justify-center">
+          <div className="bg-white border border-border rounded-xl aspect-[3/4] relative overflow-hidden">
+            <div className="absolute inset-4 border-2 border-dashed border-border rounded flex items-center justify-center">
               <span className="text-text-4 text-xs">Page content</span>
             </div>
             <div
-              className="absolute text-xs font-mono"
+              className="absolute text-xs font-mono tabular-nums"
               style={{
                 color,
                 fontSize: `${Math.max(8, fontSize * 0.7)}px`,
@@ -182,12 +196,13 @@ export default function PageNumberingClient() {
         </div>
       </div>
 
-      {error && <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-xl text-red-600 text-sm">{error}</div>}
+      {error && <div role="alert" className="p-4 bg-error/10 border border-error/20 rounded-xl text-error text-sm font-medium">{error}</div>}
 
       <button
+        type="button"
         onClick={addNumbers}
         disabled={!file || processing}
-        className="w-full py-4 bg-blue text-white font-bold rounded-xl hover:scale-102 active:scale-98 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:scale-100"
+        className="w-full min-h-11 py-4 bg-primary text-primary-foreground font-bold rounded-xl hover:scale-102 active:scale-98 transition-transform disabled:opacity-40 disabled:cursor-not-allowed disabled:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
       >
         {processing ? "Adding page numbers…" : "Add Page Numbers & Download"}
       </button>

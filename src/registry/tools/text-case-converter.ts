@@ -3,22 +3,22 @@ import { ToolEntry } from '../types';
 export const textCaseConverter: ToolEntry = {
   "id": "text-case-converter",
   "name": "Text Case Converter",
-  "desc": "Convert text between UPPERCASE, lowercase, and sentence case styles.",
+  "desc": "Convert text instantly between UPPERCASE, lowercase, Title Case, Sentence case, camelCase, PascalCase, snake_case, and kebab-case offline.",
   "href": "/productivity/text-case-converter/",
   "category": "productivity",
-  "icon": null,
-  "color": null,
+  "subCategory": "Writing & Text",
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "text case converter",
+    "uppercase converter",
+    "camelcase",
+    "snake_case",
     "productivity"
   ],
-  "input": null,
-  "output": null,
-  "related": [],
-  "subCategory": null,
+  "input": "text",
+  "output": "text",
+  "related": ["text-sorter-deduper", "word-counter", "slug-generator", "grammar-checker"],
   "requiresNetwork": false
 };

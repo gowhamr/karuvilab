@@ -9,6 +9,7 @@ import { useObjectUrlManager } from "@/src/lib/hooks";
 import { StatusBadge } from "@/components/system/StatusBadge";
 import { DropZone } from "@/components/ui/DropZone";
 import { useAutoSave } from "@/src/hooks/useAutoSave";
+import { logger } from "@/src/lib/logger";
 
 import { LineItem, TemplateType, PaymentStatus, InvoiceMeta, InvoiceParty } from "@/src/features/invoice-generator/types";
 import { generateInvoicePDF } from "@/src/features/invoice-generator/utils/pdf-generator";
@@ -123,7 +124,7 @@ export default function InvoiceGeneratorClient() {
       toast("Professional Invoice Generated!");
       setTimeout(() => revokeUrl(url), 2000);
     } catch (err) {
-      console.error(err);
+      logger.error("Invoice PDF generation failed", { toolId: "invoice-generator", error: err });
       toast("PDF Generation Failed", "error");
     } finally {
       setIsGenerating(false);
@@ -148,10 +149,11 @@ export default function InvoiceGeneratorClient() {
                     {(["classic", "modern", "professional", "minimal"] as TemplateType[]).map(t => (
                       <button
                         key={t}
+                        type="button"
                         onClick={() => setTemplate(t)}
                         role="radio"
                         aria-checked={template === t}
-                        className={`flex-1 min-w-20 py-2 rounded-xl text-tiny font-bold uppercase tracking-widest-sm transition-all ${template === t ? 'bg-blue text-white shadow-md shadow-blue/10' : 'bg-bg border border-border text-text-muted hover:border-blue/30'}`}
+                        className={`flex-1 min-w-20 min-h-11 py-2 rounded-xl text-tiny font-bold uppercase tracking-widest-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${template === t ? 'bg-blue text-white shadow-md shadow-blue/10' : 'bg-bg border border-border text-text-muted hover:border-blue/30'}`}
                       >
                         {t}
                       </button>
@@ -171,14 +173,15 @@ export default function InvoiceGeneratorClient() {
               </div>
             </div>
             <div className="w-full md:w-48">
-              <label className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted block mb-2">Company Logo</label>
+              <span className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted block mb-2">Company Logo</span>
               {logo ? (
                 <div className="relative group aspect-square rounded-2xl border border-border overflow-hidden bg-bg">
-                  <img src={logo} alt="Logo" className="w-full h-full object-contain p-2" />
-                  <button 
+                  <img src={logo} alt="Company logo preview" className="w-full h-full object-contain p-2" />
+                  <button
+                    type="button"
                     onClick={() => setLogo(null)}
                     aria-label="Remove logo"
-                    className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity"
+                    className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus flex items-center justify-center transition-opacity"
                   >
                     <Trash2 className="w-6 h-6 text-white" />
                   </button>

@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useId } from "react";
 import { useEditorStore, TextAnnotation, DrawAnnotation, ShapeAnnotation } from "../store";
 
 const COLORS = [
@@ -14,6 +14,7 @@ const COLORS = [
 ];
 
 export default function AnnotationProperties() {
+  const sizeId = useId();
   const selectedAnnotationId = useEditorStore(state => state.selectedAnnotationId);
   const annotations = useEditorStore(state => state.annotations);
   const updateAnnotation = useEditorStore(state => state.updateAnnotation);
@@ -53,13 +54,15 @@ export default function AnnotationProperties() {
       {/* Color Picker (for Text, Draw, Shape Border, Arrow) */}
       {hasColor && (
         <div className="space-y-2">
-          <label className="text-xs font-bold text-text-muted">Color</label>
-          <div className="flex flex-wrap gap-2">
+          <span className="text-xs font-bold text-text-muted block">Color</span>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Color">
             {COLORS.filter(c => c.value !== 'transparent').map(color => (
               <button
                 key={color.value}
+                type="button"
+                aria-pressed={(selectedAnnotation as { color?: string }).color === color.value}
                 onClick={() => handleColorChange(color.value)}
-                className={`w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 ${(selectedAnnotation as any).color === color.value ? 'border-blue scale-110 shadow-sm' : 'border-transparent shadow-sm'}`}
+                className={`w-8 h-8 rounded-full border-2 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${(selectedAnnotation as { color?: string }).color === color.value ? 'border-primary scale-110 shadow-sm' : 'border-transparent shadow-sm'}`}
                 style={{ backgroundColor: color.value }}
                 title={color.label}
                 aria-label={`Set color to ${color.label}`}
@@ -72,13 +75,15 @@ export default function AnnotationProperties() {
       {/* Fill Color Picker (for Shape) */}
       {selectedAnnotation.type === 'shape' && (
         <div className="space-y-2">
-          <label className="text-xs font-bold text-text-muted">Fill Color</label>
-          <div className="flex flex-wrap gap-2">
+          <span className="text-xs font-bold text-text-muted block">Fill Color</span>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Fill Color">
             {COLORS.map(color => (
               <button
                 key={color.value}
+                type="button"
+                aria-pressed={((selectedAnnotation as ShapeAnnotation).fill || 'transparent') === color.value}
                 onClick={() => handleFillChange(color.value)}
-                className={`w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 ${((selectedAnnotation as ShapeAnnotation).fill || 'transparent') === color.value ? 'border-blue scale-110 shadow-sm' : 'border-transparent shadow-sm'} ${color.value === 'transparent' ? 'bg-[url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAIklEQVQIW2NkQAKrVq36zwjjgzhhYWGMYAEYB8RmROaABADeOQ8CXl/xfgAAAABJRU5ErkJggg==")]' : ''}`}
+                className={`w-8 h-8 rounded-full border-2 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${((selectedAnnotation as ShapeAnnotation).fill || 'transparent') === color.value ? 'border-primary scale-110 shadow-sm' : 'border-transparent shadow-sm'} ${color.value === 'transparent' ? 'bg-[url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAIklEQVQIW2NkQAKrVq36zwjjgzhhYWGMYAEYB8RmROaABADeOQ8CXl/xfgAAAABJRU5ErkJggg==")]' : ''}`}
                 style={color.value !== 'transparent' ? { backgroundColor: color.value } : {}}
                 title={color.label}
                 aria-label={`Set fill to ${color.label}`}
@@ -91,15 +96,16 @@ export default function AnnotationProperties() {
       {/* Size Slider (Text fontSize or Draw/Shape/Arrow strokeWidth) */}
       {hasSize && (
         <div className="space-y-2">
-          <label className="text-xs font-bold text-text-muted flex justify-between">
+          <label htmlFor={sizeId} className="text-xs font-bold text-text-muted flex justify-between">
             <span>{selectedAnnotation.type === 'text' ? 'Font Size' : 'Stroke Width'}</span>
-            <span>
+            <span className="tabular-nums">
               {selectedAnnotation.type === 'text' 
                 ? (selectedAnnotation as TextAnnotation).fontSize 
                 : (selectedAnnotation as DrawAnnotation).strokeWidth}
             </span>
           </label>
           <input
+            id={sizeId}
             type="range"
             min="1"
             max={selectedAnnotation.type === 'text' ? "120" : "20"}
@@ -110,7 +116,7 @@ export default function AnnotationProperties() {
                 : (selectedAnnotation as DrawAnnotation).strokeWidth
             }
             onChange={handleSizeChange}
-            className="w-full accent-blue"
+            className="w-full accent-primary"
             aria-label={selectedAnnotation.type === 'text' ? 'Adjust Font Size' : 'Adjust Stroke Width'}
           />
         </div>

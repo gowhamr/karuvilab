@@ -24,14 +24,12 @@ export function useChartColors() {
     if (typeof window === 'undefined') return;
 
     const root = document.documentElement;
-    const style = getComputedStyle(root);
-
-    const getVar = (name: string, fallback: string) => {
-      const val = style.getPropertyValue(name).trim();
-      return val || fallback;
-    };
-
-    Promise.resolve().then(() => {
+    const readThemeColors = () => {
+      const style = getComputedStyle(root);
+      const getVar = (name: string, fallback: string) => {
+        const val = style.getPropertyValue(name).trim();
+        return val || fallback;
+      };
       setColors({
         blue: getVar('--blue', KV_BLUE),
         success: getVar('--success', KV_SUCCESS),
@@ -41,7 +39,13 @@ export function useChartColors() {
         muted: getVar('--text-4', '#94A3B8'),
         border: getVar('--border', '#DDE4EE'),
       });
-    });
+    };
+
+    Promise.resolve().then(readThemeColors);
+
+    const observer = new MutationObserver(readThemeColors);
+    observer.observe(root, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+    return () => observer.disconnect();
   }, []);
 
   return colors;

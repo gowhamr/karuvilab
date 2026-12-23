@@ -2,8 +2,8 @@ import { ToolEntry } from '../types';
 
 export const loremIpsum: ToolEntry = {
   "id": "lorem-ipsum",
-  "name": "Lorem Ipsum",
-  "desc": "Generate custom dummy placeholder text for layouts and copy.",
+  "name": "Lorem Ipsum Generator",
+  "desc": "Generate customizable classic, tech, hipster, or mixed Lorem Ipsum words, sentences, and HTML paragraphs locally in browser.",
   "href": "/developer-tools/lorem-ipsum/",
   "category": "developer",
   "subCategory": "Generators",
@@ -11,14 +11,16 @@ export const loremIpsum: ToolEntry = {
   "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "difficulty": "beginner",
+  "status": "stable",
   "keywords": [
     "lorem ipsum",
+    "placeholder text",
+    "dummy copy",
     "developer"
   ],
   "input": null,
   "output": null,
-  "related": [],
+  "related": ["word-counter", "text-case-converter", "markdown"],
   "requiresNetwork": false
 };

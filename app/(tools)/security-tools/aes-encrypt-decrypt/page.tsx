@@ -15,7 +15,7 @@ export default function Page() {
   return (
     <ToolShell
       title="AES Encrypt / Decrypt"
-      description="Encrypt and decrypt text using AES-256-GCM or AES-256-CBC with PBKDF2 key derivation. 100% browser-native & private."
+      description="Encrypt and decrypt text using AES-GCM or AES-CBC (128, 192, or 256-bit) with PBKDF2 key derivation. 100% browser-native & private."
       category={cat}
       toolId={toolId}
     >

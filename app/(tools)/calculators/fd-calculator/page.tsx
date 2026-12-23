@@ -33,9 +33,9 @@ export default function FDCalculatorPage() {
 
         <LearningSection type="api" title="Effective vs Nominal Rate">
           <p>This creates a difference between the <em>Nominal Rate</em> (the advertised 7%) and the <em>Effective Annualized Rate (EAR)</em>.</p>
-          <pre className="bg-surface-2 p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>EAR = (1 + r/n)^n - 1</code></pre>
+          <pre className="bg-elevated p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>EAR = (1 + r/n)^n - 1</code></pre>
           <p className="mt-2">For a 7% FD compounded quarterly (n=4):</p>
-          <pre className="bg-surface-2 p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>EAR = (1 + 0.07/4)^4 - 1 = 7.18%</code></pre>
+          <pre className="bg-elevated p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>EAR = (1 + 0.07/4)^4 - 1 = 7.18%</code></pre>
           <p className="mt-2">Your actual yield over a single year is 7.18%, not 7.00%. Over a 5-year or 10-year period, this tiny quarterly boost snowballs into thousands of extra rupees.</p>
         </LearningSection>
 

@@ -16,13 +16,13 @@ interface RuleSet {
 let nextId = 1;
 
 export default function RobotsTxtClient() {
-  const { createUrl, revokeUrl } = useObjectUrlManager();
+  const { createUrl } = useObjectUrlManager();
   const [rules, setRules] = useState<RuleSet[]>([
     { id: nextId++, userAgent: "*", allow: "/", disallow: "/admin, /private", crawlDelay: "" },
   ]);
   const [sitemapUrl, setSitemapUrl] = useState("https://example.com/sitemap.xml");
 
-  const inputClass = "w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all text-sm";
+  const inputClass = "w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-sm";
 
   const addRule = () => {
     setRules(r => [...r, { id: nextId++, userAgent: "*", allow: "", disallow: "", crawlDelay: "" }]);
@@ -63,7 +63,6 @@ export default function RobotsTxtClient() {
     a.href = url;
     a.download = "robots.txt";
     a.click();
-    revokeUrl(url);
   };
 
   return (
@@ -72,7 +71,7 @@ export default function RobotsTxtClient() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-text-2 uppercase tracking-wider">Rule Sets</h2>
-            <button onClick={addRule} className="text-xs font-medium text-blue hover:text-blue/80 transition-colors">
+            <button type="button" onClick={addRule} className="min-h-11 px-2 text-xs font-medium text-primary hover:text-primary/80 transition-colors">
               + Add Rule Set
             </button>
           </div>
@@ -82,29 +81,29 @@ export default function RobotsTxtClient() {
                 <div className="flex items-center justify-between">
                   <h3 className="font-bold text-sm">Rule Set {idx + 1}</h3>
                   {rules.length > 1 && (
-                    <button onClick={() => removeRule(rule.id)} className="text-xs text-red-500 hover:text-red-600 font-medium">Remove</button>
+                    <button type="button" onClick={() => removeRule(rule.id)} className="min-h-11 px-2 text-xs text-error hover:text-error/80 font-medium">Remove</button>
                   )}
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-text-3">User-agent</label>
-                  <input className={inputClass} value={rule.userAgent} onChange={e => updateRule(rule.id, "userAgent", e.target.value)} placeholder="*" />
+                  <label htmlFor={`robots-ua-${rule.id}`} className="text-xs font-medium text-text-3">User-agent</label>
+                  <input id={`robots-ua-${rule.id}`} className={inputClass} value={rule.userAgent} onChange={e => updateRule(rule.id, "userAgent", e.target.value)} placeholder="*" />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-text-3">Allow paths (comma or newline separated)</label>
-                  <textarea className={`${inputClass} resize-none font-mono`} rows={2} value={rule.allow} onChange={e => updateRule(rule.id, "allow", e.target.value)} placeholder="/" />
+                  <label htmlFor={`robots-allow-${rule.id}`} className="text-xs font-medium text-text-3">Allow paths (comma or newline separated)</label>
+                  <textarea id={`robots-allow-${rule.id}`} className={`${inputClass} resize-none font-mono`} rows={2} value={rule.allow} onChange={e => updateRule(rule.id, "allow", e.target.value)} placeholder="/" />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-text-3">Disallow paths (comma or newline separated)</label>
-                  <textarea className={`${inputClass} resize-none font-mono`} rows={2} value={rule.disallow} onChange={e => updateRule(rule.id, "disallow", e.target.value)} placeholder="/admin, /private" />
+                  <label htmlFor={`robots-disallow-${rule.id}`} className="text-xs font-medium text-text-3">Disallow paths (comma or newline separated)</label>
+                  <textarea id={`robots-disallow-${rule.id}`} className={`${inputClass} resize-none font-mono`} rows={2} value={rule.disallow} onChange={e => updateRule(rule.id, "disallow", e.target.value)} placeholder="/admin, /private" />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-text-3">Crawl-delay (seconds, optional)</label>
-                  <input type="number" className={inputClass} value={rule.crawlDelay} onChange={e => updateRule(rule.id, "crawlDelay", e.target.value)} placeholder="e.g. 10" />
+                  <label htmlFor={`robots-delay-${rule.id}`} className="text-xs font-medium text-text-3">Crawl-delay (seconds, optional)</label>
+                  <input id={`robots-delay-${rule.id}`} type="number" min={0} className={inputClass} value={rule.crawlDelay} onChange={e => updateRule(rule.id, "crawlDelay", e.target.value)} placeholder="e.g. 10" />
                 </div>
               </div>
             ))}
             
-            <button onClick={addRule} className="w-full py-3 border-2 border-dashed border-border rounded-xl text-text-3 hover:border-blue hover:text-blue transition-colors text-sm font-medium">
+            <button type="button" onClick={addRule} className="w-full min-h-12 py-3 border-2 border-dashed border-border rounded-xl text-text-3 hover:border-primary hover:text-primary transition-colors text-sm font-medium">
               + Add User-agent Rule Set
             </button>
           </div>
@@ -112,8 +111,8 @@ export default function RobotsTxtClient() {
       }
       optionsPanel={
         <div className="space-y-3">
-          <h2 className="text-sm font-bold text-text-2 uppercase tracking-wider">Sitemap URL</h2>
-          <input type="url" className={inputClass} value={sitemapUrl} onChange={e => setSitemapUrl(e.target.value)} placeholder="https://example.com/sitemap.xml" />
+          <label htmlFor="robots-sitemap-url" className="text-sm font-bold text-text-2 uppercase tracking-wider block">Sitemap URL</label>
+          <input id="robots-sitemap-url" type="url" className={inputClass} value={sitemapUrl} onChange={e => setSitemapUrl(e.target.value)} placeholder="https://example.com/sitemap.xml" />
         </div>
       }
       output={

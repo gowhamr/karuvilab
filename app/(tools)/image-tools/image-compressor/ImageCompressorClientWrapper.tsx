@@ -1,14 +1,11 @@
 "use client";
 
 import dynamic from 'next/dynamic';
+import { ToolSkeleton } from '@/components/ui/ToolSkeleton';
 
 const ImageCompressorClient = dynamic(() => import('@/src/features/image-compressor/components/ImageCompressorClient'), {
   ssr: false,
-  loading: () => (
-    <div className="w-full aspect-video bg-surface border border-border rounded-4xl flex items-center justify-center animate-pulse">
-      <div className="text-text-muted font-black uppercase tracking-widest">Initializing Engine...</div>
-    </div>
-  ),
+  loading: () => <ToolSkeleton />,
 });
 
 export default function ImageCompressorClientWrapper() {

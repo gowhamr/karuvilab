@@ -38,7 +38,7 @@ export default function GSTCalculatorClient() {
   const rawType = (state.type as string) || (state.mode as string) || 'exclusive';
   const type: GstCalculationType = rawType === 'inclusive' || rawType === 'remove' ? 'inclusive' : 'exclusive';
 
-  const amountStr = (state.amount as string) || '10000';
+  const amountStr = state.amount !== undefined ? String(state.amount) : '10000';
   const parsedRate = parseFloat((state.rate as string) || (state.gstRate as string) || '18');
   const rateVal = isNaN(parsedRate) ? 18 : parsedRate;
   const isInterstate = state.interstate === 'true' || state.interstate === '1' || state.isInterstate === 'true' || state.isInterstate === '1';
@@ -143,10 +143,10 @@ export default function GSTCalculatorClient() {
                       onClick={() => setRateVal(r)}
                       aria-pressed={rateVal === r}
                       className={cn(
-                        "py-3 rounded-2xl text-xs font-black transition-all cursor-pointer min-h-[44px]",
+                        "py-3 rounded-2xl text-xs font-black transition-all cursor-pointer min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                         rateVal === r
                           ? "bg-blue text-white shadow-md shadow-blue/20"
-                          : "bg-surface-2 border border-border text-text-muted hover:border-blue/50 hover:text-blue"
+                          : "bg-elevated border border-border text-text-muted hover:border-blue/50 hover:text-blue"
                       )}
                     >
                       {r}%
@@ -170,15 +170,15 @@ export default function GSTCalculatorClient() {
 
               <div
                 data-input-field="interstate"
-                className="p-4 bg-surface-2/60 border border-border rounded-2xl flex items-center justify-between gap-4"
+                className="p-4 bg-elevated/60 border border-border rounded-2xl flex items-center justify-between gap-4"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-surface border border-border flex items-center justify-center shrink-0">
-                    <ArrowRightLeft className="w-5 h-5 text-blue" />
+                    <ArrowRightLeft className="w-5 h-5 text-blue" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs sm:text-sm font-bold text-text truncate">Interstate Supply (IGST)</p>
-                    <p className="text-[11px] text-text-muted">
+                    <p className="text-xs text-text-muted">
                       {isInterstate ? "Single Integrated Tax (100% IGST)" : "Intrastate Split (50% CGST + 50% SGST)"}
                     </p>
                   </div>
@@ -190,7 +190,7 @@ export default function GSTCalculatorClient() {
                   onClick={toggleInterstate}
                   aria-label="Toggle Interstate Supply (IGST)"
                   className={cn(
-                    "w-12 h-7 rounded-full transition-colors relative cursor-pointer shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue",
+                    "w-12 h-7 rounded-full transition-colors relative cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                     isInterstate ? "bg-blue" : "bg-border"
                   )}
                 >
@@ -207,7 +207,7 @@ export default function GSTCalculatorClient() {
         }
         output={
           gstResponse.success ? (
-            <div className="space-y-6 sm:space-y-8 min-w-0 w-full">
+            <div className="space-y-6 sm:space-y-8 min-w-0 w-full tabular-nums" aria-live="polite">
               {/* Machine-readable outputs for deterministic contract */}
               <div className="sr-only" aria-hidden="true">
                 <output data-result-field="net-amount">{gstResponse.data.netBaseAmount}</output>
@@ -226,10 +226,10 @@ export default function GSTCalculatorClient() {
                   <button
                     type="button"
                     onClick={resetAll}
-                    className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap min-h-[40px]"
+                    className="flex items-center justify-center gap-1.5 bg-elevated border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     title="Reset to defaults"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                    <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
                     <span>Reset</span>
                   </button>
                   <ShareButton
@@ -247,7 +247,7 @@ export default function GSTCalculatorClient() {
                   value={gstResponse.data.formattedTotalGrossAmount}
                   accent
                   className="bg-primary/5 border-primary/20 shadow-sm w-full min-w-0"
-                  valueClassName="text-2xl sm:text-4xl text-blue leading-tight font-bold font-mono"
+                  valueClassName="text-2xl sm:text-4xl text-blue leading-tight font-bold font-mono tabular-nums"
                   sub={type === "exclusive" ? `Includes ${gstResponse.data.formattedGstAmount} total tax (${rateVal}%)` : `Gross inclusive invoice total`}
                   dataResultField="total-amount"
                 />
@@ -259,29 +259,29 @@ export default function GSTCalculatorClient() {
                   label="Net Base Amount"
                   value={gstResponse.data.formattedNetBaseAmount}
                   sub="Taxable value before GST"
-                  className="bg-surface-2/40 border-border"
+                  className="bg-elevated/40 border-border"
                   dataResultField="net-amount"
                 />
                 <MetricCard
                   label={`Total GST Tax (${rateVal}%)`}
                   value={gstResponse.data.formattedGstAmount}
                   sub={isInterstate ? "100% IGST levy" : `${rateVal / 2}% CGST + ${rateVal / 2}% SGST`}
-                  className="bg-amber-500/5 border-amber-500/20"
-                  valueClassName="text-amber-500 font-bold font-mono"
+                  className="bg-warning/5 border-warning/20"
+                  valueClassName="text-warning font-bold font-mono tabular-nums"
                   dataResultField="gst-amount"
                 />
               </div>
 
               {/* Tax Component Breakdown Card */}
-              <div className="bg-surface-2/40 border border-border rounded-3xl overflow-hidden shadow-sm">
+              <div className="bg-elevated/40 border border-border rounded-3xl overflow-hidden shadow-sm">
                 <div className="p-4 border-b border-border flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Receipt className="w-4 h-4 text-blue" />
+                    <Receipt className="w-4 h-4 text-blue" aria-hidden="true" />
                     <h4 className="text-xs font-bold uppercase tracking-widest text-text">
                       Statutory Tax Breakdown
                     </h4>
                   </div>
-                  <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider">
+                  <span className="text-xs font-bold text-text-muted uppercase tracking-wider">
                     {isInterstate ? "Interstate (IGST)" : "Intrastate (Dual GST)"}
                   </span>
                 </div>
@@ -292,18 +292,18 @@ export default function GSTCalculatorClient() {
                         <div className="flex justify-between items-center pb-3 border-b border-border/50">
                           <div>
                             <dt className="text-xs font-bold text-text">CGST (Central Tax)</dt>
-                            <dd className="text-[11px] text-text-muted">{formatPercent(rateVal / 2)} of taxable base</dd>
+                            <dd className="text-xs text-text-muted">{formatPercent(rateVal / 2)} of taxable base</dd>
                           </div>
-                          <dd className="font-mono text-base sm:text-lg font-bold text-text" data-result-field="cgst-amount">
+                          <dd className="font-mono text-base sm:text-lg font-bold text-text tabular-nums" data-result-field="cgst-amount">
                             {gstResponse.data.taxBreakdown.formattedCgst}
                           </dd>
                         </div>
                         <div className="flex justify-between items-center">
                           <div>
                             <dt className="text-xs font-bold text-text">SGST (State Tax)</dt>
-                            <dd className="text-[11px] text-text-muted">{formatPercent(rateVal / 2)} of taxable base</dd>
+                            <dd className="text-xs text-text-muted">{formatPercent(rateVal / 2)} of taxable base</dd>
                           </div>
-                          <dd className="font-mono text-base sm:text-lg font-bold text-text" data-result-field="sgst-amount">
+                          <dd className="font-mono text-base sm:text-lg font-bold text-text tabular-nums" data-result-field="sgst-amount">
                             {gstResponse.data.taxBreakdown.formattedSgst}
                           </dd>
                         </div>
@@ -312,9 +312,9 @@ export default function GSTCalculatorClient() {
                       <div className="flex justify-between items-center">
                         <div>
                           <dt className="text-xs font-bold text-text">IGST (Integrated Tax)</dt>
-                          <dd className="text-[11px] text-text-muted">{formatPercent(rateVal)} interstate supply</dd>
+                          <dd className="text-xs text-text-muted">{formatPercent(rateVal)} interstate supply</dd>
                         </div>
-                        <dd className="font-mono text-xl sm:text-2xl font-bold text-blue" data-result-field="igst-amount">
+                        <dd className="font-mono text-xl sm:text-2xl font-bold text-blue tabular-nums" data-result-field="igst-amount">
                           {gstResponse.data.taxBreakdown.formattedIgst}
                         </dd>
                       </div>
@@ -323,7 +323,7 @@ export default function GSTCalculatorClient() {
 
                   <div className="bg-surface/80 rounded-2xl p-4 space-y-2 border border-border/60">
                     <div className="flex items-center gap-2 text-blue">
-                      <Info className="w-4 h-4 shrink-0" />
+                      <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <span className="text-xs font-bold uppercase tracking-wider">Formula Verification</span>
                     </div>
                     <p className="text-xs font-mono text-text-muted leading-relaxed break-all">
@@ -334,12 +334,12 @@ export default function GSTCalculatorClient() {
               </div>
 
               {/* Copy Summary Card */}
-              <div className="bg-surface-2/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              <div className="bg-elevated/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
                 <div className="space-y-0.5 min-w-0">
                   <p className="text-xs font-semibold text-text">
                     Invoice Total: {gstResponse.data.formattedTotalGrossAmount} (GST: {gstResponse.data.formattedGstAmount})
                   </p>
-                  <p className="text-[11px] text-text-muted font-mono truncate">
+                  <p className="text-xs text-text-muted font-mono truncate">
                     Base: {gstResponse.data.formattedNetBaseAmount} | Slab: {rateVal}%
                   </p>
                 </div>
@@ -352,12 +352,12 @@ export default function GSTCalculatorClient() {
               aria-live="assertive"
               data-error-code={gstResponse.error.code}
               data-error-message={gstResponse.error.message}
-              className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+              className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full"
             >
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" aria-hidden="true" />
+                <AlertCircle className="w-5 h-5 text-error shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1 min-w-0 flex-1">
-                  <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                  <h3 className="font-bold text-sm sm:text-base text-error">
                     Calculation Error
                   </h3>
                   <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -370,7 +370,7 @@ export default function GSTCalculatorClient() {
                 <button
                   type="button"
                   onClick={resetAll}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                  className="px-3.5 py-2 min-h-11 rounded-xl text-xs font-semibold bg-elevated border border-border text-text hover:text-blue transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
                   Reset Defaults
                 </button>

@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const pdfCompare: ToolEntry = {
   id: 'pdf-compare',
   name: 'Compare PDFs',
-  desc: 'Highlight textual and visual differences between two PDF files.',
+  desc: 'Compare text between two PDF files side-by-side or in unified diff view with character-level highlights and whitespace filtering locally.',
   href: '/pdf-tools/pdf-compare/',
   category: 'pdf',
   subCategory: 'View & Compare',

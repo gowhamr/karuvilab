@@ -32,7 +32,7 @@ The algorithm draws a graph.
 - Moving Down means: "The author inserted a new character into File B."
 - Moving Diagonally means: "The characters perfectly match! No change needed."
 
-The algorithm explores the grid, searching for the path that requires the fewest horizontal/vertical movements (the fewest edits). This is heavily optimized using Dynamic Programming to run in $O(ND)$ time complexity, where $N$ is the file length and $D$ is the number of differences.
+The algorithm explores the grid, searching for the path that requires the fewest horizontal/vertical movements (the fewest edits). This is heavily optimized using Dynamic Programming to run in <code>O(ND)</code> time complexity, where <code>N</code> is the file length and <code>D</code> is the number of differences.
 
 ---
 

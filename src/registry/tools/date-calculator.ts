@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const dateCalculator: ToolEntry = {
   "id": "date-calculator",
   "name": "Date Calculator",
-  "desc": "Calculate date differences or add/subtract time from any date with offline precision math",
+  "desc": "Calculate exact date differences in years, months, days, and business days, or add and subtract time from any date—runs offline locally.",
   "href": "/calculators/date-calculator/",
   "category": "calculators",
   "subCategory": "Date & Time",

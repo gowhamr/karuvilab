@@ -61,26 +61,51 @@ export function generateSchedule(inputs: EmiInputs): EmiResult {
     floatingRateDelta = 0
   } = inputs;
 
-  const actualRate = (interestRate || 0) + (floatingRateDelta || 0);
+  const actualRate = Math.max(0, (interestRate || 0) + (floatingRateDelta || 0));
   const monthlyRate = actualRate / 12 / 100;
   const baseEmi = calculateEmi(loanAmount, actualRate, tenureMonths);
+  let activeEmi = baseEmi;
+
+  const oneTimeMap = new Map<number, number>();
+  for (const p of prepayments) {
+    if (p && Number.isFinite(p.month) && p.month >= 1 && Number.isFinite(p.amount) && p.amount > 0) {
+      const mk = Math.floor(p.month);
+      oneTimeMap.set(mk, (oneTimeMap.get(mk) ?? 0) + p.amount);
+    }
+  }
   
-  let balance = loanAmount || 0;
+  let balance = loanAmount > 0 ? loanAmount : 0;
   let totalInterest = 0;
   let totalPrincipal = 0;
+  let totalCashPaid = 0;
   const schedule: AmortizationEntry[] = [];
   
   let currentMonth = 1;
-  const maxMonths = (tenureMonths || 0) * 2 || 360; // Safety cap
+  const maxMonths = (tenureMonths || 0) * 2 + 120 || 360; // Safety cap
+  const moratoriumMonths =
+    moratorium && Number.isFinite(moratorium.months) && moratorium.months > 0
+      ? Math.floor(moratorium.months)
+      : 0;
 
-  while (balance > 0.01 && currentMonth <= maxMonths) {
+  while (balance > 0.001 && currentMonth <= maxMonths) {
+    if (
+      moratoriumMonths > 0 &&
+      moratorium?.type === 'full' &&
+      currentMonth === moratoriumMonths + 1 &&
+      monthlyRate > 0 &&
+      balance * monthlyRate >= activeEmi
+    ) {
+      const remainingNominal = Math.max(1, tenureMonths - moratoriumMonths);
+      activeEmi = calculateEmi(balance, actualRate, remainingNominal);
+    }
+
     let interestPaid = balance * monthlyRate;
     let principalPaid = 0;
     let prepaymentAmount = 0;
-    let emiPaid = baseEmi;
+    let emiPaid = activeEmi;
 
     // Handle Moratorium
-    if (moratorium && currentMonth <= moratorium.months) {
+    if (moratorium && currentMonth <= moratoriumMonths) {
       if (moratorium.type === 'interest-only') {
         emiPaid = interestPaid;
         principalPaid = 0;
@@ -96,10 +121,14 @@ export function generateSchedule(inputs: EmiInputs): EmiResult {
       principalPaid = emiPaid - interestPaid;
       
       // Handle Prepayments
-      const oneTime = prepayments.find(p => p.month === currentMonth)?.amount || 0;
-      const recurring = (recurringPrepayment && currentMonth >= recurringPrepayment.startMonth) 
-        ? recurringPrepayment.amount 
-        : 0;
+      const oneTime = oneTimeMap.get(currentMonth) ?? 0;
+      const recurring =
+        recurringPrepayment &&
+        Number.isFinite(recurringPrepayment.amount) &&
+        recurringPrepayment.amount > 0 &&
+        currentMonth >= Math.max(1, Math.floor(recurringPrepayment.startMonth || 1))
+          ? recurringPrepayment.amount
+          : 0;
       
       prepaymentAmount = oneTime + recurring;
       
@@ -117,6 +146,7 @@ export function generateSchedule(inputs: EmiInputs): EmiResult {
     balance -= (principalPaid + prepaymentAmount);
     totalInterest += interestPaid;
     totalPrincipal += (principalPaid + prepaymentAmount);
+    totalCashPaid += emiPaid + prepaymentAmount;
 
     schedule.push({
       month: currentMonth,
@@ -133,21 +163,26 @@ export function generateSchedule(inputs: EmiInputs): EmiResult {
     currentMonth++;
   }
 
+  const netPrincipalRepaid = Math.max(0, (loanAmount || 0) - Math.max(0, balance));
+  const trueTotalInterest = Math.max(totalInterest, totalCashPaid - netPrincipalRepaid);
+
   // Calculate savings if prepayments were made
   let savings;
-  const hasActivePrepayments = (prepayments && prepayments.length > 0 && prepayments.some(p => p.amount > 0)) || (recurringPrepayment && recurringPrepayment.amount > 0);
+  const hasActivePrepayments =
+    oneTimeMap.size > 0 ||
+    (recurringPrepayment && Number.isFinite(recurringPrepayment.amount) && recurringPrepayment.amount > 0);
   if (hasActivePrepayments) {
     const standard = generateSchedule({ ...inputs, prepayments: [], recurringPrepayment: undefined });
     savings = {
-      interest: Math.max(0, standard.totalInterest - totalInterest),
+      interest: Math.max(0, standard.totalInterest - trueTotalInterest),
       months: Math.max(0, standard.effectiveTenure - schedule.length)
     };
   }
 
   return {
-    monthlyEmi: baseEmi,
-    totalInterest,
-    totalPayment: loanAmount + totalInterest,
+    monthlyEmi: activeEmi,
+    totalInterest: trueTotalInterest,
+    totalPayment: (loanAmount || 0) + trueTotalInterest,
     effectiveTenure: schedule.length,
     savings,
     schedule

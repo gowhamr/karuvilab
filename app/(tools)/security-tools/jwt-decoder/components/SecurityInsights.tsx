@@ -18,7 +18,7 @@ export function SecurityInsights({ decoded }: SecurityInsightsProps) {
   }, [decoded.raw]);
 
   const expInfo = useMemo(() => {
-    if (!decoded.payload.exp || nowMs === 0) return null;
+    if (typeof decoded.payload.exp !== "number" || nowMs === 0) return null;
     const expMs = decoded.payload.exp * 1000;
     const diffMs = expMs - nowMs;
     const isExpired = diffMs <= 0;
@@ -36,11 +36,15 @@ export function SecurityInsights({ decoded }: SecurityInsightsProps) {
   const verifySignature = useCallback(async () => {
     if (!secretOrKey.trim()) return;
     try {
-      const alg = decoded.header.alg;
+      const alg = typeof decoded.header.alg === "string" ? decoded.header.alg : "";
+      if (!alg) {
+        setVerifyStatus("error");
+        return;
+      }
       const dataToVerify = new TextEncoder().encode(`${decoded.parts.p0}.${decoded.parts.p1}`);
       const signatureBytes = base64UrlToBuffer(decoded.parts.p2);
 
-      if (alg.startsWith("HS")) {
+      if (alg === "HS256" || alg === "HS384" || alg === "HS512") {
         const hashAlg = alg === "HS256" ? "SHA-256" : alg === "HS384" ? "SHA-384" : "SHA-512";
         const key = await window.crypto.subtle.importKey(
           "raw",
@@ -56,26 +60,38 @@ export function SecurityInsights({ decoded }: SecurityInsightsProps) {
         const b64 = pem.replace(/-----BEGIN (.*)-----/g, "").replace(/-----END (.*)-----/g, "").replace(/\s/g, "");
         const binary = atob(b64);
         const bytes = new Uint8Array(binary.length);
-        for(let i=0; i<binary.length; i++) {
-           bytes[i] = binary.charCodeAt(i);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
         }
-        
-        let algorithm: any;
-        let verifyAlg: any;
+
+        const bits = alg.slice(2);
+        if (bits !== "256" && bits !== "384" && bits !== "512") {
+          setVerifyStatus("error");
+          return;
+        }
+        const shaHash = `SHA-${bits}`;
+
+        let importAlgo: RsaHashedImportParams | EcKeyImportParams;
+        let verifyAlgo: AlgorithmIdentifier | RsaPssParams | EcdsaParams;
         if (alg.startsWith("RS")) {
-            algorithm = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-" + alg.slice(2) };
-            verifyAlg = "RSASSA-PKCS1-v1_5";
+          importAlgo = { name: "RSASSA-PKCS1-v1_5", hash: shaHash };
+          verifyAlgo = "RSASSA-PKCS1-v1_5";
         } else if (alg.startsWith("PS")) {
-            algorithm = { name: "RSA-PSS", hash: "SHA-" + alg.slice(2) };
-            verifyAlg = { name: "RSA-PSS", saltLength: parseInt(alg.slice(2)) / 8 };
-        } else if (alg.startsWith("ES")) {
-            const hashMap: Record<string, string> = { "ES256": "P-256", "ES384": "P-384", "ES512": "P-521" };
-            algorithm = { name: "ECDSA", namedCurve: hashMap[alg] };
-            verifyAlg = { name: "ECDSA", hash: "SHA-" + alg.slice(2) };
+          importAlgo = { name: "RSA-PSS", hash: shaHash };
+          verifyAlgo = { name: "RSA-PSS", saltLength: parseInt(bits, 10) / 8 };
+        } else {
+          const curveMap: Record<string, string> = { ES256: "P-256", ES384: "P-384", ES512: "P-521" };
+          const namedCurve = curveMap[alg];
+          if (!namedCurve) {
+            setVerifyStatus("error");
+            return;
+          }
+          importAlgo = { name: "ECDSA", namedCurve };
+          verifyAlgo = { name: "ECDSA", hash: shaHash };
         }
-        
-        const key = await window.crypto.subtle.importKey("spki", bytes.buffer as ArrayBuffer, algorithm, false, ["verify"]);
-        const isValid = await window.crypto.subtle.verify(verifyAlg, key, signatureBytes.buffer as ArrayBuffer, dataToVerify);
+
+        const key = await window.crypto.subtle.importKey("spki", bytes.buffer as ArrayBuffer, importAlgo, false, ["verify"]);
+        const isValid = await window.crypto.subtle.verify(verifyAlgo, key, signatureBytes.buffer as ArrayBuffer, dataToVerify);
         setVerifyStatus(isValid ? "valid" : "invalid");
       } else {
         setVerifyStatus("error");
@@ -85,43 +101,47 @@ export function SecurityInsights({ decoded }: SecurityInsightsProps) {
     }
   }, [decoded, secretOrKey]);
 
+  const algLabel = typeof decoded.header.alg === "string" && decoded.header.alg ? decoded.header.alg : "unknown";
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
       
       {/* Expiration Card */}
       <div className={`p-4 rounded-2xl border flex items-start gap-3 ${
-        expInfo?.isExpired 
-          ? "bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400" 
-          : expInfo?.expiresSoon 
-          ? "bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400"
-          : "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+        !expInfo
+          ? "bg-elevated border-border text-text"
+          : expInfo.isExpired
+          ? "bg-error/10 border-error/20 text-error"
+          : expInfo.expiresSoon
+          ? "bg-warning/10 border-warning/20 text-warning"
+          : "bg-success/10 border-success/20 text-success"
       }`}>
         <Clock className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
         <div>
           <h3 className="text-xs font-bold uppercase tracking-wider">Expiration Status</h3>
           <p className="text-sm font-black mt-0.5">{expInfo?.statusLabel ?? "No Expiry Claim"}</p>
-          {expInfo && <p className="text-xs opacity-80 mt-1">{expInfo.relativeText} ({expInfo.formatted})</p>}
+          {expInfo && <p className="text-xs tabular-nums opacity-80 mt-1">{expInfo.relativeText} ({expInfo.formatted})</p>}
         </div>
       </div>
 
       {/* Algorithm Safety Card */}
       <div className={`p-4 rounded-2xl border flex items-start gap-3 ${
-        decoded.header.alg === "none"
-          ? "bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400"
+        algLabel === "none"
+          ? "bg-error/10 border-error/20 text-error"
           : "bg-blue/10 border-blue/20 text-blue"
       }`}>
-        {decoded.header.alg === "none" ? (
-          <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" aria-hidden="true" />
+        {algLabel === "none" ? (
+          <AlertTriangle className="w-5 h-5 text-error shrink-0 mt-0.5" aria-hidden="true" />
         ) : (
           <ShieldCheck className="w-5 h-5 text-blue shrink-0 mt-0.5" aria-hidden="true" />
         )}
         <div>
           <h3 className="text-xs font-bold uppercase tracking-wider">Algorithm Security</h3>
           <p className="text-sm font-black mt-0.5">
-            {decoded.header.alg === "none" ? "Unsafe (alg: none)" : `${decoded.header.alg} Standard`}
+            {algLabel === "none" ? "Unsafe (alg: none)" : `${algLabel} Standard`}
           </p>
           <p className="text-xs opacity-80 mt-1">
-            {decoded.header.alg === "none" 
+            {algLabel === "none" 
               ? "Tokens with alg:none carry no cryptographic signature protection."
               : "Cryptographic signature algorithm declared in header."}
           </p>
@@ -138,24 +158,32 @@ export function SecurityInsights({ decoded }: SecurityInsightsProps) {
             <input
               id="signature-secret"
               type="password"
-              placeholder={decoded.header.alg?.startsWith("HS") ? "Enter HMAC Secret..." : "Paste PEM Public Key..."}
+              placeholder={algLabel.startsWith("HS") ? "Enter HMAC Secret..." : "Paste PEM Public Key..."}
               value={secretOrKey}
-              onChange={(e) => setSecretOrKey(e.target.value)}
-              className="w-full md:flex-1 min-h-[44px] md:min-h-[36px] px-2.5 py-1 bg-bg border border-border rounded-lg text-xs font-mono outline-none focus:border-blue"
+              onChange={(e) => {
+                setSecretOrKey(e.target.value);
+                setVerifyStatus("idle");
+              }}
+              className="w-full md:flex-1 min-h-11 px-3 py-1 bg-bg border border-border rounded-lg text-xs font-mono outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus:border-border-focus"
             />
             <button
+              type="button"
               aria-label="Verify Signature"
               onClick={verifySignature}
-              className="w-full md:w-auto min-h-[44px] md:min-h-[36px] px-3 py-1 rounded-lg bg-blue text-white text-xs font-bold hover:bg-blue-dark transition-all shrink-0"
+              className="w-full md:w-auto min-h-11 px-4 py-1 rounded-lg bg-blue text-white text-xs font-bold hover:bg-blue-dark transition-all shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
             >
               Verify
             </button>
           </div>
           {verifyStatus !== "idle" && (
-            <p role="status" className={`text-xs font-bold mt-2 ${
-              verifyStatus === "valid" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+            <p role="status" aria-live="polite" className={`text-xs font-bold mt-2 ${
+              verifyStatus === "valid" ? "text-success" : "text-error"
             }`}>
-              {verifyStatus === "valid" ? "✅ Signature Verified Valid" : "❌ Invalid Signature Match"}
+              {verifyStatus === "valid"
+                ? "Signature verified valid"
+                : verifyStatus === "error"
+                ? "Unsupported algorithm or invalid key format"
+                : "Invalid signature match"}
             </p>
           )}
         </div>

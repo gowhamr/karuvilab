@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const htmlViewer: ToolEntry = {
   "id": "html-viewer",
   "name": "HTML Online Viewer",
-  "desc": "Professional live HTML/CSS/JS editor and sandboxed preview",
+  "desc": "Write and preview HTML, CSS, and JavaScript live inside a sandboxed iframe with console logging, CDN support, and local HTML export.",
   "href": "/developer-tools/html-viewer/",
   "category": "developer",
   "subCategory": "Analyzers & Viewers",

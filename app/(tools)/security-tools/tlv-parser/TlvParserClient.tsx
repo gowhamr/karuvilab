@@ -34,7 +34,7 @@ import { parseBERTLV } from "@/src/lib/emv/tlv";
 
 export default function TlvParserClient() {
   const [hexInput, setHexInput] = useState("9F02060000000010009F03060000000000009F1A0208409F2608123456789ABCDEF09F36020015");
-  const [elements, setElements] = useState<any[]>([]);
+  const [elements, setElements] = useState<unknown[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const handleParse = useCallback(() => {
@@ -70,11 +70,12 @@ export default function TlvParserClient() {
             className="uppercase"
           />
           <button
+            type="button"
             id="tlv-parse-btn"
             onClick={handleParse}
-            className="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 transition"
+            className="w-full py-3 min-h-11 rounded-xl bg-primary text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
-            <Layers className="w-5 h-5" />
+            <Layers className="w-5 h-5" aria-hidden="true" />
             Parse TLV Data Stream
           </button>
         </div>

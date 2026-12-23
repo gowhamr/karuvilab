@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const csrGenerator: ToolEntry = {
   "id": "csr-generator",
   "name": "Csr Generator",
-  "desc": "Generate CSR requests and private keys locally to secure web servers.",
+  "desc": "Generate PKCS#10 Certificate Signing Requests (CSR) and RSA 2048 or 4096-bit private keys locally in your browser using Web Crypto.",
   "href": "/security-tools/csr-generator/",
   "category": "security",
   "icon": null,

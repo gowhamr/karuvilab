@@ -73,10 +73,10 @@ Checking a manifest requires the computer to open every single file on the hard 
 
 `,
   howTo: [
-    "**Step 1:** Select a directory (folder) from your local file system.",
-    "**Step 2:** (Optional) Select whether you want the engine to calculate a Cryptographic Hash (SHA-256) for each file. This takes longer but ensures true integrity.",
-    "**Step 3:** The engine traverses the directory tree locally and generates the output.",
-    "**Step 4:** Export the manifest as formatted JSON or a generic Text Tree."
+    "**Step 1:** Choose a hash algorithm (such as SHA-256 or SHA-512), encoding (Hex or Base64), and output format (JSON, CSV, or sha256sum).",
+    "**Step 2:** Click to select a local folder from your device.",
+    "**Step 3:** The Web Worker streams and hashes each file locally without uploading anything.",
+    "**Step 4:** Copy or download the generated manifest file."
   ],
   faq: [
     {

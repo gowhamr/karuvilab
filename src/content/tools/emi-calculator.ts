@@ -6,7 +6,7 @@ export const emiCalculator: ToolContent = {
 
 <p>When taking a home loan, car loan, or personal loan, banks offer a flat, equated monthly payment (EMI). However, the internal distribution of that installment changes drastically over time due to <strong>reducing balance amortization</strong>:</p>
 <ul>
-  <li><strong>The Amortization Formula:</strong> $E = P \\cdot r \\cdot \\frac{(1 + r)^n}{(1 + r)^n - 1}$, where $P$ is principal, $r$ is monthly interest rate (annual rate / 12 / 100), and $n$ is the total tenure in months.</li>
+  <li><strong>The Amortization Formula:</strong> <code>E = P × r × (1 + r)<sup>n</sup> / ((1 + r)<sup>n</sup> − 1)</code>, where <em>P</em> is principal, <em>r</em> is the monthly interest rate (annual rate / 12 / 100), and <em>n</em> is the total tenure in months.</li>
   <li><strong>Front-Loaded Interest:</strong> In the early years of a long-term mortgage, over 70% to 80% of every monthly payment goes exclusively toward servicing interest, while only a small fraction pays down the principal debt.</li>
   <li><strong>The Tenure Trap:</strong> Extending a loan tenure from 15 years to 30 years slightly lowers the monthly EMI payment but dramatically doubles or triples the total interest paid to the lender over the loan lifespan.</li>
   <li><strong>Prepayment Acceleration:</strong> Making recurring or lump-sum principal prepayments in early years directly attacks the interest-compounding principal balance, saving lakhs in interest and cutting years off your debt burden.</li>

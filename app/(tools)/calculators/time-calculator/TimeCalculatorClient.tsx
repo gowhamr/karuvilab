@@ -49,9 +49,9 @@ export default function TimeCalculatorClient() {
   const timesStr = (state.times as string) || '01:30,02:45';
   const baseTime = (state.base as string) || '09:00';
   const op = ((state.op as string) === 'subtract' ? 'subtract' : 'add') as 'add' | 'subtract';
-  const hoursOffset = parseInt((state.h as string) || '2', 10) || 0;
-  const minutesOffset = parseInt((state.m as string) || '30', 10) || 0;
-  const secondsOffset = parseInt((state.s as string) || '0', 10) || 0;
+  const hoursOffset = (state.h !== undefined ? parseInt(state.h as string, 10) : 2) || 0;
+  const minutesOffset = (state.m !== undefined ? parseInt(state.m as string, 10) : 30) || 0;
+  const secondsOffset = (state.s !== undefined ? parseInt(state.s as string, 10) : 0) || 0;
 
   const [isQrOpen, setIsQrOpen] = useState(false);
 
@@ -189,11 +189,11 @@ export default function TimeCalculatorClient() {
                   <button
                     type="button"
                     onClick={swapDiffTimes}
-                    className="p-2 rounded-xl bg-surface-2 border border-border text-text-muted hover:text-blue hover:border-blue/30 transition-all cursor-pointer shadow-xs"
+                    className="p-2.5 min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl bg-elevated border border-border text-text-muted hover:text-primary hover:border-primary/30 transition-all cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     title="Swap Start and End Time"
                     aria-label="Swap Start and End Time"
                   >
-                    <ArrowRightLeft className="w-4 h-4" />
+                    <ArrowRightLeft className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
 
@@ -209,12 +209,12 @@ export default function TimeCalculatorClient() {
                     step="1"
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
-                    className="w-full bg-surface border border-border rounded-xl px-4 py-3 text-text font-mono text-base focus:outline-none focus:border-blue shadow-sm"
+                    className="w-full min-h-11 bg-surface border border-border rounded-xl px-4 py-3 text-text font-mono text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-border-focus shadow-sm"
                   />
                 </div>
 
-                <div className="p-3.5 bg-surface-2/40 border border-border/80 rounded-xl text-xs text-text-muted">
-                  💡 <strong className="text-text">Overnight shift support:</strong> If end time is earlier than start time (e.g. 22:00 to 06:30), duration is automatically calculated across the midnight boundary (+24h).
+                <div className="p-3.5 bg-elevated/40 border border-border/80 rounded-xl text-xs text-text-muted">
+                  <strong className="text-text">Overnight shift support:</strong> If end time is earlier than start time (e.g. 22:00 to 06:30), duration is automatically calculated across the midnight boundary (+24h).
                 </div>
               </div>
             )}
@@ -222,31 +222,33 @@ export default function TimeCalculatorClient() {
             {mode === 'add' && (
               <div className="space-y-4 min-w-0 w-full">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-text uppercase tracking-wider">
+                  <span className="text-xs font-bold text-text uppercase tracking-wider">
                     Durations to Add ({durationRows.length})
-                  </label>
-                  <span className="text-[11px] text-text-muted">HH:MM or HH:MM:SS</span>
+                  </span>
+                  <span className="text-xs text-text-muted">HH:MM or HH:MM:SS</span>
                 </div>
 
                 <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
                   {durationRows.map((row, idx) => (
                     <div key={idx} className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-text-muted w-6 text-right shrink-0">
+                      <span className="text-xs font-bold text-text-muted w-6 text-right shrink-0 tabular-nums">
                         {idx + 1}.
                       </span>
                       <input
+                        id={`duration-entry-${idx + 1}`}
+                        aria-label={`Duration entry ${idx + 1}`}
                         type="text"
                         value={row}
                         data-input-field="duration-entry"
                         onChange={(e) => updateDurationRow(idx, e.target.value)}
                         placeholder="HH:MM:SS"
-                        className="flex-1 bg-surface border border-border rounded-xl px-3.5 py-2.5 text-text font-mono text-sm focus:outline-none focus:border-blue shadow-xs"
+                        className="flex-1 min-h-11 bg-surface border border-border rounded-xl px-3.5 py-2.5 text-text font-mono text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-border-focus shadow-xs"
                       />
                       {durationRows.length > 1 && (
                         <button
                           type="button"
                           onClick={() => removeDurationRow(idx)}
-                          className="p-2.5 rounded-xl border border-border text-text-muted hover:text-error hover:border-error/30 hover:bg-error/10 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-error/20 outline-none"
+                          className="p-2.5 min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl border border-border text-text-muted hover:text-error hover:border-error/30 hover:bg-error/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                           title={`Remove duration row ${idx + 1}`}
                           aria-label={`Remove duration row ${idx + 1}`}
                         >
@@ -260,9 +262,9 @@ export default function TimeCalculatorClient() {
                 <button
                   type="button"
                   onClick={addDurationRow}
-                  className="w-full py-2.5 border-2 border-dashed border-border rounded-xl text-xs font-bold text-text-muted hover:border-blue hover:text-blue transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full py-2.5 min-h-11 border-2 border-dashed border-border rounded-xl text-xs font-bold text-text-muted hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
-                  <Plus className="w-4 h-4" /> Add Duration Row
+                  <Plus className="w-4 h-4" aria-hidden="true" /> Add Duration Row
                 </button>
               </div>
             )}
@@ -281,29 +283,30 @@ export default function TimeCalculatorClient() {
                     step="1"
                     value={baseTime}
                     onChange={(e) => setBaseTime(e.target.value)}
-                    className="w-full bg-surface border border-border rounded-xl px-4 py-3 text-text font-mono text-base focus:outline-none focus:border-blue shadow-sm"
+                    className="w-full min-h-11 bg-surface border border-border rounded-xl px-4 py-3 text-text font-mono text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-border-focus shadow-sm"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-text-muted">
+                  <span id="time-offset-op-label" className="block text-xs font-bold uppercase tracking-wider text-text-muted">
                     Operation
-                  </label>
-                  <div className="grid grid-cols-2 gap-2" role="group" aria-label="Operation">
+                  </span>
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby="time-offset-op-label">
                     {(['add', 'subtract'] as const).map((operation) => (
                       <button
                         key={operation}
                         type="button"
+                        aria-pressed={op === operation}
                         onClick={() => setOp(operation)}
                         data-input-field="operation"
                         className={cn(
-                          "flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all cursor-pointer",
+                          "flex items-center justify-center gap-2 py-2.5 min-h-11 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                           op === operation
-                            ? "bg-blue border-blue text-white shadow-sm shadow-blue/20"
-                            : "bg-surface-2 border-border text-text-muted hover:text-text hover:border-blue/30"
+                            ? "bg-primary border-primary text-white shadow-sm"
+                            : "bg-elevated border-border text-text-muted hover:text-text hover:border-primary/30"
                         )}
                       >
-                        {operation === 'add' ? <Plus className="w-4 h-4" /> : <Minus className="w-4 h-4" />}
+                        {operation === 'add' ? <Plus className="w-4 h-4" aria-hidden="true" /> : <Minus className="w-4 h-4" aria-hidden="true" />}
                         {operation}
                       </button>
                     ))}
@@ -381,10 +384,10 @@ export default function TimeCalculatorClient() {
                     <button
                       type="button"
                       onClick={resetAll}
-                      className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap"
+                      className="flex items-center justify-center gap-1.5 min-h-11 bg-elevated border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       title="Reset to defaults"
                     >
-                      <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" aria-hidden="true" />
                       <span>Reset</span>
                     </button>
                     <ShareButton
@@ -401,7 +404,7 @@ export default function TimeCalculatorClient() {
                     value={diffResponse.data.formattedDuration}
                     accent
                     className="bg-primary/5 border-primary/20 shadow-sm w-full min-w-0"
-                    valueClassName="text-xl sm:text-3xl text-blue leading-tight font-mono font-bold"
+                    valueClassName="text-xl sm:text-3xl text-primary leading-tight font-mono font-bold tabular-nums"
                     sub={
                       diffResponse.data.isOvernight
                         ? 'Overnight shift (crosses midnight into next day)'
@@ -411,7 +414,7 @@ export default function TimeCalculatorClient() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 w-full min-w-0">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 w-full min-w-0 tabular-nums">
                   <MetricCard
                     label="Decimal Hours"
                     value={`${diffResponse.data.totalHoursDecimal} hrs`}
@@ -432,12 +435,12 @@ export default function TimeCalculatorClient() {
                   />
                 </div>
 
-                <div className="bg-surface-2/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div className="bg-elevated/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
                   <div className="space-y-0.5 min-w-0">
-                    <p className="text-xs font-semibold text-text">
+                    <p className="text-xs font-semibold text-text tabular-nums">
                       {startTime} → {endTime} = {diffResponse.data.formattedDuration}
                     </p>
-                    <p className="text-[11px] text-text-muted">
+                    <p className="text-xs text-text-muted tabular-nums">
                       {diffResponse.data.totalHoursDecimal} decimal hours • {diffResponse.data.totalMinutes} total minutes
                     </p>
                   </div>
@@ -450,12 +453,12 @@ export default function TimeCalculatorClient() {
                 aria-live="assertive"
                 data-error-code={diffResponse.error.code}
                 data-error-message={diffResponse.error.message}
-                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full"
               >
                 <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                  <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-1 min-w-0 flex-1">
-                    <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                    <h3 className="font-bold text-sm sm:text-base text-error">
                       Invalid Time Interval
                     </h3>
                     <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -495,10 +498,10 @@ export default function TimeCalculatorClient() {
                     <button
                       type="button"
                       onClick={resetAll}
-                      className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap"
+                      className="flex items-center justify-center gap-1.5 min-h-11 bg-elevated border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       title="Reset to defaults"
                     >
-                      <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" aria-hidden="true" />
                       <span>Reset</span>
                     </button>
                     <ShareButton
@@ -515,13 +518,13 @@ export default function TimeCalculatorClient() {
                     value={sumResponse.data.formattedDuration}
                     accent
                     className="bg-primary/5 border-primary/20 shadow-sm w-full min-w-0"
-                    valueClassName="text-xl sm:text-3xl text-blue leading-tight font-mono font-bold"
-                    sub={`Sum of ${durationRows.length} duration entries`}
+                    valueClassName="text-xl sm:text-3xl text-primary leading-tight font-mono font-bold tabular-nums"
+                    sub={`Sum of ${sumResponse.data.itemCount ?? durationRows.length} duration entries`}
                     dataResultField="total-duration"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 w-full min-w-0">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 w-full min-w-0 tabular-nums">
                   <MetricCard
                     label="Decimal Hours"
                     value={`${sumResponse.data.totalHoursDecimal} hrs`}
@@ -542,12 +545,12 @@ export default function TimeCalculatorClient() {
                   />
                 </div>
 
-                <div className="bg-surface-2/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div className="bg-elevated/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
                   <div className="space-y-0.5 min-w-0">
-                    <p className="text-xs font-semibold text-text">
-                      {durationRows.length} entries totaled {sumResponse.data.formattedDuration}
+                    <p className="text-xs font-semibold text-text tabular-nums">
+                      {sumResponse.data.itemCount ?? durationRows.length} entries totaled {sumResponse.data.formattedDuration}
                     </p>
-                    <p className="text-[11px] text-text-muted">
+                    <p className="text-xs text-text-muted tabular-nums">
                       {sumResponse.data.totalHoursDecimal} decimal hours • {sumResponse.data.totalMinutes} total minutes
                     </p>
                   </div>
@@ -560,12 +563,12 @@ export default function TimeCalculatorClient() {
                 aria-live="assertive"
                 data-error-code={sumResponse.error.code}
                 data-error-message={sumResponse.error.message}
-                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full"
               >
                 <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                  <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-1 min-w-0 flex-1">
-                    <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                    <h3 className="font-bold text-sm sm:text-base text-error">
                       Invalid Duration Entry
                     </h3>
                     <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -578,7 +581,7 @@ export default function TimeCalculatorClient() {
                   <button
                     type="button"
                     onClick={resetAll}
-                    className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                    className="px-3.5 py-2 min-h-11 rounded-xl text-xs font-semibold bg-elevated border border-border text-text hover:text-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     Reset Durations
                   </button>
@@ -601,10 +604,10 @@ export default function TimeCalculatorClient() {
                     <button
                       type="button"
                       onClick={resetAll}
-                      className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap"
+                      className="flex items-center justify-center gap-1.5 min-h-11 bg-elevated border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       title="Reset to defaults"
                     >
-                      <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" aria-hidden="true" />
                       <span>Reset</span>
                     </button>
                     <ShareButton
@@ -615,30 +618,30 @@ export default function TimeCalculatorClient() {
                   </div>
                 </div>
 
-                <div className="p-6 sm:p-8 bg-surface-2/40 rounded-3xl border border-border flex flex-col items-center justify-center text-center shadow-sm">
+                <div className="p-6 sm:p-8 bg-elevated/40 rounded-3xl border border-border flex flex-col items-center justify-center text-center shadow-sm">
                   <span className="text-xs font-bold uppercase tracking-widest text-text-muted mb-2 flex items-center gap-1.5">
-                    <Clock className="w-4 h-4 text-blue" />
+                    <Clock className="w-4 h-4 text-primary" aria-hidden="true" />
                     {op === 'add' ? 'Target Time' : 'Previous Time'}
                   </span>
                   <div
                     data-result-field="resulting-time"
-                    className="text-3xl sm:text-5xl font-black text-blue tracking-tight font-mono tabular-nums mb-2"
+                    className="text-3xl sm:text-5xl font-black text-primary tracking-tight font-mono tabular-nums mb-2"
                   >
                     {offsetResponse.data.resultingTime}
                   </div>
                   <p className="text-sm font-semibold text-text mb-1">
                     {offsetResponse.data.formatted12Hour} • {offsetResponse.data.formattedShiftText}
                   </p>
-                  <p className="text-xs text-text-muted max-w-sm leading-relaxed">
+                  <p className="text-xs text-text-muted max-w-sm leading-relaxed tabular-nums">
                     {op === 'add' ? 'Added' : 'Subtracted'}{' '}
-                    <strong className="text-blue font-bold">
+                    <strong className="text-primary font-bold">
                       {hoursOffset}h {minutesOffset}m {secondsOffset}s
                     </strong>{' '}
                     {op === 'add' ? 'to' : 'from'} {baseTime}
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 w-full min-w-0">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 w-full min-w-0 tabular-nums">
                   <MetricCard
                     label="12-Hour Format"
                     value={offsetResponse.data.formatted12Hour}
@@ -659,12 +662,12 @@ export default function TimeCalculatorClient() {
                   />
                 </div>
 
-                <div className="bg-surface-2/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div className="bg-elevated/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
                   <div className="space-y-0.5 min-w-0">
-                    <p className="text-xs font-semibold text-text">
+                    <p className="text-xs font-semibold text-text tabular-nums">
                       {baseTime} {op === 'add' ? '+' : '-'} {hoursOffset}h {minutesOffset}m {secondsOffset}s = {offsetResponse.data.resultingTime}
                     </p>
-                    <p className="text-[11px] text-text-muted">
+                    <p className="text-xs text-text-muted tabular-nums">
                       {offsetResponse.data.formatted12Hour} • {offsetResponse.data.formattedShiftText}
                     </p>
                   </div>
@@ -677,12 +680,12 @@ export default function TimeCalculatorClient() {
                 aria-live="assertive"
                 data-error-code={offsetResponse.error.code}
                 data-error-message={offsetResponse.error.message}
-                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full"
               >
                 <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                  <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-1 min-w-0 flex-1">
-                    <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                    <h3 className="font-bold text-sm sm:text-base text-error">
                       Invalid Clock Offset
                     </h3>
                     <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -695,7 +698,7 @@ export default function TimeCalculatorClient() {
                   <button
                     type="button"
                     onClick={resetAll}
-                    className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                    className="px-3.5 py-2 min-h-11 rounded-xl text-xs font-semibold bg-elevated border border-border text-text hover:text-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     Reset to Default Time
                   </button>

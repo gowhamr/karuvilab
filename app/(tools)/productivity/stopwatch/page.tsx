@@ -16,7 +16,7 @@ export default function Page() {
   return (
     <ToolShell 
       title="Stopwatch"
-      description="A precise, professional stopwatch with lap tracking and fullscreen dashboard mode."
+      description="Track monotonic elapsed time, lap splits, pace curves, HIIT intervals, countdown starts, and reaction benchmarks offline."
       category={cat}
       toolId={toolId}
     >

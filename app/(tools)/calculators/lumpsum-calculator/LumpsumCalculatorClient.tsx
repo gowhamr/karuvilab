@@ -112,7 +112,7 @@ Generated via KaruviLab`;
         </div>
       }
       output={
-        <div className="space-y-4">
+        <div className="space-y-4" aria-live="polite" aria-atomic="false">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <MetricCard label="Maturity Value" value={formatINR(result.totalValue)} accent />
             <MetricCard label="Total Invested" value={formatINR(principal)} />
@@ -137,12 +137,12 @@ Generated via KaruviLab`;
             animate={{ opacity: 1, y: 0 }}
             className="overflow-x-auto rounded-xl border border-border"
           >
-            <table className="w-full text-sm">
+            <table className="w-full text-sm tabular-nums">
               <thead>
                 <tr className="bg-surface border-b border-border text-text-3">
-                  <th className="px-4 py-3 text-left font-bold">Year</th>
-                  <th className="px-4 py-3 text-right font-bold">Value</th>
-                  <th className="px-4 py-3 text-right font-bold">Gains</th>
+                  <th scope="col" className="px-4 py-3 text-left font-bold">Year</th>
+                  <th scope="col" className="px-4 py-3 text-right font-bold">Value</th>
+                  <th scope="col" className="px-4 py-3 text-right font-bold">Gains</th>
                 </tr>
               </thead>
               <tbody>
@@ -150,7 +150,7 @@ Generated via KaruviLab`;
                   <tr key={row.year} className="border-b border-border/50 hover:bg-surface/50 transition-colors">
                     <td className="px-4 py-3 text-text-2 font-medium">Year {row.year}</td>
                     <td className="px-4 py-3 text-right font-bold text-blue">{formatINR(row.value)}</td>
-                    <td className="px-4 py-3 text-right text-green-500 font-medium">{formatINR(row.gains)}</td>
+                    <td className="px-4 py-3 text-right text-success font-medium">{formatINR(row.gains)}</td>
                   </tr>
                 ))}
               </tbody>

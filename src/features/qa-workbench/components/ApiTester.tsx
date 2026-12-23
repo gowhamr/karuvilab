@@ -11,7 +11,13 @@ export function ApiTester() {
   const [method, setMethod] = useState("GET");
   const [headers, setHeaders] = useState("{\n  \"Accept\": \"application/json\"\n}");
   const [body, setBody] = useState("");
-  const [response, setResponse] = useState<any>(null);
+  const [response, setResponse] = useState<{
+    status: number;
+    statusText: string;
+    time: number;
+    headers: Record<string, string>;
+    data: unknown;
+  } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,7 +30,7 @@ export function ApiTester() {
       if (ct.includes("css")) return "css";
       if (ct.includes("javascript")) return "javascript";
       if (ct.includes("json")) return "json";
-    } catch (e) {}
+    } catch {}
     return "text";
   }, [headers]);
 
@@ -48,10 +54,10 @@ export function ApiTester() {
       const endTime = performance.now();
       
       const responseData = await res.text();
-      let parsedData = responseData;
+      let parsedData: unknown = responseData;
       try {
         parsedData = JSON.parse(responseData);
-      } catch (e) {
+      } catch {
         // Not JSON, leave as text
       }
       
@@ -67,8 +73,9 @@ export function ApiTester() {
         headers: resHeaders,
         data: parsedData
       });
-    } catch (err: any) {
-      setError(err.message || "Failed to fetch. CORS issue or network error.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setError(msg || "Failed to fetch. CORS issue or network error.");
     } finally {
       setLoading(false);
     }
@@ -77,26 +84,29 @@ export function ApiTester() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row gap-4">
-        <select 
-          value={method} 
+        <select
+          aria-label="HTTP request method"
+          value={method}
           onChange={e => setMethod(e.target.value)}
-          className="px-4 py-3 bg-bg border border-border rounded-xl font-bold text-text-2 w-full md:w-32 focus:ring-1 focus:ring-blue focus:outline-none"
+          className="px-4 py-3 min-h-11 bg-bg border border-border rounded-xl font-bold text-text-2 w-full md:w-32 focus:ring-2 focus:ring-border-focus focus:outline-none"
         >
           {["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"].map(m => (
             <option key={m} value={m}>{m}</option>
           ))}
         </select>
-        <input 
-          type="url" 
+        <input
+          type="url"
+          aria-label="Request endpoint URL"
           value={url}
           onChange={e => setUrl(e.target.value)}
           placeholder="https://api.example.com/endpoint"
-          className="flex-1 px-4 py-3 bg-bg border border-border rounded-xl font-mono text-sm text-text focus:ring-1 focus:ring-blue focus:outline-none"
+          className="flex-1 px-4 py-3 min-h-11 bg-bg border border-border rounded-xl font-mono text-sm text-text focus:ring-2 focus:ring-border-focus focus:outline-none"
         />
-        <button 
+        <button
+          type="button"
           onClick={handleSend}
           disabled={loading || !url}
-          className="px-6 py-3 bg-blue text-white font-bold tracking-wide rounded-xl flex items-center justify-center gap-2 hover:bg-blue/90 disabled:opacity-50"
+          className="px-6 py-3 min-h-11 bg-primary text-white font-bold tracking-wide rounded-xl flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
         >
           {loading ? <Loader2 className="animate-spin" size={18} /> : <Play size={18} />}
           SEND
@@ -142,20 +152,20 @@ export function ApiTester() {
         
         <div className="border border-border rounded-2xl overflow-hidden bg-bg flex flex-col h-full min-h-[400px]">
           <div className="bg-surface border-b border-border px-4 py-3 flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-widest text-text-4">Response</span>
+            <span className="text-xs font-bold uppercase tracking-widest text-text-muted">Response</span>
             {response && (
-              <div className="flex items-center gap-4 text-xs font-bold">
+              <div className="flex items-center gap-4 text-xs font-bold tabular-nums">
                 <span className={response.status < 400 ? "text-success" : "text-error"}>
                   {response.status} {response.statusText}
                 </span>
-                <span className="text-text-4">{response.time} ms</span>
+                <span className="text-text-muted">{response.time} ms</span>
               </div>
             )}
           </div>
-          <div className="flex-1 relative bg-surface-2 p-4">
+          <div className="flex-1 relative bg-elevated p-4">
             {error && (
-              <div className="absolute inset-4 bg-error/10 border border-error/20 rounded-xl p-4 flex flex-col items-center justify-center text-center text-error">
-                <AlertCircle size={32} className="mb-2 opacity-80" />
+              <div role="alert" className="absolute inset-4 bg-error/10 border border-error/20 rounded-xl p-4 flex flex-col items-center justify-center text-center text-error">
+                <AlertCircle size={32} className="mb-2 opacity-80" aria-hidden="true" />
                 <h3 className="font-bold text-lg mb-1">Request Failed</h3>
                 <p className="text-sm opacity-80">{error}</p>
               </div>
@@ -174,14 +184,14 @@ export function ApiTester() {
                     (typeof response.data === "object" || response.headers["content-type"]?.includes("application/json")) ? "json" : "text"
                   }
                   theme="karuvi-dark"
-                  value={typeof response.data === "object" ? JSON.stringify(response.data, null, 2) : response.data}
+                  value={typeof response.data === "object" ? JSON.stringify(response.data, null, 2) : String(response.data)}
                   options={{ readOnly: true, minimap: { enabled: false }, fontSize: 13, wordWrap: "on" }}
                 />
               </div>
             )}
             
             {!response && !error && !loading && (
-              <div className="absolute inset-0 flex items-center justify-center text-text-4 text-sm">
+              <div className="absolute inset-0 flex items-center justify-center text-text-muted text-sm">
                 Enter URL and click send to see response.
               </div>
             )}

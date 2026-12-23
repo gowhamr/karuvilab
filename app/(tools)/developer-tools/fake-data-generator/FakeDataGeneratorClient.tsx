@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { ToolInput } from "@/components/ui/ToolInput";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ToolResultArea } from "@/components/ui/ToolResultArea";
@@ -8,7 +8,6 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 import { cn } from "@/src/lib/utils";
 import { 
-  Download, 
   RefreshCw, 
   FileJson, 
   Table as TableIcon, 
@@ -17,9 +16,7 @@ import {
   Briefcase, 
   Globe, 
   ShieldCheck,
-  CheckCircle2,
-  Trash2,
-  Copy
+  CheckCircle2
 } from "lucide-react";
 import { useObjectUrlManager } from "@/src/lib/hooks";
 import { useWorkflowStore } from "@/src/store/useWorkflowStore";
@@ -83,6 +80,10 @@ const FIELD_DEFINITIONS: DataField[] = [
   { id: "currency", label: "Currency Code", category: "Financial", generator: () => ["USD", "EUR", "GBP", "JPY", "CAD", "AUD"][Math.floor(Math.random() * 6)] || "USD" },
 ];
 
+function neutralizeCsvFormula(str: string): string {
+  return /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+}
+
 export default function FakeDataGeneratorClient() {
   const { createUrl, revokeUrl } = useObjectUrlManager();
   const [count, setCount] = useState("25");
@@ -90,6 +91,13 @@ export default function FakeDataGeneratorClient() {
   const [format, setFormat] = useState<"json" | "csv" | "sql">("json");
   const [result, setResult] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const categories = useMemo(() => {
     const cats: Record<FieldCategory, DataField[]> = {
@@ -100,14 +108,16 @@ export default function FakeDataGeneratorClient() {
   }, []);
 
   const generateData = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
     setIsGenerating(true);
-    setTimeout(() => {
-      const rows = [];
-      const n = Math.min(parseInt(count) || 10, 2000);
+    timerRef.current = setTimeout(() => {
+      const rows: Record<string, string | number>[] = [];
+      const parsedCount = parseInt(count, 10);
+      const n = Number.isNaN(parsedCount) ? 25 : Math.max(1, Math.min(parsedCount, 2000));
       const activeFields = FIELD_DEFINITIONS.filter(f => selectedFields.includes(f.id));
 
       for (let i = 0; i < n; i++) {
-        const row: any = {};
+        const row: Record<string, string | number> = {};
         activeFields.forEach(f => {
           row[f.id] = f.generator();
         });
@@ -121,8 +131,16 @@ export default function FakeDataGeneratorClient() {
       } else if (format === "csv") {
         const headers = activeFields.map(f => f.id);
         const csv = [
-          headers.join(","),
-          ...rows.map(r => headers.map(h => `"${r[h]}"`).join(","))
+          headers.map(h => `"${neutralizeCsvFormula(h).replace(/"/g, '""')}"`).join(","),
+          ...rows.map(r =>
+            headers
+              .map(h => {
+                const raw = String(r[h] ?? "");
+                const safe = neutralizeCsvFormula(raw).replace(/"/g, '""');
+                return `"${safe}"`;
+              })
+              .join(",")
+          )
         ].join("\n");
         setResult(csv);
         useWorkflowStore.getState().syncToolOutput("fake-data-generator", [{ text: csv, name: "fake-data.csv", type: "csv" }]);
@@ -132,7 +150,7 @@ export default function FakeDataGeneratorClient() {
         const sql = rows.map(r => {
           const values = headers.map(h => {
             const val = r[h];
-            return typeof val === "number" ? val : `'${val.toString().replace(/'/g, "''")}'`;
+            return typeof val === "number" ? val : `'${String(val ?? "").replace(/'/g, "''")}'`;
           }).join(", ");
           return `INSERT INTO ${tableName} (${headers.join(", ")}) VALUES (${values});`;
         }).join("\n");
@@ -153,15 +171,17 @@ export default function FakeDataGeneratorClient() {
   const deselectAll = () => setSelectedFields([]);
 
   const downloadFile = () => {
+    if (!result) return;
     const mimeType = format === "json" ? "application/json" : format === "csv" ? "text/csv" : "text/plain";
     const blob = new Blob([result], { type: mimeType });
     const url = createUrl(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `fake-data-${new Date().getTime()}.${format === "sql" ? "sql" : format}`;
+    a.download = `fake-data-${Date.now()}.${format}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+    revokeUrl(url);
   };
 
   return (
@@ -172,13 +192,25 @@ export default function FakeDataGeneratorClient() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
             <div>
               <h2 className="text-lg sm:text-xl font-bold text-text">Select Data Fields</h2>
-              <p className="text-xs text-text-muted font-bold uppercase tracking-wider mt-1">
+              <p className="text-xs text-text-muted font-bold uppercase tracking-wider mt-1 tabular-nums">
                 {selectedFields.length} fields selected
               </p>
             </div>
             <div className="flex gap-2">
-              <button onClick={selectAll} className="flex-1 sm:flex-none px-4 py-2 text-xs font-black text-blue hover:bg-blue/5 bg-blue/5 sm:bg-transparent rounded-xl transition-all">Select All</button>
-              <button onClick={deselectAll} className="flex-1 sm:flex-none px-4 py-2 text-xs font-black text-text-muted hover:bg-black/5 bg-black/5 sm:bg-transparent rounded-xl transition-all">Clear All</button>
+              <button
+                type="button"
+                onClick={selectAll}
+                className="flex-1 sm:flex-none min-h-11 px-4 py-2 text-xs font-black text-blue hover:bg-blue/5 bg-blue/5 sm:bg-transparent rounded-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
+              >
+                Select All
+              </button>
+              <button
+                type="button"
+                onClick={deselectAll}
+                className="flex-1 sm:flex-none min-h-11 px-4 py-2 text-xs font-black text-text-muted hover:bg-elevated bg-elevated sm:bg-transparent rounded-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
+              >
+                Clear All
+              </button>
             </div>
           </div>
 
@@ -186,10 +218,10 @@ export default function FakeDataGeneratorClient() {
             {(Object.entries(categories) as [FieldCategory, DataField[]][]).map(([cat, fields]) => (
               <div key={cat} className="space-y-4">
                 <div className="flex items-center gap-2 pb-2 border-b border-border/50">
-                  {cat === "Personal" && <User className="w-4 h-4 text-indigo-500" />}
-                  {cat === "Professional" && <Briefcase className="w-4 h-4 text-emerald-500" />}
-                  {cat === "Technical" && <Globe className="w-4 h-4 text-blue-500" />}
-                  {cat === "Financial" && <Database className="w-4 h-4 text-amber-500" />}
+                  {cat === "Personal" && <User className="w-4 h-4 text-primary" aria-hidden="true" />}
+                  {cat === "Professional" && <Briefcase className="w-4 h-4 text-success" aria-hidden="true" />}
+                  {cat === "Technical" && <Globe className="w-4 h-4 text-blue" aria-hidden="true" />}
+                  {cat === "Financial" && <Database className="w-4 h-4 text-warning" aria-hidden="true" />}
                   <h3 className="text-sm font-black text-text-2 uppercase tracking-widest">{cat}</h3>
                 </div>
                 <div className="grid grid-cols-1 gap-1">
@@ -213,7 +245,7 @@ export default function FakeDataGeneratorClient() {
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <h2 className="text-lg sm:text-xl font-bold flex items-center gap-3">
-              <RefreshCw className={cn("w-5 h-5 sm:w-6 sm:h-6 text-blue", isGenerating && "animate-spin")} />
+              <RefreshCw className={cn("w-5 h-5 sm:w-6 sm:h-6 text-blue", isGenerating && "animate-spin")} aria-hidden="true" />
               Configure Generator
             </h2>
           </div>
@@ -225,35 +257,36 @@ export default function FakeDataGeneratorClient() {
               value={count}
               onChange={setCount}
               placeholder="25"
-              description="Generate up to 2000 records at once."
+              description="Generate 1 to 2000 records at once."
             />
 
             <div className="space-y-3">
-              <label className="text-sm font-bold text-text-2 px-1">Output Format</label>
+              <span className="text-sm font-bold text-text-2 px-1 block">Output Format</span>
               <SegmentedControl
                 activeId={format}
-                onChange={(v) => setFormat(v as any)}
+                onChange={(v) => setFormat(v as "json" | "csv" | "sql")}
                 options={[
-                  { label: "JSON", id: "json", icon: <FileJson className="w-4 h-4" /> },
-                  { label: "CSV", id: "csv", icon: <TableIcon className="w-4 h-4" /> },
-                  { label: "SQL", id: "sql", icon: <Database className="w-4 h-4" /> },
+                  { label: "JSON", id: "json", icon: <FileJson className="w-4 h-4" aria-hidden="true" /> },
+                  { label: "CSV", id: "csv", icon: <TableIcon className="w-4 h-4" aria-hidden="true" /> },
+                  { label: "SQL", id: "sql", icon: <Database className="w-4 h-4" aria-hidden="true" /> },
                 ]}
               />
             </div>
 
             <button
+              type="button"
               onClick={generateData}
               disabled={isGenerating || selectedFields.length === 0}
-              className="w-full py-5 bg-blue text-white rounded-xl font-black text-lg shadow-xl shadow-blue/20 hover:shadow-blue/30 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
+              className="w-full min-h-11 py-4 bg-blue text-white rounded-xl font-black text-lg shadow-xl shadow-blue/20 hover:shadow-blue/30 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
             >
-              {isGenerating ? <RefreshCw className="w-6 h-6 animate-spin" /> : <ShieldCheck className="w-6 h-6" />}
+              {isGenerating ? <RefreshCw className="w-6 h-6 animate-spin" aria-hidden="true" /> : <ShieldCheck className="w-6 h-6" aria-hidden="true" />}
               Generate Realistic Data
             </button>
           </div>
 
           <div className="bg-blue/5 border border-blue/10 rounded-3xl p-6 space-y-4">
             <h3 className="text-sm font-black text-blue uppercase tracking-widest flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4" />
+              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
               Privacy Assurance
             </h3>
             <p className="text-xs text-text-3 font-medium leading-relaxed">
@@ -263,22 +296,23 @@ export default function FakeDataGeneratorClient() {
         </div>
       }
       output={
-        <div className="relative group h-full flex flex-col">
-          <div className="flex-1">
-            <ToolResultArea
-              value={result}
-              label="Data Preview"
-              {...(result ? { onDownload: downloadFile } : {})}
-            />
-          </div>
+        <div className="space-y-3 h-full flex flex-col">
           {result && (
-            <div className="absolute top-14 right-8 flex items-center gap-2">
-              <div className="px-3 py-1 bg-green-500/10 text-green-600 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                <CheckCircle2 className="w-3 h-3" />
+            <div className="flex items-center justify-end" aria-live="polite">
+              <div className="px-3 py-1 bg-success/10 text-success rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                 Ready to Use
               </div>
             </div>
           )}
+          <div className="flex-1">
+            <ToolResultArea
+              value={result}
+              label="Data Preview"
+              language={format}
+              {...(result ? { onDownload: downloadFile } : {})}
+            />
+          </div>
         </div>
       }
       infoPanel={<WorkflowSuggestions />}

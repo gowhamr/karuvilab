@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const interestCalculator: ToolEntry = {
   "id": "interest-calculator",
   "name": "Interest Calculator (16 Modes)",
-  "desc": "Calculate simple, daily, loan amortization, flat rate, APY, EAR, and rate utilities in one comprehensive tool.",
+  "desc": "Calculate simple interest, daily interest, loan amortization, flat rate, APY, EAR, Rule of 72, and 16 rate modes locally in your browser.",
   "href": "/calculators/interest-calculator/",
   "category": "calculators",
   "subCategory": "Financial",

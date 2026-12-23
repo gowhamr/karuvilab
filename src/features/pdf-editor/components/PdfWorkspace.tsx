@@ -21,7 +21,13 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
   const [error, setError] = useState<string | null>(null);
   const [currentPageId, setCurrentPageId] = useState("1");
   const [showThumbnails, setShowThumbnails] = useState(false);
-  const [abortController, setAbortController] = useState<AbortController | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
   
   const initPages = useEditorStore(s => s.initPages);
   const pages = useEditorStore(s => s.pages);
@@ -123,11 +129,13 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
   };
   
   const handleExport = async () => {
+    abortControllerRef.current?.abort();
     const controller = new AbortController();
-    setAbortController(controller);
+    abortControllerRef.current = controller;
     startProcessing("heavy");
     setStage("Preparing to export...");
     setProgress(0);
+    let succeeded = false;
 
     try {
       const bytes = await file.arrayBuffer();
@@ -151,14 +159,16 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
       a.href = url;
       a.download = file.name.replace(/\.pdf$/i, "") + "-edited.pdf";
       a.click();
-      revokeUrl(url);
+      setTimeout(() => revokeUrl(url), 1000);
+      succeeded = true;
     } catch (e: any) {
-      if (e.message !== "Task cancelled") {
+      if (e.name !== "AbortError" && e.message !== "Task cancelled") {
         setError(e?.message || "Failed to export PDF.");
       }
+      finishProcessing(false, e);
     } finally {
-      finishProcessing(true);
-      setAbortController(null);
+      if (succeeded) finishProcessing(true);
+      abortControllerRef.current = null;
     }
   };
   
@@ -249,9 +259,9 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
 
   if (error) {
     return (
-      <div className="p-4 sm:p-8 text-center bg-red-500/10 rounded-2xl border border-red-500/20">
-        <p className="text-red-500 font-bold mb-4">{error}</p>
-        <button onClick={handleClear} className="px-6 py-3 bg-bg rounded-xl border border-border text-sm font-bold text-text-2 hover:bg-surface-2 transition-colors">Back</button>
+      <div role="alert" className="p-4 sm:p-8 text-center bg-error/10 rounded-2xl border border-error/20">
+        <p className="text-error font-bold mb-4">{error}</p>
+        <button type="button" onClick={handleClear} className="min-h-11 px-6 py-3 bg-bg rounded-xl border border-border text-sm font-bold text-text-2 hover:bg-surface-elevated transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus">Back</button>
       </div>
     );
   }
@@ -259,7 +269,7 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
   if (!pdfDoc) {
     return (
       <div className="flex flex-col items-center justify-center h-[600px] bg-surface border border-border rounded-4xl shadow-sm">
-        <Loader2 className="w-10 h-10 animate-spin text-blue mb-4" />
+        <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" aria-hidden="true" />
         <p className="text-text-2 font-bold animate-pulse uppercase tracking-wider text-sm">Parsing PDF...</p>
       </div>
     );
@@ -268,9 +278,9 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
   if (activePages.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-[600px] bg-surface border border-border rounded-4xl shadow-sm space-y-4">
-        <div className="text-4xl">🗑️</div>
+        <div className="text-4xl" aria-hidden="true">🗑️</div>
         <p className="text-text-2 font-bold text-lg">All pages deleted</p>
-        <button onClick={handleClear} className="px-6 py-3 bg-blue text-white rounded-xl font-bold shadow-lg shadow-blue/20">Start Over</button>
+        <button type="button" onClick={handleClear} className="min-h-11 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-bold shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus">Start Over</button>
       </div>
     );
   }
@@ -284,7 +294,7 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
         className={showThumbnails ? 'flex' : 'hidden sm:flex'}
       />
       
-      <div className="flex-1 bg-surface-2 relative flex flex-col min-w-0">
+      <div className="flex-1 bg-surface-elevated relative flex flex-col min-w-0">
         {/* Top toolbar */}
         <div className="border-b border-border bg-surface flex flex-col sm:flex-row sm:flex-wrap items-center justify-between p-2 sm:px-4 z-content relative gap-2 sm:gap-2 sm:min-h-14 py-2">
           
@@ -292,16 +302,19 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
           <div className="flex items-center justify-between w-full sm:w-auto gap-2">
             <span className="text-sm font-bold text-text-2 truncate max-w-[200px] sm:max-w-[150px] lg:max-w-[300px]">{file.name}</span>
             <div className="flex sm:hidden items-center gap-2">
-              <button 
+              <button
+                type="button"
+                aria-pressed={showThumbnails}
                 onClick={() => setShowThumbnails(!showThumbnails)}
-                className="px-3 py-2 min-w-[44px] min-h-[44px] flex items-center justify-center bg-blue/10 text-blue border border-blue/20 rounded-xl text-xs font-bold uppercase tracking-widest"
+                className="px-3 py-2 min-w-[44px] min-h-[44px] flex items-center justify-center bg-primary/10 text-primary border border-primary/20 rounded-xl text-xs font-bold uppercase tracking-widest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 aria-label={showThumbnails ? 'Hide Pages' : 'Show Pages'}
               >
                 {showThumbnails ? 'Hide' : 'Pages'}
               </button>
-              <button 
+              <button
+                type="button"
                 onClick={handleClear}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-text-4 hover:text-red-500 transition-colors p-2 text-sm font-bold bg-bg rounded-xl border border-border"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-text-4 hover:text-error transition-colors p-2 text-sm font-bold bg-bg rounded-xl border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 title="Close PDF"
                 aria-label="Close PDF"
               >
@@ -313,25 +326,27 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
           {/* Row 2: Page navigation controls */}
           <div className="flex items-center justify-center gap-1 sm:gap-2 w-full sm:w-auto order-2 sm:order-none my-1 sm:my-0">
             <button
+              type="button"
               onClick={goToFirstPage}
               disabled={displayIndex <= 1}
-              className="p-2 sm:p-1 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0 flex items-center justify-center bg-bg border border-border rounded-xl sm:rounded-md text-text hover:bg-surface-2 disabled:opacity-30 disabled:pointer-events-none transition-colors max-[359px]:hidden"
+              className="p-2 sm:p-1 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0 flex items-center justify-center bg-bg border border-border rounded-xl sm:rounded-md text-text hover:bg-surface-elevated disabled:opacity-30 disabled:pointer-events-none transition-colors max-[359px]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               title="First Page"
               aria-label="First Page"
             >
-              <ChevronsLeft className="w-5 h-5 sm:w-4 sm:h-4" />
+              <ChevronsLeft className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden="true" />
             </button>
             <button
+              type="button"
               onClick={goToPrevPage}
               disabled={displayIndex <= 1}
-              className="p-2 sm:p-1 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0 flex items-center justify-center bg-bg border border-border rounded-xl sm:rounded-md text-text hover:bg-surface-2 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+              className="p-2 sm:p-1 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0 flex items-center justify-center bg-bg border border-border rounded-xl sm:rounded-md text-text hover:bg-surface-elevated disabled:opacity-30 disabled:pointer-events-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               title="Previous Page"
               aria-label="Previous Page"
             >
-              <ChevronLeft className="w-5 h-5 sm:w-4 sm:h-4" />
+              <ChevronLeft className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden="true" />
             </button>
             <div className="flex items-center gap-1 bg-bg border border-border rounded-xl sm:rounded-md px-2 sm:px-1.5 py-1 sm:py-0.5 shrink-0 h-[44px] sm:h-auto">
-              <span className="text-xs sm:text-[11px] font-bold text-text-muted hidden min-[360px]:inline">Page</span>
+              <span className="text-xs font-bold text-text-muted hidden min-[360px]:inline">Page</span>
               <input
                 type="number"
                 min={1}
@@ -343,27 +358,29 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
                 }}
                 onBlur={() => handlePageJump(pageInput)}
                 aria-label="Target Page Number"
-                className="w-12 sm:w-10 text-center text-sm sm:text-xs font-bold text-text bg-surface-2 border border-border/60 rounded px-1 py-1 sm:py-0.5 focus:outline-none focus:ring-1 focus:ring-blue h-8 sm:h-auto"
+                className="w-12 sm:w-10 text-center text-sm sm:text-xs font-bold text-text bg-surface-elevated border border-border/60 rounded px-1 py-1 sm:py-0.5 tabular-nums focus:outline-none focus:ring-1 focus:ring-primary h-8 sm:h-auto"
               />
-              <span className="text-xs sm:text-[11px] font-bold text-text-muted">/ {numActivePages}</span>
+              <span className="text-xs font-bold text-text-muted tabular-nums">/ {numActivePages}</span>
             </div>
             <button
+              type="button"
               onClick={goToNextPage}
               disabled={displayIndex >= numActivePages}
-              className="p-2 sm:p-1 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0 flex items-center justify-center bg-bg border border-border rounded-xl sm:rounded-md text-text hover:bg-surface-2 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+              className="p-2 sm:p-1 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0 flex items-center justify-center bg-bg border border-border rounded-xl sm:rounded-md text-text hover:bg-surface-elevated disabled:opacity-30 disabled:pointer-events-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               title="Next Page"
               aria-label="Next Page"
             >
-              <ChevronRight className="w-5 h-5 sm:w-4 sm:h-4" />
+              <ChevronRight className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden="true" />
             </button>
             <button
+              type="button"
               onClick={goToLastPage}
               disabled={displayIndex >= numActivePages}
-              className="p-2 sm:p-1 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0 flex items-center justify-center bg-bg border border-border rounded-xl sm:rounded-md text-text hover:bg-surface-2 disabled:opacity-30 disabled:pointer-events-none transition-colors max-[359px]:hidden"
+              className="p-2 sm:p-1 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0 flex items-center justify-center bg-bg border border-border rounded-xl sm:rounded-md text-text hover:bg-surface-elevated disabled:opacity-30 disabled:pointer-events-none transition-colors max-[359px]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               title="Last Page"
               aria-label="Last Page"
             >
-              <ChevronsRight className="w-5 h-5 sm:w-4 sm:h-4" />
+              <ChevronsRight className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden="true" />
             </button>
             
             <div className="hidden sm:block w-px h-6 bg-border mx-1"></div>
@@ -371,30 +388,33 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
             {/* Zoom Controls Desktop */}
             <div className="hidden sm:flex items-center gap-1">
               <button
+                type="button"
                 onClick={handleZoomOut}
                 disabled={zoom <= 0.5}
-                className="p-1 bg-bg border border-border rounded-md text-text hover:bg-surface-2 disabled:opacity-30 transition-colors"
+                className="p-1 bg-bg border border-border rounded-md text-text hover:bg-surface-elevated disabled:opacity-30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 title="Zoom Out"
                 aria-label="Zoom Out"
               >
-                <ZoomOut className="w-4 h-4" />
+                <ZoomOut className="w-4 h-4" aria-hidden="true" />
               </button>
               <button
+                type="button"
                 onClick={handleZoomReset}
-                className="w-12 text-center text-[11px] font-bold text-text hover:text-blue transition-colors"
+                className="w-12 text-center text-xs font-bold text-text hover:text-primary transition-colors tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded"
                 title="Reset Zoom"
                 aria-label="Reset Zoom"
               >
                 {Math.round(zoom * 100)}%
               </button>
               <button
+                type="button"
                 onClick={handleZoomIn}
                 disabled={zoom >= 3.0}
-                className="p-1 bg-bg border border-border rounded-md text-text hover:bg-surface-2 disabled:opacity-30 transition-colors"
+                className="p-1 bg-bg border border-border rounded-md text-text hover:bg-surface-elevated disabled:opacity-30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 title="Zoom In"
                 aria-label="Zoom In"
               >
-                <ZoomIn className="w-4 h-4" />
+                <ZoomIn className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -404,39 +424,43 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
             {/* Zoom Controls Mobile */}
             <div className="flex sm:hidden items-center gap-1 bg-bg p-1 rounded-xl border border-border mr-1 shrink-0">
               <button
+                type="button"
                 onClick={handleZoomOut}
                 disabled={zoom <= 0.5}
-                className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-surface-2 disabled:opacity-30 text-text"
+                className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-surface-elevated disabled:opacity-30 text-text"
                 aria-label="Zoom Out"
               >
-                <ZoomOut className="w-5 h-5" />
+                <ZoomOut className="w-5 h-5" aria-hidden="true" />
               </button>
               <button
+                type="button"
                 onClick={handleZoomReset}
-                className="text-xs font-bold text-text w-10 text-center min-h-[44px]"
+                className="text-xs font-bold text-text w-10 text-center min-h-[44px] tabular-nums"
                 aria-label="Reset Zoom"
               >
                 {Math.round(zoom * 100)}%
               </button>
               <button
+                type="button"
                 onClick={handleZoomIn}
                 disabled={zoom >= 3.0}
-                className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-surface-2 disabled:opacity-30 text-text"
+                className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-surface-elevated disabled:opacity-30 text-text"
                 aria-label="Zoom In"
               >
-                <ZoomIn className="w-5 h-5" />
+                <ZoomIn className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
             
             <div className="flex items-center gap-1 sm:gap-2 bg-bg p-1 rounded-xl border border-border shrink-0">
               <button
+                type="button"
                 onClick={handleUndo}
                 disabled={undoStack.length === 0}
-                className="p-2 sm:p-1.5 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0 flex items-center justify-center rounded-lg transition-colors text-text-4 hover:bg-surface-2 hover:text-text disabled:opacity-30 disabled:pointer-events-none"
+                className="p-2 sm:p-1.5 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0 flex items-center justify-center rounded-lg transition-colors text-text-4 hover:bg-surface-elevated hover:text-text disabled:opacity-30 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 title="Undo (Ctrl+Z)"
                 aria-label="Undo"
               >
-                <Undo2 className="w-5 h-5 sm:w-4 sm:h-4" />
+                <Undo2 className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden="true" />
               </button>
               <div className="w-px h-6 bg-border mx-1"></div>
               
@@ -455,6 +479,8 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
                 return (
                   <button
                     key={tool.id}
+                    type="button"
+                    aria-pressed={activeTool === tool.id}
                     onClick={() => {
                       if (tool.id === 'image') {
                         fileInputRef.current?.click();
@@ -475,11 +501,11 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
                         useEditorStore.getState().setSignatureModalOpen(true);
                       }
                     }}
-                    className={`p-2 sm:p-1.5 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0 rounded-lg transition-colors flex items-center justify-center gap-2 ${activeTool === tool.id ? 'bg-blue text-white' : 'text-text-4 hover:bg-surface-2'}`}
+                    className={`p-2 sm:p-1.5 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0 rounded-lg transition-colors flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${activeTool === tool.id ? 'bg-primary text-primary-foreground' : 'text-text-4 hover:bg-surface-elevated'}`}
                     title={tool.label}
                     aria-label={tool.label}
                   >
-                    <Icon className="w-5 h-5 sm:w-4 sm:h-4" />
+                    <Icon className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden="true" />
                     <span className="hidden min-[400px]:inline text-xs font-medium pr-1">{tool.label}</span>
                   </button>
                 );
@@ -489,25 +515,29 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
           
           {/* Desktop Right Side */}
           <div className="hidden sm:flex items-center justify-end gap-2 shrink-0">
-            <button 
+            <button
+              type="button"
+              aria-pressed={showThumbnails}
               onClick={() => setShowThumbnails(!showThumbnails)}
-              className="px-2 py-1 bg-blue/10 text-blue border border-blue/20 rounded-md text-xs font-bold uppercase tracking-widest"
+              className="px-2 py-1 bg-primary/10 text-primary border border-primary/20 rounded-md text-xs font-bold uppercase tracking-widest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               aria-label={showThumbnails ? 'Hide Pages' : 'Show Pages'}
             >
               {showThumbnails ? 'Hide' : 'Pages'}
             </button>
-            <button 
+            <button
+              type="button"
               onClick={handleExport}
               disabled={progressState.isProcessing}
-              className="flex items-center justify-center gap-2 px-4 py-1.5 bg-blue text-white rounded-xl text-sm font-bold shadow-sm hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:scale-100"
+              className="flex items-center justify-center gap-2 px-4 py-1.5 bg-primary text-primary-foreground rounded-xl text-sm font-bold shadow-sm hover:scale-105 active:scale-95 transition-transform disabled:opacity-50 disabled:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               aria-label="Export"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4" aria-hidden="true" />
               <span>{progressState.isProcessing ? "Exporting..." : "Export"}</span>
             </button>
-            <button 
+            <button
+              type="button"
               onClick={handleClear}
-              className="text-text-4 hover:text-red-500 transition-colors p-1.5 text-sm font-bold bg-bg rounded-xl border border-border"
+              className="text-text-4 hover:text-error transition-colors p-1.5 text-sm font-bold bg-bg rounded-xl border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               title="Close PDF"
               aria-label="Close PDF"
             >
@@ -527,22 +557,23 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
         
         {/* Row 4 (mobile only): Export button full-width at bottom */}
         <div className="sm:hidden w-full p-2 bg-surface border-b border-border z-content relative flex gap-2">
-          <button 
+          <button
+            type="button"
             onClick={handleExport}
             disabled={progressState.isProcessing}
-            className="flex-1 min-h-[44px] flex items-center justify-center gap-2 px-4 py-2 bg-blue text-white rounded-xl text-sm font-bold shadow-sm active:scale-95 transition-all disabled:opacity-50 disabled:scale-100"
+            className="flex-1 min-h-[44px] flex items-center justify-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-xl text-sm font-bold shadow-sm active:scale-95 transition-transform disabled:opacity-50 disabled:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             aria-label="Export"
           >
-            <Download className="w-5 h-5" />
+            <Download className="w-5 h-5" aria-hidden="true" />
             <span>{progressState.isProcessing ? "Exporting..." : "Export"}</span>
           </button>
         </div>
 
         {activeTool === 'blackout' && (
-          <div className="bg-orange-500/10 border-b border-orange-500/20 px-4 py-2 text-xs text-orange-600 dark:text-orange-400 font-medium flex items-center justify-center gap-2 z-content relative">
-            <span>⚠️</span>
+          <div className="bg-warning/10 border-b border-warning/20 px-4 py-2 text-xs text-warning font-medium flex items-center justify-center gap-2 z-content relative">
+            <span aria-hidden="true">⚠️</span>
             <span>
-              <strong>Note:</strong> "Black Out" visually covers text but <strong>does not guarantee</strong> complete removal of underlying metadata or invisible text streams from the file.
+              <strong>Note:</strong> &quot;Black Out&quot; visually covers text but <strong>does not guarantee</strong> complete removal of underlying metadata or invisible text streams from the file.
             </span>
           </div>
         )}

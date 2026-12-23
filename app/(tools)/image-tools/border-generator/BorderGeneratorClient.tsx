@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { m, AnimatePresence } from "framer-motion";
+import { m } from "framer-motion";
 import { Download, RotateCcw, Image as ImageIcon, Sparkles, AlertCircle, Check } from "lucide-react";
 
 import { DropZone } from "@/components/ui/DropZone";
@@ -201,15 +201,16 @@ export default function BorderGeneratorClient() {
             <div className="space-y-6">
               <div className="flex items-center justify-between border-b border-border pb-4">
                 <h3 className="text-xs font-bold uppercase tracking-widest text-text-2 flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-blue" />
+                  <Sparkles className="w-4 h-4 text-blue" aria-hidden="true" />
                   Border Settings
                 </h3>
                 <button
+                  type="button"
                   onClick={handleReset}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-text-3 hover:text-text bg-bg border border-border rounded-xl transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-11 px-3.5 py-2 text-xs font-bold text-text-3 hover:text-text bg-bg border border-border rounded-xl transition-colors focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                   title="Change image"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                   Change File
                 </button>
               </div>
@@ -227,22 +228,23 @@ export default function BorderGeneratorClient() {
 
               {/* Color Picker */}
               <div className="space-y-3">
-                <label className="text-xs font-bold uppercase tracking-widest text-text-2 block">
+                <span className="text-xs font-bold uppercase tracking-widest text-text-2 block">
                   Border Color
-                </label>
+                </span>
                 <div className="flex flex-wrap items-center gap-2">
                   {PRESET_COLORS.map((c) => (
                     <button
+                      type="button"
                       key={c}
                       onClick={() => setBorderColor(c)}
-                      className={`w-8 h-8 rounded-full border border-border flex items-center justify-center transition-transform ${
-                        borderColor.toLowerCase() === c.toLowerCase() ? "scale-110 ring-2 ring-blue ring-offset-2 ring-offset-surface" : "hover:scale-105"
+                      className={`w-11 h-11 rounded-full border border-border flex items-center justify-center transition-transform focus-visible:ring-2 focus-visible:ring-border-focus outline-none ${
+                        borderColor.toLowerCase() === c.toLowerCase() ? "scale-105 ring-2 ring-blue ring-offset-2 ring-offset-surface" : "hover:scale-105"
                       }`}
                       style={{ backgroundColor: c }}
                       aria-label={`Select color ${c}`}
                     >
                       {borderColor.toLowerCase() === c.toLowerCase() && (
-                        <Check className={`w-4 h-4 ${c.toLowerCase() === "#ffffff" ? "text-black" : "text-white"}`} />
+                        <Check aria-hidden="true" className={`w-4 h-4 ${c.toLowerCase() === "#ffffff" ? "text-black" : "text-white"}`} />
                       )}
                     </button>
                   ))}
@@ -252,14 +254,15 @@ export default function BorderGeneratorClient() {
                       type="color"
                       value={borderColor}
                       onChange={(e) => setBorderColor(e.target.value)}
-                      className="w-9 h-9 rounded-xl cursor-pointer border border-border bg-surface p-0.5"
+                      className="w-11 h-11 rounded-xl cursor-pointer border border-border bg-surface p-1 focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                       aria-label="Custom color picker"
                     />
                     <input
                       type="text"
                       value={borderColor}
                       onChange={(e) => setBorderColor(e.target.value)}
-                      className="w-24 bg-bg border border-border rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-text uppercase text-center"
+                      aria-label="Border color hex value"
+                      className="w-24 min-h-11 bg-bg border border-border rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-text uppercase text-center focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                       maxLength={7}
                     />
                   </div>
@@ -268,15 +271,16 @@ export default function BorderGeneratorClient() {
 
               {/* Style Selector */}
               <div className="space-y-3">
-                <label className="text-xs font-bold uppercase tracking-widest text-text-2 block">
+                <span className="text-xs font-bold uppercase tracking-widest text-text-2 block">
                   Border Style
-                </label>
+                </span>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {BORDER_STYLES.map((style) => (
                     <button
+                      type="button"
                       key={style.id}
                       onClick={() => setBorderStyle(style.id)}
-                      className={`py-2.5 px-3 rounded-xl text-xs font-bold capitalize transition-all border ${
+                      className={`min-h-11 py-2.5 px-3 rounded-xl text-xs font-bold capitalize transition-all border focus-visible:ring-2 focus-visible:ring-border-focus outline-none ${
                         borderStyle === style.id
                           ? "bg-blue text-white border-blue shadow-sm"
                           : "bg-bg text-text-3 border-border hover:border-blue/50 hover:text-text"
@@ -301,15 +305,16 @@ export default function BorderGeneratorClient() {
 
               {/* Output Format */}
               <div className="space-y-3 pt-2 border-t border-border">
-                <label className="text-xs font-bold uppercase tracking-widest text-text-2 block">
+                <span className="text-xs font-bold uppercase tracking-widest text-text-2 block">
                   Output Format
-                </label>
+                </span>
                 <div className="grid grid-cols-3 gap-2">
                   {OUTPUT_FORMATS.map((fmt) => (
                     <button
+                      type="button"
                       key={fmt.id}
                       onClick={() => setOutputFormat(fmt.id)}
-                      className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all border ${
+                      className={`min-h-11 py-2.5 px-3 rounded-xl text-xs font-bold transition-all border focus-visible:ring-2 focus-visible:ring-border-focus outline-none ${
                         outputFormat === fmt.id
                           ? "bg-blue text-white border-blue shadow-sm"
                           : "bg-bg text-text-3 border-border hover:border-blue/50 hover:text-text"
@@ -336,8 +341,8 @@ export default function BorderGeneratorClient() {
               </div>
 
               {error && (
-                <div className="flex items-center gap-2 p-4 text-xs font-semibold text-error bg-error/5 border border-error/20 rounded-2xl">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
+                <div role="alert" className="flex items-center gap-2 p-4 text-xs font-semibold text-error bg-error/5 border border-error/20 rounded-2xl">
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{error}</span>
                 </div>
               )}
@@ -355,7 +360,7 @@ export default function BorderGeneratorClient() {
                   />
                 ) : (
                   <div className="text-center text-text-muted text-xs font-bold uppercase tracking-wider space-y-2">
-                    <ImageIcon className="w-8 h-8 mx-auto opacity-40 animate-pulse" />
+                    <ImageIcon className="w-8 h-8 mx-auto opacity-40 animate-pulse" aria-hidden="true" />
                     <p>Generating preview...</p>
                   </div>
                 )}
@@ -363,18 +368,18 @@ export default function BorderGeneratorClient() {
 
               {/* Metadata Info */}
               {finalDimensions && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 bg-bg border border-border rounded-2xl text-xs font-medium">
+                <div aria-live="polite" className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 bg-bg border border-border rounded-2xl text-xs font-medium tabular-nums">
                   <div>
-                    <span className="text-text-muted block uppercase text-[10px] font-bold tracking-wider">Original</span>
+                    <span className="text-text-muted block uppercase text-xs font-bold tracking-wider">Original</span>
                     <span className="text-text font-bold">{origDimensions?.width} × {origDimensions?.height} px</span>
                   </div>
                   <div>
-                    <span className="text-text-muted block uppercase text-[10px] font-bold tracking-wider">Output Size</span>
+                    <span className="text-text-muted block uppercase text-xs font-bold tracking-wider">Output Size</span>
                     <span className="text-text font-bold">{finalDimensions.width} × {finalDimensions.height} px</span>
                   </div>
                   {resultBlob && (
                     <div className="col-span-2 sm:col-span-1">
-                      <span className="text-text-muted block uppercase text-[10px] font-bold tracking-wider">File Size</span>
+                      <span className="text-text-muted block uppercase text-xs font-bold tracking-wider">File Size</span>
                       <span className="text-text font-bold">{formatFileSize(resultBlob.size)}</span>
                     </div>
                   )}
@@ -384,19 +389,21 @@ export default function BorderGeneratorClient() {
               {/* Action Buttons */}
               <div className="space-y-3 pt-2">
                 <button
+                  type="button"
                   onClick={handleDownload}
                   disabled={!resultUrl || isProcessing}
-                  className="w-full py-4 bg-blue text-white font-bold rounded-xl flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.99] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:scale-100 shadow-md shadow-blue/10"
+                  className="w-full min-h-11 py-4 bg-blue text-white font-bold rounded-xl flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.99] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:scale-100 shadow-md shadow-blue/10 focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                 >
-                  <Download className="w-5 h-5" />
+                  <Download className="w-5 h-5" aria-hidden="true" />
                   Download Bordered Image
                 </button>
 
                 <button
+                  type="button"
                   onClick={handleReset}
-                  className="w-full py-3 bg-bg border border-border text-text-3 font-bold rounded-xl hover:text-text hover:bg-surface-2 transition-all flex items-center justify-center gap-2 text-xs"
+                  className="w-full min-h-11 py-3 bg-bg border border-border text-text-3 font-bold rounded-xl hover:text-text hover:bg-elevated transition-all flex items-center justify-center gap-2 text-xs focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                 >
-                  <RotateCcw className="w-4 h-4" />
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" />
                   Reset / Choose Different Image
                 </button>
               </div>

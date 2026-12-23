@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const fileViewerDiff: ToolEntry = {
   "id": "file-viewer-diff",
   "name": "File Viewer & Diff",
-  "desc": "Local text editor and diff checker",
+  "desc": "View, edit, and beautify code or text files with syntax highlighting and compare file differences side by side locally with no uploads.",
   "href": "/file-tools/file-viewer-diff/",
   "category": "developer",
   "subCategory": "Other",

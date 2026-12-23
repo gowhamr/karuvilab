@@ -1,52 +1,69 @@
 import { ToolContent } from '../../registry/types';
 
 export const sitemapGenerator: ToolContent = {
-  detailedDescription:
-    "Build a standards-compliant XML sitemap by entering your URLs along with priority, change frequency, and last modification date. Download the ready-to-upload `sitemap.xml` file. The sitemap is generated entirely in the browser — no crawling or server-side processing required.",
+  detailedDescription: `
+<p>The <strong>Sitemap Generator</strong> builds standards-compliant <code>sitemap.xml</code> files alongside CSV and JSON exports directly inside your browser. Edit individual routes visually, import dozens of relative paths in bulk, configure <code>lastmod</code> dates, <code>changefreq</code>, and <code>priority</code> values, and export valid XML with escaped query characters.</p>
+
+<p>Because generation runs completely offline in browser memory, pre-launch route maps and internal staging slugs stay private on your machine until you deploy.</p>
+`,
   howTo: [
-    "Enter your website's base URL.",
-    "Add URLs one by one using the form, or paste a list of URLs.",
-    "For each URL, set the priority (0.1 to 1.0) and change frequency.",
-    "Click 'Generate Sitemap' to produce the XML.",
-    "Download `sitemap.xml` and upload it to your website's root directory.",
+    "Set your Website Base URL (such as https://example.com) in the Base Settings panel.",
+    "Use the Visual Editor tab to add, rename, or remove URL paths alongside priority and frequency controls, or switch to Bulk Import.",
+    "Verify that all generated <loc> URLs reflect your canonical trailing-slash format.",
+    "Copy the XML output directly or export sitemap.xml, CSV, or JSON files cleanly to your device.",
+  ],
+  examples: [
+    {
+      label: "Static Marketing Site Sitemap",
+      input: "Base: https://example.com, Paths: /, /pricing/, /docs/ with weekly frequency",
+      output: "Valid UTF-8 <urlset> XML containing <loc>, <lastmod>, <changefreq>, and <priority>",
+      description: "Ready-to-deploy sitemap.xml for sites without automatic generators.",
+    },
+    {
+      label: "Bulk-Import Documentation Routes",
+      input: "Paste 25 relative paths in Bulk Import with priority 0.8 and weekly freq",
+      output: "25 populated entries in the Visual Editor table exported in one XML file",
+      description: "Avoids repetitive form clicking when launching large docs sections.",
+    },
+    {
+      label: "Escape Query Strings Safely",
+      input: "URL: /search?category=pdf&sort=popular",
+      output: "<loc>https://example.com/search?category=pdf&amp;sort=popular</loc>",
+      description: "Escapes XML ampersands automatically so parsers never throw malformed-entity errors.",
+    },
   ],
   faq: [
     {
-      question: "Does Google require a sitemap?",
-      answer:
-        "Not strictly, but a sitemap helps Google discover all pages on your site, especially for large or new sites with few inbound links.",
+      question: "What is the limit per XML sitemap file?",
+      answer: "Search engines support up to 50,000 URLs or 50MB uncompressed per individual sitemap file. Larger sites split URLs across a sitemap index.",
     },
     {
-      question: "What is the priority attribute used for?",
-      answer:
-        "Priority (0.1–1.0) indicates the relative importance of pages on your site. It only affects how Google prioritizes crawling your own pages — it has no impact on ranking.",
+      question: "Are query-string ampersands and special characters escaped?",
+      answer: "Yes. All URLs and attributes are XML-escaped (&amp;, &lt;, &gt;, quotes) automatically during XML generation.",
     },
     {
-      question: "How do I submit the sitemap to Google?",
-      answer:
-        "Upload `sitemap.xml` to your site root, then submit the URL (e.g., `https://yourdomain.com/sitemap.xml`) via Google Search Console under Sitemaps.",
+      question: "Do all sitemap entries need dynamic today timestamps?",
+      answer: "No. Setting genuine content-update dates on <lastmod> instead of identical build timestamps helps crawlers prioritize actually updated pages.",
     },
     {
-      question: "What is the maximum number of URLs in a sitemap?",
-      answer:
-        "A single sitemap file can contain up to 50,000 URLs and must be under 50 MB uncompressed. For larger sites, use a sitemap index file.",
+      question: "Does Sitemap Generator crawl my live domain over the network?",
+      answer: "No. It runs 100% locally offline based on paths you enter or bulk-import.",
+    },
+    {
+      question: "Where should I reference my deployed sitemap?",
+      answer: "Host sitemap.xml at your domain root, reference it via Sitemap: in robots.txt, and submit it inside Google Search Console / Bing Webmaster Tools.",
     },
   ],
   useCases: [
-    "Creating a sitemap for a new website before launch",
-    "Regenerating a sitemap after adding new pages",
-    "Submitting additional URLs to Google Search Console",
-    "Building a sitemap for a static site that has no CMS plugin",
+    "Generating sitemap.xml for static HTML or custom-built web apps.",
+    "Exporting structured URL inventories to CSV or JSON for SEO audits.",
+    "Preparing multi-page sitemap bundles locally before launch.",
   ],
   commonErrors: [
     {
-      error: "Google rejects the sitemap with 'Could not fetch'",
-      fix: "Ensure the sitemap file is uploaded to the website's root at the exact URL you submitted. Also check that the file is publicly accessible.",
-    },
-    {
-      error: "URLs with query strings are not indexing",
-      fix: "Canonicalize parameterized URLs and include only the canonical version in the sitemap. Use `<link rel='canonical'>` on the pages themselves.",
+      error: "Sitemap Fails Validation on Relative URLs",
+      fix: "Ensure Base URL includes https:// and domain name so every <loc> resolves to an absolute URL.",
     },
   ],
-  alternatives: ["XML-Sitemaps.com", "Screaming Frog (crawl-based)", "Yoast SEO (WordPress)"],
+  alternatives: ["Robots.txt Generator", "Meta Tags Generator", "SEO Tools"],
 };

@@ -92,24 +92,68 @@ Why does the enterprise still use SAML if OAuth and OpenID Connect (OIDC) are ne
 
 `,
   howTo: [
-    "**Step 1:** Intercept the SAML login flow using your browser's Network tab.",
-    "**Step 2:** Paste the raw encoded `SAMLResponse` or `SAMLRequest` payload.",
-    "**Step 3:** The engine will automatically detect whether the payload is URL Encoded, Base64 Encoded, or Deflated (Zlib Compressed).",
-    "**Step 4:** The tool decompresses and formats the raw XML, highlighting the <NameID>, Attributes, and Signature blocks."
+    "Intercept a SAMLRequest or SAMLResponse value from your browser DevTools Network tab or HTTP POST/Redirect trace.",
+    "Paste the raw URL-encoded, Base64-encoded, Deflate-compressed, or raw XML string into the input box.",
+    "Click Decode SAML Payload to decompress and parse the SAML Assertion or AuthnRequest locally.",
+    "Inspect Issuer, Subject NameID, Destination Endpoint, Issue Instant, extracted attributes, and formatted XML.",
   ],
   faq: [
     {
-      question: "Why is the payload gibberish even after Base64 decoding?",
-      answer: "SAML payloads passed in the URL (Redirect Binding) are usually compressed using the Deflate (Zlib) algorithm before being Base64 encoded to save space. Our tool automatically detects and decompresses this for you."
-    }
+      question: "Why does a SAMLRequest URL parameter look unreadable even after Base64 decoding?",
+      answer: "HTTP-Redirect binding compresses XML using raw Deflate (zlib) before Base64 and URL encoding to keep URLs short. This decoder automatically handles URL decoding, Base64 decoding, and Deflate decompression.",
+    },
+    {
+      question: "What key claims does the decoder extract from a SAML assertion?",
+      answer: "It extracts document type (Response vs AuthnRequest), Issuer, Subject NameID, Destination Endpoint, IssueInstant timestamp, and Assertion Attribute key/value pairs alongside pretty-printed XML.",
+    },
+    {
+      question: "Does SAML Decoder cryptographically verify XML signatures against IdP certificates?",
+      answer: "This tool decodes, inflates, formats, and inspects XML structure and claims locally. Full XMLDSig canonicalization checks require matching trusted IdP X.509 metadata certificates on your Identity/Service Provider.",
+    },
+    {
+      question: "Are corporate SSO usernames or emails uploaded to KaruviLab?",
+      answer: "No. All decoding, inflation, and XML formatting happen entirely inside local browser memory with zero uploads.",
+    },
+    {
+      question: "Can I paste raw XML instead of Base64?",
+      answer: "Yes. Plain XML starting with '<' is parsed and pretty-formatted directly without requiring prior encoding.",
+    },
   ],
-  useCases: [],
-  examples: [],
+  useCases: [
+    "Debugging Okta, Microsoft Entra ID, or Ping Identity SAML SSO login failures.",
+    "Inspecting NameID format (emailAddress vs persistent) and Assertion Attribute mappings.",
+    "Checking IssueInstant, Destination URL, and ACS endpoints during SP onboarding.",
+    "Reading Deflate-compressed SAMLRequest Redirect parameters offline.",
+  ],
+  examples: [
+    {
+      label: "HTTP-POST Base64 SAMLResponse Inspection",
+      input: "Base64-encoded <samlp:Response> string from SSO form POST",
+      output: "Decoded XML tree plus Issuer, NameID, Destination, IssueInstant, and Attributes",
+      description: "Quickly checks user claims and group mappings during SSO integration.",
+    },
+    {
+      label: "HTTP-Redirect Deflated SAMLRequest",
+      input: "URL-encoded + Base64 + Deflated query parameter value",
+      output: "Automatically URL-unescaped, inflated, and formatted SAML AuthnRequest XML",
+      description: "Eliminates multi-step CLI base64/zlib pipelines when debugging SP redirects.",
+    },
+    {
+      label: "Raw SAML XML Formatting",
+      input: "Minified single-line XML assertion copied from backend logs",
+      output: "Indented human-readable XML with highlighted summary metadata cards",
+      description: "Makes nested Conditions and AttributeStatements readable.",
+    },
+  ],
   commonErrors: [
     {
-      error: "Deflate Decompression Failed",
-      fix: "Ensure you are pasting the raw token and not a partially URL-decoded string. Some browser dev tools automatically URL-decode the string, breaking the Base64 sequence."
-    }
+      error: "Truncating Padding or Partial SAMLResponse Strings",
+      fix: "Copy the entire parameter cleanly without stripping trailing Base64 '=' padding or splitting URL-encoded segments.",
+    },
+    {
+      error: "Expecting Encrypted SAML Assertions to Reveal Claims Without Decryption Keys",
+      fix: "XML <EncryptedAssertion> blocks hide attributes with asymmetric session keys; you can inspect outer envelope routing metadata while encrypted inner content remains ciphertext.",
+    },
   ],
-  alternatives: ["OAuth Token Decoder", "XML Formatter"]
+  alternatives: ["OAuth Token Decoder", "JWT Decoder", "X.509 Certificate Viewer"],
 };

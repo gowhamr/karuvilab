@@ -30,15 +30,15 @@ export default function Page() {
         
         <LearningSection type="failures" title="The Subtraction Error">
           <p>Let's look at what happens if you subtract 18% from ₹118:</p>
-          <pre className="bg-surface-2 p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>118 - (118 * 0.18) = 118 - 21.24 = ₹96.76</code></pre>
+          <pre className="bg-elevated p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>118 - (118 * 0.18) = 118 - 21.24 = ₹96.76</code></pre>
           <p className="mt-2">You ended up with ₹96.76, not the original ₹100! Why? Because 18% of 118 is a larger number than 18% of 100. Percentage changes are not symmetrical.</p>
         </LearningSection>
 
         <LearningSection type="api" title="The Correct Formula">
           <p>To correctly extract the base price from a GST-inclusive amount, you have to divide the total by <code>1 + the tax rate</code>:</p>
-          <pre className="bg-surface-2 p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>Base Price = Total Amount / (1 + [GST% / 100])</code></pre>
+          <pre className="bg-elevated p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>Base Price = Total Amount / (1 + [GST% / 100])</code></pre>
           <p className="mt-2">Using our ₹118 example:</p>
-          <pre className="bg-surface-2 p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>Base Price = 118 / (1 + 0.18) = 118 / 1.18 = ₹100</code></pre>
+          <pre className="bg-elevated p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>Base Price = 118 / (1 + 0.18) = 118 / 1.18 = ₹100</code></pre>
         </LearningSection>
 
         <LearningSection type="general" title="Check Your Knowledge" fullWidth>

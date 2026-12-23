@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const cardMasker: ToolEntry = {
   "id": "card-masker",
   "name": "Card Masker",
-  "desc": "Mask card numbers automatically to securely display and store sensitive financial info.",
+  "desc": "Detect Luhn-valid payment card numbers in text or logs and mask middle digits locally using configurable PCI-DSS first/last digit rules.",
   "href": "/security-tools/card-masker/",
   "category": "security",
   "icon": null,

@@ -3,7 +3,7 @@ import { CATEGORIES } from "@/src/tool-registry";
 import { ToolShell } from "@/components/ui/ToolShell";
 import { LearningHub, LearningSection } from "@/src/components/els/LearningHub";
 import { QuizWidget } from "@/src/components/els/QuizWidget";
-import TextSorterDeduperClient from "./TextSorterDeduperClient";
+import TextSorterDeduperClientWrapper from "./TextSorterDeduperClientWrapper";
 
 import { generateToolMetadata } from "@/src/lib/seo";
 
@@ -20,7 +20,7 @@ export default function TextSorterDeduperPage() {
       category={category}
       toolId={toolId}
     >
-      <TextSorterDeduperClient />
+      <TextSorterDeduperClientWrapper />
 
       <LearningHub title="Understanding Sorting & Deduplication">
         

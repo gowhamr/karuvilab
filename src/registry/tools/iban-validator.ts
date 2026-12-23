@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const ibanValidator: ToolEntry = {
   "id": "iban-validator",
   "name": "Iban Validator",
-  "desc": "Check the validity and checksums of IBAN bank account numbers.",
+  "desc": "Validate IBAN numbers with ISO 13616 Mod-97 checksums and country lengths, inspect BBAN parts, and verify SWIFT/BIC codes locally.",
   "href": "/security-tools/iban-validator/",
   "category": "security",
   "icon": null,

@@ -50,18 +50,25 @@ export const useStopwatchStore = create<StopwatchState>()(
       version: 2,
       name: 'karuvi-stopwatch-settings',
       storage: createJSONStorage(() => idbStorage),
-      migrate: (persistedState: any, version: number) => {
+      migrate: (persistedState: unknown, version: number): StopwatchState => {
+        const record = (persistedState && typeof persistedState === 'object')
+          ? (persistedState as { settings?: Partial<StopwatchSettings> })
+          : {};
         if (version < 2) {
+          const prevSettings = record.settings || {};
           return {
-            ...persistedState,
             settings: {
               ...DEFAULT_SETTINGS,
-              ...(persistedState?.settings || {}),
-              precision: persistedState?.settings?.showMilliseconds === false ? 'centiseconds' : 'milliseconds',
+              ...prevSettings,
+              precision: prevSettings.showMilliseconds === false ? 'centiseconds' : 'milliseconds',
             },
+            updateSettings: () => {},
           };
         }
-        return persistedState;
+        return {
+          settings: { ...DEFAULT_SETTINGS, ...(record.settings || {}) },
+          updateSettings: () => {},
+        };
       },
     }
   )

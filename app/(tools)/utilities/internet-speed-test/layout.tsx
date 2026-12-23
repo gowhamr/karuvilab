@@ -1,11 +1,5 @@
-import type { Metadata } from "next";
+import { ReactNode } from "react";
 
-export const metadata: Metadata = {
-  title: "Internet Speed Tester | KV",
-  description: "Measure your internet connection speed — download, upload, and ping latency. 100% browser-side measurement.",
-  keywords: ["speed test", "internet speed", "wifi speed", "ping", "latency", "network test"],
-};
-
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default function Layout({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }

@@ -97,6 +97,33 @@ export default function SnakeGameClient() {
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const bossSnakeRef = useRef<Position[]>([]);
   const bossTickRef = useRef(false);
+  const floatingTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  const snakeRef = useRef<Position[]>(snake);
+  const foodRef = useRef(food);
+  const scoreRef = useRef(score);
+  const wrapAroundRef = useRef(wrapAround);
+  const bossModeRef = useRef(bossMode);
+  const activePowerUpRef = useRef(activePowerUp);
+  const boardPowerUpRef = useRef(boardPowerUp);
+  const portalsRef = useRef(portals);
+
+  useEffect(() => { snakeRef.current = snake; }, [snake]);
+  useEffect(() => { foodRef.current = food; }, [food]);
+  useEffect(() => { scoreRef.current = score; }, [score]);
+  useEffect(() => { wrapAroundRef.current = wrapAround; }, [wrapAround]);
+  useEffect(() => { bossModeRef.current = bossMode; }, [bossMode]);
+  useEffect(() => { activePowerUpRef.current = activePowerUp; }, [activePowerUp]);
+  useEffect(() => { boardPowerUpRef.current = boardPowerUp; }, [boardPowerUp]);
+  useEffect(() => { portalsRef.current = portals; }, [portals]);
+
+  useEffect(() => {
+    const timers = floatingTimersRef.current;
+    return () => {
+      timers.forEach((t) => clearTimeout(t));
+      timers.clear();
+    };
+  }, []);
 
   // Load data
   useEffect(() => {
@@ -108,11 +135,18 @@ export default function SnakeGameClient() {
     ]).then(([rawBest, rawCoins, rawUnlocked, rawActive]) => {
       if (rawBest) setBest(parseInt(rawBest, 10) || 0);
       if (rawCoins) setCoins(parseInt(rawCoins, 10) || 0);
-      if (rawUnlocked) setUnlockedThemes(JSON.parse(rawUnlocked) as ThemeID[]);
-      if (rawActive) setActiveTheme(rawActive as ThemeID);
+      if (rawUnlocked) {
+        try {
+          const parsed = JSON.parse(rawUnlocked);
+          if (Array.isArray(parsed)) setUnlockedThemes(parsed as ThemeID[]);
+        } catch {
+          // Ignore malformed persisted theme list
+        }
+      }
+      if (rawActive && rawActive in THEMES) setActiveTheme(rawActive as ThemeID);
       setBestLoaded(true);
     }).catch((e) => {
-      logger.error("[Snake] Failed to load data", { error: e });
+      logger.error("[Snake] Failed to load data", { error: String(e) });
       setBestLoaded(true);
     });
   }, []);
@@ -198,22 +232,31 @@ export default function SnakeGameClient() {
       { x: 10, y: 11 },
       { x: 10, y: 12 },
     ];
+    const initialFood = generateFood(initialSnake);
+    const nextPortals =
+      Math.random() > 0.4
+        ? {
+            in: { x: Math.floor(Math.random() * (CELL_COUNT - 4)) + 2, y: Math.floor(Math.random() * (CELL_COUNT - 4)) + 2 },
+            out: { x: Math.floor(Math.random() * (CELL_COUNT - 4)) + 2, y: Math.floor(Math.random() * (CELL_COUNT - 4)) + 2 },
+          }
+        : null;
+
+    snakeRef.current = initialSnake;
+    foodRef.current = initialFood;
+    scoreRef.current = 0;
+    activePowerUpRef.current = null;
+    boardPowerUpRef.current = null;
+    portalsRef.current = nextPortals;
+
     setSnake(initialSnake);
     setDirection("UP");
     directionRef.current = "UP";
     inputQueueRef.current = [];
-    setFood(generateFood(initialSnake));
+    setFood(initialFood);
     setScore(0);
     setActivePowerUp(null);
     setBoardPowerUp(null);
-    if (Math.random() > 0.4) {
-      setPortals({
-        in: { x: Math.floor(Math.random() * (CELL_COUNT - 4)) + 2, y: Math.floor(Math.random() * (CELL_COUNT - 4)) + 2 },
-        out: { x: Math.floor(Math.random() * (CELL_COUNT - 4)) + 2, y: Math.floor(Math.random() * (CELL_COUNT - 4)) + 2 }
-      });
-    } else {
-      setPortals(null);
-    }
+    setPortals(nextPortals);
     if (bossMode) {
       bossSnakeRef.current = [
         { x: CELL_COUNT - 2, y: CELL_COUNT - 2 },
@@ -252,7 +295,17 @@ export default function SnakeGameClient() {
   // Keyboard handler
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && showShop) {
+        e.preventDefault();
+        setShowShop(false);
+        return;
+      }
+
       if (e.key === " ") {
+        const target = e.target as HTMLElement | null;
+        if (target && (target.tagName === "BUTTON" || target.tagName === "INPUT" || target.tagName === "TEXTAREA")) {
+          return;
+        }
         e.preventDefault();
         if (gameState === "PLAYING" || gameState === "PAUSED") {
           togglePause();
@@ -262,7 +315,7 @@ export default function SnakeGameClient() {
         return;
       }
 
-      if (gameState !== "PLAYING") return;
+      if (gameState !== "PLAYING" || showShop) return;
 
       switch (e.key) {
         case "ArrowUp":
@@ -293,7 +346,7 @@ export default function SnakeGameClient() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [gameState, changeDirection, togglePause, startGame]);
+  }, [gameState, showShop, changeDirection, togglePause, startGame]);
 
   // Touch handlers
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
@@ -318,6 +371,8 @@ export default function SnakeGameClient() {
     }
   }, [gameState, changeDirection]);
 
+  const speedMultiplier = activePowerUp?.type === "speed" ? 0.55 : 1;
+
   // Game loop
   useEffect(() => {
     if (gameState !== "PLAYING") {
@@ -326,217 +381,225 @@ export default function SnakeGameClient() {
     }
 
     const moveSnake = () => {
-      // MUST NOT mutate refs inside setSnake (React StrictMode double-invokes state updaters)
+      const prevSnake = snakeRef.current;
+      const currentFood = foodRef.current;
+      const currentScore = scoreRef.current;
+      const currActivePowerUp = activePowerUpRef.current;
+      const currBoardPowerUp = boardPowerUpRef.current;
+      const currentPortals = portalsRef.current;
+      const currentWrap = wrapAroundRef.current;
+      const currentBossMode = bossModeRef.current;
+
       const currentDir = inputQueueRef.current.length > 0 ? inputQueueRef.current.shift()! : directionRef.current;
       directionRef.current = currentDir;
       setDirection(currentDir);
 
-      setSnake(prevSnake => {
-        const head = { ...prevSnake[0]! };
+      const head = { ...prevSnake[0]! };
+      switch (currentDir) {
+        case "UP": head.y -= 1; break;
+        case "DOWN": head.y += 1; break;
+        case "LEFT": head.x -= 1; break;
+        case "RIGHT": head.x += 1; break;
+      }
 
-        switch (currentDir) {
-          case "UP": head.y -= 1; break;
-          case "DOWN": head.y += 1; break;
-          case "LEFT": head.x -= 1; break;
-          case "RIGHT": head.x += 1; break;
+      const isInvincible = currActivePowerUp?.type === "invincible";
+      const isFire = currActivePowerUp?.type === "fire";
+      const isIce = currActivePowerUp?.type === "ice";
+
+      let nextFood = currentFood;
+
+      // Magnet effect
+      if (currActivePowerUp?.type === "magnet") {
+        const fdx = head.x - nextFood.x;
+        const fdy = head.y - nextFood.y;
+        if (Math.abs(fdx) <= 3 && Math.abs(fdy) <= 3) {
+          nextFood = {
+            ...nextFood,
+            x: nextFood.x + (fdx === 0 ? 0 : Math.sign(fdx)),
+            y: nextFood.y + (fdy === 0 ? 0 : Math.sign(fdy)),
+          };
+          foodRef.current = nextFood;
+          setFood(nextFood);
         }
-        
-        const isInvincible = activePowerUp?.type === "invincible";
-        const isFire = activePowerUp?.type === "fire";
-        const isIce = activePowerUp?.type === "ice";
-        
-        // Magnet effect
-        if (activePowerUp?.type === "magnet") {
-           const fdx = head.x - food.x;
-           const fdy = head.y - food.y;
-           if (Math.abs(fdx) <= 3 && Math.abs(fdy) <= 3) {
-               setFood(prev => ({ ...prev, x: prev.x + (fdx === 0 ? 0 : Math.sign(fdx)), y: prev.y + (fdy === 0 ? 0 : Math.sign(fdy)) }));
-           }
+      }
+
+      // Portals (Gravity Zones)
+      if (currentPortals) {
+        if (head.x === currentPortals.in.x && head.y === currentPortals.in.y) {
+          head.x = currentPortals.out.x;
+          head.y = currentPortals.out.y;
+          triggerHaptic("golden");
+        } else if (head.x === currentPortals.out.x && head.y === currentPortals.out.y) {
+          head.x = currentPortals.in.x;
+          head.y = currentPortals.in.y;
+          triggerHaptic("golden");
         }
-        
-        // Portals (Gravity Zones)
-        if (portals) {
-            if (head.x === portals.in.x && head.y === portals.in.y) {
-               head.x = portals.out.x;
-               head.y = portals.out.y;
-               triggerHaptic('golden');
-            } else if (head.x === portals.out.x && head.y === portals.out.y) {
-               head.x = portals.in.x;
-               head.y = portals.in.y;
-               triggerHaptic('golden');
-            }
-        }
+      }
 
-        // Wall collision
-        if (head.x < 0 || head.x >= CELL_COUNT || head.y < 0 || head.y >= CELL_COUNT) {
-          if (wrapAround) {
-            if (head.x < 0) head.x = CELL_COUNT - 1;
-            if (head.x >= CELL_COUNT) head.x = 0;
-            if (head.y < 0) head.y = CELL_COUNT - 1;
-            if (head.y >= CELL_COUNT) head.y = 0;
-          } else if (!isInvincible) {
-            triggerHaptic('death');
-            setGameState("GAMEOVER");
-            updateBest(score);
-            return prevSnake;
-          } else {
-            if (head.x < 0) head.x = CELL_COUNT - 1;
-            if (head.x >= CELL_COUNT) head.x = 0;
-            if (head.y < 0) head.y = CELL_COUNT - 1;
-            if (head.y >= CELL_COUNT) head.y = 0;
-          }
-        }
-
-        // Self collision
-        // The tail moves forward, so moving into the old tail's position is safe unless eating
-        const willEat = head.x === food.x && head.y === food.y;
-        const bodyToCheck = willEat ? prevSnake : prevSnake.slice(0, -1);
-        
-        if (!isInvincible && checkSelfCollision(head, bodyToCheck)) {
-          triggerHaptic('death');
-          setGameState("GAMEOVER");
-          updateBest(score);
-          return prevSnake;
-        }
-
-        // --- Boss Logic Start ---
-        const bossSnake = bossSnakeRef.current;
-        let playerHitBoss = false;
-        let bossKilled = false;
-
-        if (bossMode && bossSnake.length > 0) {
-          if (isIce) {
-             // Boss is frozen, skip movement!
-          } else {
-             bossTickRef.current = !bossTickRef.current;
-             if (bossTickRef.current) {
-               const headOfBoss = bossSnake[0];
-               if (headOfBoss) {
-                 const bossHead = { x: headOfBoss.x, y: headOfBoss.y };
-                 
-                 // Refined hunting logic: A* or direct chase with obstacle avoidance
-                 const dx = head.x - bossHead.x;
-                 const dy = head.y - bossHead.y;
-                 
-                 if (Math.abs(dx) > Math.abs(dy)) {
-                    bossHead.x += dx > 0 ? 1 : -1;
-                 } else if (dy !== 0) {
-                    bossHead.y += dy > 0 ? 1 : -1;
-                 }
-                 
-                 bossHead.x = Math.max(0, Math.min(CELL_COUNT - 1, bossHead.x));
-                 bossHead.y = Math.max(0, Math.min(CELL_COUNT - 1, bossHead.y));
-
-                 bossSnake.unshift(bossHead);
-                 
-                 if (bossSnake.length > 3 + Math.floor(score / 15)) {
-                   bossSnake.pop();
-                 }
-               }
-             }
-          }
-          
-          if (bossSnake.some(b => b.x === head.x && b.y === head.y)) playerHitBoss = true;
-          
-          const bh = bossSnake[0];
-          if (bh && prevSnake.some(s => s.x === bh.x && s.y === bh.y)) playerHitBoss = true;
-
-          // If fire is active, touching the boss burns it and we get bonus points!
-          if (playerHitBoss && isFire) {
-             playerHitBoss = false;
-             bossKilled = true;
-             // Respawn boss elsewhere
-             bossSnakeRef.current = [
-               { x: Math.floor(Math.random() * CELL_COUNT), y: Math.floor(Math.random() * CELL_COUNT) }
-             ];
-             const floatId = Date.now();
-             setFloatingScores(prev => [...prev, { id: floatId, x: bossSnake[0]!.x, y: bossSnake[0]!.y, val: 50 }]);
-             setScore(s => { const next = s + 50; updateBest(next); return next; });
-             addCoins(50);
-             triggerHaptic('golden');
-          }
-        }
-        
-        if (playerHitBoss && !isInvincible && !isFire) {
-          triggerHaptic('death');
-          setGameState("GAMEOVER");
-          updateBest(score);
-          return prevSnake;
-        }
-        // --- Boss Logic End ---
-
-        const newSnake = [head, ...prevSnake];
-
-        const foodAge = Date.now() - food.spawnTime;
-        const isHazardous = foodAge > 12000 && food.type === "normal"; // Normal apples go bad after 12s
-        
-        if (foodAge > 18000 && food.type === "normal") {
-           // Despawn rotten food
-           setFood(generateFood(prevSnake));
-        }
-
-        // Food collision
-        if (head.x === food.x && head.y === food.y) {
-          if (isHazardous && !isInvincible) {
-            triggerHaptic('death');
-            setGameState("GAMEOVER");
-            updateBest(score);
-            return prevSnake;
-          }
-
-          triggerHaptic(food.type === 'golden' ? 'golden' : 'eat');
-          const ageBonus = isHazardous ? 0 : Math.floor(foodAge / 3000); // Up to +4 bonus for aging
-          const points = (food.type === "golden" ? 3 : 1) + ageBonus;
-          const floatId = Date.now();
-          setFloatingScores(prev => [...prev, { id: floatId, x: food.x, y: food.y, val: points }]);
-          setTimeout(() => setFloatingScores(prev => prev.filter(f => f.id !== floatId)), 800);
-
-          setScore(s => {
-            const nextScore = s + points;
-            updateBest(nextScore);
-            return nextScore;
-          });
-          addCoins(points);
-          
-          if (food.type === "golden") {
-             // Add 2 extra segments at the tail
-             const tail = newSnake[newSnake.length - 1];
-             if (tail) {
-               newSnake.push({ ...tail });
-               newSnake.push({ ...tail });
-             }
-          }
-
-          setFood(generateFood(newSnake));
-          if (!boardPowerUp) setBoardPowerUp(generatePowerUp(newSnake, food));
+      // Wall collision
+      if (head.x < 0 || head.x >= CELL_COUNT || head.y < 0 || head.y >= CELL_COUNT) {
+        if (currentWrap || isInvincible) {
+          if (head.x < 0) head.x = CELL_COUNT - 1;
+          else if (head.x >= CELL_COUNT) head.x = 0;
+          if (head.y < 0) head.y = CELL_COUNT - 1;
+          else if (head.y >= CELL_COUNT) head.y = 0;
         } else {
-          newSnake.pop(); // remove tail
+          triggerHaptic("death");
+          setGameState("GAMEOVER");
+          updateBest(currentScore);
+          return;
         }
-        
-        // Power-up collision
-        if (boardPowerUp && head.x === boardPowerUp.x && head.y === boardPowerUp.y) {
-           triggerHaptic('golden');
-           setActivePowerUp({ type: boardPowerUp.type, expiresAt: Date.now() + 10000 }); // 10s
-           setBoardPowerUp(null);
-           if (boardPowerUp.type === "shrink") {
-               if (newSnake.length > 5) newSnake.splice(5);
-           }
+      }
+
+      // Self collision (tail moves forward unless eating)
+      const willEat = head.x === nextFood.x && head.y === nextFood.y;
+      const bodyToCheck = willEat ? prevSnake : prevSnake.slice(0, -1);
+      if (!isInvincible && checkSelfCollision(head, bodyToCheck)) {
+        triggerHaptic("death");
+        setGameState("GAMEOVER");
+        updateBest(currentScore);
+        return;
+      }
+
+      // Boss Logic
+      const bossSnake = bossSnakeRef.current;
+      let playerHitBoss = false;
+      if (currentBossMode && bossSnake.length > 0) {
+        if (!isIce) {
+          bossTickRef.current = !bossTickRef.current;
+          if (bossTickRef.current) {
+            const headOfBoss = bossSnake[0];
+            if (headOfBoss) {
+              const bossHead = { x: headOfBoss.x, y: headOfBoss.y };
+              const dx = head.x - bossHead.x;
+              const dy = head.y - bossHead.y;
+              if (Math.abs(dx) > Math.abs(dy)) {
+                bossHead.x += dx > 0 ? 1 : -1;
+              } else if (dy !== 0) {
+                bossHead.y += dy > 0 ? 1 : -1;
+              }
+              bossHead.x = Math.max(0, Math.min(CELL_COUNT - 1, bossHead.x));
+              bossHead.y = Math.max(0, Math.min(CELL_COUNT - 1, bossHead.y));
+              bossSnake.unshift(bossHead);
+              if (bossSnake.length > 3 + Math.floor(currentScore / 15)) {
+                bossSnake.pop();
+              }
+            }
+          }
         }
 
-        return newSnake;
-      });
+        if (bossSnake.some((b) => b.x === head.x && b.y === head.y)) playerHitBoss = true;
+        const bh = bossSnake[0];
+        if (bh && prevSnake.some((s) => s.x === bh.x && s.y === bh.y)) playerHitBoss = true;
+
+        if (playerHitBoss && isFire) {
+          playerHitBoss = false;
+          const hitPos = bossSnake[0]!;
+          bossSnakeRef.current = [
+            { x: Math.floor(Math.random() * CELL_COUNT), y: Math.floor(Math.random() * CELL_COUNT) },
+          ];
+          const floatId = Date.now() + Math.random();
+          setFloatingScores((prev) => [...prev, { id: floatId, x: hitPos.x, y: hitPos.y, val: 50 }]);
+          const timer = setTimeout(() => {
+            floatingTimersRef.current.delete(timer);
+            setFloatingScores((prev) => prev.filter((f) => f.id !== floatId));
+          }, 800);
+          floatingTimersRef.current.add(timer);
+          const nextScore = currentScore + 50;
+          scoreRef.current = nextScore;
+          setScore(nextScore);
+          updateBest(nextScore);
+          addCoins(50);
+          triggerHaptic("golden");
+        }
+      }
+
+      if (playerHitBoss && !isInvincible && !isFire) {
+        triggerHaptic("death");
+        setGameState("GAMEOVER");
+        updateBest(scoreRef.current);
+        return;
+      }
+
+      const newSnake = [head, ...prevSnake];
+      const foodAge = Date.now() - nextFood.spawnTime;
+      const isHazardous = foodAge > 12000 && nextFood.type === "normal";
+
+      if (head.x === nextFood.x && head.y === nextFood.y) {
+        if (isHazardous && !isInvincible) {
+          triggerHaptic("death");
+          setGameState("GAMEOVER");
+          updateBest(scoreRef.current);
+          return;
+        }
+        triggerHaptic(nextFood.type === "golden" ? "golden" : "eat");
+        const ageBonus = isHazardous ? 0 : Math.floor(foodAge / 3000);
+        const points = (nextFood.type === "golden" ? 3 : 1) + ageBonus;
+        const floatId = Date.now() + Math.random();
+        setFloatingScores((prev) => [...prev, { id: floatId, x: nextFood.x, y: nextFood.y, val: points }]);
+        const timer = setTimeout(() => {
+          floatingTimersRef.current.delete(timer);
+          setFloatingScores((prev) => prev.filter((f) => f.id !== floatId));
+        }, 800);
+        floatingTimersRef.current.add(timer);
+
+        const nextScore = scoreRef.current + points;
+        scoreRef.current = nextScore;
+        setScore(nextScore);
+        updateBest(nextScore);
+        addCoins(points);
+
+        if (nextFood.type === "golden") {
+          const tail = newSnake[newSnake.length - 1];
+          if (tail) {
+            newSnake.push({ ...tail });
+            newSnake.push({ ...tail });
+          }
+        }
+
+        const spawnedFood = generateFood(newSnake);
+        foodRef.current = spawnedFood;
+        setFood(spawnedFood);
+        if (!currBoardPowerUp) {
+          const spawnedPowerUp = generatePowerUp(newSnake, spawnedFood);
+          if (spawnedPowerUp) {
+            boardPowerUpRef.current = spawnedPowerUp;
+            setBoardPowerUp(spawnedPowerUp);
+          }
+        }
+      } else {
+        newSnake.pop();
+        if (foodAge > 18000 && nextFood.type === "normal") {
+          const respawned = generateFood(newSnake);
+          foodRef.current = respawned;
+          setFood(respawned);
+        }
+      }
+
+      // Power-up collision
+      const latestBoardPowerUp = boardPowerUpRef.current;
+      if (latestBoardPowerUp && head.x === latestBoardPowerUp.x && head.y === latestBoardPowerUp.y) {
+        triggerHaptic("golden");
+        const nextPowerUp = { type: latestBoardPowerUp.type, expiresAt: Date.now() + 10000 };
+        activePowerUpRef.current = nextPowerUp;
+        setActivePowerUp(nextPowerUp);
+        boardPowerUpRef.current = null;
+        setBoardPowerUp(null);
+        if (latestBoardPowerUp.type === "shrink" && newSnake.length > 5) {
+          newSnake.splice(5);
+        }
+      }
+
+      snakeRef.current = newSnake;
+      setSnake(newSnake);
     };
 
-    let currentSpeed = SPEED_VALS[speedMode];
-    if (activePowerUp?.type === "speed") {
-      currentSpeed = currentSpeed * 0.55;
-    }
-
+    const currentSpeed = SPEED_VALS[speedMode] * speedMultiplier;
     gameIntervalRef.current = setInterval(moveSnake, currentSpeed);
     return () => {
       if (gameIntervalRef.current) clearInterval(gameIntervalRef.current);
     };
-  }, [gameState, food, speedMode, score, generateFood, updateBest, wrapAround, addCoins, activePowerUp, boardPowerUp, generatePowerUp, portals, bossMode]);
+  }, [gameState, speedMode, speedMultiplier, generateFood, generatePowerUp, updateBest, addCoins]);
 
   // Clear expired power-up
   useEffect(() => {
@@ -734,20 +797,20 @@ export default function SnakeGameClient() {
       <div className="flex items-center justify-between">
         <div className="flex gap-2">
           <div className="rounded-xl bg-surface border border-border px-4 py-2 text-center min-w-[70px]">
-            <div className="text-[10px] font-bold text-text-muted uppercase tracking-widest">Score</div>
+            <div className="text-tiny font-bold text-text-muted uppercase tracking-widest">Score</div>
             <div className="text-xl font-black text-text">{score}</div>
           </div>
           <div className="rounded-xl bg-surface border border-border px-4 py-2 text-center min-w-[70px] hidden sm:block">
-            <div className="text-[10px] font-bold text-text-muted uppercase tracking-widest">Best</div>
+            <div className="text-tiny font-bold text-text-muted uppercase tracking-widest">Best</div>
             <div className="text-xl font-black text-text-3">{best}</div>
           </div>
         </div>
 
         <div className="flex gap-2">
           {gameState === "PLAYING" && (
-            <m.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+            <m.button type="button" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
               onClick={togglePause}
-              className="flex items-center justify-center p-3 bg-surface border border-border text-text-2 hover:border-primary hover:text-primary rounded-xl font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary "
+              className="flex items-center justify-center min-h-11 min-w-11 p-3 bg-surface border border-border text-text-2 hover:border-primary hover:text-primary rounded-xl font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               title="Pause"
               aria-label="Pause game"
             >
@@ -755,9 +818,9 @@ export default function SnakeGameClient() {
             </m.button>
           )}
           {gameState === "PAUSED" && (
-            <m.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+            <m.button type="button" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
               onClick={togglePause}
-              className="flex items-center justify-center p-3 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary "
+              className="flex items-center justify-center min-h-11 min-w-11 p-3 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               title="Resume"
               aria-label="Resume game"
             >
@@ -765,9 +828,9 @@ export default function SnakeGameClient() {
             </m.button>
           )}
           {(gameState === "IDLE" || gameState === "GAMEOVER") && (
-            <m.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+            <m.button type="button" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
               onClick={startGame}
-              className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary "
+              className="flex items-center gap-2 min-h-11 px-4 py-2 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-label="Start Game"
             >
               <Play className="w-4 h-4" /> Start
@@ -778,17 +841,17 @@ export default function SnakeGameClient() {
         <div className="flex gap-2">
           {activePowerUp && (
             <div className={`rounded-xl px-4 py-2 text-center min-w-[70px] flex items-center justify-center animate-pulse border ${
-               activePowerUp.type === 'fire' ? 'bg-rose-500/20 border-rose-500/50' : 
-               activePowerUp.type === 'ice' ? 'bg-sky-500/20 border-sky-500/50' : 
-               'bg-primary/20 border-primary/50'
+               activePowerUp.type === 'fire' ? 'bg-error/15 border-error/40' : 
+               activePowerUp.type === 'ice' ? 'bg-primary/20 border-primary/50' : 
+               'bg-warning/15 border-warning/40'
             }`} title="Power-up Active!">
-              <span className="text-xl">
+              <span className="text-xl" aria-hidden="true">
                 {activePowerUp.type === "speed" ? "⚡" : activePowerUp.type === "shrink" ? "📉" : activePowerUp.type === "invincible" ? "🛡️" : activePowerUp.type === "magnet" ? "🧲" : activePowerUp.type === "fire" ? "🔥" : "❄️"}
               </span>
             </div>
           )}
           <div className="rounded-xl bg-surface border border-border px-4 py-2 text-center min-w-[70px]">
-            <div className="text-[10px] font-bold text-text-muted uppercase tracking-widest">Length</div>
+            <div className="text-tiny font-bold text-text-muted uppercase tracking-widest">Length</div>
             <div className="text-xl font-black text-text">{snake.length}</div>
           </div>
         </div>
@@ -798,14 +861,16 @@ export default function SnakeGameClient() {
       <div className="flex flex-wrap gap-3 justify-center items-center">
         {/* Wrap Around Toggle */}
         <m.button
+          type="button"
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
           disabled={gameState === "PLAYING" || gameState === "PAUSED"}
           onClick={() => setWrapAround(!wrapAround)}
-          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 ${
+          aria-pressed={wrapAround}
+          className={`flex items-center gap-1.5 min-h-11 px-3.5 py-1.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 ${
             wrapAround
-              ? "bg-blue/20 text-blue border border-blue/30"
-              : "bg-surface border border-border text-text-muted hover:text-text-2 hover:border-blue/50"
+              ? "bg-primary/15 text-primary border border-primary/30"
+              : "bg-surface border border-border text-text-muted hover:text-text-2 hover:border-primary/50"
           }`}
           title={wrapAround ? "Walls Wrap Around" : "Walls are Solid"}
         >
@@ -817,31 +882,35 @@ export default function SnakeGameClient() {
 
         {/* Shop Button */}
         <m.button
+          type="button"
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
           onClick={() => setShowShop(true)}
           disabled={gameState === "PLAYING"}
-          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold text-xs uppercase tracking-wider bg-surface border border-border text-amber-500 hover:border-amber-500/50 transition-all focus-visible:outline-none disabled:opacity-50"
+          aria-label={`Open theme shop, ${coins} coins`}
+          className="flex items-center gap-1.5 min-h-11 px-3.5 py-1.5 rounded-xl font-bold text-xs uppercase tracking-wider bg-surface border border-border text-warning hover:border-warning/50 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
         >
-          <span>🟡</span> {coins}
+          <span aria-hidden="true">🟡</span> {coins}
         </m.button>
 
         <div className="w-px h-6 bg-border mx-1 hidden sm:block"></div>
 
         {/* Boss Mode Toggle */}
         <m.button
+          type="button"
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
           disabled={gameState === "PLAYING" || gameState === "PAUSED"}
           onClick={() => setBossMode(!bossMode)}
-          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50 ${
+          aria-pressed={bossMode}
+          className={`flex items-center gap-1.5 min-h-11 px-3.5 py-1.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 ${
             bossMode
-              ? "bg-rose-500/20 text-rose-500 border border-rose-500/30"
-              : "bg-surface border border-border text-text-muted hover:text-text-2 hover:border-rose-500/50"
+              ? "bg-error/15 text-error border border-error/30"
+              : "bg-surface border border-border text-text-muted hover:text-text-2 hover:border-error/50"
           }`}
           title={bossMode ? "Boss Mode Enabled" : "Enable Boss Mode"}
         >
-          <span>💀</span>
+          <span aria-hidden="true">💀</span>
           Boss Mode
         </m.button>
 
@@ -954,16 +1023,19 @@ export default function SnakeGameClient() {
 
           {showShop && (
             <m.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Snake theme shop"
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="absolute inset-0 z-above bg-surface/95 backdrop-blur-sm flex flex-col items-center justify-center p-4"
+              className="absolute inset-0 z-modal bg-surface/95 backdrop-blur-sm flex flex-col items-center justify-center p-4"
             >
               <div className="w-full max-w-sm bg-bg border border-border rounded-2xl p-5 shadow-xl flex flex-col gap-4 max-h-full overflow-y-auto">
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-black text-text">Themes</h3>
-                  <div className="flex items-center gap-1 text-amber-500 font-bold bg-amber-500/10 px-3 py-1 rounded-full text-sm">
-                    <span>🟡</span> {coins}
+                  <div className="flex items-center gap-1 text-warning font-bold bg-warning/10 px-3 py-1 rounded-full text-sm">
+                    <span aria-hidden="true">🟡</span> {coins}
                   </div>
                 </div>
                 
@@ -976,24 +1048,26 @@ export default function SnakeGameClient() {
                     return (
                       <div key={id} className={`flex items-center justify-between p-3 rounded-xl border ${isActive ? 'border-primary bg-primary/5' : 'border-border bg-surface'}`}>
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-lg border border-border/50 shadow-inner flex items-center justify-center text-sm" style={{ backgroundColor: theme.bg, color: theme.head }}>
-                            {theme.apple}
-                          </div>
+                          <svg viewBox="0 0 32 32" className="w-8 h-8 rounded-lg border border-border/50 shadow-inner shrink-0" aria-hidden="true">
+                            <rect width="32" height="32" rx="6" fill={theme.bg} />
+                            <text x="16" y="21" textAnchor="middle" fontSize="15">{theme.apple}</text>
+                          </svg>
                           <div>
                             <div className="font-bold text-sm text-text">{theme.name}</div>
-                            {!isUnlocked && <div className="text-xs text-amber-500 font-semibold">{theme.cost} Coins</div>}
+                            {!isUnlocked && <div className="text-xs text-warning font-semibold">{theme.cost} Coins</div>}
                           </div>
                         </div>
                         
                         {isActive ? (
                           <span className="text-xs font-bold text-primary px-2 py-1 bg-primary/10 rounded-md uppercase tracking-wider">Active</span>
                         ) : isUnlocked ? (
-                          <button onClick={() => selectTheme(id)} className="text-xs font-bold text-text-3 hover:text-text px-3 py-1.5 bg-border/50 hover:bg-border rounded-lg transition-colors">Use</button>
+                          <button type="button" onClick={() => selectTheme(id)} className="text-xs font-bold text-text-3 hover:text-text min-h-11 px-3 py-1.5 bg-border/50 hover:bg-border rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Use</button>
                         ) : (
                           <button 
+                            type="button"
                             disabled={coins < theme.cost}
                             onClick={() => unlockTheme(id)} 
-                            className="text-xs font-bold text-white px-3 py-1.5 bg-amber-500 hover:bg-amber-600 disabled:bg-surface-2 disabled:text-text-muted rounded-lg transition-colors"
+                            className="text-xs font-bold text-bg px-3 py-1.5 min-h-11 bg-warning hover:bg-warning/90 disabled:bg-elevated disabled:text-text-muted rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                           >
                             Unlock
                           </button>
@@ -1004,8 +1078,9 @@ export default function SnakeGameClient() {
                 </div>
                 
                 <button 
+                  type="button"
                   onClick={() => setShowShop(false)}
-                  className="mt-2 w-full py-2.5 bg-surface-2 hover:bg-border text-text-2 font-bold rounded-xl transition-colors text-sm"
+                  className="mt-2 w-full min-h-11 py-2.5 bg-elevated hover:bg-border text-text-2 font-bold rounded-xl transition-colors text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   Close
                 </button>
@@ -1014,27 +1089,27 @@ export default function SnakeGameClient() {
           )}
         </AnimatePresence>
 
-        {/* Floating Scores */}
-        <AnimatePresence>
-          {floatingScores.map((fs) => (
-            <m.div
-              key={fs.id}
-              initial={{ opacity: 1, y: 0, scale: 0.5 }}
-              animate={{ opacity: 0, y: -40, scale: 1.2 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.8, ease: "easeOut" }}
-              className="absolute font-black text-2xl drop-shadow-md pointer-events-none"
-              style={{
-                left: `calc(${(fs.x / CELL_COUNT) * 100}% + ${50 / CELL_COUNT}%)`,
-                top: `calc(${(fs.y / CELL_COUNT) * 100}% + ${50 / CELL_COUNT}%)`,
-                transform: 'translate(-50%, -50%)',
-                color: fs.val > 1 ? "#F59E0B" : "#10B981", // Amber for golden, Green for normal
-              }}
-            >
-              +{fs.val}
-            </m.div>
-          ))}
-        </AnimatePresence>
+        {/* Floating Scores (SVG overlay keeps pixel alignment with canvas without inline styles) */}
+        {floatingScores.length > 0 && (
+          <svg
+            viewBox={`0 0 ${GRID_SIZE * CELL_COUNT} ${GRID_SIZE * CELL_COUNT}`}
+            className="pointer-events-none absolute inset-0 w-full h-full z-above"
+            aria-hidden="true"
+          >
+            {floatingScores.map((fs) => (
+              <text
+                key={fs.id}
+                x={fs.x * GRID_SIZE + GRID_SIZE / 2}
+                y={fs.y * GRID_SIZE + GRID_SIZE / 2}
+                textAnchor="middle"
+                dominantBaseline="central"
+                className={`font-black text-lg ${fs.val > 1 ? "fill-warning" : "fill-success"}`}
+              >
+                +{fs.val}
+              </text>
+            ))}
+          </svg>
+        )}
       </m.div>
 
       {/* ── Mobile Controls (Arrow pad) ── */}

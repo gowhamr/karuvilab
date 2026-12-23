@@ -1,70 +1,71 @@
 import { ToolContent } from '../../registry/types';
 
 export const calendarContent: ToolContent = {
-  detailedDescription: "<p>The <strong>Calendar</strong> tool provides a comprehensive, interactive date management and scheduling utility entirely within your browser. By leveraging KaruviLab's strict <strong>Zero-Server-Upload</strong> and <strong>Privacy-First</strong> philosophy, this tool ensures that your personal dates, schedules, and planning data never leave your device. All rendering and date calculations are handled exclusively through <strong>Local-First Execution</strong>.</p><p>Whether you need to quickly look up future dates, calculate durations between days, or manage your personal schedule without relying on external cloud providers, our browser-native solution offers unmatched speed and reliability. Since there is no dependency on backend processing, there are no delays or tracking mechanisms—your data is entirely yours to control.</p><p>Furthermore, our tool boasts true <strong>Offline Resilience</strong>. Once loaded, the Calendar application remains fully functional even if you lose your internet connection. We understand the importance of keeping your sensitive daily plans private and seamlessly accessible, which is why we've built an enterprise-grade utility that protects your privacy from the ground up.</p>",
+  detailedDescription:
+    "<p>The <strong>Calendar</strong> tool is a private, local-first event planner designed to run completely inside your browser without cloud accounts or remote syncing. All personal events are stored directly in your browser&apos;s IndexedDB database, adhering strictly to KaruviLab&apos;s zero-upload architecture so sensitive schedules, meeting locations, and notes stay on your device.</p><p>Switch seamlessly between <strong>Month</strong>, <strong>Week</strong>, <strong>Day</strong>, <strong>Agenda</strong>, and <strong>Year</strong> views, or browse the built-in offline dataset of global holidays, UN observances, and Indian festivals with category and importance filters. Events support recurring schedules (daily, weekly, monthly, yearly), category colors, and optional desktop notification reminders when you enable browser permission.</p><p>Your data remains portable at all times through standard <strong>iCalendar (.ics)</strong> import/export and full <strong>JSON</strong> backup/restore, allowing effortless migration between devices without any server intermediary. Built for speed with offline resilience, the entire interface responds immediately to clicks and keyboard shortcuts even without an active network connection.</p>",
   howTo: [
-    "Navigate to the Calendar tool interface from the main dashboard.",
-    "Select the target month and year using the intuitive navigation controls.",
-    "Click on any specific date to view detailed properties, such as day of the year or week number.",
-    "Utilize the built-in duration calculator by picking a start date and an end date.",
-    "Review the generated results instantly on the screen without any page reloads."
+    "Switch between Month, Week, Day, Agenda, and Year views using the top view bar or press M, W, D, A, or Y.",
+    "Click New Event (or press N) to schedule an event with title, start/end date-time, all-day toggle, recurrence rule, location, notes, and category color.",
+    "Press S or / to open event search, filter by Personal or World Holidays, sort results, or narrow personal events by category color.",
+    "Use the sidebar Event Preferences to toggle world observances, highlight Indian festivals, filter by category or importance, or enable desktop reminders.",
+    "Export events as standard .ics files or download a JSON backup from the Data & Portability section, and restore or import anytime locally."
   ],
   examples: [
     {
-      label: "Find Days Between Dates",
-      description: "Calculates the exact number of days between two calendar events.",
-      input: "Start: Jan 1, 2024, End: Jan 10, 2024",
-      output: "9 days"
+      label: "Recurring Team Standup",
+      description: "Creates a weekly repeating event stored privately in IndexedDB.",
+      input: "Title: Weekly Sync, Start: Mon 09:30, Repeat: Weekly, Color: Indigo",
+      output: "Appears automatically on every Monday across Month, Week, Day, and Agenda views."
     },
     {
-      label: "Determine Weekday",
-      description: "Quickly find out what day of the week a historical or future date falls on.",
-      input: "Date: July 4, 1776",
-      output: "Thursday"
+      label: "ICS Interoperability Export",
+      description: "Exports scheduled browser events into standard RFC 5545 iCalendar format.",
+      input: "Click Export Events (.ics) in Data & Portability",
+      output: "Downloads karuvilab-calendar-YYYY-MM-DD.ics with VEVENT entries and RRULE recurrence."
     },
     {
-      label: "Leap Year Check",
-      description: "Identifies whether a specified year contains an extra day in February.",
-      input: "Year: 2024",
-      output: "Yes, 2024 is a leap year."
+      label: "World Observances Lookup",
+      description: "Filters global holidays and observances alongside your personal agenda.",
+      input: "Open Search (/), switch to World Holidays tab, query 'Environment'",
+      output: "Displays matching observance date, description, and reference details in the side panel."
     }
   ],
   faq: [
     {
-      question: "Is my calendar data stored on your servers?",
-      answer: "No, we strictly adhere to a Zero-Server-Upload policy. All your scheduling data and date inputs are processed locally on your device and are never transmitted to our servers."
+      question: "Where are my calendar events saved?",
+      answer: "All personal events are stored locally in your browser's IndexedDB storage. KaruviLab never transmits or stores your personal schedule on external servers."
     },
     {
-      question: "Can I use the Calendar tool offline?",
-      answer: "Yes, the tool features Offline Resilience. Once you load the tool, you can disconnect from the internet and it will continue to function perfectly using your browser's local sandbox."
+      question: "Can I import and export events to other calendar apps?",
+      answer: "Yes. Use Data & Portability in the sidebar to export or import standard .ics (iCalendar) files, or create and restore full JSON backups locally."
     },
     {
-      question: "How accurate are the date calculations?",
-      answer: "Our tool uses robust, built-in browser standard libraries to calculate dates, ensuring complete accuracy across different time zones and leap years."
+      question: "Can I use this calendar offline?",
+      answer: "Yes. Once loaded, all views, IndexedDB reads and writes, search filters, ICS generation, and world observances continue working offline."
     },
     {
-      question: "Does the Calendar support international date formats?",
-      answer: "Yes, the tool automatically respects your local system preferences but can also be manually configured to display formats like DD/MM/YYYY or MM/DD/YYYY."
+      question: "Does the calendar support recurring events?",
+      answer: "Yes. When creating or editing an event, choose Daily, Weekly, Monthly, or Yearly recurrence, which is also preserved during .ics export and import."
     },
     {
-      question: "Is the Calendar interface mobile-friendly?",
-      answer: "Absolutely. The tool is fully responsive and designed to provide an enterprise-tier UX on both desktop and mobile devices."
+      question: "Do desktop reminders upload anything to a push server?",
+      answer: "No. Optional reminders use the browser Notification API locally on your device after you explicitly click Enable Event Reminders in the sidebar."
     }
   ],
   useCases: [
-    "Project Managers calculating the total number of working days available before a major milestone.",
-    "Event Planners checking future weekdays for scheduling conferences or weddings.",
-    "Developers needing to verify leap years or epoch timestamps for their coding projects.",
-    "Students organizing their study schedules by accurately determining the remaining weeks before final exams."
+    "Managing private personal appointments and travel itineraries without cloud account tracking.",
+    "Tracking project deadlines and recurring weekly check-ins inside an offline-capable browser workspace.",
+    "Cross-referencing global observances and Indian cultural festivals with team or personal schedules.",
+    "Importing .ics meeting invites or backing up local schedules as portable JSON archives."
   ],
   commonErrors: [
     {
-      error: "Invalid Date Format",
-      fix: "Ensure you are using standard date inputs or the provided date picker. Review the text box to remove any accidental special characters."
+      error: "Imported .ics file reports no valid events",
+      fix: "Confirm the file contains standard BEGIN:VEVENT blocks with valid DTSTART and DTEND timestamps."
     },
     {
-      error: "End Date Before Start Date",
-      fix: "When calculating duration, ensure that the designated end date occurs chronologically after the start date."
+      error: "Events disappeared after clearing browser data",
+      fix: "Local IndexedDB storage is tied to your browser profile; restore from a previously downloaded JSON backup or .ics export."
     }
   ]
 };

@@ -96,7 +96,7 @@ export function calculateDeterministicRd(
       success: false,
       error: {
         code: 'INVALID_MONTHLY_DEPOSIT',
-        message: 'Monthly deposit must be greater than zero (minimum ₹100).',
+        message: 'Monthly deposit must be greater than zero.',
       },
     };
   }

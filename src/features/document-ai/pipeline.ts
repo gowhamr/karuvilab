@@ -3,7 +3,7 @@
  */
 
 import { applyDocumentCleanup, CleanupOptions } from './cleanup';
-import { parseDocumentLayout, DocumentBlock } from './layout';
+import { DocumentBlock } from './layout';
 
 export interface DocumentPipelineResult {
   cleanedCanvas: HTMLCanvasElement;
@@ -13,20 +13,22 @@ export interface DocumentPipelineResult {
 
 export async function runDocumentAiPipeline(
   inputCanvas: HTMLCanvasElement,
-  options: CleanupOptions
+  options: CleanupOptions,
+  signal?: AbortSignal
 ): Promise<DocumentPipelineResult> {
-  const cleanedCanvas = applyDocumentCleanup(inputCanvas, options);
-  
-  // OCR extraction simulation using KaruviLab AI SDK
-  const { ai } = await import('@/src/ai/sdk');
-  await ai.ensureModel('ocr-paddle');
+  if (signal?.aborted) {
+    throw new DOMException('Operation aborted', 'AbortError');
+  }
 
-  const rawText = "SAMPLE OCR EXTRACTED TEXT\nDocument Intelligence Pipeline Header\nThis document has been enhanced and indexed by KaruviLab AI Platform.";
-  const blocks = parseDocumentLayout(rawText);
+  const cleanedCanvas = applyDocumentCleanup(inputCanvas, options);
+
+  if (signal?.aborted) {
+    throw new DOMException('Operation aborted', 'AbortError');
+  }
 
   return {
     cleanedCanvas,
-    blocks,
-    extractedText: rawText
+    blocks: [],
+    extractedText: '',
   };
 }

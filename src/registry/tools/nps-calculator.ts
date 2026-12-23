@@ -2,8 +2,8 @@ import { ToolEntry } from '../types';
 
 export const npsCalculator: ToolEntry = {
   "id": "nps-calculator",
-  "name": "Nps Calculator",
-  "desc": "Calculate National Pension Scheme (NPS) maturity amounts.",
+  "name": "NPS Calculator",
+  "desc": "Estimate National Pension System retirement corpus, tax-free lump-sum withdrawal, annuity allocation, and monthly pension privately.",
   "href": "/calculators/nps-calculator/",
   "category": "calculators",
   "icon": null,

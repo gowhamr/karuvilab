@@ -219,7 +219,11 @@ export async function runGrammarCheck(
     const originalNextWord = aMatch[2] || '';
 
     const isVowelSound = /^[aeiou]/i.test(nextWord) || /^hour/i.test(nextWord) || /^honor/i.test(nextWord) || /^honest/i.test(nextWord);
-    const isConsonantSound = /^u[a-z]*e/i.test(nextWord) || /^uni/i.test(nextWord) || /^eu/i.test(nextWord) || /^one/i.test(nextWord) || /^user/i.test(nextWord);
+    const isConsonantSound =
+      /^u(?:ni|s(?:e|u)|ti)/i.test(nextWord) ||
+      /^eu/i.test(nextWord) ||
+      /^one\b/i.test(nextWord) ||
+      /^once\b/i.test(nextWord);
     const actuallyVowelSound = isVowelSound && !isConsonantSound;
 
     if (article === 'a' && actuallyVowelSound) {
@@ -259,11 +263,20 @@ export async function runGrammarCheck(
 
   const missingSpaceRegex = /([.!?,;:])([A-Za-z])/g;
   while ((pMatch = missingSpaceRegex.exec(text)) !== null) {
+    const idx = pMatch.index;
+    const prevChar = idx > 0 ? text[idx - 1] || '' : '';
+    const sliceFromIdx = text.slice(Math.max(0, idx - 8), idx + 12);
+    // Skip URLs, domains, filenames/extensions (e.g. https://, example.com, file.txt, 1.5x)
+    const looksLikeUrlOrFile =
+      /https?:\/\/|\S+\.[a-z]{2,4}(?:\b|\/|$)/i.test(sliceFromIdx) ||
+      (/\d/.test(prevChar) && (pMatch[1] === '.' || pMatch[1] === ':'));
+    if (looksLikeUrlOrFile) continue;
+
     rawErrors.push({
-      id: `punct-ms-${pMatch.index}`,
+      id: `punct-ms-${idx}`,
       message: "Missing space after punctuation mark.",
       replacements: [`${pMatch[1] || ''} ${pMatch[2] || ''}`],
-      offset: pMatch.index,
+      offset: idx,
       length: pMatch[0].length,
       type: 'style'
     });
@@ -379,10 +392,44 @@ export async function runGrammarCheck(
 
   // 10. Subject-Verb Agreement
   const svaPatterns = [
-    { regex: /\b(he|she|it)\s+(are|were|have)\b/gi, fix: (m: string[]) => m[1] === 'have' ? `${m[0]} has` : `${m[0]} is` },
-    { regex: /\b(they|we)\s+(is|was|has)\b/gi, fix: (m: string[]) => m[1] === 'has' ? `${m[0]} have` : `${m[0]} are` },
-    { regex: /\b(I)\s+(is|has|are)\b/gi, fix: (m: string[]) => m[1] === 'has' ? 'I have' : 'I am' },
-    { regex: /\b(you)\s+(is|was|has)\b/gi, fix: (m: string[]) => m[1] === 'has' ? 'you have' : 'you are' }
+    {
+      regex: /\b(he|she|it)\s+(are|were|have)\b/gi,
+      fix: (m: string[], precedingText: string) => {
+        const subj = m[0] || '';
+        const verb = (m[1] || '').toLowerCase();
+        if (verb === 'were' && /\bif\s+$/i.test(precedingText)) return null;
+        if (verb === 'have') return `${subj} has`;
+        if (verb === 'were') return `${subj} was`;
+        return `${subj} is`;
+      }
+    },
+    {
+      regex: /\b(they|we)\s+(is|was|has)\b/gi,
+      fix: (m: string[]) => {
+        const subj = m[0] || '';
+        const verb = (m[1] || '').toLowerCase();
+        if (verb === 'has') return `${subj} have`;
+        if (verb === 'was') return `${subj} were`;
+        return `${subj} are`;
+      }
+    },
+    {
+      regex: /\b(I)\s+(is|has|are)\b/gi,
+      fix: (m: string[]) => {
+        const verb = (m[1] || '').toLowerCase();
+        return verb === 'has' ? 'I have' : 'I am';
+      }
+    },
+    {
+      regex: /\b(you)\s+(is|was|has)\b/gi,
+      fix: (m: string[]) => {
+        const subj = m[0] || '';
+        const verb = (m[1] || '').toLowerCase();
+        if (verb === 'has') return `${subj} have`;
+        if (verb === 'was') return `${subj} were`;
+        return `${subj} are`;
+      }
+    }
   ];
 
   for (const pattern of svaPatterns) {
@@ -390,11 +437,13 @@ export async function runGrammarCheck(
     while ((svaMatch = pattern.regex.exec(text)) !== null) {
       const matched = svaMatch[0];
       const parts = matched.split(/\s+/);
-      const fix = pattern.fix(parts);
+      const preceding = text.slice(Math.max(0, svaMatch.index - 8), svaMatch.index);
+      const fix = pattern.fix(parts, preceding);
+      if (!fix) continue;
       rawErrors.push({
         id: `sva-${svaMatch.index}`,
         message: `Subject-verb agreement: "${matched}" is grammatically incorrect.`,
-        replacements: fix ? [fix] : [],
+        replacements: [fix],
         offset: svaMatch.index,
         length: matched.length,
         type: 'grammar'

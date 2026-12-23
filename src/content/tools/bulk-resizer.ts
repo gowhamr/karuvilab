@@ -4,10 +4,10 @@ export const bulkResizer: ToolContent = {
   detailedDescription:
     "Resize multiple images at once directly in your browser. Maintain aspect ratio, set custom width/height, and process dozens of files in seconds. Uses the Canvas API for high-performance client-side resizing — your private photos never leave your device.",
   howTo: [
-    "Drag and drop multiple images or click 'Select Files'.",
-    "Set your target dimensions or percentage scale.",
-    "Choose whether to 'Fit', 'Fill', or 'Stretch' the images.",
-    "Click 'Process All' and download the resized images in a ZIP file.",
+    "Drag and drop multiple images or click the upload area to add files to the queue.",
+    "Enter your target width and/or height in pixels.",
+    "Keep 'Lock Aspect Ratio' enabled to avoid stretching, or uncheck it for exact dimensions.",
+    "Click 'Process All' and download resized images individually or together as a ZIP archive.",
   ],
   faq: [
     {

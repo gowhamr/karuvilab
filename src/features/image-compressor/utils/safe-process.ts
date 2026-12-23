@@ -1,13 +1,13 @@
+import { logger } from '@/src/lib/logger';
+
 /**
  * FIX-1: Worker exception safety boundary.
  * Every worker call in the image compressor feature goes through this.
  */
 
-export interface ProcessResult<T> {
-  success: boolean;
-  data?: T;
-  error?: string;
-}
+export type ProcessResult<T> =
+  | { success: true; data: T }
+  | { success: false; error: string };
 
 export async function safeProcessor<T>(
   operation: () => Promise<T>,
@@ -16,22 +16,23 @@ export async function safeProcessor<T>(
   try {
     const data = await operation();
     return { success: true, data };
-  } catch (err: any) {
-    console.error(`[${context}] Critical failure:`, err);
-    
-    let message = "An unexpected error occurred.";
-    if (err.message) {
-      if (err.message.includes("cancelled") || err.message.includes("aborted")) {
-        message = "Operation was cancelled.";
-      } else if (err.message.includes("memory") || err.message.includes("allocation")) {
+  } catch (err: unknown) {
+    logger.error('Processor execution failed', { toolId: context, error: err });
+
+    const rawMessage = err instanceof Error ? err.message : '';
+    let message = 'An unexpected error occurred.';
+    if (rawMessage) {
+      if (rawMessage.includes('cancelled') || rawMessage.includes('aborted')) {
+        message = 'Operation was cancelled.';
+      } else if (rawMessage.includes('memory') || rawMessage.includes('allocation')) {
         message = "Image is too large for this device's memory.";
-      } else if (err.message.includes("format") || err.message.includes("MIME")) {
-        message = "Unsupported or corrupted image format.";
+      } else if (rawMessage.includes('format') || rawMessage.includes('MIME')) {
+        message = 'Unsupported or corrupted image format.';
       } else {
-        message = err.message;
+        message = rawMessage;
       }
     }
-    
+
     return { success: false, error: message };
   }
 }

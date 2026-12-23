@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const base64: ToolEntry = {
   "id": "base64",
   "name": "Base64 Encode/Decode",
-  "desc": "Encode or decode Base64 strings",
+  "desc": "Encode or decode UTF-8 text and files to standard or URL-safe Base64 directly in your browser with instant client-side processing.",
   "href": "/developer-tools/base64/",
   "category": "developer",
   "subCategory": "Converters",

@@ -41,23 +41,28 @@ export const AdvancedSettings: React.FC<{ itemId?: string | undefined }> = ({ it
   if (uiMode === 'simple' && !itemId) return null;
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
+    <div className="space-y-6">
       {/* Presets */}
-      <div className="grid grid-cols-3 gap-2">
-        {presets.map((p) => (
-          <button
-            key={p.label}
-            onClick={() => update({ quality: p.quality, lossless: p.lossless })}
-            className={`flex items-center justify-center gap-2 py-2.5 rounded-xl border text-xs font-black uppercase transition-all ${
-              settings.quality === p.quality && settings.lossless === p.lossless
-                ? 'bg-blue border-blue text-white shadow-lg shadow-blue/20'
-                : 'bg-bg border-border text-text-4 hover:border-blue/30'
-            }`}
-          >
-            {p.icon}
-            {p.label}
-          </button>
-        ))}
+      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Compression presets">
+        {presets.map((p) => {
+          const isSelected = settings.quality === p.quality && settings.lossless === p.lossless;
+          return (
+            <button
+              key={p.label}
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => update({ quality: p.quality, lossless: p.lossless })}
+              className={`min-h-11 flex items-center justify-center gap-2 py-2.5 rounded-xl border text-xs font-black uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
+                isSelected
+                  ? 'bg-primary border-primary text-primary-foreground shadow-lg'
+                  : 'bg-bg border-border text-text-4 hover:border-primary/30'
+              }`}
+            >
+              {p.icon}
+              {p.label}
+            </button>
+          );
+        })}
       </div>
 
       <div className="p-6 bg-bg border border-border rounded-2xl space-y-6">
@@ -74,17 +79,19 @@ export const AdvancedSettings: React.FC<{ itemId?: string | undefined }> = ({ it
 
         {/* Format Selector */}
         <div className="space-y-3">
-          <label className="text-tiny font-bold uppercase tracking-widest-sm text-text-4">Output Format</label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <span id="compressor-format-label" className="text-tiny font-bold uppercase tracking-widest-sm text-text-4 block">Output Format</span>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-labelledby="compressor-format-label">
             {(['image/jpeg', 'image/png', 'image/webp', 'image/avif'] as CompressionFormat[]).map((fmt) => (
               <button
                 key={fmt}
+                type="button"
+                aria-pressed={settings.format === fmt}
                 disabled={!supportedFormats.includes(fmt)}
                 onClick={() => update({ format: fmt })}
-                className={`py-2 px-1 rounded-xl border text-xs font-black uppercase transition-all disabled:opacity-30 ${
+                className={`min-h-11 py-2 px-1 rounded-xl border text-xs font-black uppercase transition-colors disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                   settings.format === fmt
-                    ? 'bg-blue border-blue text-white shadow-lg shadow-blue/20'
-                    : 'bg-bg border-border text-text-4 hover:border-blue/30'
+                    ? 'bg-primary border-primary text-primary-foreground shadow-lg'
+                    : 'bg-bg border-border text-text-4 hover:border-primary/30'
                 }`}
               >
                 {fmt.split('/')[1]}
@@ -95,44 +102,55 @@ export const AdvancedSettings: React.FC<{ itemId?: string | undefined }> = ({ it
 
         {/* Lossless Toggle */}
         {settings.format === 'image/png' && (
-          <div className="flex items-center justify-between p-4 bg-surface-2 border border-border rounded-xl">
+          <div className="flex items-center justify-between p-4 bg-elevated border border-border rounded-xl">
             <div className="space-y-1">
               <h4 className="text-sm font-bold text-text">Lossless Compression</h4>
               <p className="text-tiny text-text-4 font-medium">Maximize quality, larger file size</p>
             </div>
             <button
+              type="button"
+              role="switch"
+              aria-checked={Boolean(settings.lossless)}
+              aria-label="Toggle Lossless Compression"
               onClick={() => update({ lossless: !settings.lossless })}
-              className={`w-12 h-6 rounded-full p-1 transition-colors ${settings.lossless ? 'bg-blue' : 'bg-surface border border-border'}`}
+              className={`w-12 h-7 rounded-full p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${settings.lossless ? 'bg-primary' : 'bg-surface border border-border'}`}
             >
-              <div className={`w-4 h-4 rounded-full bg-white transition-transform ${settings.lossless ? 'translate-x-6' : 'translate-x-0'}`} />
+              <div className={`w-4 h-4 rounded-full bg-white transition-transform ${settings.lossless ? 'translate-x-5' : 'translate-x-0'}`} />
             </button>
           </div>
         )}
 
         {/* Strict Privacy Mode Toggle */}
-        <div className="flex items-center justify-between p-4 bg-red-500/5 border border-red-500/10 rounded-xl">
+        <div className="flex items-center justify-between p-4 bg-error/5 border border-error/10 rounded-xl">
           <div className="space-y-1">
-            <h4 className="text-sm font-bold text-red-500">Strict Privacy Mode</h4>
+            <h4 className="text-sm font-bold text-error">Strict Privacy Mode</h4>
             <p className="text-tiny text-text-4 font-medium pr-4">Clear original from memory instantly after compression. Disables comparison view.</p>
           </div>
           <button
+            type="button"
+            role="switch"
+            aria-checked={Boolean(settings.strictPrivacyMode)}
+            aria-label="Toggle Strict Privacy Mode"
             onClick={() => update({ strictPrivacyMode: !settings.strictPrivacyMode })}
-            className={`w-12 h-6 rounded-full p-1 transition-colors shrink-0 ${settings.strictPrivacyMode ? 'bg-red-500' : 'bg-surface border border-border'}`}
+            className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${settings.strictPrivacyMode ? 'bg-error' : 'bg-surface border border-border'}`}
           >
-            <div className={`w-4 h-4 rounded-full bg-white transition-transform ${settings.strictPrivacyMode ? 'translate-x-6' : 'translate-x-0'}`} />
+            <div className={`w-4 h-4 rounded-full bg-white transition-transform ${settings.strictPrivacyMode ? 'translate-x-5' : 'translate-x-0'}`} />
           </button>
         </div>
 
         {/* Resize Controls */}
         <div className="space-y-3 pt-2 border-t border-border/50">
           <div className="flex items-center justify-between">
-            <label className="text-tiny font-bold uppercase tracking-widest-sm text-text-4">Dimensions</label>
+            <span className="text-tiny font-bold uppercase tracking-widest-sm text-text-4">Dimensions</span>
             <button 
+              type="button"
+              aria-pressed={Boolean(settings.maintainAspectRatio)}
               onClick={() => update({ maintainAspectRatio: !settings.maintainAspectRatio })}
-              className={`p-1 rounded-md transition-colors ${settings.maintainAspectRatio ? 'text-blue' : 'text-text-4'}`}
+              className={`min-h-11 min-w-11 inline-flex items-center justify-center p-1 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${settings.maintainAspectRatio ? 'text-primary' : 'text-text-4'}`}
+              aria-label={settings.maintainAspectRatio ? "Unlock Aspect Ratio" : "Lock Aspect Ratio"}
               title={settings.maintainAspectRatio ? "Unlock Aspect Ratio" : "Lock Aspect Ratio"}
             >
-              {settings.maintainAspectRatio ? <Lock size={14} /> : <Unlock size={14} />}
+              {settings.maintainAspectRatio ? <Lock size={14} aria-hidden="true" /> : <Unlock size={14} aria-hidden="true" />}
             </button>
           </div>
           <div className="grid grid-cols-2 gap-3">

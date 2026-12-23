@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { SliderField } from "@/components/ui/SliderField";
 import { Shield, Key, History, Zap, ShieldCheck, Lock, AlertTriangle, Info, Clock, Fingerprint } from "lucide-react";
 import { cn } from "@/src/lib/utils";
+import { logger } from "@/src/lib/logger";
 import { m, AnimatePresence } from "framer-motion";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 
@@ -29,11 +30,12 @@ function calculateEntropy(password: string): number {
   if (/[A-Z]/.test(password)) pool += 26;
   if (/[0-9]/.test(password)) pool += 10;
   if (/[^A-Za-z0-9]/.test(password)) pool += SYMS.length;
-  
-  return Math.log2(Math.pow(pool, password.length));
+
+  return pool > 0 ? password.length * Math.log2(pool) : 0;
 }
 
 function formatCrackTime(entropy: number): string {
+  if (entropy >= 1024) return "Centuries";
   // Assuming 100 billion guesses per second (standard high-end GPU cluster)
   const guessesPerSecond = 1e11;
   const totalGuesses = Math.pow(2, entropy);
@@ -62,9 +64,20 @@ function getStrength(password: string): StrengthInfo {
 
   if (score <= 1) return { label: "Very Weak", color: "text-error", score, entropy, crackTime };
   if (score === 2) return { label: "Weak", color: "text-error/80", score, entropy, crackTime };
-  if (score === 3) return { label: "Fair", color: "text-warn", score, entropy, crackTime };
+  if (score === 3) return { label: "Fair", color: "text-warning", score, entropy, crackTime };
   if (score === 4) return { label: "Strong", color: "text-blue", score, entropy, crackTime };
   return { label: "Excellent", color: "text-success", score, entropy, crackTime };
+}
+
+function randomIndex(max: number): number {
+  const limit = Math.floor(0x100000000 / max) * max;
+  const buf = new Uint32Array(1);
+  let val = 0;
+  do {
+    crypto.getRandomValues(buf);
+    val = buf[0]!;
+  } while (val >= limit);
+  return val % max;
 }
 
 function generatePassword(length: number, useUpper: boolean, useLower: boolean, useNums: boolean, useSyms: boolean): string {
@@ -75,9 +88,11 @@ function generatePassword(length: number, useUpper: boolean, useLower: boolean, 
   if (useSyms) charset += SYMS;
   if (!charset) charset = LOWER + NUMS;
 
-  const arr = new Uint32Array(length);
-  crypto.getRandomValues(arr);
-  return Array.from(arr).map(v => charset[v % charset.length]).join("");
+  let result = "";
+  for (let i = 0; i < length; i++) {
+    result += charset[randomIndex(charset.length)];
+  }
+  return result;
 }
 
 export default function PasswordGeneratorClient() {
@@ -87,6 +102,7 @@ export default function PasswordGeneratorClient() {
   const [useNums, setUseNums] = useState(true);
   const [useSyms, setUseSyms] = useState(true);
   const [passwords, setPasswords] = useState<string[]>([]);
+  const [analyzedPassword, setAnalyzedPassword] = useState<string>("");
   const [history, setHistory] = useState<string[]>([]);
   const [breachInfo, setBreachInfo] = useState<{ count: number | null; loading: boolean }>({ count: null, loading: false });
 
@@ -100,6 +116,7 @@ export default function PasswordGeneratorClient() {
 
   const checkBreach = async (password: string) => {
     if (!password) return;
+    setAnalyzedPassword(password);
     abortControllerRef.current?.abort();
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
@@ -114,18 +131,21 @@ export default function PasswordGeneratorClient() {
       const suffix = hashHex.substring(5);
       
       const res = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, { signal: abortController.signal });
+      if (!res.ok) {
+        throw new Error(`HIBP request failed with status ${res.status}`);
+      }
       const text = await res.text();
       const lines = text.split("\n");
       const match = lines.find(line => line.split(":")[0] === suffix);
       
       if (match) {
-        setBreachInfo({ count: parseInt(match.split(":")[1] || "0"), loading: false });
+        setBreachInfo({ count: parseInt(match.split(":")[1] || "0", 10), loading: false });
       } else {
         setBreachInfo({ count: 0, loading: false });
       }
-    } catch (err: any) {
-      if (err.name === 'AbortError') return;
-      console.error("HIBP Check failed", err);
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') return;
+      logger.error("HIBP Check failed", { toolId: "password-generator", error: err });
       setBreachInfo({ count: null, loading: false });
     }
   };
@@ -135,19 +155,21 @@ export default function PasswordGeneratorClient() {
       generatePassword(length, useUpper, useLower, useNums, useSyms)
     );
     setPasswords(newPasswords);
+    setAnalyzedPassword(newPasswords[0]!);
     setHistory(prev => [newPasswords[0]!, ...prev].slice(0, 10));
     checkBreach(newPasswords[0]!);
   }, [length, useUpper, useLower, useNums, useSyms]);
 
-  const strength = useMemo(() => passwords[0] ? getStrength(passwords[0]) : null, [passwords]);
+  const activePassword = analyzedPassword || passwords[0] || "";
+  const strength = useMemo(() => activePassword ? getStrength(activePassword) : null, [activePassword]);
 
   return (
     <ToolWorkspace
       layout="split"
       input={
         <div className="space-y-6">
-          <h2 className="text-sm font-black uppercase tracking-widest-lg text-blue flex items-center gap-3">
-            <Lock className="w-4 h-4" />
+          <h2 className="text-sm font-black uppercase tracking-widest text-blue flex items-center gap-3">
+            <Lock className="w-4 h-4" aria-hidden="true" />
             Generator Parameters
           </h2>
 
@@ -175,17 +197,18 @@ export default function PasswordGeneratorClient() {
               className={cn(
                 "w-full min-h-11 py-4 text-white text-sm font-black uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2 group outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
                 [useUpper, useLower, useNums, useSyms].filter(Boolean).length === 0 
-                  ? "bg-surface-elevated text-text-muted cursor-not-allowed" 
+                  ? "bg-elevated text-text-muted cursor-not-allowed" 
                   : "bg-blue hover:shadow-lg hover:shadow-blue/20 active:scale-98"
               )}
             >
-              <Zap className="w-4 h-4 group-hover:scale-110 transition-transform" />
+              <Zap className="w-4 h-4 group-hover:scale-110 transition-transform" aria-hidden="true" />
               Generate Secure Passwords
             </button>
           </div>
         </div>
       }
       output={
+        <div aria-live="polite" className="h-full">
         <AnimatePresence mode="wait">
           {passwords.length > 0 ? (
             <m.div 
@@ -199,11 +222,11 @@ export default function PasswordGeneratorClient() {
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                 <div className="bg-surface border border-border p-5 rounded-3xl space-y-3">
                   <div className="flex items-center gap-2 text-text-muted">
-                    <Fingerprint className="w-3.5 h-3.5" />
-                    <span className="text-tiny font-bold uppercase tracking-widest-sm">Entropy</span>
+                    <Fingerprint className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span className="text-tiny font-bold uppercase tracking-wider">Entropy</span>
                   </div>
                   <div className="flex items-baseline gap-1">
-                    <span className="text-2xl font-black text-text">{Math.floor(strength?.entropy || 0)}</span>
+                    <span className="text-2xl font-black text-text tabular-nums">{Math.floor(strength?.entropy || 0)}</span>
                     <span className="text-xs text-text-muted font-bold uppercase">bits</span>
                   </div>
                   <p className="text-xs text-text-3 font-medium">Measure of password randomness.</p>
@@ -211,8 +234,8 @@ export default function PasswordGeneratorClient() {
 
                 <div className="bg-surface border border-border p-5 rounded-3xl space-y-3">
                   <div className="flex items-center gap-2 text-text-muted">
-                    <Clock className="w-3.5 h-3.5" />
-                    <span className="text-tiny font-bold uppercase tracking-widest-sm">Crack Time</span>
+                    <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span className="text-tiny font-bold uppercase tracking-wider">Crack Time</span>
                   </div>
                   <span className={cn("text-xl font-black block", strength?.color)}>{strength?.crackTime}</span>
                   <p className="text-xs text-text-3 font-medium">Estimate using GPU clusters.</p>
@@ -225,13 +248,13 @@ export default function PasswordGeneratorClient() {
                   breachInfo.count && breachInfo.count > 0 ? "bg-error/5 border-error/20" : "bg-surface border-border"
                 )}>
                   <div className="flex items-center gap-2 text-text-muted">
-                    <AlertTriangle className={cn("w-3.5 h-3.5", breachInfo.count ? "text-error" : "text-success")} />
-                    <span className="text-tiny font-bold uppercase tracking-widest-sm">Breach Check</span>
+                    <AlertTriangle className={cn("w-3.5 h-3.5", breachInfo.count ? "text-error" : "text-success")} aria-hidden="true" />
+                    <span className="text-tiny font-bold uppercase tracking-wider">Breach Check</span>
                   </div>
                   {breachInfo.loading ? (
-                    <div className="h-6 w-24 bg-mat-base animate-pulse rounded-lg" />
+                    <div className="h-6 w-24 bg-elevated animate-pulse rounded-lg" />
                   ) : (
-                    <span className={cn("text-xl font-black block", breachInfo.count ? "text-error" : "text-success")}>
+                    <span className={cn("text-xl font-black block tabular-nums", breachInfo.count ? "text-error" : "text-success")}>
                       {breachInfo.count === 0 ? "Clear" : breachInfo.count ? `${breachInfo.count.toLocaleString()} times` : "Unknown"}
                     </span>
                   )}
@@ -241,8 +264,8 @@ export default function PasswordGeneratorClient() {
 
               <div className="space-y-4">
                 <div className="flex items-center justify-between px-2">
-                  <h2 className="text-sm font-black uppercase tracking-widest-lg text-blue flex items-center gap-3">
-                    <ShieldCheck className="w-4 h-4" />
+                  <h2 className="text-sm font-black uppercase tracking-widest text-blue flex items-center gap-3">
+                    <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                     Results
                   </h2>
                 </div>
@@ -256,7 +279,7 @@ export default function PasswordGeneratorClient() {
                       transition={{ delay: i * 0.05 }}
                       className={cn(
                         "bg-surface border border-border p-4 sm:p-5 rounded-2xl flex items-center justify-between gap-4 transition-all hover:border-blue/30 shadow-sm group",
-                        i === 0 && "ring-2 ring-blue/10 border-blue/20"
+                        pw === activePassword && "ring-2 ring-blue/10 border-blue/20"
                       )}
                     >
                       <span className="font-mono text-sm sm:text-base text-text break-all flex-1 selection:bg-blue/20">{pw}</span>
@@ -287,24 +310,25 @@ export default function PasswordGeneratorClient() {
               exit={{ opacity: 0 }}
               className="h-full flex flex-col items-center justify-center text-text-muted space-y-4 p-8 min-h-[400px]"
             >
-              <Key className="w-12 h-12 opacity-20" />
+              <Key className="w-12 h-12 opacity-20" aria-hidden="true" />
               <p className="text-sm font-medium">Generated passwords will appear here</p>
             </m.div>
           )}
         </AnimatePresence>
+        </div>
       }
       infoPanel={
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="space-y-6">
-            <h2 className="text-tiny font-bold uppercase tracking-widest-sm-lg text-text-muted px-2">Security Audit</h2>
+            <h2 className="text-tiny font-bold uppercase tracking-wider text-text-muted px-2">Security Audit</h2>
             <div className="bg-surface border border-border rounded-4xl p-4 sm:p-6 shadow-sm h-full">
-               <div className="p-4 bg-emerald-500/5 border border-emerald-500/10 rounded-2xl space-y-3">
-                <div className="flex items-center gap-2 text-emerald-600">
-                  <ShieldCheck className="w-3.5 h-3.5" />
+               <div className="p-4 bg-success/5 border border-success/10 rounded-2xl space-y-3">
+                <div className="flex items-center gap-2 text-success">
+                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                   <span className="text-tiny font-black uppercase tracking-widest">Privacy Guard</span>
                 </div>
                 <p className="text-xs text-text-3 leading-relaxed font-medium">
-                  Breach checks use the <strong className="text-emerald-700">k-Anonymity</strong> model. We only send the first 5 characters of your password's hash. Your actual password never leaves your browser.
+                  Breach checks use the <strong className="text-success">k-Anonymity</strong> model. We only send the first 5 characters of your password's hash. Your actual password never leaves your browser.
                 </p>
               </div>
             </div>
@@ -312,8 +336,8 @@ export default function PasswordGeneratorClient() {
 
           {history.length > 0 && (
             <div className="space-y-6">
-              <h2 className="text-tiny font-bold uppercase tracking-widest-sm-lg text-text-muted px-2 flex items-center gap-2">
-                <History className="w-3.5 h-3.5" />
+              <h2 className="text-tiny font-bold uppercase tracking-wider text-text-muted px-2 flex items-center gap-2">
+                <History className="w-3.5 h-3.5" aria-hidden="true" />
                 Recent History
               </h2>
               <div className="bg-surface border border-border rounded-4xl p-4 sm:p-6 shadow-sm">

@@ -293,7 +293,7 @@ export function MarkdownEditor() {
         setSpellMarkers(markers);
       } catch (err: unknown) {
         if (!(err instanceof Error && err.name === 'AbortError')) {
-          console.error("Spell check error:", err);
+          logger.error("Spell check error:", { error: String(err) });
         }
       }
     }, 500);

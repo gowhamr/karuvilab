@@ -30,6 +30,7 @@ export function ToolInfoSection({ id, title, preview, isOpen: controlledIsOpen, 
 
   return (
     <details 
+      id={id}
       open={isOpen}
       onToggle={(e) => {
         const newState = (e.target as HTMLDetailsElement).open;
@@ -41,7 +42,7 @@ export function ToolInfoSection({ id, title, preview, isOpen: controlledIsOpen, 
           setInternalIsOpen(newState);
         }
       }}
-      className="group bg-surface border border-border shadow-sm rounded-2xl md:rounded-3xl overflow-hidden transition-colors duration-200"
+      className="group bg-surface border border-border shadow-sm rounded-2xl md:rounded-3xl overflow-hidden transition-colors duration-200 scroll-mt-20 scroll-mb-24"
     >
       <summary 
         className="flex flex-col p-5 md:p-6 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus select-none list-none [&::-webkit-details-marker]:hidden"

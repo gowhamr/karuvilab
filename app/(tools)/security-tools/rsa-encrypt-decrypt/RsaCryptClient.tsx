@@ -99,12 +99,12 @@ export default function RsaCryptClient() {
             mono
           />
           <div className="space-y-2">
-            <label className="text-sm font-bold text-text-2">OAEP Hash Algorithm</label>
+            <label htmlFor="rsa-crypt-hash-select" className="text-sm font-bold text-text-2">OAEP Hash Algorithm</label>
             <select
               id="rsa-crypt-hash-select"
               value={hash}
-              onChange={(e) => setHash(e.target.value as any)}
-              className="w-full px-4 py-3 bg-bg border border-divider rounded-input text-body text-text-primary focus:ring-4 focus:ring-primary/10 focus:border-primary outline-none transition-all"
+              onChange={(e) => setHash(e.target.value as 'SHA-256' | 'SHA-512')}
+              className="w-full px-4 py-3 min-h-11 bg-bg border border-divider rounded-input text-body text-text-primary focus:ring-2 focus:ring-border-focus outline-none transition-all"
             >
               <option value="SHA-256">SHA-256</option>
               <option value="SHA-512">SHA-512</option>

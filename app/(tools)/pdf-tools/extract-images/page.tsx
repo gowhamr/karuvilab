@@ -31,14 +31,15 @@ export default function Page() {
         <LearningSection type="api" title="Image Decoding Filters">
           <p>When a PDF is created, images are encoded using specific filters to save space. To extract them, this tool reads the XObject dictionary and applies the correct decoding algorithm:</p>
           <ul className="list-disc pl-5 mt-2 space-y-1">
-            <li><strong>DCTDecode:</strong> This is standard JPEG compression. If an image is stored this way, we can extract the raw binary stream and instantly save it as a <code>.jpg</code> without any loss of quality.</li>
-            <li><strong>FlateDecode / LZWDecode:</strong> These are lossless compression algorithms (similar to ZIP). Images stored this way are often extracted and saved as <code>.png</code> files to preserve their transparency and exact pixel data.</li>
+            <li><strong>DCTDecode:</strong> Standard JPEG compression used inside PDF streams.</li>
+            <li><strong>FlateDecode / LZWDecode:</strong> Lossless compression algorithms (similar to ZIP) commonly used for graphics with transparency.</li>
             <li><strong>CCITTFaxDecode:</strong> A legacy 1-bit monochrome compression used for scanned faxes and black-and-white documents.</li>
           </ul>
+          <p className="mt-2">Our worker decodes each image XObject with <code>pdfjs-dist</code> and exports it cleanly as a lossless <code>.png</code> image.</p>
         </LearningSection>
 
-        <LearningSection type="performance" title="Zero-Loss Extraction">
-          <p>Unlike taking a screenshot of the PDF or using a rasterizing tool, by directly dumping these raw binary streams, this tool achieves <strong>zero-loss extraction</strong>. The images you get out are byte-for-byte identical to the files that were originally embedded by the creator.</p>
+        <LearningSection type="performance" title="Direct XObject Decoding">
+          <p>Instead of screenshotting entire pages (which mixes text and backgrounds together), this tool targets only embedded image XObjects and exports each isolated image as a lossless PNG.</p>
         </LearningSection>
 
         <LearningSection type="security" title="Memory Constraints">

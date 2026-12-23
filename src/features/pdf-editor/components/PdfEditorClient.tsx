@@ -8,12 +8,14 @@ export default function PdfEditorClient() {
   const [file, setFile] = useState<File | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [warning, setWarning] = useState<{ message: string; limitMb: number } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleFileDrop = (files: FileList | File[] | null) => {
+    setErrorMsg(null);
     if (!files || files.length === 0) return;
     const f = files[0];
-    if (!f || f.type !== "application/pdf") {
-      alert("Please upload a valid PDF file.");
+    if (!f || (f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf"))) {
+      setErrorMsg("Please upload a valid PDF file.");
       return;
     }
 
@@ -59,29 +61,37 @@ export default function PdfEditorClient() {
         icon={<div className="text-4xl">📄</div>}
       />
 
+      {errorMsg && (
+        <div role="alert" className="p-4 rounded-xl bg-error/10 border border-error/20 text-error text-sm font-medium">
+          {errorMsg}
+        </div>
+      )}
+
       {warning && (
-        <div className="bg-orange-50 dark:bg-orange-950 border border-orange-200 dark:border-orange-800 p-6 rounded-2xl shadow-sm space-y-4">
+        <div role="alert" className="bg-warning/10 border border-warning/20 p-6 rounded-2xl shadow-sm space-y-4">
           <div className="flex gap-4 items-start">
-            <div className="text-orange-500 text-2xl">⚠️</div>
+            <div className="text-warning text-2xl" aria-hidden="true">⚠️</div>
             <div className="space-y-2">
-              <h3 className="font-bold text-orange-800 dark:text-orange-200 uppercase tracking-wider text-sm">
+              <h3 className="font-bold text-warning uppercase tracking-wider text-sm">
                 Memory Warning
               </h3>
-              <p className="text-sm text-orange-900 dark:text-orange-100 leading-relaxed">
+              <p className="text-sm text-text leading-relaxed">
                 {warning.message}
               </p>
             </div>
           </div>
           <div className="flex gap-3 justify-end mt-4">
             <button
+              type="button"
               onClick={cancelWarning}
-              className="px-5 py-2.5 rounded-xl font-bold bg-bg border border-border text-text-2 hover:bg-surface-2 transition-colors"
+              className="min-h-11 px-5 py-2.5 rounded-xl font-bold bg-bg border border-border text-text-2 hover:bg-surface-elevated transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={acceptWarning}
-              className="px-5 py-2.5 rounded-xl font-bold bg-orange-500 text-white hover:bg-orange-600 transition-colors shadow-lg shadow-orange-500/20"
+              className="min-h-11 px-5 py-2.5 rounded-xl font-bold bg-warning text-white hover:opacity-90 transition-opacity shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
               Continue Anyway
             </button>

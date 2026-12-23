@@ -32,14 +32,18 @@ interface Cell {
   isFlagged: boolean;
 }
 
+interface GlobalWithScheduler {
+  scheduler?: { yield?: () => Promise<void> };
+}
+
 const NUMBER_COLORS: Record<number, string> = {
-  1: "text-blue font-bold",
-  2: "text-emerald-500 font-bold",
-  3: "text-danger font-bold",
-  4: "text-purple-500 font-bold",
-  5: "text-amber-600 font-bold",
-  6: "text-cyan-500 font-bold",
-  7: "text-pink-500 font-bold",
+  1: "text-primary font-bold",
+  2: "text-success font-bold",
+  3: "text-error font-bold",
+  4: "text-secondary font-bold",
+  5: "text-warning font-bold",
+  6: "text-blue font-bold",
+  7: "text-danger font-bold",
   8: "text-text-2 font-bold",
 };
 
@@ -193,8 +197,9 @@ export default function MinesweeperClient() {
     while (stack.length > 0) {
       if (++iterations % 50 === 0) {
         // Yield to main thread to prevent UI freezing
-        if (typeof (globalThis as any).scheduler !== 'undefined' && (globalThis as any).scheduler.yield) {
-          await (globalThis as any).scheduler.yield();
+        const sched = (globalThis as GlobalWithScheduler).scheduler;
+        if (sched && typeof sched.yield === 'function') {
+          await sched.yield();
         } else {
           await new Promise(res => setTimeout(res, 0));
         }
@@ -291,20 +296,20 @@ export default function MinesweeperClient() {
     }
   };
 
-  // Flag toggle
+  // Flag toggle (computed outside React state updater for StrictMode purity)
   const toggleFlag = (r: number, c: number, e?: React.MouseEvent) => {
     if (e) e.preventDefault();
     if (gameState === "won" || gameState === "lost") return;
     const cell = board[r]![c]!;
     if (cell.isRevealed) return;
 
-    setBoard(prev => {
-      const nextFlagState = !cell.isFlagged;
-      setFlagsPlaced(f => f + (nextFlagState ? 1 : -1));
-      return prev.map((row, ri) =>
+    const nextFlagState = !cell.isFlagged;
+    setFlagsPlaced(f => f + (nextFlagState ? 1 : -1));
+    setBoard(prev =>
+      prev.map((row, ri) =>
         row.map((cl, ci) => (ri === r && ci === c ? { ...cl, isFlagged: nextFlagState } : cl))
-      );
-    });
+      )
+    );
   };
 
   const handleDifficultyChange = (diff: Difficulty) => {
@@ -411,14 +416,22 @@ export default function MinesweeperClient() {
 
                 return (
                   <m.button
+                    type="button"
                     key={`${r}-${c}`}
                     whileHover={!isRevealed ? { scale: 1.05 } : {}}
                     whileTap={!isRevealed ? { scale: 0.95 } : {}}
                     onClick={() => handleCellClick(r, c)}
                     onContextMenu={(e) => toggleFlag(r, c, e)}
                     role="gridcell"
+                    aria-label={
+                      isRevealed
+                        ? `Row ${r + 1} Column ${c + 1}: ${isMine ? "Mine" : neighborMines > 0 ? `${neighborMines} adjacent mines` : "Empty safe cell"}`
+                        : isFlagged
+                        ? `Row ${r + 1} Column ${c + 1}: Flagged`
+                        : `Row ${r + 1} Column ${c + 1}: Covered`
+                    }
                     className={`
-                      w-8 h-8 rounded-md flex items-center justify-center text-sm font-black transition-all outline-none border border-border/40
+                      w-11 h-11 rounded-md flex items-center justify-center text-sm font-black transition-all outline-none border border-border/40
                       ${isRevealed
                         ? isMine
                           ? "bg-danger/25 text-danger border-danger"

@@ -33,9 +33,9 @@ export default function WordToPdfPage() {
           <p className="mt-2">Our tool parses the OOXML data and renders the layout <strong>entirely inside your browser</strong> using WebAssembly. Your Word document is never uploaded to any server, guaranteeing total privacy.</p>
         </LearningSection>
 
-        <LearningSection type="api" title="Font Substitution Mapping">
-          <p>If your Word document uses a proprietary font (like Microsoft Calibri or Times New Roman), the PDF needs to embed that font file so it renders correctly on devices that don't have it installed.</p>
-          <p className="mt-2">Because your browser cannot legally extract proprietary fonts from your operating system, our layout engine automatically maps requested fonts to open-source metric-compatible alternatives (like Carlito for Calibri). This ensures perfect line-wrapping and layout retention without violating font licenses or compromising privacy.</p>
+        <LearningSection type="api" title="Standard Typography &amp; Text Layout">
+          <p>If a Word document relies on proprietary desktop fonts (such as Calibri), a browser-only converter cannot extract OS font binaries directly.</p>
+          <p className="mt-2">To stay fast, lightweight, and 100% offline inside a Web Worker, this tool extracts paragraph text via OOXML parsing and lays out wrapped lines cleanly onto standard A4 pages using PDF&apos;s built-in <strong>Times Roman</strong> font metrics, filtering characters unsupported by standard WinAnsi encoding.</p>
         </LearningSection>
 
         <LearningSection type="general" title="Check Your Knowledge" fullWidth>
@@ -53,15 +53,15 @@ export default function WordToPdfPage() {
                 explanation: "A .docx file just says 'here is a paragraph'. A PDF file says 'draw these specific letters at exact X/Y coordinates on page 2'."
               },
               {
-                question: "Why might a browser-based converter use 'Carlito' instead of 'Calibri' when generating a PDF?",
+                question: "How does this browser-only converter lay out .docx documents offline without uploading them?",
                 options: [
-                  "Because Carlito is a metric-compatible open-source font that preserves the document's layout without requiring a license for Microsoft's proprietary font.",
-                  "Because Carlito looks better.",
-                  "Because Calibri is not supported by PDF.",
-                  "Because the browser only supports fonts that start with the letter C."
+                  "It parses .docx paragraph text inside a Web Worker and wraps lines cleanly onto A4 PDF pages using standard built-in Times Roman PDF fonts.",
+                  "It streams the document to an external desktop office suite.",
+                  "It uploads proprietary fonts from your Windows folder.",
+                  "It rasterizes every word into a bitmap screenshot first."
                 ],
                 correctIndex: 0,
-                explanation: "Using metric-compatible open-source fonts allows the tool to generate perfectly laid-out PDFs locally in your browser without needing to upload the file to a licensed server."
+                explanation: "Extracting paragraph text locally and laying it out with standard PDF Times Roman typography keeps the bundle tiny and avoids uploading private documents."
               }
             ]}
           />

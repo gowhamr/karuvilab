@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const gstCalculator: ToolEntry = {
   "id": "gst-calculator",
   "name": "GST Calculator",
-  "desc": "Calculate GST (Add/Remove) for Indian tax slabs (3%, 5%, 12%, 18%, 28%) with CGST, SGST, and IGST breakdown.",
+  "desc": "Calculate exclusive or inclusive Indian GST across 3%, 5%, 12%, 18%, and 28% slabs with CGST, SGST, and IGST breakdowns offline in your browser.",
   "href": "/calculators/gst-calculator/",
   "category": "calculators",
   "subCategory": "Financial",

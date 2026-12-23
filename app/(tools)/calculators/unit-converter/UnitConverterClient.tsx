@@ -1,10 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import { CopyButton } from "@/components/ui/CopyButton";
-import { CATEGORIES } from "@/src/tool-registry";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
-
-const cat = CATEGORIES.find((c) => c.id === "calculators")!;
 
 type UnitDef = { label: string; toBase: (v: number) => number; fromBase: (v: number) => number };
 
@@ -12,12 +9,6 @@ type Category = {
   label: string;
   units: Record<string, UnitDef>;
 };
-
-const lin = (factor: number): UnitDef => ({
-  label: "",
-  toBase: (v) => v * factor,
-  fromBase: (v) => v / factor,
-});
 
 const CATEGORIES_DATA: Record<string, Category> = {
   length: {
@@ -125,7 +116,6 @@ export default function UnitConverterClient() {
     return toUnit.fromBase(base);
   }, [value, from, to, category]);
 
-  // When category changes, reset from/to
   const handleCat = (k: string) => {
     setCatKey(k);
     const keys = Object.keys(CATEGORIES_DATA[k]!.units);
@@ -152,7 +142,7 @@ export default function UnitConverterClient() {
                 id="from-unit-select"
                 value={from}
                 onChange={(e) => setFrom(e.target.value)}
-                className="flex-1 px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all"
+                className="flex-1 min-h-11 px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-border-focus outline-none transition-all"
               >
                 {unitKeys.map((k) => (
                   <option key={k} value={k}>
@@ -161,10 +151,13 @@ export default function UnitConverterClient() {
                 ))}
               </select>
               <input
+                id="from-unit-value"
+                aria-label="Value to convert"
                 type="number"
-                value={value || ''}
+                step="any"
+                value={value}
                 onChange={(e) => setValue(e.target.value)}
-                className="w-36 px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all font-bold text-lg"
+                className="w-36 min-h-11 px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-border-focus outline-none transition-all font-bold text-lg tabular-nums"
                 placeholder="Value"
               />
             </div>
@@ -173,8 +166,10 @@ export default function UnitConverterClient() {
           {/* Swap button */}
           <div className="flex justify-center">
             <button
+              type="button"
+              aria-label="Swap source and target units"
               onClick={() => { const t = from; setFrom(to); setTo(t); }}
-              className="px-4 py-2 rounded-xl border border-border hover:border-blue hover:text-blue transition-colors text-sm font-bold"
+              className="px-4 py-2 min-h-11 rounded-xl border border-border hover:border-primary hover:text-primary transition-colors text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
               ⇅ Swap
             </button>
@@ -188,7 +183,7 @@ export default function UnitConverterClient() {
                 id="to-unit-select"
                 value={to}
                 onChange={(e) => setTo(e.target.value)}
-                className="flex-1 px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all"
+                className="flex-1 min-h-11 px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-border-focus outline-none transition-all"
               >
                 {unitKeys.map((k) => (
                   <option key={k} value={k}>
@@ -196,22 +191,22 @@ export default function UnitConverterClient() {
                   </option>
                 ))}
               </select>
-              <div className="w-36 px-4 py-3 bg-bg border border-blue/50 rounded-xl font-bold text-lg text-blue flex items-center">
+              <div className="w-36 min-h-11 px-4 py-3 bg-bg border border-primary/50 rounded-xl font-bold text-lg tabular-nums text-primary flex items-center overflow-x-auto">
                 {result !== null ? fmtNum(result) : "—"}
               </div>
             </div>
           </div>
 
           {result !== null && (
-            <div className="bg-surface border border-border p-4 rounded-xl text-sm text-text-3">
-              <strong>{value} {from}</strong> = <strong className="text-blue">{fmtNum(result)} {to}</strong>
+            <div className="bg-surface border border-border p-4 rounded-xl text-sm text-text-3 tabular-nums" aria-live="polite">
+              <strong>{value} {from}</strong> = <strong className="text-primary">{fmtNum(result)} {to}</strong>
             </div>
           )}
         </div>
       }
       output={
         <div className="overflow-x-auto rounded-xl border border-border h-full">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm tabular-nums">
             <thead>
               <tr className="bg-surface border-b border-border">
                 <th className="px-4 py-3 text-left font-bold text-text-3">Unit</th>
@@ -225,7 +220,7 @@ export default function UnitConverterClient() {
                   return (
                     <tr key={k} className="border-b border-border/50 hover:bg-surface">
                       <td className="px-4 py-3 text-text-2">{category.units[k]!.label || k}</td>
-                      <td className="px-4 py-3 text-right text-text-4 font-bold">—</td>
+                      <td className="px-4 py-3 text-right text-text-muted font-bold">—</td>
                     </tr>
                   );
                 }
@@ -237,14 +232,16 @@ export default function UnitConverterClient() {
                   <tr
                     key={k}
                     className={`border-b border-border/50 transition-colors group ${
-                      k === to ? "bg-blue/5 font-bold" : "hover:bg-surface"
+                      k === to ? "bg-primary/5 font-bold" : "hover:bg-surface"
                     }`}
                   >
                     <td className="px-4 py-3 text-text-2">{category.units[k]!.label || k}</td>
-                    <td className={`px-4 py-3 text-right font-bold flex items-center justify-end gap-2 ${k === to ? "text-blue" : "text-text"}`}>
-                      <span>{displayVal}</span>
-                      <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-                        <CopyButton text={displayVal} />
+                    <td className={`px-4 py-3 text-right font-bold ${k === to ? "text-primary" : "text-text"}`}>
+                      <div className="flex items-center justify-end gap-2">
+                        <span>{displayVal}</span>
+                        <div className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+                          <CopyButton text={displayVal} />
+                        </div>
                       </div>
                     </td>
                   </tr>

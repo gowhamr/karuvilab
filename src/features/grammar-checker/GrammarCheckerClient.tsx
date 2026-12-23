@@ -51,12 +51,12 @@ const GrammarDecorations = Extension.create({
 
 const SAMPLE_TEXT = `In order to understand the results, a very big experiment was conducted by our team. She are going to the store to buy an book yesterday, but the the traffic was literally terrible. It is important to note that good research has the ability to help many people on a daily basis.`;
 
-function textOffsetToPos(doc: any, offset: number): number {
+function textOffsetToPos(doc: Parameters<typeof DecorationSet.create>[0], offset: number): number {
   let currentOffset = 0;
   let targetPos = 1;
   let found = false;
 
-  doc.descendants((node: any, pos: number) => {
+  doc.descendants((node, pos) => {
     if (found) return false;
     if (node.isText) {
       const nodeLength = node.text?.length || 0;
@@ -75,29 +75,56 @@ function textOffsetToPos(doc: any, offset: number): number {
   return Math.min(Math.max(1, targetPos), doc.content.size);
 }
 
+interface GrammarIssue {
+  id: string;
+  message: string;
+  replacements?: string[];
+  offset: number;
+  length: number;
+  type: 'spelling' | 'grammar' | 'style' | 'readability';
+}
+
+interface GrammarStats {
+  words: number;
+  characters: number;
+  sentences: number;
+  paragraphs: number;
+  readabilityScore: number;
+  readabilityGrade: string;
+  readingTimeMs: number;
+  avgSentenceLength: number;
+  uniqueWords: number;
+}
+
 export default function GrammarCheckerClient() {
   const { toast } = useToast();
   const [text, setText] = useState('');
-  const [errors, setErrors] = useState<any[]>([]);
+  const [errors, setErrors] = useState<GrammarIssue[]>([]);
   const [selectedErrorId, setSelectedErrorId] = useState<string | null>(null);
-  const [stats, setStats] = useState({ 
-    words: 0, 
-    characters: 0, 
-    sentences: 0, 
-    paragraphs: 0, 
-    readabilityScore: 0, 
-    readabilityGrade: 'Easy (Grade 5-6)', 
-    readingTimeMs: 0, 
-    avgSentenceLength: 0, 
-    uniqueWords: 0 
+  const [stats, setStats] = useState<GrammarStats>({
+    words: 0,
+    characters: 0,
+    sentences: 0,
+    paragraphs: 0,
+    readabilityScore: 0,
+    readabilityGrade: 'Easy (Grade 5-6)',
+    readingTimeMs: 0,
+    avgSentenceLength: 0,
+    uniqueWords: 0
   });
   const [isProcessing, setIsProcessing] = useState(false);
   const [activeFilter, setActiveFilter] = useState<'all' | 'spelling' | 'grammar' | 'style' | 'readability'>('all');
   const [showDictionary, setShowDictionary] = useState(false);
-  
-  const debounceTimer = useRef<NodeJS.Timeout | null>(null);
+
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortController = useRef<AbortController | null>(null);
-  
+
+  useEffect(() => {
+    return () => {
+      abortController.current?.abort();
+    };
+  }, []);
+
   const ignoredWords = useGrammarStore(s => s.ignoredWords);
   const addIgnoredWord = useGrammarStore(s => s.addIgnoredWord);
   const removeIgnoredWord = useGrammarStore(s => s.removeIgnoredWord);
@@ -114,7 +141,7 @@ export default function GrammarCheckerClient() {
     ],
     content: '',
     onUpdate: ({ editor }) => {
-      setText(editor.getText());
+      setText(editor.getText({ blockSeparator: '\n' }));
     },
     editorProps: {
       attributes: {
@@ -162,35 +189,35 @@ export default function GrammarCheckerClient() {
       
       if (editor) {
         const decos: Decoration[] = [];
-        (res.errors || []).forEach((err: any) => {
+        (res.errors || []).forEach((err: GrammarIssue) => {
           let className = 'border-b-2 border-dotted cursor-pointer transition-colors ';
-          if (err.type === 'spelling') className += 'border-red-500 bg-red-500/10 text-red-400';
-          else if (err.type === 'grammar') className += 'border-blue-500 bg-blue-500/10 text-blue-400';
-          else if (err.type === 'readability') className += 'border-amber-500 bg-amber-500/10 text-amber-400';
-          else className += 'border-purple-500 bg-purple-500/10 text-purple-400';
+          if (err.type === 'spelling') className += 'border-error bg-error/10 text-error';
+          else if (err.type === 'grammar') className += 'border-primary bg-primary/10 text-primary';
+          else if (err.type === 'readability') className += 'border-warning bg-warning/10 text-text';
+          else className += 'border-secondary bg-secondary/10 text-secondary';
 
           try {
             const startPos = textOffsetToPos(editor.state.doc, err.offset);
             const endPos = textOffsetToPos(editor.state.doc, err.offset + err.length);
             const docSize = editor.state.doc.content.size;
             if (startPos > 0 && endPos <= docSize && startPos < endPos) {
-              decos.push(Decoration.inline(startPos, endPos, { 
-                class: className, 
+              decos.push(Decoration.inline(startPos, endPos, {
+                class: className,
                 title: err.message,
-                'data-error-id': err.id 
+                'data-error-id': err.id
               }));
             }
-          } catch (e) {
+          } catch {
             // Ignore position calculation race conditions
           }
         });
-        
+
         const decorationSet = DecorationSet.create(editor.state.doc, decos);
         editor.view.dispatch(editor.view.state.tr.setMeta(GrammarPluginKey, { decorations: decorationSet }));
       }
-    } catch (e: any) {
-      if (e.message !== 'Task cancelled') {
-        logger.error("Grammar check failed", e);
+    } catch (e: unknown) {
+      if (!(e instanceof Error && e.message === 'Task cancelled')) {
+        logger.error("Grammar check failed", { error: String(e) });
       }
     } finally {
       setIsProcessing(false);
@@ -207,7 +234,7 @@ export default function GrammarCheckerClient() {
     };
   }, [text, checkText, ignoredWords, tone]);
 
-  const applyFix = useCallback((err: any, replacement: string) => {
+  const applyFix = useCallback((err: GrammarIssue, replacement: string) => {
     if (!editor) return;
     if (isProcessing) {
       toast("Please wait for grammar check to finish before applying fixes", "info");
@@ -220,11 +247,9 @@ export default function GrammarCheckerClient() {
         .deleteRange({ from: fromPos, to: toPos })
         .insertContent(replacement)
         .run();
-      
-      const newText = editor.getText();
-      setText(newText);
+
       toast(`Applied fix: "${replacement}"`, 'success');
-    } catch (e) {
+    } catch {
       toast("Could not apply fix automatically", "error");
     }
   }, [editor, toast, isProcessing]);
@@ -235,37 +260,46 @@ export default function GrammarCheckerClient() {
       toast("Please wait for grammar check to finish before applying fixes", "info");
       return;
     }
-    
-    const fixableErrors = [...errors]
-      .filter(err => err.replacements && err.replacements.length > 0)
-      .sort((a, b) => b.offset - a.offset); // Apply from end to start
 
-    if (fixableErrors.length === 0) {
+    const descending = [...errors]
+      .filter(err => err.replacements && err.replacements.length > 0)
+      .sort((a, b) => b.offset - a.offset);
+
+    const nonOverlapping: GrammarIssue[] = [];
+    let minBoundary = Infinity;
+    for (const err of descending) {
+      if (err.offset + err.length <= minBoundary) {
+        nonOverlapping.push(err);
+        minBoundary = err.offset;
+      }
+    }
+
+    if (nonOverlapping.length === 0) {
       toast("No automatic replacements available", "info");
       return;
     }
 
     try {
       let chain = editor.chain().focus();
-      fixableErrors.forEach(err => {
+      nonOverlapping.forEach(err => {
+        const firstReplacement = err.replacements?.[0];
+        if (!firstReplacement) return;
         const fromPos = textOffsetToPos(editor.state.doc, err.offset);
         const toPos = textOffsetToPos(editor.state.doc, err.offset + err.length);
         chain = chain
           .deleteRange({ from: fromPos, to: toPos })
-          .insertContent(err.replacements[0]);
+          .insertContent(firstReplacement);
       });
       chain.run();
-      const newText = editor.getText();
-      setText(newText);
-      toast(`Auto-fixed ${fixableErrors.length} issues!`, 'success');
-    } catch (e) {
+      toast(`Auto-fixed ${nonOverlapping.length} issues!`, 'success');
+    } catch {
       toast("Failed to apply all fixes", "error");
     }
   }, [editor, errors, toast, isProcessing]);
 
   const handleCopy = useCallback(() => {
     if (editor) {
-      const content = editor.getText();
+      const content = editor.getText({ blockSeparator: '\n' });
       if (!content.trim()) {
         toast("No text to copy", "info");
         return;
@@ -277,7 +311,7 @@ export default function GrammarCheckerClient() {
 
   const handleDownload = useCallback(() => {
     if (editor) {
-      const content = editor.getText();
+      const content = editor.getText({ blockSeparator: '\n' });
       if (!content.trim()) {
         toast("No text to download", "info");
         return;
@@ -331,13 +365,14 @@ export default function GrammarCheckerClient() {
           <div className="flex flex-wrap items-center justify-between gap-3 bg-surface border border-border rounded-2xl p-3 sm:px-4 shadow-xs">
             <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
               {/* Tone Selection Pill */}
-              <div className="flex items-center gap-1.5 bg-surface-2 border border-border rounded-xl px-2.5 py-1.5 text-xs font-semibold text-text">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-blue" />
-                <span className="text-text-muted hidden sm:inline">Tone:</span>
+              <div className="flex items-center gap-1.5 bg-elevated border border-border rounded-xl px-2.5 py-1.5 text-xs font-semibold text-text">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                <label htmlFor="grammar-tone-select" className="text-text-3 hidden sm:inline">Tone:</label>
                 <select
+                  id="grammar-tone-select"
                   value={tone}
                   onChange={(e) => setTone(e.target.value as ToneSetting)}
-                  className="bg-transparent border-none text-xs font-bold text-text outline-none focus-visible:ring-2 focus-visible:ring-blue focus-visible:rounded-md cursor-pointer pr-1"
+                  className="bg-transparent border-none text-xs font-bold text-text outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:rounded-md cursor-pointer pr-1"
                   aria-label="Writing Tone"
                 >
                   <option value="standard" className="bg-surface text-text">Standard</option>
@@ -348,20 +383,20 @@ export default function GrammarCheckerClient() {
               </div>
 
               {/* Status Indicator */}
-              <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-xl bg-surface-2 border border-border text-text-muted">
+              <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-xl bg-elevated border border-border text-text-3">
                 {isProcessing ? (
                   <>
-                    <RefreshCw className="w-3.5 h-3.5 text-blue animate-spin" />
-                    <span className="text-blue font-bold">Checking...</span>
+                    <RefreshCw className="w-3.5 h-3.5 text-primary animate-spin" aria-hidden="true" />
+                    <span className="text-primary font-bold">Checking...</span>
                   </>
                 ) : errors.length > 0 ? (
                   <>
-                    <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                    <div className="w-2 h-2 rounded-full bg-warning motion-safe:animate-pulse" />
                     <span>{errors.length} {errors.length === 1 ? 'issue' : 'issues'}</span>
                   </>
                 ) : text.trim() ? (
                   <>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-success" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-success" aria-hidden="true" />
                     <span className="text-success font-bold">Clear</span>
                   </>
                 ) : (
@@ -466,17 +501,17 @@ export default function GrammarCheckerClient() {
                   {ignoredWords.map((word) => (
                     <span 
                       key={word} 
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-2 border border-border text-xs font-mono text-text"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-elevated border border-border text-xs font-mono text-text"
                     >
                       {word}
                       <button
                         type="button"
                         onClick={() => removeIgnoredWord(word)}
-                        className="text-red-400 hover:text-red-300 font-bold p-0.5 rounded hover:bg-red-500/10 cursor-pointer"
+                        className="text-error hover:opacity-80 font-bold p-1 rounded hover:bg-error/10 cursor-pointer"
                         title={`Remove "${word}" from dictionary`}
                         aria-label={`Remove "${word}" from dictionary`}
                       >
-                        <X className="w-3 h-3" />
+                        <X className="w-3 h-3" aria-hidden="true" />
                       </button>
                     </span>
                   ))}
@@ -506,39 +541,41 @@ export default function GrammarCheckerClient() {
                 <button
                   type="button"
                   onClick={applyAllFixes}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue hover:bg-blue/90 text-white text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
+                  className="min-h-11 flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-light-text text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
                 >
-                  <Zap className="w-3.5 h-3.5" />
+                  <Zap className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Fix All ({fixableCount})</span>
                 </button>
               )}
             </div>
 
             {/* Filter Tabs */}
-            <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
-              {[
+            <div role="tablist" aria-label="Suggestion categories" className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              {([
                 { id: 'all', label: 'All', count: errors.length },
                 { id: 'spelling', label: 'Spelling', count: spellingErrors },
                 { id: 'grammar', label: 'Grammar', count: grammarErrors },
                 { id: 'style', label: 'Style', count: styleErrors },
                 { id: 'readability', label: 'Clarity', count: readabilityErrors }
-              ].map(tab => (
+              ] as const).map(tab => (
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveFilter(tab.id as any)}
+                  role="tab"
+                  aria-selected={activeFilter === tab.id}
+                  onClick={() => setActiveFilter(tab.id)}
                   className={cn(
-                    "px-3 py-1 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5",
+                    "min-h-11 px-3 py-1 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5",
                     activeFilter === tab.id
-                      ? "bg-blue text-white shadow-xs"
-                      : "bg-surface-2 text-text-muted hover:text-text border border-border"
+                      ? "bg-primary text-light-text shadow-xs"
+                      : "bg-elevated text-text-3 hover:text-text border border-border"
                   )}
                 >
                   <span>{tab.label}</span>
                   {tab.count > 0 && (
                     <span className={cn(
                       "text-tiny px-1.5 py-0.2 rounded-full font-mono",
-                      activeFilter === tab.id ? "bg-white/20 text-white" : "bg-bg text-text-muted"
+                      activeFilter === tab.id ? "bg-light-text/20 text-light-text" : "bg-bg text-text-3"
                     )}>
                       {tab.count}
                     </span>
@@ -549,21 +586,34 @@ export default function GrammarCheckerClient() {
 
             {/* Readability & Quality Meter */}
             {text.trim() && (
-              <div className="p-3 bg-surface-2 border border-border rounded-2xl space-y-2">
+              <div className="p-3 bg-elevated border border-border rounded-2xl space-y-2">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-text-muted">Readability Score</span>
+                  <span className="font-bold text-text-3">Readability Score</span>
                   <span className="font-bold text-text font-mono">{stats.readabilityScore}/100</span>
                 </div>
-                <div className="w-full h-2 bg-bg border border-border/50 rounded-full overflow-hidden">
-                  <div 
-                    className={cn(
-                      "h-full rounded-full transition-all duration-300",
-                      stats.readabilityScore >= 60 ? "bg-success" :
-                      stats.readabilityScore >= 40 ? "bg-amber-500" : "bg-error"
-                    )}
-                    style={{ width: `${Math.max(5, stats.readabilityScore)}%` }}
+                <svg
+                  viewBox="0 0 100 8"
+                  preserveAspectRatio="none"
+                  className="w-full h-2 bg-bg border border-border/50 rounded-full overflow-hidden"
+                  role="meter"
+                  aria-valuenow={stats.readabilityScore}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Flesch readability score"
+                >
+                  <rect x="0" y="0" width="100" height="8" rx="4" fill="var(--bg)" />
+                  <rect
+                    x="0"
+                    y="0"
+                    width={Math.max(5, Math.min(100, stats.readabilityScore))}
+                    height="8"
+                    rx="4"
+                    fill={
+                      stats.readabilityScore >= 60 ? "var(--success)" :
+                      stats.readabilityScore >= 40 ? "var(--warning)" : "var(--error)"
+                    }
                   />
-                </div>
+                </svg>
               </div>
             )}
           </div>
@@ -573,13 +623,13 @@ export default function GrammarCheckerClient() {
             {filteredErrors.length === 0 ? (
               <div className="bg-surface border border-border rounded-3xl p-8 text-center space-y-3 shadow-xs">
                 <div className="w-12 h-12 rounded-2xl bg-success/10 text-success flex items-center justify-center mx-auto">
-                  <CheckCircle2 className="w-6 h-6" />
+                  <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
                 </div>
                 <div className="space-y-1">
                   <h3 className="text-sm font-black text-text">
                     {text.trim() ? "Your writing looks clean!" : "Waiting for text input"}
                   </h3>
-                  <p className="text-xs text-text-muted max-w-xs mx-auto leading-relaxed">
+                  <p className="text-xs text-text-3 max-w-xs mx-auto leading-relaxed">
                     {text.trim() 
                       ? (activeFilter === 'all' ? "No grammar, spelling, or style issues found." : `No ${activeFilter} issues found.`)
                       : "Type, paste, or click 'Sample Text' to analyze grammar and readability in real-time."
@@ -593,38 +643,42 @@ export default function GrammarCheckerClient() {
                 const isSelected = selectedErrorId === err.id;
 
                 return (
-                  <button 
-                    type="button"
+                  <article
                     key={err.id || i}
-                    onClick={() => setSelectedErrorId(err.id)}
                     className={cn(
-                      "w-full text-left p-4 bg-surface border rounded-2xl transition-all shadow-xs space-y-3 cursor-pointer focus-visible:ring-2 focus-visible:ring-blue focus-visible:outline-none",
-                      isSelected ? "border-blue ring-2 ring-blue/20 bg-blue/[0.02]" : "border-border hover:border-blue/40"
+                      "w-full text-left p-4 bg-surface border rounded-2xl transition-all shadow-xs space-y-3",
+                      isSelected ? "border-primary ring-2 ring-primary/20 bg-primary/[0.02]" : "border-border hover:border-primary/40"
                     )}
                   >
-                    {/* Error Header Badge + Context */}
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={cn(
-                        "text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md",
-                        err.type === 'spelling' ? "bg-red-500/15 text-red-500 border border-red-500/20" :
-                        err.type === 'grammar' ? "bg-blue/15 text-blue border border-blue/20" :
-                        err.type === 'readability' ? "bg-amber-500/15 text-amber-500 border border-amber-500/20" :
-                        "bg-purple-500/15 text-purple-500 border border-purple-500/20"
-                      )}>
-                        {err.type}
-                      </span>
-
-                      {errorSnippet && (
-                        <span className="text-xs font-mono font-bold text-text-muted line-through opacity-75 truncate max-w-[150px]">
-                          {errorSnippet}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedErrorId(err.id)}
+                      className="w-full text-left space-y-2.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none rounded-lg"
+                    >
+                      {/* Error Header Badge + Context */}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={cn(
+                          "text-tiny font-black uppercase tracking-wider px-2 py-0.5 rounded-md",
+                          err.type === 'spelling' ? "bg-error/15 text-error border border-error/20" :
+                          err.type === 'grammar' ? "bg-primary/15 text-primary border border-primary/20" :
+                          err.type === 'readability' ? "bg-warning/15 text-text border border-warning/30" :
+                          "bg-secondary/15 text-secondary border border-secondary/20"
+                        )}>
+                          {err.type}
                         </span>
-                      )}
-                    </div>
 
-                    {/* Explanation Message */}
-                    <p className="text-xs text-text leading-relaxed font-medium">
-                      {err.message}
-                    </p>
+                        {errorSnippet && (
+                          <span className="text-xs font-mono font-bold text-text-3 line-through opacity-75 truncate max-w-[150px]">
+                            {errorSnippet}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Explanation Message */}
+                      <p className="text-xs text-text leading-relaxed font-medium">
+                        {err.message}
+                      </p>
+                    </button>
 
                     {/* 1-Click Fix Suggestions & Ignore Option */}
                     <div className="flex flex-wrap items-center gap-1.5 pt-1">
@@ -633,13 +687,10 @@ export default function GrammarCheckerClient() {
                           <button
                             key={rIdx}
                             type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              applyFix(err, replacement);
-                            }}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue/10 hover:bg-blue text-blue hover:text-white border border-blue/20 text-xs font-bold transition-all active:scale-95 cursor-pointer"
+                            onClick={() => applyFix(err, replacement)}
+                            className="min-h-11 flex items-center gap-1 px-3 py-1.5 rounded-xl bg-primary/10 hover:bg-primary text-primary hover:text-light-text border border-primary/20 text-xs font-bold transition-all active:scale-95 cursor-pointer"
                           >
-                            <Check className="w-3.5 h-3.5" />
+                            <Check className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Fix: <strong>{replacement}</strong></span>
                           </button>
                         ))
@@ -648,18 +699,17 @@ export default function GrammarCheckerClient() {
                       {err.type === 'spelling' && errorSnippet && (
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
+                          onClick={() => {
                             addIgnoredWord(errorSnippet);
                             toast(`Added "${errorSnippet}" to personal dictionary`, 'info');
                           }}
-                          className="px-2.5 py-1.5 rounded-xl bg-surface-2 hover:bg-surface border border-border text-xs font-medium text-text-muted hover:text-text transition-all cursor-pointer"
+                          className="min-h-11 px-3 py-1.5 rounded-xl bg-elevated hover:bg-hover border border-border text-xs font-medium text-text-3 hover:text-text transition-all cursor-pointer"
                         >
                           Ignore
                         </button>
                       )}
                     </div>
-                  </button>
+                  </article>
                 );
               })
             )}

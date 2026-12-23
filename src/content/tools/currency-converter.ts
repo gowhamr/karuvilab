@@ -2,7 +2,7 @@ import { ToolContent } from '../../registry/types';
 
 export const currencyConverter: ToolContent = {
   detailedDescription: `
-<p>The Currency Converter is a real-time financial utility that allows you to calculate exchange values between global currencies instantly. Whether you are a traveler planning a budget, an e-commerce business owner seting international prices, or a freelancer receiving payments from overseas, this tool provides the accurate data you need for informed decision-making.</p>
+<p>The Currency Converter is a real-time financial utility that allows you to calculate exchange values between global currencies instantly. Whether you are a traveler planning a budget, an e-commerce business owner setting international prices, or a freelancer receiving payments from overseas, this tool provides the accurate data you need for informed decision-making.</p>
 
 <p>Our converter supports a vast array of global currencies, including major ones like USD, EUR, GBP, and JPY, as well as dozens of others. We prioritize data freshness while maintaining KaruviLab's local-first philosophy. Once the latest rates are fetched, all calculations happen instantly on your device. This means you can keep the tool open and perform multiple conversions without constantly refreshing or using extra bandwidth.</p>
 

@@ -61,17 +61,22 @@ export function MermaidModal({ svg, source, isOpen, onClose }: MermaidModalProps
 
   return (
     <div
-      className="fixed inset-0 z-modal bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-6"
+      className="fixed inset-0 z-modal bg-bg/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="Mermaid Diagram Viewer"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          onClose();
-        }
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose();
       }}
     >
-      <div className="bg-surface border border-border rounded-2xl sm:rounded-3xl w-full max-w-5xl h-[90vh] sm:h-[85vh] flex flex-col overflow-hidden shadow-2xl animate-scale-in">
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Close diagram viewer"
+        className="absolute inset-0 w-full h-full cursor-default"
+        onClick={onClose}
+      />
+      <div className="relative bg-surface border border-border rounded-2xl sm:rounded-3xl w-full max-w-5xl h-[90vh] sm:h-[85vh] flex flex-col overflow-hidden shadow-2xl">
         {/* Header */}
         <div className="px-3 sm:px-6 py-2.5 sm:py-4 border-b border-border bg-bg/50 flex items-center justify-between gap-2 shrink-0 max-w-full min-w-0">
           <div className="flex items-center gap-2 min-w-0">

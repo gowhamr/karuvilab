@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const dataCalculator: ToolEntry = {
   "id": "data-calculator",
   "name": "Data Calculator",
-  "desc": "Units, transfer time, cost, & hashes",
+  "desc": "Convert SI/IEC data units, estimate network transfer times and cloud storage costs, and compute local file checksums privately in your browser.",
   "href": "/calculators/data-calculator/",
   "category": "calculators",
   "subCategory": "Math & Units",

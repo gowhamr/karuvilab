@@ -1,13 +1,16 @@
+
 {
   "general": {
-    "planMode": true,
-    "autoApprove": false,
+    "planMode": false,
+    "autoApprove": true,
     "verbose": false
   },
   "context": {
     "fileName": [
       "GEMINI.md",
-      "MEMORY.md"
+      "MEMORY.md",
+      "AGENTS.md",
+      "CONTRIBUTING.md"
     ],
     "fileFiltering": {
       "respectGitIgnore": true,
@@ -17,7 +20,9 @@
         ".next/**",
         "dist/**",
         "public/icons/**",
-        "package-lock.json"
+        "package-lock.json",
+        "coverage/**",
+        ".git/**"
       ]
     }
   },
@@ -38,7 +43,8 @@
     "auto_approve": [
       "npm run typecheck",
       "npm run lint",
-      "npm run build --dry-run",
+      "npm test",
+      "npm run build",
       "ls",
       "cat",
       "head",
@@ -48,6 +54,14 @@
     ],
     "manual_confirm": [
       "git push",
+      "git reset --hard",
+      "git clean",
+      "git commit",
+      "git merge",
+      "git rebase",
+      "npm install",
+      "npm uninstall",
+      "npm update",
       "npm run deploy",
       "rm -rf",
       "chmod"
@@ -55,17 +69,18 @@
   },
   "project": {
     "name": "KaruviLab (KV)",
-    "description": "Browser-Native Local-First Productivity Platform",
+    "description": "Privacy-First Browser-Native Local-First Productivity Platform",
     "manifesto": [
-      "KL-01: No raw URL.createObjectURL",
-      "KL-02: Worker concurrency max 4 (desktop) / 2 (mobile)",
+      "KL-01: No raw URL.createObjectURL outside blob manager",
+      "KL-02: Worker concurrency max 3 desktop / 2 mobile",
       "KL-03: Suspense boundaries for all dynamic imports",
       "KL-04: postMessage origin validation",
-      "KL-05: AbortSignal propagation everywhere",
+      "KL-05: AbortSignal propagation",
       "KL-06: Store-owned Blob URLs only",
       "PERF-01: No synchronous heavy computation on main thread",
       "PERF-02: Transferable objects for ArrayBuffers",
-      "PERF-03: Main-thread responsiveness (60fps)"
+      "PERF-03: Main-thread responsiveness"
     ]
   }
 }
+

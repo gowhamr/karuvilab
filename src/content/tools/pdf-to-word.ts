@@ -2,54 +2,74 @@ import { ToolContent } from '../../registry/types';
 
 export const pdfToWordContent: ToolContent = {
   detailedDescription: `
-<p>The PDF to Word Converter is a sophisticated, browser-native utility designed to bridge the gap between static documents and editable content. PDFs are excellent for sharing and preserving formatting, but they can be notoriously difficult to edit without specialized software. Our tool provides a seamless solution for students, researchers, and business professionals who need to extract text and maintain layout from PDF files for further refinement in Microsoft Word or other word processors. By converting your PDF documents into the widely used .docx or .doc formats, we empower you to modify text, update tables, and reorganize content without the hassle of manual retyping.</p>
+<p>The <strong>PDF to Word</strong> converter extracts selectable text lines directly from text-based PDF documents and packages them into editable <code>.docx</code> Word files inside your browser. Sensitive resumes, research papers, and business drafts remain strictly on your device.</p>
 
-<p>Privacy and security are at the heart of our PDF to Word converter. Unlike traditional online converters that require you to upload your sensitive documents to their servers, KaruviLab uses a local-first architecture. This means your files are processed entirely within your browser's memory. Your confidential reports, personal academic papers, and private contracts never leave your device, ensuring total data sovereignty. Our tool leverages advanced parsing technology to accurately identify text blocks and basic formatting, providing a clean starting point for your editing tasks. Whether you are dealing with a single-page memo or a multi-page report, our converter offers a fast, secure, and user-friendly experience that respects your privacy and enhances your productivity.</p>
+<p>Under the hood, a background Web Worker uses <code>PDF.js</code> coordinate grouping to reconstruct reading lines across every page and assembles standard Office Open XML paragraphs using <code>docx</code>. If a PDF contains scanned images without an embedded Unicode text layer, the tool notifies you cleanly rather than generating an empty Word document.</p>
+
+<h3>Key Engineering Behavior</h3>
+<ul>
+  <li><strong>Plain Paragraph Reconstruction:</strong> Preserves text content and clean per-page section breaks inside Word without transmitting raw bytes externally.</li>
+  <li><strong>Copy Text or Export .docx:</strong> Review extracted text immediately in the browser, copy it to clipboard, or download a formatted <code>.docx</code> file.</li>
+</ul>
 `,
   howTo: [
-    "Select the PDF file you wish to convert by clicking the 'Upload PDF' button or dragging and dropping the file.",
-    "Review the file details to ensure you have selected the correct document.",
-    "Click the 'Convert to Word' button to initiate the local transformation process.",
-    "Wait a few seconds for the tool to parse the document and generate the editable file.",
-    "Click the 'Download Word Document' button to save the converted .docx file to your computer.",
+    "Select a text-based PDF file using the drop zone.",
+    "Click Extract PDF Text to run coordinate-based text extraction inside a local Web Worker.",
+    "Review the extracted page count and inspect the text preview box for accuracy.",
+    "Copy the extracted text directly or click Download .docx to build and save a Word document.",
   ],
   examples: [
     {
-      input: "Academic Paper (PDF)",
-      output: "Editable Word Doc (.docx)",
-      description: "Converting a research paper to update citations and add new findings in a familiar Word environment.",
+      label: "Edit an Old Resume",
+      input: "2-page text-based Resume.pdf",
+      output: "Editable Resume.docx with clean paragraphs per page",
+      description: "Recovers text quickly when the original Word draft is lost.",
     },
     {
-      input: "Business Invoice (PDF)",
-      output: "Word Document",
-      description: "Extracting data from an old invoice to create a new template for future use.",
+      label: "Extract Clauses from a Policy Draft",
+      input: "12-page compliance policy PDF",
+      output: "Plain-text review in browser + downloadable .docx",
+      description: "Extracts sections locally without risking leakage on cloud converters.",
     },
     {
-      input: "Resume/CV (PDF)",
-      output: "Editable Word File",
-      description: "Updating an old resume saved as a PDF to add recent work experience and skills.",
+      label: "Detect Scanned Image PDFs Safely",
+      input: "Camera-scanned paper receipt PDF (no text layer)",
+      output: "Explicit alert explaining no embedded text layer was found",
+      description: "Prevents silently downloading blank documents when OCR is required.",
     },
   ],
   faq: [
     {
-      question: "Is this PDF to Word converter free?",
-      answer: "Yes, our converter is completely free to use with no hidden fees or subscription requirements.",
+      question: "Is this PDF to Word converter free and unlimited?",
+      answer: "Yes. Extraction runs locally in your browser with no account, watermark, or file-count cap.",
     },
     {
       question: "Does it work offline?",
-      answer: "Yes, once the page is fully loaded, the conversion process happens locally on your device without needing an internet connection.",
+      answer: "Yes. Once loaded, PDF parsing and .docx packaging happen offline using local browser workers.",
     },
     {
-      question: "Are my private documents uploaded to your server?",
-      answer: "No. We follow a strict zero-upload policy. Your files stay on your device and are never sent to our servers.",
+      question: "Are complex tables, embedded fonts, and multi-column styles preserved verbatim?",
+      answer: "No. This lightweight converter reconstructs text lines and page sections into clean editable paragraphs; intricate magazine layouts or styled tables will simplify to plain paragraphs.",
     },
     {
-      question: "What file formats are supported?",
-      answer: "The tool accepts PDF files as input and provides downloadable .docx files compatible with Microsoft Word and other word processors.",
+      question: "Can I convert scanned image-only PDFs with this tool?",
+      answer: "Only PDFs with an embedded Unicode text layer yield editable text. Scanned image-only PDFs do not run through an OCR engine here and trigger an explicit warning instead.",
     },
     {
-      question: "Can I convert scanned PDFs?",
-      answer: "Currently, our tool works best with text-based PDFs. Scanned PDFs (images of text) may require OCR technology which is being planned for future updates.",
+      question: "Do my documents leave my computer?",
+      answer: "Never. Extraction and OOXML .docx assembly stay 100% inside browser memory.",
     },
   ],
+  useCases: [
+    "Recovering editable copy from text-based reports when source files are misplaced.",
+    "Copying clean multi-page PDF text into Word with zero server exposure.",
+    "Checking whether a PDF contains real selectable text versus an un-OCRed scan.",
+  ],
+  commonErrors: [
+    {
+      error: "No Selectable Text Layer Found",
+      fix: "If the PDF came from a scanner or screenshot with no OCR text layer, extract images with PDF to Image and run a dedicated OCR utility first.",
+    },
+  ],
+  alternatives: ["Word to PDF", "PDF to Image", "PDF to Text"],
 };

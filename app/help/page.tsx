@@ -4,8 +4,11 @@ import { BookOpen, AlertTriangle, Lightbulb, HelpCircle, Terminal, CheckCircle2,
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/Accordion";
 
 export const metadata: Metadata = {
-  title: "Documentation & Tutorials | KaruviLab",
+  title: "Documentation & Tutorials",
   description: "Comprehensive documentation, tutorials, practical examples, and troubleshooting for KaruviLab tools.",
+  alternates: {
+    canonical: "https://karuvilab.com/help/",
+  },
 };
 
 const TROUBLESHOOTING = [

@@ -101,24 +101,68 @@ A DevOps engineer deploys a new web server, but users see a massive red warning 
 
 `,
   howTo: [
-    "**Step 1:** Open your certificate file (.pem, .crt, .cer) in a text editor.",
-    "**Step 2:** Copy the contents, including the BEGIN and END lines.",
-    "**Step 3:** Paste the text into the Viewer input field.",
-    "**Step 4:** The tool will decode the ASN.1 structure and display all critical metadata."
+    "Open your certificate file (.pem, .crt, or .cer) or export PEM text from OpenSSL / browser DevTools.",
+    "Paste the PEM block (including BEGIN/END headers) or raw Base64 certificate data into the input field.",
+    "Click Decode X.509 Certificate to inspect ASN.1 DER structure locally.",
+    "Review Certificate Version, Validity Status, Subject, Issuer, Public Key Algorithm/Size, SHA-256 Fingerprint, and v3 Extensions.",
   ],
   faq: [
     {
-      question: "Is this tool secure?",
-      answer: "Yes. Certificates are public documents by definition. However, parsing happens entirely locally in your browser, so nothing is ever logged to a server."
-    }
+      question: "What does the X.509 Certificate Viewer check automatically?",
+      answer: "It decodes ASN.1 fields (version, Subject, Issuer, Not Before, Not After, Signature Algorithm, Public Key algorithm/size, v3 extensions), evaluates validity against current system time, and computes the exact DER SHA-256 fingerprint.",
+    },
+    {
+      question: "Does this viewer validate trust chains against OS Root CAs?",
+      answer: "No. Root trust chain verification requires OS/browser CA trust stores; this tool inspects leaf or intermediate certificate ASN.1 contents, validity timestamps, and fingerprints locally.",
+    },
+    {
+      question: "Can I paste Base64 certificate text without BEGIN/END CERTIFICATE headers?",
+      answer: "Yes. Both standard PEM blocks and raw DER Base64 strings parse cleanly.",
+    },
+    {
+      question: "Why might a certificate show Not Yet Valid or Expired?",
+      answer: "The viewer compares parsed Not Before and Not After dates against your device clock and flags expired or future-dated certificates immediately.",
+    },
+    {
+      question: "Are internal corporate TLS certificates sent to any server?",
+      answer: "No. ASN.1 parsing and SHA-256 fingerprinting execute strictly in local browser memory and workers.",
+    },
   ],
-  useCases: [],
-  examples: [],
+  useCases: [
+    "Checking SSL/TLS certificate expiration dates and SAN extensions before renewal outages.",
+    "Verifying SHA-256 certificate fingerprints when configuring mutual TLS (mTLS) or webhook pinning.",
+    "Comparing Subject and Issuer fields quickly to identify self-signed certificates.",
+    "Inspecting critical X.509 v3 Basic Constraints and Key Usage extensions offline.",
+  ],
+  examples: [
+    {
+      label: "Inspecting a Production TLS Leaf PEM",
+      input: "Paste PEM block starting with -----BEGIN CERTIFICATE-----",
+      output: "Displays v3 version, SAN domains, Subject/Issuer DNs, Within Validity Period badge, and SHA-256 fingerprint",
+      description: "Full offline certificate triage during HTTPS deployment checks.",
+    },
+    {
+      label: "Identifying Expired Dev Certificate",
+      input: "Paste archived self-signed test cert whose Valid Until timestamp is in the past",
+      output: "Flags Expired status badge clearly beside Issuer and Validity dates",
+      description: "Quickly confirms why local dev servers fail browser TLS validation.",
+    },
+    {
+      label: "Extracting mTLS SHA-256 Thumbprint",
+      input: "Paste client cert PEM and click Copy next to SHA-256 Fingerprint",
+      output: "Colon-separated uppercase 32-byte SHA-256 fingerprint string",
+      description: "Matches exact OpenSSL x509 -fingerprint -sha256 output.",
+    },
+  ],
   commonErrors: [
     {
-      error: "Invalid ASN.1 Data",
-      fix: "Ensure you are pasting the Certificate and not the Private Key or a CSR. Check that the PEM headers are fully intact."
-    }
+      error: "Pasting a Private Key or CSR Instead of an X.509 Certificate",
+      fix: "Ensure your PEM contains a signed certificate (BEGIN CERTIFICATE), not a PRIVATE KEY or CERTIFICATE REQUEST—use PEM Inspector for generic PEM blocks.",
+    },
+    {
+      error: "Truncated PEM Footers Breaking ASN.1 Length",
+      fix: "Verify both -----BEGIN CERTIFICATE----- and -----END CERTIFICATE----- lines and full Base64 body were copied cleanly.",
+    },
   ],
-  alternatives: ["PEM Viewer", "CSR Generator"]
+  alternatives: ["PEM Inspector", "Public Key Inspector", "RSA Key Generator"],
 };

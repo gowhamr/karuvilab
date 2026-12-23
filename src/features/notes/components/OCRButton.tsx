@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { ScanText, Loader2 } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { useToast } from '@/components/ui/Toast';
-import { workerManager } from '@/src/workers/manager';
+import { logger } from '@/src/lib/logger';
 
 interface OCRButtonProps {
   onResult: (text: string) => void;
@@ -31,8 +31,6 @@ export function OCRButton({ onResult }: OCRButtonProps) {
     toast("Starting text extraction from image...", "info");
 
     try {
-      const buffer = await file.arrayBuffer();
-      
       // Load model & verify checksum via KaruviLab AI SDK
       const { ai } = await import('@/src/ai/sdk');
       const imgBitmap = await createImageBitmap(file);
@@ -51,11 +49,12 @@ export function OCRButton({ onResult }: OCRButtonProps) {
       } else {
         toast("No text could be found in the image.", "warn");
       }
-    } catch (err: any) {
-      if (err.message === 'Task cancelled' || err.message === 'Task aborted') {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg === 'Task cancelled' || msg === 'Task aborted') {
         toast("OCR text extraction cancelled.", "info");
       } else {
-        console.error("OCR Error:", err);
+        logger.error("OCR Error:", { error: String(err) });
         toast("Failed to extract text from image.", "error");
       }
     } finally {
@@ -80,27 +79,30 @@ export function OCRButton({ onResult }: OCRButtonProps) {
       <input 
         type="file" 
         accept="image/*" 
-        className="hidden" 
+        aria-label="Choose image for OCR text extraction"
+        className="sr-only" 
         ref={fileInputRef}
         onChange={handleFileChange}
       />
       <button
+        type="button"
         onClick={handleClick}
+        aria-label={isProcessing ? "Cancel OCR text extraction" : "Extract text from image (OCR)"}
         className={cn(
-          "p-2 rounded-xl backdrop-blur-md transition-all",
+          "min-w-11 min-h-11 flex items-center justify-center p-2 rounded-xl backdrop-blur-md transition-all",
           isProcessing 
-            ? "bg-red-500/10 border border-red-500/50 text-red-500 hover:bg-red-500/20" 
-            : "bg-surface/50 border border-border text-text-muted hover:text-text hover:bg-surface"
+            ? "bg-error/10 border border-error/50 text-error hover:bg-error/20" 
+            : "bg-surface/50 border border-border text-text-3 hover:text-text hover:bg-surface"
         )}
         title={isProcessing ? "Cancel OCR extraction" : "Extract text from image (OCR)"}
       >
         {isProcessing ? (
           <div className="relative flex items-center justify-center">
-            <Loader2 size={16} className="animate-spin opacity-30 absolute" />
-            <div className="w-1.5 h-1.5 bg-red-500 rounded-sm" />
+            <Loader2 size={16} className="animate-spin opacity-30 absolute" aria-hidden="true" />
+            <div className="w-1.5 h-1.5 bg-error rounded-sm" />
           </div>
         ) : (
-          <ScanText size={16} />
+          <ScanText size={16} aria-hidden="true" />
         )}
       </button>
     </>

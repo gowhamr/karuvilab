@@ -2,29 +2,69 @@ import { ToolContent } from '../../registry/types';
 
 export const wordCounter: ToolContent = {
   detailedDescription: `
-<p>The Word Counter is an essential text analysis utility for writers, students, SEO professionals, and editors. More than just a simple count, this tool provides a detailed breakdown of your content, including character counts (with and without spaces), sentence counts, and paragraph counts. It helps you stay within specific limits for essays, blog posts, or social media updates.</p>
+<p>The <strong>Word Counter</strong> measures words, characters (with and without spaces), sentences, paragraphs, and estimated reading time in real time directly inside your browser—plus supports dropping local <code>.txt</code> or Microsoft Word <code>.docx</code> files up to 2MB for instant offline counting.</p>
 
-<p>In addition to basic counting, our tool calculates advanced metrics like estimated reading time and speaking time. This is invaluable for public speakers prepping a speech or content creators trying to optimize their articles for user engagement. The real-time update engine ensures that as you type or edit your text, the stats reflect your changes instantly, providing a seamless editing experience.</p>
-
-<p>At KaruviLab, your creative and professional writing stays private. We do not upload your text to any server for analysis. Every calculation happens right in your browser's memory, meaning your drafts, notes, and sensitive documents are never logged or stored. It is a completely secure, distraction-free environment for professional content auditing.</p>
+<h3>Unicode Grapheme &amp; Multi-Language Accuracy via Intl.Segmenter</h3>
+<p>Naive counters using <code>text.split(' ')</code> break completely on space-less languages like Japanese, Chinese, and Thai, and <code>text.length</code> splits multi-codepoint emojis like the family glyph (👨‍👩‍👧‍👦) into 11 UTF-16 code units. KaruviLab uses the browser's built-in <code>Intl.Segmenter</code> API across <code>word</code>, <code>grapheme</code>, and <code>sentence</code> granularities so multilingual text and modern emojis count accurately on your device with zero uploads.</p>
 `,
   howTo: [
-    "<strong>Input Text:</strong> Type or paste your content into the large text area.",
-    "<strong>Monitor Stats:</strong> Watch the real-time counters at the top or side of the tool update instantly.",
-    "<strong>Check Metrics:</strong> Review characters, sentences, and estimated reading time for a full analysis.",
-    "<strong>Refine:</strong> Edit your text to meet specific word count goals or character limits.",
-    "<strong>Copy/Clear:</strong> Use the utility buttons to quickly copy the analyzed text or start a new session.",
-  ],
-  faq: [
-    { question: "Does it count spaces as characters?", answer: "Yes, we provide two character counts: one including spaces and one excluding them, to meet different requirements." },
-    { question: "Is there a text limit?", answer: "The tool can handle very large documents (up to several hundred pages) efficiently within your browser." },
-    { question: "Does it store my writing?", answer: "No. Your text is processed locally and is never sent to our servers or saved beyond your current session." },
-    { question: "How is reading time calculated?", answer: "We use the standard average reading speed of 225 words per minute (WPM) to provide a reliable estimate." },
-    { question: "Can I use it for social media?", answer: "Yes, it is perfect for checking character limits for Twitter (X), LinkedIn, or Instagram captions." }
+    "Type or paste prose into Input Text, or drag a local .txt or .docx file (up to 2MB) onto the upload panel.",
+    "Watch Words, Characters, No Spaces, Sentences, Paragraphs, and Reading Time metric cards update instantly.",
+    "Verify multi-language documents or emoji-heavy social posts without manual length adjustments.",
+    "Refine copy until target SEO, essay, or character-limit goals are met cleanly offline.",
   ],
   examples: [
-    { label: "Blog Post", input: "A 1000-word article", output: "Words: 1000, Reading Time: 4.5 min", description: "Auditing a blog draft for SEO and engagement length." },
-    { label: "Tweet Check", input: "A short sentence", output: "Characters: 140", description: "Ensuring a social media post fits within platform constraints." },
-    { label: "Speech Prep", input: "A 5-page transcript", output: "Speaking Time: 12 min", description: "Estimating the duration of a keynote or presentation." }
-  ]
+    {
+      label: "Verify Blog Post Length & Reading Time",
+      input: "1,000-word technical draft (~200 WPM reading pace)",
+      output: "Words: 1000, Reading Time: 5m 0s",
+      description: "Computes exact reading estimates at 200 words per minute.",
+    },
+    {
+      label: "Count Compound Emoji Characters Accurately",
+      input: "Family emoji 👨‍👩‍👧‍👦",
+      output: "Characters: 1 (grapheme cluster), Words: 0",
+      description: "Intl.Segmenter prevents ZWJ emojis from counting as 11 characters.",
+    },
+    {
+      label: "Count Uploaded .docx Essay Privately",
+      input: "Drop thesis-draft.docx (650 KB) into Upload File",
+      output: "Extracted text analyzed completely in local Web Worker memory",
+      description: "Checks full document counts without uploading drafts to cloud tools.",
+    },
+  ],
+  faq: [
+    {
+      question: "How is Reading Time calculated?",
+      answer: "Reading Time divides counted words by the standard adult silent reading average of 200 words per minute (WPM).",
+    },
+    {
+      question: "Are my pasted drafts or dropped DOCX files uploaded anywhere?",
+      answer: "No. Text counting and DOCX extraction run 100% inside local browser workers and browser memory.",
+    },
+    {
+      question: "How are emojis and Japanese/Chinese text counted?",
+      answer: "Word Counter uses Intl.Segmenter to group ZWJ emoji graphemes accurately into single visual characters and segment words in languages without spaces.",
+    },
+    {
+      question: "Does it show character count both with and without spaces?",
+      answer: "Yes. Separate Characters and No Spaces metric cards update continuously side by side.",
+    },
+    {
+      question: "What local file formats can I drop to inspect counts?",
+      answer: "You can drop .txt plain-text files and .docx Word files up to 2MB.",
+    },
+  ],
+  useCases: [
+    "Hitting exact 120–160 character SEO meta description and essay word targets.",
+    "Inspecting .docx draft lengths privately offline before client submission.",
+    "Counting multi-language UX copy containing CJK scripts or modern emojis.",
+  ],
+  commonErrors: [
+    {
+      error: "Rejected File Over 2MB",
+      fix: "Keep .txt or .docx uploads under 2MB—for larger documents, paste relevant sections directly into the text box.",
+    },
+  ],
+  alternatives: ["Text Case Converter", "Text Sorter & Deduplicator", "Grammar Checker"],
 };

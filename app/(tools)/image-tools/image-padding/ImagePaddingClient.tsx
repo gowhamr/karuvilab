@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useId } from "react";
 import { PaddingConfig, OutputFormat } from "@/src/lib/canvas-image-engine";
 import { addPadding } from "@/src/lib/canvas-worker-client";
 import { useObjectUrlManager, useAsyncSafeState } from "@/src/lib/hooks";
@@ -47,6 +47,7 @@ function formatBytes(bytes: number): string {
 }
 
 export default function ImagePaddingClient() {
+  const baseId = useId();
   const { createUrl, revokeUrl } = useObjectUrlManager();
 
   const [file, setFile] = useState<File | null>(null);
@@ -140,8 +141,10 @@ export default function ImagePaddingClient() {
       );
 
       const url = createUrl(blob);
-      if (paddedUrl) revokeUrl(paddedUrl);
-      setPaddedUrl(url);
+      setPaddedUrl((prev) => {
+        if (prev) revokeUrl(prev);
+        return url;
+      });
       setPaddedSize(formatBytes(blob.size));
     } catch (err) {
       setError(formatError(err));
@@ -160,7 +163,6 @@ export default function ImagePaddingClient() {
     bgColor,
     outputFormat,
     quality,
-    paddedUrl,
     createUrl,
     revokeUrl,
     setProcessing,
@@ -278,10 +280,11 @@ export default function ImagePaddingClient() {
                 </div>
               </div>
               <button
+                type="button"
                 onClick={resetAll}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-text-3 hover:text-text-primary bg-bg hover:bg-border/50 border border-border rounded-xl transition-all flex-shrink-0"
+                className="min-h-11 flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-text-3 hover:text-text-primary bg-bg hover:bg-border/50 border border-border rounded-xl transition-colors flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 Change File
               </button>
             </div>
@@ -290,30 +293,34 @@ export default function ImagePaddingClient() {
             <div className="space-y-6">
               <div className="flex items-center justify-between border-b border-border pb-4">
                 <div className="flex items-center gap-2">
-                  <Sliders className="w-4 h-4 text-blue" />
+                  <Sliders className="w-4 h-4 text-primary" aria-hidden="true" />
                   <h3 className="text-xs font-bold uppercase tracking-widest text-text-2">Padding Settings</h3>
                 </div>
 
                 {/* Mode Switcher: Uniform vs Custom */}
-                <div className="flex bg-bg p-1 rounded-xl border border-border">
+                <div className="flex bg-bg p-1 rounded-xl border border-border" role="group" aria-label="Padding mode">
                   <button
+                    type="button"
+                    aria-pressed={mode === "uniform"}
                     onClick={() => {
                       setMode("uniform");
                       handleUniformChange(uniformValue);
                     }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    className={`min-h-11 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                       mode === "uniform"
-                        ? "bg-blue text-white shadow-xs"
+                        ? "bg-primary text-primary-foreground shadow-xs"
                         : "text-text-3 hover:text-text-primary"
                     }`}
                   >
                     Uniform
                   </button>
                   <button
+                    type="button"
+                    aria-pressed={mode === "custom"}
                     onClick={() => setMode("custom")}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    className={`min-h-11 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                       mode === "custom"
-                        ? "bg-blue text-white shadow-xs"
+                        ? "bg-primary text-primary-foreground shadow-xs"
                         : "text-text-3 hover:text-text-primary"
                     }`}
                   >
@@ -326,30 +333,32 @@ export default function ImagePaddingClient() {
               {mode === "uniform" ? (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-text-2 uppercase tracking-wider">
+                    <label htmlFor={`${baseId}-pad-uniform`} className="text-xs font-bold text-text-2 uppercase tracking-wider">
                       Padding Amount (px)
                     </label>
-                    <span className="text-sm font-mono font-bold text-blue bg-blue/10 px-2.5 py-0.5 rounded-lg">
+                    <span className="text-sm font-mono font-bold text-primary bg-primary/10 px-2.5 py-0.5 rounded-lg tabular-nums">
                       {uniformValue}px
                     </span>
                   </div>
 
                   <input
                     type="range"
+                    aria-label="Uniform padding slider"
                     min={0}
                     max={250}
                     value={uniformValue}
-                    onChange={(e) => handleUniformChange(parseInt(e.target.value) || 0)}
-                    className="w-full accent-blue cursor-pointer"
+                    onChange={(e) => handleUniformChange(parseInt(e.target.value, 10) || 0)}
+                    className="w-full accent-primary cursor-pointer"
                   />
 
                   <div className="flex items-center gap-3">
                     <input
+                      id={`${baseId}-pad-uniform`}
                       type="number"
                       min={0}
-                      value={uniformValue || ''}
-                      onChange={(e) => handleUniformChange(parseInt(e.target.value) || 0)}
-                      className="w-full px-4 py-2.5 bg-bg border border-border rounded-xl text-sm font-mono focus:ring-2 focus:ring-blue outline-none"
+                      value={uniformValue}
+                      onChange={(e) => handleUniformChange(parseInt(e.target.value, 10) || 0)}
+                      className="w-full min-h-11 px-4 py-2.5 bg-bg border border-border rounded-xl text-sm font-mono tabular-nums focus:ring-2 focus:ring-border-focus outline-none"
                       placeholder="40"
                     />
                   </div>
@@ -362,43 +371,47 @@ export default function ImagePaddingClient() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-text-3">Top</label>
+                      <label htmlFor={`${baseId}-pad-top`} className="text-xs font-medium text-text-3">Top</label>
                       <input
+                        id={`${baseId}-pad-top`}
                         type="number"
                         min={0}
-                        value={paddingTop || ''}
-                        onChange={(e) => setPaddingTop(Math.max(0, parseInt(e.target.value) || 0))}
-                        className="w-full px-3 py-2.5 bg-bg border border-border rounded-xl text-sm font-mono focus:ring-2 focus:ring-blue outline-none"
+                        value={paddingTop}
+                        onChange={(e) => setPaddingTop(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                        className="w-full min-h-11 px-3 py-2.5 bg-bg border border-border rounded-xl text-sm font-mono tabular-nums focus:ring-2 focus:ring-border-focus outline-none"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-text-3">Right</label>
+                      <label htmlFor={`${baseId}-pad-right`} className="text-xs font-medium text-text-3">Right</label>
                       <input
+                        id={`${baseId}-pad-right`}
                         type="number"
                         min={0}
-                        value={paddingRight || ''}
-                        onChange={(e) => setPaddingRight(Math.max(0, parseInt(e.target.value) || 0))}
-                        className="w-full px-3 py-2.5 bg-bg border border-border rounded-xl text-sm font-mono focus:ring-2 focus:ring-blue outline-none"
+                        value={paddingRight}
+                        onChange={(e) => setPaddingRight(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                        className="w-full min-h-11 px-3 py-2.5 bg-bg border border-border rounded-xl text-sm font-mono tabular-nums focus:ring-2 focus:ring-border-focus outline-none"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-text-3">Bottom</label>
+                      <label htmlFor={`${baseId}-pad-bottom`} className="text-xs font-medium text-text-3">Bottom</label>
                       <input
+                        id={`${baseId}-pad-bottom`}
                         type="number"
                         min={0}
-                        value={paddingBottom || ''}
-                        onChange={(e) => setPaddingBottom(Math.max(0, parseInt(e.target.value) || 0))}
-                        className="w-full px-3 py-2.5 bg-bg border border-border rounded-xl text-sm font-mono focus:ring-2 focus:ring-blue outline-none"
+                        value={paddingBottom}
+                        onChange={(e) => setPaddingBottom(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                        className="w-full min-h-11 px-3 py-2.5 bg-bg border border-border rounded-xl text-sm font-mono tabular-nums focus:ring-2 focus:ring-border-focus outline-none"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-text-3">Left</label>
+                      <label htmlFor={`${baseId}-pad-left`} className="text-xs font-medium text-text-3">Left</label>
                       <input
+                        id={`${baseId}-pad-left`}
                         type="number"
                         min={0}
-                        value={paddingLeft || ''}
-                        onChange={(e) => setPaddingLeft(Math.max(0, parseInt(e.target.value) || 0))}
-                        className="w-full px-3 py-2.5 bg-bg border border-border rounded-xl text-sm font-mono focus:ring-2 focus:ring-blue outline-none"
+                        value={paddingLeft}
+                        onChange={(e) => setPaddingLeft(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                        className="w-full min-h-11 px-3 py-2.5 bg-bg border border-border rounded-xl text-sm font-mono tabular-nums focus:ring-2 focus:ring-border-focus outline-none"
                       />
                     </div>
                   </div>
@@ -414,6 +427,7 @@ export default function ImagePaddingClient() {
                   {PADDING_PRESETS.map((preset) => (
                     <button
                       key={preset}
+                      type="button"
                       onClick={() => {
                         if (mode === "uniform") {
                           handleUniformChange(preset);
@@ -424,7 +438,7 @@ export default function ImagePaddingClient() {
                           setPaddingLeft(preset);
                         }
                       }}
-                      className="px-3 py-1.5 bg-bg hover:bg-border/60 border border-border rounded-xl text-xs font-mono font-medium text-text-2 transition-all hover:scale-105 active:scale-95"
+                      className="min-h-11 px-3 py-1.5 bg-bg hover:bg-border/60 border border-border rounded-xl text-xs font-mono font-medium text-text-2 tabular-nums transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     >
                       {preset}px
                     </button>
@@ -435,7 +449,7 @@ export default function ImagePaddingClient() {
               {/* Background Color Controls */}
               <div className="space-y-3 border-t border-border pt-4">
                 <div className="flex items-center gap-2">
-                  <Palette className="w-4 h-4 text-blue" />
+                  <Palette className="w-4 h-4 text-primary" aria-hidden="true" />
                   <h4 className="text-xs font-bold uppercase tracking-widest text-text-2">
                     Background Color
                   </h4>
@@ -443,7 +457,7 @@ export default function ImagePaddingClient() {
 
                 <div className="flex items-center gap-3">
                   <div
-                    className="relative w-12 h-10 rounded-xl border border-border overflow-hidden flex-shrink-0 bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2216%22%20height%3D%2216%22%20xmlns%3D%22http://www.w3.org/2000/svg%22%3E%3Crect%20width%3D%228%22%20height%3D%228%22%20fill%3D%22%23ccc%22/%3E%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%228%22%20height%3D%228%22%20fill%3D%22%23ccc%22/%3E%3C/svg%3E')]"
+                    className="relative w-12 h-11 rounded-xl border border-border overflow-hidden flex-shrink-0 bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2216%22%20height%3D%2216%22%20xmlns%3D%22http://www.w3.org/2000/svg%22%3E%3Crect%20width%3D%228%22%20height%3D%228%22%20fill%3D%22%23ccc%22/%3E%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%228%22%20height%3D%228%22%20fill%3D%22%23ccc%22/%3E%3C/svg%3E')]"
                   >
                     <div
                       className="w-full h-full"
@@ -453,6 +467,7 @@ export default function ImagePaddingClient() {
                     />
                     <input
                       type="color"
+                      aria-label="Pick background color"
                       value={bgColor === "transparent" ? "#ffffff" : bgColor}
                       onChange={(e) => setBgColor(e.target.value)}
                       className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
@@ -460,11 +475,13 @@ export default function ImagePaddingClient() {
                   </div>
 
                   <input
+                    id={`${baseId}-pad-bgcolor`}
                     type="text"
+                    aria-label="Background color hex or transparent"
                     value={bgColor}
                     onChange={(e) => setBgColor(e.target.value)}
                     placeholder="#ffffff or transparent"
-                    className="flex-1 px-4 py-2.5 bg-bg border border-border rounded-xl text-sm font-mono focus:ring-2 focus:ring-blue outline-none"
+                    className="flex-1 min-h-11 px-4 py-2.5 bg-bg border border-border rounded-xl text-sm font-mono focus:ring-2 focus:ring-border-focus outline-none"
                   />
                 </div>
 
@@ -473,11 +490,13 @@ export default function ImagePaddingClient() {
                   {COLOR_PRESETS.map((c) => (
                     <button
                       key={c.label}
+                      type="button"
+                      aria-pressed={bgColor === c.value}
                       onClick={() => setBgColor(c.value)}
                       title={c.label}
-                      className={`group relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-all ${
+                      className={`group relative min-h-11 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                         bgColor === c.value
-                          ? "border-blue ring-2 ring-blue/20 bg-blue/5 text-blue font-bold"
+                          ? "border-primary ring-2 ring-primary/20 bg-primary/5 text-primary font-bold"
                           : "border-border bg-bg text-text-3 hover:border-border/80"
                       }`}
                     >
@@ -493,8 +512,8 @@ export default function ImagePaddingClient() {
                 </div>
 
                 {bgColor === "transparent" && outputFormat === "image/jpeg" && (
-                  <p className="text-xs text-amber-600 bg-amber-500/10 border border-amber-500/20 p-2.5 rounded-xl flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                  <p role="status" className="text-xs text-warning bg-warning/10 border border-warning/20 p-2.5 rounded-xl flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
                     JPEG does not support transparency. Switch output format to PNG or WebP to keep transparent background.
                   </p>
                 )}
@@ -503,20 +522,22 @@ export default function ImagePaddingClient() {
               {/* Format & Quality Selector */}
               <div className="space-y-4 border-t border-border pt-4">
                 <div className="flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-blue" />
+                  <Layers className="w-4 h-4 text-primary" aria-hidden="true" />
                   <h4 className="text-xs font-bold uppercase tracking-widest text-text-2">
                     Export Format
                   </h4>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 bg-bg p-1 rounded-xl border border-border">
+                <div className="grid grid-cols-3 gap-2 bg-bg p-1 rounded-xl border border-border" role="group" aria-label="Export format">
                   {(["image/png", "image/jpeg", "image/webp"] as OutputFormat[]).map((fmt) => (
                     <button
                       key={fmt}
+                      type="button"
+                      aria-pressed={outputFormat === fmt}
                       onClick={() => setOutputFormat(fmt)}
-                      className={`py-2 rounded-lg text-xs font-bold uppercase transition-all ${
+                      className={`min-h-11 py-2 rounded-lg text-xs font-bold uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                         outputFormat === fmt
-                          ? "bg-blue text-white shadow-xs"
+                          ? "bg-primary text-primary-foreground shadow-xs"
                           : "text-text-3 hover:text-text-primary"
                       }`}
                     >
@@ -528,17 +549,18 @@ export default function ImagePaddingClient() {
                 {outputFormat !== "image/png" && (
                   <div className="space-y-2 pt-1">
                     <div className="flex justify-between items-center text-xs font-bold text-text-3">
-                      <span>Quality</span>
-                      <span className="font-mono text-blue">{Math.round(quality * 100)}%</span>
+                      <label htmlFor={`${baseId}-pad-quality`}>Quality</label>
+                      <span className="font-mono text-primary tabular-nums">{Math.round(quality * 100)}%</span>
                     </div>
                     <input
+                      id={`${baseId}-pad-quality`}
                       type="range"
                       min={0.1}
                       max={1.0}
                       step={0.05}
                       value={quality}
                       onChange={(e) => setQuality(parseFloat(e.target.value))}
-                      className="w-full accent-blue cursor-pointer"
+                      className="w-full accent-primary cursor-pointer"
                     />
                   </div>
                 )}
@@ -546,17 +568,17 @@ export default function ImagePaddingClient() {
             </div>
           }
           output={
-            <div className="space-y-6">
+            <div className="space-y-6" aria-live="polite">
               <div className="flex items-center justify-between border-b border-border pb-4">
                 <div className="flex items-center gap-2">
-                  <ImageIcon className="w-4 h-4 text-blue" />
+                  <ImageIcon className="w-4 h-4 text-primary" aria-hidden="true" />
                   <h3 className="text-xs font-bold uppercase tracking-widest text-text-2">
                     Live Preview
                   </h3>
                 </div>
 
                 {paddedSize && (
-                  <span className="text-xs font-mono font-bold text-text-3 bg-bg px-2.5 py-1 rounded-lg border border-border">
+                  <span className="text-xs font-mono font-bold text-text-3 bg-bg px-2.5 py-1 rounded-lg border border-border tabular-nums">
                     {paddedSize}
                   </span>
                 )}
@@ -564,8 +586,8 @@ export default function ImagePaddingClient() {
 
               {/* Error banner */}
               {error && (
-                <div className="p-3 bg-error/10 text-error text-xs rounded-xl border border-error/20 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <div role="alert" className="p-3 bg-error/10 text-error text-xs rounded-xl border border-error/20 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
                   <span>{error}</span>
                 </div>
               )}
@@ -574,7 +596,7 @@ export default function ImagePaddingClient() {
               <div className="relative min-h-[300px] flex items-center justify-center p-4 rounded-xl border border-border bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2216%22%20height%3D%2216%22%20xmlns%3D%22http://www.w3.org/2000/svg%22%3E%3Crect%20width%3D%228%22%20height%3D%228%22%20fill%3D%22%23ccc%22/%3E%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%228%22%20height%3D%228%22%20fill%3D%22%23ccc%22/%3E%3C/svg%3E')] overflow-hidden">
                 {processing ? (
                   <div className="flex flex-col items-center gap-3 text-text-3">
-                    <div className="w-8 h-8 border-3 border-blue border-t-transparent rounded-full animate-spin" />
+                    <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
                     <span className="text-xs font-bold uppercase tracking-wider">Generating Canvas...</span>
                   </div>
                 ) : paddedUrl ? (
@@ -597,17 +619,17 @@ export default function ImagePaddingClient() {
               <div className="bg-bg border border-border p-4 rounded-xl space-y-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-text-3 uppercase tracking-wider">Original Size</span>
-                  <span className="font-mono text-text-2 font-semibold">{origW} × {origH} px</span>
+                  <span className="font-mono text-text-2 font-semibold tabular-nums">{origW} × {origH} px</span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-text-3 uppercase tracking-wider">Added Padding</span>
-                  <span className="font-mono text-blue font-semibold">
+                  <span className="font-mono text-primary font-semibold tabular-nums">
                     T:{padTop}px R:{padRight}px B:{padBottom}px L:{padLeft}px
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-xs border-t border-border pt-2.5">
                   <span className="font-bold text-text-primary uppercase tracking-wider">Target Dimensions</span>
-                  <span className="font-mono text-text-primary font-bold text-sm">
+                  <span className="font-mono text-text-primary font-bold text-sm tabular-nums">
                     {targetW} × {targetH} px
                   </span>
                 </div>
@@ -616,26 +638,28 @@ export default function ImagePaddingClient() {
               {/* Action Buttons */}
               <div className="space-y-3">
                 <button
+                  type="button"
                   onClick={download}
                   disabled={!paddedUrl || processing}
-                  className="w-full py-4 bg-blue text-white font-bold rounded-xl hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2 shadow-md shadow-blue/10 disabled:opacity-40 disabled:cursor-not-allowed disabled:scale-100"
+                  className="w-full min-h-11 py-4 bg-primary text-primary-foreground font-bold rounded-xl hover:scale-[1.01] active:scale-[0.99] transition-transform flex items-center justify-center gap-2 shadow-md disabled:opacity-40 disabled:cursor-not-allowed disabled:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
-                  <Download className="w-5 h-5" />
+                  <Download className="w-5 h-5" aria-hidden="true" />
                   Download Padded {getExtension(outputFormat).toUpperCase()}
                 </button>
 
                 <button
+                  type="button"
                   onClick={copyDimensionsInfo}
-                  className="w-full py-2.5 bg-bg hover:bg-border/40 border border-border text-text-3 hover:text-text-primary text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2"
+                  className="w-full min-h-11 py-2.5 bg-bg hover:bg-border/40 border border-border text-text-3 hover:text-text-primary text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
                   {copiedInfo ? (
                     <>
-                      <Check className="w-4 h-4 text-emerald-500" />
+                      <Check className="w-4 h-4 text-success" aria-hidden="true" />
                       Dimensions Copied!
                     </>
                   ) : (
                     <>
-                      <Copy className="w-4 h-4" />
+                      <Copy className="w-4 h-4" aria-hidden="true" />
                       Copy Specs & Dimensions
                     </>
                   )}

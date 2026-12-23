@@ -2,7 +2,6 @@
 
 import React, { useMemo } from "react";
 import { useNotesStore } from "../store";
-import { m } from "framer-motion";
 import { Hash } from "lucide-react";
 
 export function TagFilter() {
@@ -23,28 +22,32 @@ export function TagFilter() {
   if (allTags.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap gap-2 mb-6">
+    <div className="flex flex-wrap gap-2 mb-6" role="group" aria-label="Filter notes by tag">
       <button
+        type="button"
         onClick={() => setTagFilter(null)}
-        className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all border ${
+        aria-pressed={filterTag === null}
+        className={`min-h-11 px-4 py-1.5 rounded-full text-xs font-bold transition-all border ${
           filterTag === null
-            ? "bg-blue border-blue text-white shadow-lg shadow-blue/20"
-            : "bg-surface border-border text-text-3 hover:border-blue/50 hover:text-blue"
+            ? "bg-primary border-primary text-light-text shadow-lg"
+            : "bg-surface border-border text-text-3 hover:border-primary/50 hover:text-primary"
         }`}
       >
         All Notes
       </button>
       {allTags.map((tag) => (
         <button
+          type="button"
           key={tag}
+          aria-pressed={filterTag === tag}
           onClick={() => setTagFilter(tag === filterTag ? null : tag)}
-          className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all border ${
+          className={`min-h-11 flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all border ${
             filterTag === tag
-              ? "bg-blue border-blue text-white shadow-lg shadow-blue/20"
-              : "bg-surface border-border text-text-3 hover:border-blue/50 hover:text-blue"
+              ? "bg-primary border-primary text-light-text shadow-lg"
+              : "bg-surface border-border text-text-3 hover:border-primary/50 hover:text-primary"
           }`}
         >
-          <Hash size={12} className={filterTag === tag ? "text-white" : "text-text-4"} />
+          <Hash size={12} className={filterTag === tag ? "text-light-text" : "text-text-4"} aria-hidden="true" />
           {tag}
         </button>
       ))}

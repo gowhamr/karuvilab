@@ -1,3 +1,5 @@
+import { copyToClipboard } from '@/src/lib/clipboard';
+
 export interface SystemAction {
   id: string;
   name: string;
@@ -39,7 +41,7 @@ export function getSystemActions(): SystemAction[] {
       icon: 'Link',
       action: () => {
         if (typeof window !== 'undefined') {
-          navigator.clipboard.writeText(window.location.href);
+          void copyToClipboard(window.location.href);
         }
       }
     },

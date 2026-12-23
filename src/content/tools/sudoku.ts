@@ -2,70 +2,83 @@ import { ToolContent } from '../../registry/types';
 
 export const sudoku: ToolContent = {
   detailedDescription: `
-# KaruviLab Elite Learning Hub: Sudoku, NP-Completeness & Backtracking
+# Sudoku: Constraint Satisfaction, Notes & Local Best Times
 
-Welcome to the engineering guide to Sudoku. Beyond a newspaper puzzle, Sudoku is the ultimate introduction to Constraint Satisfaction Problems and the limits of modern computation.
-
----
-
-## 1. Prerequisites: The Rules as Constraints
-
-To a human, Sudoku is a game of logic. To a computer, it is a **Constraint Satisfaction Problem (CSP)**.
-The computer doesn't "think" about strategy. It just respects three unbreakable rules:
-1. Every row must contain 1-9 uniquely.
-2. Every column must contain 1-9 uniquely.
-3. Every 3x3 sub-grid must contain 1-9 uniquely.
+Sudoku is a 9×9 logic puzzle rooted in **Constraint Satisfaction Problems (CSP)**. Every solved grid obeys three strict uniqueness rules: each row, each column, and each 3×3 sub-grid must contain digits 1 through 9 with zero duplicates.
 
 ---
 
-## 2. Engineering Challenge: The Backtracking Algorithm
+## Puzzle Generation & Algorithmic Complexity
 
-If a computer just tried every random combination of numbers to solve a blank grid, it would take centuries (there are $6.67 \\times 10^{21}$ possible valid Sudoku grids).
+Enumerating every valid 9×9 grid blindly would span roughly \`6.67 × 10²¹\` combinations. Instead, puzzle solvers use **Backtracking (Depth-First Search with constraint pruning)** to abandon dead ends early, and puzzle generators transform a valid solved board through band-and-stack permutations plus digit relabeling.
 
-Instead, engines solve puzzles in milliseconds using the **Backtracking Algorithm** (a form of Depth-First Search).
-
-**How it works:**
-1. The engine scans the grid top-to-bottom, left-to-right to find the first empty cell.
-2. It tries putting the number \`1\` in the cell.
-3. It checks the 3 constraints (Row, Col, Grid). If valid, it moves to the *next* empty cell and repeats the process.
-4. **The Dead End:** If the engine reaches a cell where *no* numbers (1-9) are valid, it has hit a dead end. 
-5. **The Backtrack:** The engine reverses its steps! It goes back to the previous cell, erases the number it guessed, and tries the next possible valid number. 
-
-By aggressively abandoning invalid paths early, the engine shrinks the search space from trillions to thousands, solving the hardest puzzles instantly.
-
----
-
-## 3. Threat Model: NP-Completeness
-
-Sudoku belongs to a class of mathematical problems known as **NP-Complete**. 
-- It is incredibly easy for a computer to *verify* if a finished Sudoku board is correct (it just checks the rows/cols).
-- But it is exponentially difficult for a computer to *solve* a blank board as the grid gets larger. 
-
-While a 9x9 grid is solved instantly, a 100x100 Sudoku grid might take a supercomputer thousands of years to solve using standard Backtracking. This mathematical asymmetry (easy to verify, hard to solve) is the exact foundational principle behind **RSA Cryptography** and Bitcoin mining.
-
----
-
-## 4. Production Workflows
-
-Why do computer science interviews focus on Sudoku solvers?
-- **Resource Allocation:** The exact same Backtracking algorithm used to solve Sudoku is used by university mainframes to schedule thousands of student classes into 50 rooms without overlapping a single professor's time slot.
-- **Supply Chain Routing:** FedEx and Amazon use Constraint Satisfaction algorithms to plot the absolute most efficient delivery routes for their trucks while respecting constraints (e.g., Truck A must finish by 5 PM, Truck B cannot carry hazardous materials).
-
+In this browser edition:
+- **Randomized Permutation Generator:** Swaps digits 1–9 and permutes rows and columns inside valid 3×3 blocks before carving out clues (` + "`35`" + ` blanks on Easy, ` + "`45`" + ` on Medium, and ` + "`54`" + ` on Hard).
+- **Candidate Pencil Notes:** Toggle Notes mode to mark multiple candidates inside any blank cell.
+- **Conflict Highlights, Undo & Hints:** Instant row/column/box duplicate feedback, step-by-step undo, one-click board check, and on-demand cell hints—all running offline with best times persisted in IndexedDB.
 `,
   howTo: [
-    "**Step 1:** Select a difficulty level to generate a valid puzzle.",
-    "**Step 2:** Click an empty cell and use your keyboard (or the on-screen number pad) to input 1-9.",
-    "**Step 3:** The UI engine instantly evaluates the CSP (Constraint Satisfaction Problem) rules and highlights conflicting numbers in red.",
-    "**Step 4:** If you get stuck, click 'Solve' to watch the recursive Backtracking algorithm complete the puzzle instantly."
+    "Pick Easy, Medium, or Hard difficulty from the top workspace tabs to generate a fresh 9×9 board.",
+    "Click any empty square (or navigate with keyboard controls) and enter a digit 1–9 from the number pad or keyboard.",
+    "Toggle Pencil Notes mode when narrowing down candidate digits inside tricky boxes before committing values.",
+    "Use Check to inspect remaining blanks or conflicts, Undo to revert mistakes, and Hint to reveal a single correct cell."
+  ],
+  examples: [
+    {
+      label: "Naked Single Deduction",
+      input: "Row 1 contains 1,2,3,4,5,6,7,8 with one blank at column 9",
+      output: "Column 9 resolves deterministically to 9.",
+      description: "Satisfying row uniqueness immediately fills the sole missing candidate."
+    },
+    {
+      label: "Conflict Verification on Check",
+      input: "Place duplicate 4 in the same 3×3 block and press Check",
+      output: "Status banner reports remaining blanks/conflicts and highlights conflicting coordinates.",
+      description: "Prevents carrying silent constraint violations deep into a medium or hard solve."
+    },
+    {
+      label: "Pencil-Mark Elimination",
+      input: "Mark candidates {2, 7} in two squares of box 5; box neighbor reveals 2",
+      output: "Eliminate 2 from notes and place 7 safely.",
+      description: "Candidate notes prevent guesswork on 54-blank Hard boards."
+    }
   ],
   faq: [
     {
-      question: "Does the generator ensure there is only one valid solution?",
-      answer: "Yes. A true Sudoku puzzle must have exactly one unique mathematical solution. The engine verifies uniqueness before presenting the board to the user."
+      question: "How are new Sudoku puzzles generated offline?",
+      answer: "Each new game shuffles digits 1–9 and permutes rows and columns within valid 3×3 blocks of a solved template, then removes 35, 45, or 54 clues depending on difficulty."
+    },
+    {
+      question: "What does the Check button do?",
+      answer: "Check scans the entire 9×9 grid for duplicate values across rows, columns, and 3×3 sub-grids and displays a clear status summary."
+    },
+    {
+      question: "Can I use keyboard keys to solve faster?",
+      answer: "Yes. Select a cell and press number keys 1–9 to place values or Backspace/Delete to clear non-clue squares."
+    },
+    {
+      question: "Are given starter numbers locked against accidental edits?",
+      answer: "Yes. Initial clue cells are read-only so you can never overwrite or erase the puzzle's fixed givens."
+    },
+    {
+      question: "Where are my fastest completion times saved?",
+      answer: "Best completion times per difficulty are stored locally in browser IndexedDB without any external tracking."
     }
   ],
-  useCases: [],
-  examples: [],
-  commonErrors: [],
-  alternatives: ["Minesweeper", "2048"]
+  useCases: [
+    "Practicing systematic constraint elimination and deductive scanning offline.",
+    "Using pencil candidate notes on Hard 54-blank puzzles without printing paper sheets.",
+    "Explaining Constraint Satisfaction and Backtracking search concepts alongside a live grid."
+  ],
+  commonErrors: [
+    {
+      error: "Typing a number changes nothing on a cell",
+      fix: "Initial dark-styled clue cells are locked; select an editable blank cell before entering digits."
+    },
+    {
+      error: "Conflict indicator stays red after filling the board",
+      fix: "Press Check to verify every row, column, and 3×3 box for duplicate digits and clear the conflicting cell."
+    }
+  ],
+  alternatives: ["Minesweeper", "2048", "Word Guess"]
 };

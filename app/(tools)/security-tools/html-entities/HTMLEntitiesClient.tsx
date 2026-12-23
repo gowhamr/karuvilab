@@ -86,11 +86,12 @@ export default function HTMLEntitiesClient() {
           <h2 className="text-sm font-bold text-text-2">Common HTML Entities Reference</h2>
           <div className="overflow-auto rounded-xl border border-border">
             <table className="w-full text-sm">
+              <caption className="sr-only">Common HTML character entities, symbols, and descriptions</caption>
               <thead>
                 <tr className="border-b border-border bg-bg">
-                  <th className="text-left px-4 py-2 font-bold text-text-muted">Entity</th>
-                  <th className="text-left px-4 py-2 font-bold text-text-muted">Char</th>
-                  <th className="text-left px-4 py-2 font-bold text-text-muted">Description</th>
+                  <th scope="col" className="text-left px-4 py-2.5 font-bold text-text-muted">Entity</th>
+                  <th scope="col" className="text-left px-4 py-2.5 font-bold text-text-muted">Char</th>
+                  <th scope="col" className="text-left px-4 py-2.5 font-bold text-text-muted">Description</th>
                 </tr>
               </thead>
               <tbody>

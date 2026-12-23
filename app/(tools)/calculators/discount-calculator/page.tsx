@@ -38,8 +38,8 @@ export default function page() {
 
         <LearningSection type="performance" title="The Universal Formula">
           <p>To calculate the true discount of any stacked sale without doing step-by-step math, you can simply multiply the <em>remaining</em> percentages together:</p>
-          <pre className="bg-surface-2 p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>Final Price = Original Price * (1 - Discount 1) * (1 - Discount 2)</code></pre>
-          <pre className="bg-surface-2 p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>$100 * (0.50) * (0.80) = $40</code></pre>
+          <pre className="bg-elevated p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>Final Price = Original Price * (1 - Discount 1) * (1 - Discount 2)</code></pre>
+          <pre className="bg-elevated p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>$100 * (0.50) * (0.80) = $40</code></pre>
         </LearningSection>
 
         <LearningSection type="general" title="Check Your Knowledge" fullWidth>

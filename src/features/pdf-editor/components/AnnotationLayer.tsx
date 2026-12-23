@@ -13,6 +13,7 @@ export default function AnnotationLayer({ pageIndex }: AnnotationLayerProps) {
   const activeTool = useEditorStore(state => state.activeTool);
   const addAnnotation = useEditorStore(state => state.addAnnotation);
   const updateAnnotation = useEditorStore(state => state.updateAnnotation);
+  const setSignatureModalOpen = useEditorStore(state => state.setSignatureModalOpen);
   const setSelectedAnnotation = useEditorStore(state => state.setSelectedAnnotation);
   const setActiveTool = useEditorStore(state => state.setActiveTool);
   
@@ -107,7 +108,7 @@ export default function AnnotationLayer({ pageIndex }: AnnotationLayerProps) {
         setSelectedAnnotation(id);
         setActiveTool('select');
       } else {
-        alert("No saved signature found. Please use the Signature tool in the sidebar to create one first.");
+        setSignatureModalOpen(true);
       }
     } else if (activeTool === 'arrow') {
       setIsDrawing(true);
@@ -133,14 +134,14 @@ export default function AnnotationLayer({ pageIndex }: AnnotationLayerProps) {
       if (currentAnn) {
         updateAnnotation(currentDrawId, {
           points: [...currentAnn.points, { x, y }]
-        });
+        }, false);
       }
     } else if (activeTool === 'arrow') {
       const currentAnn = annotations.find(a => a.id === currentDrawId) as ArrowAnnotation;
       if (currentAnn) {
         updateAnnotation(currentDrawId, {
           endX: x, endY: y
-        });
+        }, false);
       }
     }
   };
@@ -176,6 +177,7 @@ export default function AnnotationLayer({ pageIndex }: AnnotationLayerProps) {
 
 function AnnotationItem({ annotation }: { annotation: Annotation }) {
   const updateAnnotation = useEditorStore(state => state.updateAnnotation);
+  const pushUndoSnapshot = useEditorStore(state => state.pushUndoSnapshot);
   const deleteAnnotation = useEditorStore(state => state.deleteAnnotation);
   const activeTool = useEditorStore(state => state.activeTool);
   const selectedAnnotationId = useEditorStore(state => state.selectedAnnotationId);
@@ -218,6 +220,7 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
     try {
       target.setPointerCapture(e.pointerId);
     } catch {}
+    pushUndoSnapshot();
     setIsDragging(true);
 
     const startX = e.clientX;
@@ -235,14 +238,14 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
       if (annotation.type === 'draw') {
         updateAnnotation(annotation.id, {
           points: initialPoints.map(p => ({ x: p.x + dx, y: p.y + dy }))
-        });
+        }, false);
       } else if (annotation.type === 'arrow') {
         updateAnnotation(annotation.id, { 
           x: startAnnX + dx, y: startAnnY + dy,
           endX: initialEndX + dx, endY: initialEndY + dy
-        });
+        }, false);
       } else {
-        updateAnnotation(annotation.id, { x: startAnnX + dx, y: startAnnY + dy });
+        updateAnnotation(annotation.id, { x: startAnnX + dx, y: startAnnY + dy }, false);
       }
     };
 
@@ -282,6 +285,7 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
     try {
       target.setPointerCapture(e.pointerId);
     } catch {}
+    pushUndoSnapshot();
 
     const startX = e.clientX;
     const startY = e.clientY;
@@ -323,7 +327,7 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
         newHeight = 2;
       }
 
-      updateAnnotation(annotation.id, { x: newX, y: newY, width: newWidth, height: newHeight });
+      updateAnnotation(annotation.id, { x: newX, y: newY, width: newWidth, height: newHeight }, false);
     };
 
     const onUp = (ev: any) => {
@@ -338,7 +342,7 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
     target.addEventListener('pointermove', onMove);
     target.addEventListener('pointerup', onUp);
     target.addEventListener('pointercancel', onUp);
-  }, [annotation, updateAnnotation]);
+  }, [annotation, pushUndoSnapshot, updateAnnotation]);
 
   const renderResizeHandles = () => {
     if (!isSelectMode || !isSelected || isEditing) return null;
@@ -383,7 +387,8 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
     return (
       <div className="absolute -top-14 -right-4 flex items-center gap-2 z-content bg-surface p-1 rounded-lg shadow-lg pointer-events-auto">
         {annotation.type === 'text' && (
-          <button 
+          <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               setIsEditing(true);
@@ -394,15 +399,16 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
             }}
             aria-label="Edit text"
             title="Edit text"
-            className="bg-blue text-white rounded-full min-w-[44px] min-h-[44px] flex items-center justify-center text-lg shadow-md hover:scale-105 transition-transform focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-blue"
+            className="bg-primary text-primary-foreground rounded-full min-w-[44px] min-h-[44px] flex items-center justify-center text-lg shadow-md hover:scale-105 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >✏️</button>
         )}
-        <button 
+        <button
+          type="button"
           onClick={handleDelete}
           onTouchEnd={handleDelete}
           aria-label="Delete annotation"
           title="Delete"
-          className="bg-red-500 text-white rounded-full min-w-[44px] min-h-[44px] flex items-center justify-center text-lg shadow-md hover:scale-105 transition-transform focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-red-500"
+          className="bg-error text-white rounded-full min-w-[44px] min-h-[44px] flex items-center justify-center text-lg shadow-md hover:scale-105 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error"
         >✕</button>
       </div>
     );

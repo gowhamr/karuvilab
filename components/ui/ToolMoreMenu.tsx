@@ -8,6 +8,7 @@ import {
 import { m, AnimatePresence } from "framer-motion";
 import { useSupportStore } from "@/src/store/useSupportStore";
 import { useToast } from "@/components/ui/Toast";
+import { copyToClipboard } from "@/src/lib/clipboard";
 import { useFullscreenContext } from "@/src/contexts/FullscreenContext";
 import { Maximize2 } from "lucide-react";
 import { ALL_TOOLS } from "@/src/tool-registry";
@@ -76,8 +77,12 @@ export function ToolMoreMenu({ toolId, toolName }: ToolMoreMenuProps) {
         throw new Error("Share not supported");
       }
     } catch {
-      navigator.clipboard.writeText(window.location.href);
-      toast("Link copied to clipboard", "success");
+      const ok = await copyToClipboard(window.location.href);
+      if (ok) {
+        toast("Link copied to clipboard", "success");
+      } else {
+        toast("Copy link from your browser address bar", "error");
+      }
     }
     setIsOpen(false);
   };

@@ -3,22 +3,21 @@ import { ToolEntry } from '../types';
 export const wordCounter: ToolEntry = {
   "id": "word-counter",
   "name": "Word Counter",
-  "desc": "Count characters, words, sentences, and reading times for any text.",
+  "desc": "Count words, characters, sentences, paragraphs, and reading time in your browser by typing text or dropping local TXT and DOCX files offline.",
   "href": "/productivity/word-counter/",
   "category": "productivity",
-  "icon": null,
-  "color": null,
+  "subCategory": "Writing & Text",
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "word counter",
+    "character counter",
+    "reading time",
     "productivity"
   ],
-  "input": null,
-  "output": null,
-  "related": [],
-  "subCategory": null,
+  "input": "text",
+  "output": "text",
+  "related": ["text-case-converter", "text-sorter-deduper", "grammar-checker", "markdown-editor"],
   "requiresNetwork": false
 };

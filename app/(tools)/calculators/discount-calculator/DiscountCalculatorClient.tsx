@@ -43,12 +43,14 @@ export default function DiscountCalculatorClient() {
     ? state.mode
     : 'forward') as DiscountCalculatorMode;
 
-  const priceStr = (state.price as string) || (state.originalPrice as string) || '1000';
-  const discountVal = parseFloat((state.discount as string) || (state.discountPct as string) || '20') || 20;
+  const priceStr = state.price !== undefined ? String(state.price) : state.originalPrice !== undefined ? String(state.originalPrice) : '1000';
+  const rawDiscount = state.discount !== undefined ? String(state.discount) : state.discountPct !== undefined ? String(state.discountPct) : '20';
+  const parsedDiscount = parseFloat(rawDiscount);
+  const discountVal = Number.isNaN(parsedDiscount) ? 20 : parsedDiscount;
   const extraVal = parseFloat((state.extra as string) || '0') || 0;
   const taxVal = parseFloat((state.tax as string) || '0') || 0;
-  const targetStr = (state.target as string) || (state.targetPrice as string) || '750';
-  const finalStr = (state.final as string) || '800';
+  const targetStr = state.target !== undefined ? String(state.target) : state.targetPrice !== undefined ? String(state.targetPrice) : '750';
+  const finalStr = state.final !== undefined ? String(state.final) : '800';
 
   const [isQrOpen, setIsQrOpen] = useState(false);
 
@@ -258,7 +260,7 @@ export default function DiscountCalculatorClient() {
         output={
           mode === "forward" ? (
             forwardResponse.success ? (
-              <div className="space-y-6 sm:space-y-8 min-w-0 w-full">
+              <div className="space-y-6 sm:space-y-8 min-w-0 w-full tabular-nums" aria-live="polite">
                 {/* Machine-readable outputs */}
                 <div className="sr-only" aria-hidden="true">
                   <output data-result-field="final-price">{forwardResponse.data.finalPayable}</output>
@@ -273,10 +275,10 @@ export default function DiscountCalculatorClient() {
                     <button
                       type="button"
                       onClick={resetAll}
-                      className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap"
+                      className="flex items-center justify-center gap-1.5 bg-elevated border border-border rounded-xl px-3 py-2 min-h-11 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       title="Reset to defaults"
                     >
-                      <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" aria-hidden="true" />
                       <span>Reset</span>
                     </button>
                     <ShareButton
@@ -294,7 +296,7 @@ export default function DiscountCalculatorClient() {
                     value={forwardResponse.data.formattedFinalPayable}
                     accent
                     className="bg-primary/5 border-primary/20 shadow-sm w-full min-w-0"
-                    valueClassName="text-2xl sm:text-4xl text-blue leading-tight font-bold font-mono"
+                    valueClassName="text-2xl sm:text-4xl text-blue leading-tight font-bold font-mono tabular-nums"
                     sub={taxVal > 0 ? `Includes ${formatCurrency(forwardResponse.data.taxAmount)} tax (${taxVal}%)` : `Reduced from ${forwardResponse.data.formattedOriginalPrice}`}
                     dataResultField="final-price"
                   />
@@ -306,8 +308,8 @@ export default function DiscountCalculatorClient() {
                     label="Total Amount Saved"
                     value={forwardResponse.data.formattedTotalSavings}
                     sub={`Effective discount: ${forwardResponse.data.formattedEffectiveDiscount}`}
-                    className="bg-emerald-500/5 border-emerald-500/20"
-                    valueClassName="text-emerald-500 font-bold"
+                    className="bg-success/5 border-success/20"
+                    valueClassName="text-success font-bold tabular-nums"
                     dataResultField="total-savings"
                   />
                   <MetricCard
@@ -335,12 +337,12 @@ export default function DiscountCalculatorClient() {
                 </div>
 
                 {/* Copy Summary */}
-                <div className="bg-surface-2/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div className="bg-elevated/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
                   <div className="space-y-0.5 min-w-0">
                     <p className="text-xs font-semibold text-text">
                       Pay {forwardResponse.data.formattedFinalPayable} (Save {forwardResponse.data.formattedTotalSavings})
                     </p>
-                    <p className="text-[11px] text-text-muted font-mono truncate">
+                    <p className="text-xs text-text-muted font-mono truncate">
                       {forwardResponse.data.formula}
                     </p>
                   </div>
@@ -353,12 +355,12 @@ export default function DiscountCalculatorClient() {
                 aria-live="assertive"
                 data-error-code={forwardResponse.error.code}
                 data-error-message={forwardResponse.error.message}
-                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full"
               >
                 <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                  <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-1 min-w-0 flex-1">
-                    <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                    <h3 className="font-bold text-sm sm:text-base text-error">
                       Calculation Error
                     </h3>
                     <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -371,7 +373,7 @@ export default function DiscountCalculatorClient() {
                   <button
                     type="button"
                     onClick={resetAll}
-                    className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                    className="px-3.5 py-2 min-h-11 rounded-xl text-xs font-semibold bg-elevated border border-border text-text hover:text-blue transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     Reset Defaults
                   </button>
@@ -380,7 +382,7 @@ export default function DiscountCalculatorClient() {
             )
           ) : mode === "find_discount" ? (
             findDiscountResponse.success ? (
-              <div className="space-y-6 sm:space-y-8 min-w-0 w-full">
+              <div className="space-y-6 sm:space-y-8 min-w-0 w-full tabular-nums" aria-live="polite">
                 {/* Machine-readable outputs */}
                 <div className="sr-only" aria-hidden="true">
                   <output data-result-field="required-discount">{findDiscountResponse.data.requiredDiscountPercent}</output>
@@ -393,10 +395,10 @@ export default function DiscountCalculatorClient() {
                     <button
                       type="button"
                       onClick={resetAll}
-                      className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap"
+                      className="flex items-center justify-center gap-1.5 bg-elevated border border-border rounded-xl px-3 py-2 min-h-11 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       title="Reset to defaults"
                     >
-                      <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" aria-hidden="true" />
                       <span>Reset</span>
                     </button>
                     <ShareButton
@@ -413,7 +415,7 @@ export default function DiscountCalculatorClient() {
                     value={findDiscountResponse.data.formattedRequiredDiscount}
                     accent
                     className="bg-primary/5 border-primary/20 shadow-sm w-full min-w-0"
-                    valueClassName="text-2xl sm:text-4xl text-blue leading-tight font-bold font-mono"
+                    valueClassName="text-2xl sm:text-4xl text-blue leading-tight font-bold font-mono tabular-nums"
                     sub={`To drop from ${formatCurrency(findDiscountResponse.data.originalPrice)} to ${formatCurrency(findDiscountResponse.data.targetPrice)}`}
                     dataResultField="required-discount"
                   />
@@ -433,12 +435,12 @@ export default function DiscountCalculatorClient() {
                   />
                 </div>
 
-                <div className="bg-surface-2/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div className="bg-elevated/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
                   <div className="space-y-0.5 min-w-0">
                     <p className="text-xs font-semibold text-text">
                       Required Discount: {findDiscountResponse.data.formattedRequiredDiscount}
                     </p>
-                    <p className="text-[11px] text-text-muted font-mono truncate">
+                    <p className="text-xs text-text-muted font-mono truncate">
                       {findDiscountResponse.data.formula}
                     </p>
                   </div>
@@ -451,12 +453,12 @@ export default function DiscountCalculatorClient() {
                 aria-live="assertive"
                 data-error-code={findDiscountResponse.error.code}
                 data-error-message={findDiscountResponse.error.message}
-                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full"
               >
                 <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                  <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-1 min-w-0 flex-1">
-                    <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                    <h3 className="font-bold text-sm sm:text-base text-error">
                       Calculation Error
                     </h3>
                     <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -469,7 +471,7 @@ export default function DiscountCalculatorClient() {
                   <button
                     type="button"
                     onClick={resetAll}
-                    className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                    className="px-3.5 py-2 min-h-11 rounded-xl text-xs font-semibold bg-elevated border border-border text-text hover:text-blue transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     Reset Defaults
                   </button>
@@ -478,7 +480,7 @@ export default function DiscountCalculatorClient() {
             )
           ) : (
             findOriginalResponse.success ? (
-              <div className="space-y-6 sm:space-y-8 min-w-0 w-full">
+              <div className="space-y-6 sm:space-y-8 min-w-0 w-full tabular-nums" aria-live="polite">
                 {/* Machine-readable outputs */}
                 <div className="sr-only" aria-hidden="true">
                   <output data-result-field="original-price">{findOriginalResponse.data.originalPrice}</output>
@@ -491,10 +493,10 @@ export default function DiscountCalculatorClient() {
                     <button
                       type="button"
                       onClick={resetAll}
-                      className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap"
+                      className="flex items-center justify-center gap-1.5 bg-elevated border border-border rounded-xl px-3 py-2 min-h-11 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       title="Reset to defaults"
                     >
-                      <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" aria-hidden="true" />
                       <span>Reset</span>
                     </button>
                     <ShareButton
@@ -511,7 +513,7 @@ export default function DiscountCalculatorClient() {
                     value={findOriginalResponse.data.formattedOriginalPrice}
                     accent
                     className="bg-primary/5 border-primary/20 shadow-sm w-full min-w-0"
-                    valueClassName="text-2xl sm:text-4xl text-blue leading-tight font-bold font-mono"
+                    valueClassName="text-2xl sm:text-4xl text-blue leading-tight font-bold font-mono tabular-nums"
                     sub={`Before ${discountVal}% markdown was applied`}
                     dataResultField="original-price"
                   />
@@ -531,12 +533,12 @@ export default function DiscountCalculatorClient() {
                   />
                 </div>
 
-                <div className="bg-surface-2/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div className="bg-elevated/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
                   <div className="space-y-0.5 min-w-0">
                     <p className="text-xs font-semibold text-text">
                       Original Price: {findOriginalResponse.data.formattedOriginalPrice}
                     </p>
-                    <p className="text-[11px] text-text-muted font-mono truncate">
+                    <p className="text-xs text-text-muted font-mono truncate">
                       {findOriginalResponse.data.formula}
                     </p>
                   </div>
@@ -549,12 +551,12 @@ export default function DiscountCalculatorClient() {
                 aria-live="assertive"
                 data-error-code={findOriginalResponse.error.code}
                 data-error-message={findOriginalResponse.error.message}
-                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full"
               >
                 <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                  <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-1 min-w-0 flex-1">
-                    <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                    <h3 className="font-bold text-sm sm:text-base text-error">
                       Calculation Error
                     </h3>
                     <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -567,7 +569,7 @@ export default function DiscountCalculatorClient() {
                   <button
                     type="button"
                     onClick={resetAll}
-                    className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                    className="px-3.5 py-2 min-h-11 rounded-xl text-xs font-semibold bg-elevated border border-border text-text hover:text-blue transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     Reset Defaults
                   </button>

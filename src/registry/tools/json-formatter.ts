@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const jsonFormatter: ToolEntry = {
   "id": "json-formatter",
   "name": "JSON Formatter",
-  "desc": "Format and validate JSON",
+  "desc": "Format, validate, and minify JSON locally in your browser with syntax error detection and zero server uploads or accounts.",
   "href": "/developer-tools/json-formatter/",
   "category": "developer",
   "subCategory": "Formatters & Minifiers",

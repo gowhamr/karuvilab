@@ -2,23 +2,19 @@ import { ToolEntry } from '../types';
 
 export const robotsTxt: ToolEntry = {
   "id": "robots-txt",
-  "name": "Robots Txt",
-  "desc": "Generate and validate robots.txt configurations for SEO crawlers.",
+  "name": "Robots.txt Generator",
+  "desc": "Create, preview, and download robots.txt files in your browser with custom User-agent rules, Allow/Disallow paths, crawl-delay, and sitemap directives.",
   "href": "/developer-tools/robots-txt/",
   "category": "developer",
   "subCategory": "SEO Tools",
-  "icon": null,
-  "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "robots txt",
+    "robots.txt",
     "seo"
   ],
-  "input": null,
-  "output": null,
-  "related": [],
+  "related": ["sitemap-generator", "meta-tags", "seo-title", "seo-tools"],
   "requiresNetwork": false
 };

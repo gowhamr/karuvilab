@@ -52,17 +52,17 @@ const BatchQueueItemComponent = memo(({ item, toolId, renderThumbnail, onDownloa
       exit={{ opacity: 0, scale: 0.95 }}
       transition={{ duration: 0.2 }}
       className={cn(
-        "group bg-surface-2 border rounded-xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 transition-all relative overflow-hidden",
-        item.status === 'completed' ? "border-green-500/10" : "border-border hover:border-blue/30",
-        item.status === 'failed' ? "border-red-500/30 border-l-4 border-l-red-500" : ""
+        "group bg-elevated border rounded-xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 transition-all relative overflow-hidden",
+        item.status === 'completed' ? "border-success/20" : "border-border hover:border-primary/30",
+        item.status === 'failed' ? "border-error/30 border-l-4 border-l-error" : ""
       )}
     >
       <div className="flex items-start sm:items-center gap-3 sm:gap-4 w-full flex-1 min-w-0">
         <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center text-xl flex-shrink-0 bg-bg border border-border shadow-inner overflow-hidden">
           {renderThumbnail ? renderThumbnail(item) : (
             <File className={cn("w-5 h-5 sm:w-6 sm:h-6", 
-              item.status === 'completed' ? "text-green-500" : 
-              item.status === 'failed' ? "text-red-500" : "text-text-4"
+              item.status === 'completed' ? "text-success" : 
+              item.status === 'failed' ? "text-error" : "text-text-4"
             )} />
           )}
         </div>
@@ -76,34 +76,33 @@ const BatchQueueItemComponent = memo(({ item, toolId, renderThumbnail, onDownloa
           {/* Progress Bar (E-002) */}
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="flex-1 h-1.5 bg-bg rounded-full overflow-hidden shadow-inner">
-              <m.div 
-                initial={{ width: 0 }}
-                animate={{ width: `${item.progress || (item.status === 'completed' ? 100 : 0)}%` }}
+              <div
                 className={cn(
-                  "h-full transition-all duration-300",
-                  item.status === 'completed' ? "bg-green-500" :
-                  item.status === 'failed' ? "bg-red-500" :
-                  "bg-blue"
+                  "h-full w-full origin-left transition-transform duration-300",
+                  item.status === 'completed' ? "bg-success" :
+                  item.status === 'failed' ? "bg-error" :
+                  "bg-primary"
                 )}
-                style={{ width: `${item.progress || (item.status === 'completed' ? 100 : 0)}%` }}
+                style={{ transform: `scaleX(${Math.max(0, Math.min(100, item.progress || (item.status === 'completed' ? 100 : 0))) / 100})` }}
               />
             </div>
-            <span className="text-[10px] sm:text-xs font-black font-mono text-text-4 w-8 sm:w-10 text-right">
+            <span className="text-xs font-black font-mono text-text-4 w-10 text-right">
               {item.status === 'completed' ? '100%' : `${Math.round(item.progress)}%`}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[10px] sm:text-xs font-medium text-text-4 uppercase tracking-widest min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs font-medium text-text-4 uppercase tracking-widest min-w-0">
             <span className="truncate flex-shrink">{formatBytes(item.file.size)}</span>
             {item.status === 'completed' && item.result && (
-              <span className="text-green-500 font-black truncate flex-shrink">
+              <span className="text-success font-black truncate flex-shrink">
                 → {formatBytes(item.result.compressedSize)} <span className="hidden sm:inline">({Math.round((1 - item.result.compressedSize / item.file.size) * 100)}% Small)</span>
               </span>
             )}
             {item.status === 'failed' && (
-              <button 
+              <button
+                type="button"
                 onClick={() => useBatchStore.getState().updateItem(toolId, item.id, { status: 'pending', progress: 0, error: undefined })}
-                className="text-blue font-black hover:underline underline-offset-4"
+                className="min-h-11 px-2 text-primary font-black hover:underline underline-offset-4"
               >
                 Retry
               </button>
@@ -116,17 +115,19 @@ const BatchQueueItemComponent = memo(({ item, toolId, renderThumbnail, onDownloa
       <div className="flex items-center justify-end gap-1 mt-1 sm:mt-0 w-full sm:w-auto shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-all duration-200 border-t sm:border-none border-border pt-2 sm:pt-0">
         {item.status === 'completed' && (
           <>
-            <button 
+            <button
+              type="button"
               onClick={() => useBatchStore.getState().reprocessItem(toolId, item.id)}
-              className="flex-1 sm:flex-none p-2 sm:p-2 flex items-center justify-center text-text hover:text-blue hover:bg-blue/10 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-blue transition-colors bg-surface sm:bg-transparent border sm:border-none border-border"
+              className="flex-1 sm:flex-none min-w-11 min-h-11 p-2 flex items-center justify-center text-text hover:text-primary hover:bg-primary/10 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors bg-surface sm:bg-transparent border sm:border-none border-border"
               aria-label={`Reprocess ${item.file.name}`}
               title="Use output as new input"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
-            <button 
+            <button
+              type="button"
               onClick={() => onDownload(item)}
-              className="flex-1 sm:flex-none p-2 sm:p-2 flex items-center justify-center text-blue hover:bg-blue/10 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-blue transition-colors bg-blue/5 sm:bg-transparent border sm:border-none border-blue/20"
+              className="flex-1 sm:flex-none min-w-11 min-h-11 p-2 flex items-center justify-center text-primary hover:bg-primary/10 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors bg-primary/5 sm:bg-transparent border sm:border-none border-primary/20"
               aria-label={`Download ${item.file.name}`}
               title="Download"
             >
@@ -135,19 +136,21 @@ const BatchQueueItemComponent = memo(({ item, toolId, renderThumbnail, onDownloa
           </>
         )}
         {(item.status === 'processing' || item.status === 'pending') && (
-          <button 
+          <button
+            type="button"
             onClick={() => cancelItem(toolId, item.id)}
-            className="flex-1 sm:flex-none p-2 sm:p-2 flex items-center justify-center text-text-4 hover:text-red-500 hover:bg-red-500/5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-red-500 bg-surface sm:bg-transparent border sm:border-none border-border"
+            className="flex-1 sm:flex-none min-w-11 min-h-11 p-2 flex items-center justify-center text-text-4 hover:text-error hover:bg-error/5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-error bg-surface sm:bg-transparent border sm:border-none border-border"
             aria-label={`Cancel ${item.file.name}`}
           >
             <X className="w-4 h-4" />
           </button>
         )}
-        <button 
+        <button
+          type="button"
           onClick={() => removeItem(toolId, item.id)}
           disabled={item.status === 'processing'}
-          className="flex-1 sm:flex-none p-2 sm:p-2 flex items-center justify-center text-text-4 hover:text-red-500 hover:bg-red-500/5 rounded-lg disabled:opacity-10 transition-colors bg-surface sm:bg-transparent border sm:border-none border-border"
-          aria-label="Remove item"
+          className="flex-1 sm:flex-none min-w-11 min-h-11 p-2 flex items-center justify-center text-text-4 hover:text-error hover:bg-error/5 rounded-lg disabled:opacity-10 transition-colors bg-surface sm:bg-transparent border sm:border-none border-border"
+          aria-label={`Remove ${item.file.name}`}
         >
           <Trash2 className="w-4 h-4" />
         </button>
@@ -240,16 +243,13 @@ export function BatchQueue({ toolId, onDownload, onDownloadAll, onProcess, isPro
       {/* Header / Master Stats */}
       <div className="bg-surface border border-border rounded-2xl p-6 shadow-sm relative overflow-hidden">
         {/* Master Progress Track (E-002) */}
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-surface-2 overflow-hidden">
-          <m.div 
-            initial={{ width: 0 }}
-            animate={{ width: `${overallProgress}%` }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
+        <div className="absolute top-0 left-0 right-0 h-1.5 bg-elevated overflow-hidden">
+          <div
             className={cn(
-              "h-full bg-gradient-to-r from-blue to-blue-light transition-all",
+              "h-full w-full origin-left bg-gradient-to-r from-primary to-primary/70 transition-transform duration-300",
               isProcessing && "animate-pulse"
             )}
-            style={{ width: `${overallProgress}%` }}
+            style={{ transform: `scaleX(${Math.max(0, Math.min(100, overallProgress)) / 100})` }}
           />
         </div>
 
@@ -257,48 +257,52 @@ export function BatchQueue({ toolId, onDownload, onDownloadAll, onProcess, isPro
           <div className="space-y-1.5">
             <h3 className="font-black text-2xl flex items-center gap-3 tracking-tight">
               Process Queue 
-              <span className="text-xs font-black text-blue bg-blue/10 border border-blue/20 px-2.5 py-1 rounded-full uppercase tracking-widest">
+              <span className="text-xs font-black text-primary bg-primary/10 border border-primary/20 px-2.5 py-1 rounded-full uppercase tracking-widest">
                 {stats.total} Files
               </span>
             </h3>
-            <div className="flex flex-wrap gap-4 text-tiny font-bold uppercase tracking-widest-sm-md text-text-4" role="status" aria-live="polite">
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3 h-3 text-green-500" /> {stats.completed} Complete</span>
-              <span className="flex items-center gap-1.5"><Clock className="w-3 h-3 text-blue" /> {stats.pending + stats.processing} Active</span>
-              {stats.failed > 0 && <span className="flex items-center gap-1.5 text-red-500"><AlertCircle className="w-3 h-3" /> {stats.failed} Errors</span>}
-              {stats.saved > 0 && <span className="text-green-500 font-black">Saved {formatBytes(stats.saved)}</span>}
+            <div className="flex flex-wrap gap-4 text-xs font-bold uppercase tracking-widest text-text-4" role="status" aria-live="polite">
+              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3 h-3 text-success" /> {stats.completed} Complete</span>
+              <span className="flex items-center gap-1.5"><Clock className="w-3 h-3 text-primary" /> {stats.pending + stats.processing} Active</span>
+              {stats.failed > 0 && <span className="flex items-center gap-1.5 text-error"><AlertCircle className="w-3 h-3" /> {stats.failed} Errors</span>}
+              {stats.saved > 0 && <span className="text-success font-black">Saved {formatBytes(stats.saved)}</span>}
             </div>
           </div>
 
           <div className="flex flex-wrap gap-2 w-full md:w-auto">
             {!isProcessing ? (
               <>
-                <button 
+                <button
+                  type="button"
                   onClick={onProcess}
                   disabled={isProcessing || stats.pending + stats.failed === 0}
-                  className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 md:px-8 py-3 bg-blue text-white font-black rounded-xl hover:shadow-md hover:shadow-blue/10 active:scale-95 transition-all text-xs uppercase tracking-widest disabled:opacity-30 outline-none focus-visible:ring-2 focus-visible:ring-blue min-w-0"
+                  className="flex-1 md:flex-none min-h-11 flex items-center justify-center gap-2 px-4 md:px-8 py-3 bg-primary text-white font-black rounded-xl hover:shadow-md hover:shadow-primary/10 active:scale-95 transition-all text-xs uppercase tracking-widest disabled:opacity-30 outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" /> {processLabel}
                 </button>
                 {onDownloadAll && stats.completed > 0 && (
-                  <button 
+                  <button
+                    type="button"
                     onClick={onDownloadAll}
-                    className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 md:px-6 py-3 bg-bg border border-border text-text font-black rounded-xl hover:border-blue transition-all text-xs uppercase tracking-widest outline-none focus-visible:ring-2 focus-visible:ring-blue min-w-0"
+                    className="flex-1 md:flex-none min-h-11 flex items-center justify-center gap-2 px-4 md:px-6 py-3 bg-bg border border-border text-text font-black rounded-xl hover:border-primary transition-all text-xs uppercase tracking-widest outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0"
                   >
                     <Download className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">Bundle .ZIP</span>
                   </button>
                 )}
-                <button 
+                <button
+                  type="button"
                   onClick={() => clearItems(toolId)}
-                  className="p-3 text-text-4 hover:text-red-500 transition-colors outline-none rounded-xl hover:bg-red-500/5 shrink-0"
+                  className="min-w-11 min-h-11 p-3 text-text-4 hover:text-error transition-colors outline-none rounded-xl hover:bg-error/5 shrink-0 flex items-center justify-center"
                   aria-label="Clear Queue"
                 >
                   <Trash2 className="w-5 h-5" />
                 </button>
               </>
             ) : (
-              <button 
+              <button
+                type="button"
                 onClick={() => cancelAll(toolId)}
-                className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 md:px-8 py-3 bg-red-500/10 text-red-500 font-black rounded-xl hover:bg-red-500/20 transition-all text-xs uppercase tracking-widest border border-red-500/20 outline-none focus-visible:ring-2 focus-visible:ring-red-500 min-w-0"
+                className="flex-1 md:flex-none min-h-11 flex items-center justify-center gap-2 px-4 md:px-8 py-3 bg-error/10 text-error font-black rounded-xl hover:bg-error/20 transition-all text-xs uppercase tracking-widest border border-error/20 outline-none focus-visible:ring-2 focus-visible:ring-error min-w-0"
               >
                 <XCircle className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">Halt Processing</span>
               </button>

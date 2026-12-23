@@ -15,7 +15,7 @@ export default function Page() {
   return (
     <ToolShell
       title="Base64URL Converter"
-      description="Bi-directional Base64URL (RFC 4648) encoder & decoder for JWTs, tokens, and web URLs with padding controls."
+      description="Bi-directional Base64URL (RFC 4648) encoder & decoder for JWTs, tokens, and web URLs running locally in your browser."
       category={cat}
       toolId={toolId}
     >

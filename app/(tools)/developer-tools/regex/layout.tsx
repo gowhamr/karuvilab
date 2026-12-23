@@ -1,11 +1,5 @@
-import type { Metadata } from "next";
+import type { ReactNode } from 'react';
 
-export const metadata: Metadata = {
-  title: "Regex Tester | KV",
-  description: "Test and debug regular expressions with live match highlighting and capture group details.",
-  keywords: ["regex tester", "regular expression tester", "regex debugger", "regex match", "regexp"],
-};
-
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default function RegexLayout({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }

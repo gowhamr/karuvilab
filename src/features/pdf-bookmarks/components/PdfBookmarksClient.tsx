@@ -1,13 +1,11 @@
 "use client";
 import { useState, useCallback } from "react";
-import { CATEGORIES } from "@/src/tool-registry";
 import { useObjectUrlManager } from "@/src/lib/hooks";
 import { DropZone } from "@/components/ui/DropZone";
 import { PrivacyBadge } from "@/components/system/PrivacyBadge";
 import { workerManager } from "@/src/workers/manager";
 import { formatError } from "@/src/lib/formatError";
-import { EngineLoader } from "@/components/system/EngineLoader";
-import { Loader2, Download, FileJson } from "lucide-react";
+import { Loader2, FileJson } from "lucide-react";
 
 interface BookmarkNode {
   title: string;
@@ -62,6 +60,7 @@ export default function PdfBookmarksClient() {
     a.href = url;
     a.download = file?.name.replace(/\.pdf$/i, "") + "-bookmarks.json";
     a.click();
+    setTimeout(() => revokeUrl(url), 1000);
   };
 
   const exportText = () => {
@@ -84,6 +83,7 @@ export default function PdfBookmarksClient() {
     a.href = url;
     a.download = file?.name.replace(/\.pdf$/i, "") + "-bookmarks.txt";
     a.click();
+    setTimeout(() => revokeUrl(url), 1000);
   };
 
   const renderBookmarks = (nodes: BookmarkNode[], depth = 0) => {
@@ -115,34 +115,36 @@ export default function PdfBookmarksClient() {
       />
 
       {error && (
-        <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-xl text-red-600 text-sm font-bold">
+        <div role="alert" className="p-4 bg-error/10 border border-error/20 rounded-xl text-error text-sm font-bold">
           {error}
         </div>
       )}
 
       {isProcessing && (
-        <div className="p-4 bg-surface border border-border rounded-xl flex items-center justify-center gap-3 text-sm text-text-3 font-bold uppercase tracking-widest">
-          <Loader2 className="w-4 h-4 animate-spin text-blue" />
+        <div role="status" aria-live="polite" className="p-4 bg-surface border border-border rounded-xl flex items-center justify-center gap-3 text-sm text-text-3 font-bold uppercase tracking-widest">
+          <Loader2 className="w-4 h-4 animate-spin text-primary" aria-hidden="true" />
           {progressText}
         </div>
       )}
 
       {bookmarks && bookmarks.length > 0 && (
-        <div className="bg-surface border border-border rounded-3xl shadow-sm overflow-hidden flex flex-col">
+        <div aria-live="polite" className="bg-surface border border-border rounded-3xl shadow-sm overflow-hidden flex flex-col">
           <div className="p-4 border-b border-border bg-bg flex items-center justify-between">
             <h2 className="font-black text-text-2 text-xs uppercase tracking-widest">Document Outline</h2>
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={exportText}
-                className="px-3 py-1.5 bg-surface-2 hover:bg-border border border-border text-text text-xs font-bold rounded-lg transition-colors"
+                className="min-h-11 px-3 py-1.5 bg-surface-elevated hover:bg-border border border-border text-text text-xs font-bold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
                 Export TXT
               </button>
               <button
+                type="button"
                 onClick={exportJson}
-                className="px-3 py-1.5 bg-blue text-white text-xs font-bold rounded-lg hover:opacity-90 transition-opacity flex items-center gap-1.5"
+                className="min-h-11 px-3 py-1.5 bg-primary text-primary-foreground text-xs font-bold rounded-lg hover:opacity-90 transition-opacity flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
-                <FileJson className="w-3.5 h-3.5" /> Export JSON
+                <FileJson className="w-3.5 h-3.5" aria-hidden="true" /> Export JSON
               </button>
             </div>
           </div>

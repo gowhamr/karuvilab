@@ -199,8 +199,9 @@ export function evaluatePostfix(postfix: string[], angleUnit: AngleUnit): string
       return result.toExponential(7);
     }
     
-    // Fix precision issues like 0.1 + 0.2
-    return result.toDecimalPlaces(10).toString().replace(/\.?0+$/, '');
+    // Fix precision issues like 0.1 + 0.2 without stripping integer trailing zeroes
+    const formatted = result.toDecimalPlaces(10).toString();
+    return formatted.includes('.') ? formatted.replace(/\.?0+$/, '') : formatted;
   } catch (err: any) {
     if (err.message === "Division by zero" || err.message === "Overflow") {
       return "Error";

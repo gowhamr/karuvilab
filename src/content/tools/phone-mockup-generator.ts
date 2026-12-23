@@ -1,47 +1,79 @@
 import { ToolContent } from '../../registry/types';
 
 export const phoneMockupGenerator: ToolContent = {
-  detailedDescription: "The Phone Mockup Generator is a powerful, browser-native utility designed to help developers, designers, and marketers create stunning, high-quality device mockups without relying on complex design software or expensive subscriptions. Whether you need to showcase a new mobile application on a modern smartphone, present UI/UX designs to clients, or prepare professional screenshots for app store listings, this tool provides a seamless, frictionless experience. Built entirely on a privacy-first, zero-upload architecture, all image processing occurs locally on your device within your browser's secure sandbox. This means your proprietary designs, sensitive app screenshots, and client assets are never transmitted to external servers, guaranteeing total data confidentiality. In today's digital landscape, visual presentation is critical for user engagement and product credibility. With our Phone Mockup Generator, you can easily wrap your screenshots in visually appealing device frames, add realistic shadows, customize background colors, and export the final result in high resolution. The intuitive interface ensures that even users without formal graphic design training can achieve pixel-perfect results in seconds. By operating fully offline after the initial page load, it guarantees blazing-fast performance without latency, making it the ideal solution for professionals working in secure environments or on the go. Experience a tool that perfectly balances simplicity, performance, and uncompromising privacy.",
+  detailedDescription: `
+<p>The KaruviLab Phone Mockup Generator frames UI screenshots cleanly inside vector-drawn hardware silhouettes—iPhone 15 Pro (Dynamic Island), Google Pixel 8 (punch-hole bezel), and iPad Pro 12.9" —directly inside your browser. Operating 100% locally with zero file uploads or external rendering servers, it renders metallic device rims, side hardware buttons, soft drop shadows, and customizable solid backdrops onto an HTML5 Canvas and exports crisp PNG files ready for app stores and portfolios.</p>
+
+<p>Dropping raw rectangular screenshots into landing pages or slide decks looks unfinished, while heavyweight PSD templates slow down quick iterations:</p>
+<ul>
+  <li><strong>Aspect-Safe Center Framing:</strong> Scales and center-crops uploaded screenshots proportionally to fill the rounded screen cutout without stretching UI typography or icons.</li>
+  <li><strong>Three Hardware Profiles &amp; Two Finishes:</strong> Toggle between iPhone 15 Pro, Pixel 8, and iPad Pro 12.9" in Space Black or Silver metallic rims.</li>
+  <li><strong>Custom Canvas Backdrop:</strong> Pick preset brand colors or any hex hue via the color picker while keeping uploaded screenshots strictly private in browser memory.</li>
+</ul>
+`,
   howTo: [
-    "Upload your app screenshot or UI design to the Phone Mockup Generator.",
-    "Select your preferred device frame and configure background colors or shadows.",
-    "Preview the generated mockup in real-time within your browser.",
-    "Download the final high-resolution mockup directly to your device."
+    "Upload or drag and drop an app screenshot or UI export into the Screenshot drop zone.",
+    "Choose a hardware frame under Select Device (iPhone 15 Pro, Pixel 8, or iPad Pro 12.9\").",
+    "Select Space Black or Silver finish and pick a preset or custom hex Background Color.",
+    "Review the live canvas mockup preview and click Download to save the composite PNG locally.",
   ],
   faq: [
     {
-      question: "Is my data safe with the Phone Mockup Generator?",
-      answer: "Yes, 100% safe. KaruviLab uses a zero-upload architecture. All processing is done in your browser's local sandbox, so your images never leave your device."
+      question: "Does the Phone Mockup Generator upload my confidential app designs?",
+      answer: "No. Everything is composited directly on an HTML5 Canvas inside browser memory—your screenshots never leave your device.",
     },
     {
-      question: "Can I use Phone Mockup Generator offline?",
-      answer: "Absolutely. Once the page is loaded, the tool is fully functional without an internet connection, allowing you to generate mockups anywhere."
+      question: "What happens if my screenshot aspect ratio differs slightly from the chosen phone screen?",
+      answer: "The renderer scales your image cleanly to cover the screen frame proportionally and clips the rounded screen corners cleanly underneath the bezel without distorting UI circles or text.",
     },
     {
-      question: "Are the generated mockups free for commercial use?",
-      answer: "Yes, all mockups created with our tool are completely free for both personal and commercial use. You can use them in app stores, marketing materials, and client presentations."
+      question: "Which devices and frame finishes are built in?",
+      answer: "You can switch among iPhone 15 Pro (with Dynamic Island), Pixel 8 (with punch-hole camera), and iPad Pro 12.9\" in either Space Black or Silver frames.",
     },
     {
-      question: "What image formats are supported for uploads?",
-      answer: "The tool supports all standard web image formats including PNG, JPEG, and WebP. For best results, we recommend using high-resolution images that match the device's aspect ratio."
+      question: "Can I use exported mockup PNGs for App Store screenshots and commercial landing pages?",
+      answer: "Yes. Exported PNG files are generated procedurally on your local canvas and are free for personal or commercial presentations.",
     },
     {
-      question: "Will the tool reduce the quality of my screenshots?",
-      answer: "No, our local rendering engine preserves the original quality of your images. The final exported mockup maintains high resolution and crisp details for professional use."
-    }
+      question: "Does the tool work offline after page load?",
+      answer: "Yes. Since device bezels are drawn procedurally on canvas rather than fetched from external asset CDNs, offline usage works out of the box.",
+    },
   ],
   useCases: [
-    "Creating professional screenshots for iOS App Store and Google Play Store listings.",
-    "Designing attractive social media promotional posts for mobile applications.",
-    "Presenting mobile UI/UX designs to clients in realistic smartphone frames.",
-    "Enhancing personal portfolios and case studies with high-quality device mockups."
+    "Framing iOS and Android beta screenshots cleanly for pitch decks and Release Notes.",
+    "Generating App Store and Play Store feature graphics without opening desktop design suites.",
+    "Creating consistent portfolio hero mockups across Space Black and Silver hardware finishes.",
+    "Framing tablet dashboards inside the iPad Pro 12.9\" canvas profile.",
   ],
   examples: [
     {
-      label: "App Store Listing Image",
-      input: "A raw 1080x1920 screenshot of a habit-tracking app.",
-      output: "A polished image featuring the screenshot inside a modern smartphone frame with a soft colored background.",
-      description: "Ready to be uploaded to the App Store to attract new users."
-    }
-  ]
+      label: "iOS App Store Promo Card",
+      input: "1179×2556 portrait UI screenshot | Device: iPhone 15 Pro | Color: Space Black | BG: #4F46E5",
+      output: "Composite PNG with Dynamic Island bezel, drop shadow, and indigo canvas backdrop",
+      description: "Frames raw simulator captures into presentation-grade promo assets.",
+    },
+    {
+      label: "Android Feature Showcase",
+      input: "1080×2400 screenshot | Device: Pixel 8 | Color: Silver | BG: #FFFFFF",
+      output: "Clean Silver Pixel frame on crisp white background",
+      description: "Ideal for product documentation and light-themed SaaS feature sections.",
+    },
+    {
+      label: "Tablet Analytics Dashboard Frame",
+      input: "2048×2732 iPad dashboard capture | Device: iPad Pro 12.9\" | Color: Space Black",
+      output: "10px rounded inner-bezel tablet mockup exported as PNG",
+      description: "Highlights wide mobile/tablet views without edge clipping.",
+    },
+  ],
+  commonErrors: [
+    {
+      error: "Uploading a Wide Desktop Landscape Image Into a Tall Portrait Phone Frame",
+      fix: "Center-cover cropping preserves proportions, so wide 16:9 captures trim their left and right edges in portrait frames—use portrait screenshots for phone frames or iPad Pro for taller dashboards.",
+    },
+    {
+      error: "Important UI Buttons Hidden Near the Top-Center Dynamic Island",
+      fix: "Leave safe-area top status-bar padding in mobile screenshots so Dynamic Island overlays sit above app navigation bars.",
+    },
+  ],
+  alternatives: ["Image Resizer", "Image Cropper", "Image Padding", "Image Compressor"],
 };

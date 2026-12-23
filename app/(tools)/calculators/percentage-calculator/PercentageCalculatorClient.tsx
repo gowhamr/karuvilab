@@ -10,12 +10,10 @@ import { QRModal } from "@/components/ui/QRModal";
 import { useUrlState } from "@/src/hooks/useUrlState";
 import { cn } from "@/src/lib/utils";
 import {
-  Percent,
   TrendingUp,
   TrendingDown,
   RotateCcw,
   AlertCircle,
-  HelpCircle,
   ArrowRightLeft,
 } from "lucide-react";
 import {
@@ -46,12 +44,12 @@ export default function PercentageCalculatorClient() {
     ? state.mode
     : 'pct_of') as PercentageCalculatorMode;
 
-  const pctStr = (state.pct as string) || '20';
-  const totalStr = (state.total as string) || '500';
-  const partStr = (state.part as string) || '80';
-  const fromStr = (state.from as string) || '200';
-  const toStr = (state.to as string) || '250';
-  const finalStr = (state.final as string) || '120';
+  const pctStr = (state.pct as string | undefined) ?? '20';
+  const totalStr = (state.total as string | undefined) ?? '500';
+  const partStr = (state.part as string | undefined) ?? '80';
+  const fromStr = (state.from as string | undefined) ?? '200';
+  const toStr = (state.to as string | undefined) ?? '250';
+  const finalStr = (state.final as string | undefined) ?? '120';
   const changeType = (state.type as string) === 'decrease' ? 'decrease' : 'increase';
 
   const [isQrOpen, setIsQrOpen] = useState(false);
@@ -83,32 +81,34 @@ export default function PercentageCalculatorClient() {
     });
   };
 
+  const parseNum = (s: string) => (s.trim() === '' ? NaN : Number(s));
+
   // Pure deterministic calculations
   const pctOfResponse = useMemo(() => {
     return calculatePercentageOf({
-      percentage: parseFloat(pctStr) || 0,
-      total: parseFloat(totalStr) || 0,
+      percentage: parseNum(pctStr),
+      total: parseNum(totalStr),
     });
   }, [pctStr, totalStr]);
 
   const whatPctResponse = useMemo(() => {
     return calculateWhatPercentage({
-      part: parseFloat(partStr) || 0,
-      total: parseFloat(totalStr) || 0,
+      part: parseNum(partStr),
+      total: parseNum(totalStr),
     });
   }, [partStr, totalStr]);
 
   const changeResponse = useMemo(() => {
     return calculatePercentageChange({
-      fromValue: parseFloat(fromStr) || 0,
-      toValue: parseFloat(toStr) || 0,
+      fromValue: parseNum(fromStr),
+      toValue: parseNum(toStr),
     });
   }, [fromStr, toStr]);
 
   const reverseResponse = useMemo(() => {
     return calculateReversePercentage({
-      finalValue: parseFloat(finalStr) || 0,
-      percentage: parseFloat(pctStr) || 0,
+      finalValue: parseNum(finalStr),
+      percentage: parseNum(pctStr),
       type: changeType,
     });
   }, [finalStr, pctStr, changeType]);
@@ -263,7 +263,7 @@ export default function PercentageCalculatorClient() {
                   <button
                     type="button"
                     onClick={swapChangeValues}
-                    className="p-2 rounded-xl bg-surface-2 border border-border text-text-muted hover:text-blue hover:border-blue/30 transition-all cursor-pointer shadow-xs"
+                    className="min-h-11 min-w-11 inline-flex items-center justify-center p-2 rounded-xl bg-surface-elevated border border-border text-text-muted hover:text-primary hover:border-primary/30 transition-all cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     title="Swap From and To values"
                     aria-label="Swap From and To values"
                   >
@@ -310,21 +310,22 @@ export default function PercentageCalculatorClient() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-text-muted">
+                  <span id="pct-reverse-adj-label" className="text-xs font-bold uppercase tracking-wider text-text-muted">
                     Adjustment Type
-                  </label>
-                  <div className="grid grid-cols-2 gap-2" role="group" aria-label="Adjustment Type">
+                  </span>
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby="pct-reverse-adj-label">
                     {(['increase', 'decrease'] as const).map((t) => (
                       <button
                         key={t}
                         type="button"
+                        aria-pressed={changeType === t}
                         onClick={() => setChangeType(t)}
                         data-input-field="change-type"
                         className={cn(
-                          "flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all cursor-pointer",
+                          "flex items-center justify-center gap-2 min-h-11 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                           changeType === t
-                            ? "bg-blue border-blue text-white shadow-sm shadow-blue/20"
-                            : "bg-surface-2 border-border text-text-muted hover:text-text hover:border-blue/30"
+                            ? "bg-primary border-primary text-primary-foreground shadow-sm"
+                            : "bg-surface-elevated border-border text-text-muted hover:text-text hover:border-primary/30"
                         )}
                       >
                         {t === 'increase' ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
@@ -371,7 +372,7 @@ export default function PercentageCalculatorClient() {
                     <button
                       type="button"
                       onClick={resetAll}
-                      className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap"
+                      className="flex items-center justify-center gap-1.5 min-h-11 bg-surface-elevated border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       title="Reset to defaults"
                     >
                       <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
@@ -412,12 +413,12 @@ export default function PercentageCalculatorClient() {
                   />
                 </div>
 
-                <div className="bg-surface-2/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div className="bg-surface-elevated/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
                   <div className="space-y-0.5 min-w-0">
                     <p className="text-xs font-semibold text-text">
                       {pctStr}% of {totalStr} = {pctOfResponse.data.formattedResult}
                     </p>
-                    <p className="text-[11px] text-text-muted font-mono">
+                    <p className="text-xs text-text-muted font-mono">
                       {pctOfResponse.data.formula}
                     </p>
                   </div>
@@ -430,12 +431,12 @@ export default function PercentageCalculatorClient() {
                 aria-live="assertive"
                 data-error-code={pctOfResponse.error.code}
                 data-error-message={pctOfResponse.error.message}
-                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full transition-opacity duration-200"
               >
                 <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                  <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-1 min-w-0 flex-1">
-                    <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                    <h3 className="font-bold text-sm sm:text-base text-error">
                       Calculation Error
                     </h3>
                     <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -448,7 +449,7 @@ export default function PercentageCalculatorClient() {
                   <button
                     type="button"
                     onClick={resetAll}
-                    className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                    className="min-h-11 px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-elevated border border-border text-text hover:text-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     Reset Defaults
                   </button>
@@ -471,7 +472,7 @@ export default function PercentageCalculatorClient() {
                     <button
                       type="button"
                       onClick={resetAll}
-                      className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap"
+                      className="flex items-center justify-center gap-1.5 min-h-11 bg-surface-elevated border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       title="Reset to defaults"
                     >
                       <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
@@ -512,12 +513,12 @@ export default function PercentageCalculatorClient() {
                   />
                 </div>
 
-                <div className="bg-surface-2/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div className="bg-surface-elevated/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
                   <div className="space-y-0.5 min-w-0">
                     <p className="text-xs font-semibold text-text">
                       {partStr} is {whatPctResponse.data.formattedPercentage} of {totalStr}
                     </p>
-                    <p className="text-[11px] text-text-muted font-mono">
+                    <p className="text-xs text-text-muted font-mono">
                       {whatPctResponse.data.formula}
                     </p>
                   </div>
@@ -530,12 +531,12 @@ export default function PercentageCalculatorClient() {
                 aria-live="assertive"
                 data-error-code={whatPctResponse.error.code}
                 data-error-message={whatPctResponse.error.message}
-                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full transition-opacity duration-200"
               >
                 <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                  <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-1 min-w-0 flex-1">
-                    <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                    <h3 className="font-bold text-sm sm:text-base text-error">
                       Calculation Error
                     </h3>
                     <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -548,7 +549,7 @@ export default function PercentageCalculatorClient() {
                   <button
                     type="button"
                     onClick={resetAll}
-                    className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                    className="min-h-11 px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-elevated border border-border text-text hover:text-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     Reset Defaults
                   </button>
@@ -572,7 +573,7 @@ export default function PercentageCalculatorClient() {
                     <button
                       type="button"
                       onClick={resetAll}
-                      className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap"
+                      className="flex items-center justify-center gap-1.5 min-h-11 bg-surface-elevated border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       title="Reset to defaults"
                     >
                       <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
@@ -593,11 +594,11 @@ export default function PercentageCalculatorClient() {
                     accent
                     className={cn(
                       "shadow-sm w-full min-w-0",
-                      changeResponse.data.changeType === 'increase' ? "bg-emerald-500/5 border-emerald-500/20" : changeResponse.data.changeType === 'decrease' ? "bg-rose-500/5 border-rose-500/20" : "bg-primary/5 border-primary/20"
+                      changeResponse.data.changeType === 'increase' ? "bg-success/5 border-success/20" : changeResponse.data.changeType === 'decrease' ? "bg-error/5 border-error/20" : "bg-primary/5 border-primary/20"
                     )}
                     valueClassName={cn(
                       "text-2xl sm:text-4xl leading-tight font-bold font-mono",
-                      changeResponse.data.changeType === 'increase' ? "text-emerald-500" : changeResponse.data.changeType === 'decrease' ? "text-rose-500" : "text-blue"
+                      changeResponse.data.changeType === 'increase' ? "text-success" : changeResponse.data.changeType === 'decrease' ? "text-error" : "text-primary"
                     )}
                     sub={`Shift from ${fromStr} to ${toStr}`}
                     dataResultField="percentage-change"
@@ -619,12 +620,12 @@ export default function PercentageCalculatorClient() {
                   />
                 </div>
 
-                <div className="bg-surface-2/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div className="bg-surface-elevated/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
                   <div className="space-y-0.5 min-w-0">
                     <p className="text-xs font-semibold text-text">
                       From {fromStr} to {toStr} is a {changeResponse.data.formattedPercentage} {changeResponse.data.changeType}
                     </p>
-                    <p className="text-[11px] text-text-muted font-mono">
+                    <p className="text-xs text-text-muted font-mono">
                       {changeResponse.data.formula}
                     </p>
                   </div>
@@ -637,12 +638,12 @@ export default function PercentageCalculatorClient() {
                 aria-live="assertive"
                 data-error-code={changeResponse.error.code}
                 data-error-message={changeResponse.error.message}
-                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full transition-opacity duration-200"
               >
                 <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                  <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-1 min-w-0 flex-1">
-                    <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                    <h3 className="font-bold text-sm sm:text-base text-error">
                       Calculation Error
                     </h3>
                     <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -655,7 +656,7 @@ export default function PercentageCalculatorClient() {
                   <button
                     type="button"
                     onClick={resetAll}
-                    className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                    className="min-h-11 px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-elevated border border-border text-text hover:text-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     Reset Defaults
                   </button>
@@ -677,7 +678,7 @@ export default function PercentageCalculatorClient() {
                     <button
                       type="button"
                       onClick={resetAll}
-                      className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap"
+                      className="flex items-center justify-center gap-1.5 min-h-11 bg-surface-elevated border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       title="Reset to defaults"
                     >
                       <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
@@ -718,12 +719,12 @@ export default function PercentageCalculatorClient() {
                   />
                 </div>
 
-                <div className="bg-surface-2/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div className="bg-surface-elevated/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
                   <div className="space-y-0.5 min-w-0">
                     <p className="text-xs font-semibold text-text">
                       Original Value: {reverseResponse.data.formattedOriginalValue}
                     </p>
-                    <p className="text-[11px] text-text-muted font-mono">
+                    <p className="text-xs text-text-muted font-mono">
                       {reverseResponse.data.formula}
                     </p>
                   </div>
@@ -736,12 +737,12 @@ export default function PercentageCalculatorClient() {
                 aria-live="assertive"
                 data-error-code={reverseResponse.error.code}
                 data-error-message={reverseResponse.error.message}
-                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full transition-opacity duration-200"
               >
                 <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                  <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-1 min-w-0 flex-1">
-                    <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                    <h3 className="font-bold text-sm sm:text-base text-error">
                       Calculation Error
                     </h3>
                     <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -754,7 +755,7 @@ export default function PercentageCalculatorClient() {
                   <button
                     type="button"
                     onClick={resetAll}
-                    className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                    className="min-h-11 px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-elevated border border-border text-text hover:text-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     Reset Defaults
                   </button>

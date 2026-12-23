@@ -115,6 +115,8 @@ const METHOD_TO_POOL: Partial<Record<keyof WorkerAPI, PoolType>> = {
   rotatePdf: 'media',
   watermarkPdf: 'media',
   convertImagesToPdf: 'media',
+  processScannedDocument: 'media',
+  detectScanCorners: 'media',
   lockPdf: 'media',
   unlockPdf: 'media',
   addPageNumbersToPdf: 'media',

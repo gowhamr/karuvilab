@@ -263,22 +263,29 @@ const api = {
     return results;
   },
 
-  async generateFileHash(file: File, algo: string, encoding: 'hex' | 'base64' = 'hex', onProgress: any) {
+  async generateFileHash(file: File | Blob | ArrayBuffer | Uint8Array, algo: string, encoding: 'hex' | 'base64' = 'hex', onProgress?: any) {
     if (onProgress) onProgress({ percent: 0, message: "Initializing hasher..." });
     const hasher = await getHashWasm(algo);
     hasher.init();
 
-    const chunkSize = 5 * 1024 * 1024; // 5 MB chunks
-    const totalSize = file.size;
-    let offset = 0;
+    if (file instanceof ArrayBuffer || ArrayBuffer.isView(file)) {
+      const bytes = file instanceof ArrayBuffer
+        ? new Uint8Array(file)
+        : new Uint8Array(file.buffer, file.byteOffset, file.byteLength);
+      hasher.update(bytes);
+    } else {
+      const chunkSize = 5 * 1024 * 1024; // 5 MB chunks
+      const totalSize = file.size;
+      let offset = 0;
 
-    while (offset < totalSize) {
-      const slice = file.slice(offset, offset + chunkSize);
-      const chunkBuffer = await slice.arrayBuffer();
-      hasher.update(new Uint8Array(chunkBuffer));
-      offset += chunkSize;
-      if (onProgress) {
-        onProgress({ percent: Math.round((offset / totalSize) * 100), message: `Hashing: ${(offset / 1024 / 1024).toFixed(1)} MB / ${(totalSize / 1024 / 1024).toFixed(1)} MB` });
+      while (offset < totalSize) {
+        const slice = file.slice(offset, offset + chunkSize);
+        const chunkBuffer = await slice.arrayBuffer();
+        hasher.update(new Uint8Array(chunkBuffer));
+        offset += chunkSize;
+        if (onProgress) {
+          onProgress({ percent: Math.round((offset / totalSize) * 100), message: `Hashing: ${(offset / 1024 / 1024).toFixed(1)} MB / ${(totalSize / 1024 / 1024).toFixed(1)} MB` });
+        }
       }
     }
     const hexStr = hasher.digest('hex');

@@ -169,10 +169,10 @@ function FireTrajectoryChart({
   const freedomAgeX = estimatedFreedomAge > 0 ? getX(estimatedFreedomAge) : -100;
 
   return (
-    <div className="w-full bg-surface-2 p-4 sm:p-6 rounded-3xl border border-border space-y-4">
+    <div className="w-full bg-elevated p-4 sm:p-6 rounded-3xl border border-border space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <TrendingUp className="w-5 h-5 text-primary" />
+          <TrendingUp className="w-5 h-5 text-primary" aria-hidden="true" />
           <h3 className="font-bold text-base sm:text-lg text-text-primary">
             Wealth Trajectory & Freedom Crossover
           </h3>
@@ -180,15 +180,15 @@ function FireTrajectoryChart({
         {/* Legend */}
         <div className="flex flex-wrap items-center gap-4 text-xs">
           <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full bg-indigo-500 inline-block" />
+            <span className="w-3 h-3 rounded-full bg-primary inline-block" aria-hidden="true" />
             <span className="text-text-secondary">Projected Portfolio</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-3 h-0.5 bg-amber-500 inline-block border-t border-dashed border-amber-500" />
+            <span className="w-3 h-0.5 bg-warning inline-block border-t border-dashed border-warning" aria-hidden="true" />
             <span className="text-text-secondary">Target Needed</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
+            <span className="w-2.5 h-2.5 rounded-full bg-success inline-block" aria-hidden="true" />
             <span className="text-text-secondary">Freedom Point</span>
           </div>
         </div>
@@ -246,7 +246,7 @@ function FireTrajectoryChart({
                 x={paddingLeft - 8}
                 y={tick.y + 4}
                 textAnchor="end"
-                className="text-[10px] sm:text-[11px] fill-current text-text-muted font-mono"
+                className="text-xs fill-current text-text-muted font-mono tabular-nums"
               >
                 {formatIndianCurrencyCompact(tick.val)}
               </text>
@@ -291,7 +291,7 @@ function FireTrajectoryChart({
             x={targetAgeX}
             y={paddingTop - 8}
             textAnchor="middle"
-            className="text-[10px] font-bold fill-indigo-600 dark:fill-indigo-400"
+            className="text-xs font-bold fill-primary"
           >
             Goal Age {targetAge}
           </text>
@@ -303,14 +303,14 @@ function FireTrajectoryChart({
                 cx={freedomAgeX}
                 cy={getY(projections.find((p) => p.age === estimatedFreedomAge)?.endCorpus ?? targetCorpus)}
                 r="6"
-                className="fill-emerald-500 stroke-white dark:stroke-surface-2"
+                className="fill-success stroke-white dark:stroke-elevated"
                 strokeWidth="2"
               />
               <circle
                 cx={freedomAgeX}
                 cy={getY(projections.find((p) => p.age === estimatedFreedomAge)?.endCorpus ?? targetCorpus)}
                 r="10"
-                className="stroke-emerald-500 fill-none opacity-40 animate-ping"
+                className="stroke-success fill-none opacity-40 animate-ping"
                 strokeWidth="1.5"
               />
             </g>
@@ -355,7 +355,7 @@ function FireTrajectoryChart({
                 x={getX(age)}
                 y={paddingTop + innerH + 18}
                 textAnchor="middle"
-                className="text-[10px] sm:text-[11px] fill-current text-text-muted font-mono"
+                className="text-xs fill-current text-text-muted font-mono tabular-nums"
               >
                 Age {age}
               </text>
@@ -366,15 +366,15 @@ function FireTrajectoryChart({
         {/* Hover Inspector Tooltip Floating Card */}
         {hoveredProj && (
           <div
-            className="absolute top-2 right-2 sm:right-6 pointer-events-none bg-surface/95 backdrop-blur-md p-2.5 sm:p-3 rounded-xl border border-border shadow-lg text-xs space-y-1 z-content max-w-[240px]"
+            className="absolute top-2 right-2 sm:right-6 pointer-events-none bg-surface/95 backdrop-blur-md p-2.5 sm:p-3 rounded-xl border border-border shadow-lg text-xs space-y-1 z-content max-w-[240px] tabular-nums"
           >
             <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-1 font-bold text-text-primary">
               <span>Age {hoveredProj.age} ({hoveredProj.calendarYear})</span>
               <span
-                className={`px-1.5 py-0.2 rounded-full text-[10px] uppercase font-bold ${
+                className={`px-1.5 py-0.5 rounded-full text-xs uppercase font-bold ${
                   hoveredProj.phase === 'accumulation'
-                    ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
-                    : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                    ? 'bg-primary/10 text-primary'
+                    : 'bg-success/10 text-success'
                 }`}
               >
                 {hoveredProj.phase}
@@ -397,8 +397,8 @@ function FireTrajectoryChart({
               </span>
             </div>
             {hoveredProj.isFinanciallyFree && (
-              <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1 pt-0.5">
-                <CheckCircle2 size={12} />
+              <div className="text-xs text-success font-bold flex items-center gap-1 pt-0.5">
+                <CheckCircle2 size={12} aria-hidden="true" />
                 Financially Independent
               </div>
             )}
@@ -410,7 +410,7 @@ function FireTrajectoryChart({
         <p>
           Hover or tap anywhere along the curve to inspect portfolio balance and living expenses at each age.
         </p>
-        <span className="text-[11px]">
+        <span className="text-xs">
           Phase 1: Accumulation (Investing) • Phase 2: Independence (Withdrawal)
         </span>
       </div>
@@ -550,7 +550,7 @@ export default function FinancialFreedomClient() {
         params.set('longevity', inputs.longevityAge.toString());
       }
       params.set('income_growth', inputs.incomeGrowthRate.toString());
-      params.set('expenseGrowthRate', inputs.expenseGrowthRate.toString());
+      params.set('expense_growth', inputs.expenseGrowthRate.toString());
       params.set('withdrawal', inputs.withdrawalRate.toString());
       params.set('variant', inputs.fireVariant);
 
@@ -635,11 +635,12 @@ export default function FinancialFreedomClient() {
               <button
                 key={variant.id}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => handleChange('fireVariant', variant.id)}
-                className={`p-3 rounded-2xl border text-left transition-all relative flex flex-col justify-between ${
+                className={`p-3 min-h-11 rounded-2xl border text-left transition-all relative flex flex-col justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                   isSelected
                     ? 'bg-primary/10 border-primary shadow-sm ring-2 ring-primary/20'
-                    : 'bg-surface-2 border-border hover:border-primary/40 hover:bg-surface-3'
+                    : 'bg-elevated border-border hover:border-primary/40 hover:bg-surface'
                 }`}
               >
                 <div>
@@ -649,10 +650,10 @@ export default function FinancialFreedomClient() {
                         isSelected ? 'bg-primary text-white' : 'bg-surface text-text-secondary'
                       }`}
                     >
-                      <Icon size={15} />
+                      <Icon size={15} aria-hidden="true" />
                     </div>
                     <span
-                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                      className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
                         isSelected
                           ? 'bg-primary text-white'
                           : 'bg-surface text-text-muted'
@@ -664,7 +665,7 @@ export default function FinancialFreedomClient() {
                   <div className="font-bold text-xs sm:text-sm text-text-primary leading-snug">
                     {variant.name}
                   </div>
-                  <p className="text-[11px] text-text-muted mt-0.5 line-clamp-2 leading-tight">
+                  <p className="text-xs text-text-muted mt-0.5 line-clamp-2 leading-tight">
                     {variant.tagline}
                   </p>
                 </div>
@@ -676,10 +677,11 @@ export default function FinancialFreedomClient() {
 
       {/* 2. Executive Freedom Verdict Card (Am I On Track?) */}
       <section
-        className={`p-4 sm:p-6 rounded-3xl border transition-all ${
+        aria-live="polite"
+        className={`p-4 sm:p-6 rounded-3xl border transition-all tabular-nums ${
           isOnTrack
-            ? 'bg-emerald-500/10 border-emerald-500/30 dark:bg-emerald-950/20'
-            : 'bg-amber-500/10 border-amber-500/30 dark:bg-amber-950/20'
+            ? 'bg-success/10 border-success/30'
+            : 'bg-warning/10 border-warning/30'
         }`}
         aria-label="Financial Freedom Verdict Summary"
       >
@@ -689,18 +691,18 @@ export default function FinancialFreedomClient() {
               <span
                 className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${
                   isOnTrack
-                    ? 'bg-emerald-500 text-white'
-                    : 'bg-amber-500 text-slate-950'
+                    ? 'bg-success text-white'
+                    : 'bg-warning text-slate-950'
                 }`}
               >
                 {isOnTrack ? (
                   <>
-                    <CheckCircle2 size={13} />
+                    <CheckCircle2 size={13} aria-hidden="true" />
                     On Track For Early Freedom
                   </>
                 ) : (
                   <>
-                    <AlertCircle size={13} />
+                    <AlertCircle size={13} aria-hidden="true" />
                     Funding Gap Detected
                   </>
                 )}
@@ -713,7 +715,7 @@ export default function FinancialFreedomClient() {
             <h2 className="text-xl sm:text-2xl font-black text-text-primary tracking-tight">
               {isOnTrack
                 ? `You're set to reach Financial Freedom at Age ${results.estimatedFreedomAge}!`
-                : `₹${formatIndianCurrencyCompact(Math.abs(results.shortfallOrSurplus))} Shortfall at Age ${inputs.targetAge}`}
+                : `${formatIndianCurrencyCompact(Math.abs(results.shortfallOrSurplus))} Shortfall at Age ${inputs.targetAge}`}
             </h2>
 
             <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
@@ -725,7 +727,7 @@ export default function FinancialFreedomClient() {
                   <strong className="text-text-primary font-bold">{formatIndianCurrencyCompact(inputs.currentCorpus)}</strong>,
                   your portfolio will cross your required goal of{' '}
                   <strong className="text-text-primary font-bold">{formatIndianCurrencyCompact(results.targetCorpus)}</strong> in{' '}
-                  <strong className="text-emerald-600 dark:text-emerald-400 font-bold">{results.yearsToFreedom} years</strong>{' '}
+                  <strong className="text-success font-bold">{results.yearsToFreedom} years</strong>{' '}
                   ({inputs.targetAge - results.estimatedFreedomAge > 0
                     ? `${inputs.targetAge - results.estimatedFreedomAge} years ahead of your Age ${inputs.targetAge} goal!`
                     : `right on time at Age ${inputs.targetAge}!`})
@@ -735,7 +737,7 @@ export default function FinancialFreedomClient() {
                   To retire at Age <strong className="text-text-primary font-bold">{inputs.targetAge}</strong>, you need a monthly SIP of{' '}
                   <strong className="text-text-primary font-bold">{formatCurrency(results.requiredMonthlySip)}</strong>.
                   You currently save <strong className="text-text-primary font-bold">{formatCurrency(inputs.monthlySip)}/mo</strong>,
-                  leaving a gap of <strong className="text-amber-600 dark:text-amber-400 font-bold">+{formatCurrency(fundingGap)}/mo</strong>.{' '}
+                  leaving a gap of <strong className="text-warning font-bold">+{formatCurrency(fundingGap)}/mo</strong>.{' '}
                   {results.estimatedFreedomAge !== -1 ? (
                     <>
                       At your current pace, you will reach Financial Freedom at{' '}
@@ -752,21 +754,21 @@ export default function FinancialFreedomClient() {
 
           {/* Quick Stat Pill */}
           <div className="bg-surface/80 border border-border p-3.5 rounded-2xl shrink-0 min-w-[190px] space-y-1">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
+            <div className="text-xs font-bold uppercase tracking-wider text-text-muted">
               Progress to Target
             </div>
             <div className="text-2xl font-black text-text-primary">
               {fundedPercent}%
             </div>
-            <div className="w-full bg-surface-3 rounded-full h-2 overflow-hidden">
+            <div className="w-full bg-elevated rounded-full h-2 overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-500 ${
-                  isOnTrack ? 'bg-emerald-500' : 'bg-amber-500'
+                className={`h-full w-full origin-left rounded-full transition-transform duration-300 ${
+                  isOnTrack ? 'bg-success' : 'bg-warning'
                 }`}
-                style={{ width: `${Math.min(100, fundedPercent)}%` }}
+                style={{ transform: `scaleX(${Math.min(1, fundedPercent / 100)})` }}
               />
             </div>
-            <div className="text-[10px] text-text-muted flex justify-between pt-0.5">
+            <div className="text-xs text-text-muted flex justify-between pt-0.5">
               <span>Saved: {formatIndianCurrencyCompact(inputs.currentCorpus)}</span>
               <span>Goal: {formatIndianCurrencyCompact(results.targetCorpus)}</span>
             </div>
@@ -808,10 +810,10 @@ export default function FinancialFreedomClient() {
 
       {/* 4. Actionable Levers to Bridge Gap or Accelerate Freedom */}
       {!isOnTrack && fundingGap > 0 ? (
-        <section className="bg-surface-2 p-4 sm:p-6 rounded-3xl border border-border space-y-3">
+        <section className="bg-elevated p-4 sm:p-6 rounded-3xl border border-border space-y-3 tabular-nums">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-sm sm:text-base text-text-primary flex items-center gap-2">
-              <Sparkles size={16} className="text-amber-500" />
+              <Sparkles size={16} className="text-warning" aria-hidden="true" />
               3 Ways to Bridge Your Funding Gap
             </h3>
             <span className="text-xs text-text-muted hidden sm:inline">Click any lever to apply it instantly</span>
@@ -821,7 +823,7 @@ export default function FinancialFreedomClient() {
             {/* Lever 1: Match SIP */}
             <div className="p-4 rounded-2xl bg-surface border border-border flex flex-col justify-between space-y-3">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                <span className="text-xs font-bold uppercase tracking-wider text-primary">
                   Option 1: Boost Savings
                 </span>
                 <h4 className="font-bold text-sm text-text-primary mt-1">
@@ -834,17 +836,17 @@ export default function FinancialFreedomClient() {
               <button
                 type="button"
                 onClick={() => handleChange('monthlySip', results.requiredMonthlySip)}
-                className="w-full py-2 px-3 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary font-bold text-xs transition-colors flex items-center justify-center gap-1.5"
+                className="w-full min-h-11 py-2 px-3 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
                 Set SIP to {formatCurrency(results.requiredMonthlySip)}
-                <ArrowRight size={13} />
+                <ArrowRight size={13} aria-hidden="true" />
               </button>
             </div>
 
             {/* Lever 2: Trim Expenses by 10% */}
             <div className="p-4 rounded-2xl bg-surface border border-border flex flex-col justify-between space-y-3">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                <span className="text-xs font-bold uppercase tracking-wider text-success">
                   Option 2: Cut Expenses by 10%
                 </span>
                 <h4 className="font-bold text-sm text-text-primary mt-1">
@@ -857,17 +859,17 @@ export default function FinancialFreedomClient() {
               <button
                 type="button"
                 onClick={() => handleChange('currentExpenses', Math.round(inputs.currentExpenses * 0.9))}
-                className="w-full py-2 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold text-xs transition-colors flex items-center justify-center gap-1.5"
+                className="w-full min-h-11 py-2 px-3 rounded-xl bg-success/10 hover:bg-success/20 text-success font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
                 Reduce Expenses to {formatCurrency(Math.round(inputs.currentExpenses * 0.9))}
-                <ArrowRight size={13} />
+                <ArrowRight size={13} aria-hidden="true" />
               </button>
             </div>
 
             {/* Lever 3: Delay Horizon by 2-3 Years */}
             <div className="p-4 rounded-2xl bg-surface border border-border flex flex-col justify-between space-y-3">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                <span className="text-xs font-bold uppercase tracking-wider text-warning">
                   Option 3: Extend Horizon
                 </span>
                 <h4 className="font-bold text-sm text-text-primary mt-1">
@@ -880,10 +882,10 @@ export default function FinancialFreedomClient() {
               <button
                 type="button"
                 onClick={() => handleChange('targetAge', inputs.targetAge + 3)}
-                className="w-full py-2 px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold text-xs transition-colors flex items-center justify-center gap-1.5"
+                className="w-full min-h-11 py-2 px-3 rounded-xl bg-warning/10 hover:bg-warning/20 text-warning font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
                 Set Target to Age {inputs.targetAge + 3}
-                <ArrowRight size={13} />
+                <ArrowRight size={13} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -891,14 +893,15 @@ export default function FinancialFreedomClient() {
       ) : null}
 
       {/* 5. Transparent Math Breakdown: Why is my target corpus ₹X.XX Cr? */}
-      <section className="bg-surface-2 p-4 sm:p-6 rounded-3xl border border-border space-y-4">
+      <section className="bg-elevated p-4 sm:p-6 rounded-3xl border border-border space-y-4 tabular-nums">
         <button
           type="button"
+          aria-expanded={showMathDetails}
           onClick={() => setShowMathDetails((prev) => !prev)}
-          className="w-full flex items-center justify-between font-bold text-sm sm:text-base text-text-primary hover:text-primary transition-colors text-left"
+          className="w-full min-h-11 flex items-center justify-between font-bold text-sm sm:text-base text-text-primary hover:text-primary transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-xl"
         >
           <div className="flex items-center gap-2">
-            <Info size={18} className="text-primary shrink-0" />
+            <Info size={18} className="text-primary shrink-0" aria-hidden="true" />
             <span>
               How is your {formatIndianCurrencyCompact(results.targetCorpus)} Target Corpus Calculated?
             </span>
@@ -907,14 +910,14 @@ export default function FinancialFreedomClient() {
             <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold">
               The {Math.round(100 / inputs.withdrawalRate)}× Rule
             </span>
-            {showMathDetails ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+            {showMathDetails ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
           </div>
         </button>
 
         {showMathDetails && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 text-xs">
             <div className="p-3.5 rounded-2xl bg-surface border border-border space-y-1">
-              <span className="text-text-muted font-bold uppercase text-[10px] tracking-wider">
+              <span className="text-text-muted font-bold uppercase text-xs tracking-wider">
                 Step 1: Current Living Expenses
               </span>
               <p className="font-bold text-base text-text-primary">
@@ -926,7 +929,7 @@ export default function FinancialFreedomClient() {
             </div>
 
             <div className="p-3.5 rounded-2xl bg-surface border border-border space-y-1">
-              <span className="text-text-muted font-bold uppercase text-[10px] tracking-wider">
+              <span className="text-text-muted font-bold uppercase text-xs tracking-wider">
                 Step 2: Inflation Over {inputs.targetAge - inputs.currentAge} Yrs (@ {inputs.expectedInflationRate}%)
               </span>
               <p className="font-bold text-base text-text-primary">
@@ -938,7 +941,7 @@ export default function FinancialFreedomClient() {
             </div>
 
             <div className="p-3.5 rounded-2xl bg-surface border border-border space-y-1">
-              <span className="text-text-muted font-bold uppercase text-[10px] tracking-wider">
+              <span className="text-text-muted font-bold uppercase text-xs tracking-wider">
                 Step 3: Safe Withdrawal (@ {inputs.withdrawalRate}%)
               </span>
               <p className="font-bold text-base text-primary">
@@ -1026,11 +1029,11 @@ export default function FinancialFreedomClient() {
       )}
 
       {/* 8. Core Inputs Form with Smart Helper Badges & Presets */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-surface-2 p-4 sm:p-6 rounded-3xl min-w-0 w-full border border-border">
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-elevated p-4 sm:p-6 rounded-3xl min-w-0 w-full border border-border tabular-nums">
         {/* Column 1: Timeline & Savings */}
         <div className="space-y-5">
           <h3 className="font-bold text-base sm:text-lg text-text-primary mb-2 flex items-center gap-2">
-            <Calendar size={18} className="text-primary" />
+            <Calendar size={18} className="text-primary" aria-hidden="true" />
             Timeline & Contributions
           </h3>
 
@@ -1060,7 +1063,7 @@ export default function FinancialFreedomClient() {
               onChange={(val) => handleChange('currentCorpus', parseInt(val, 10) || 0)}
               type="number"
             />
-            <div className="flex justify-between items-center text-[11px] text-text-muted px-1">
+            <div className="flex justify-between items-center text-xs text-text-muted px-1">
               <span>Includes Mutual Funds, EPF, PPF, Stocks, FDs</span>
               <span className="font-bold text-primary">
                 ≈ {formatIndianCurrencyCompact(inputs.currentCorpus)}
@@ -1076,7 +1079,7 @@ export default function FinancialFreedomClient() {
               onChange={(val) => handleChange('monthlySip', parseInt(val, 10) || 0)}
               type="number"
             />
-            <div className="flex justify-between items-center text-[11px] text-text-muted px-1">
+            <div className="flex justify-between items-center text-xs text-text-muted px-1">
               <span>Annual investment rate</span>
               <span className="font-bold text-primary">
                 ≈ {formatCurrency(inputs.monthlySip * 12)} / year ({formatIndianCurrencyCompact(inputs.monthlySip * 12)})
@@ -1088,7 +1091,7 @@ export default function FinancialFreedomClient() {
         {/* Column 2: Cash Flow & Market Assumptions */}
         <div className="space-y-5">
           <h3 className="font-bold text-base sm:text-lg text-text-primary mb-2 flex items-center gap-2">
-            <ShieldCheck size={18} className="text-primary" />
+            <ShieldCheck size={18} className="text-primary" aria-hidden="true" />
             Living Costs & Market Rates
           </h3>
 
@@ -1101,7 +1104,7 @@ export default function FinancialFreedomClient() {
                 onChange={(val) => handleChange('currentIncome', parseInt(val, 10) || 0)}
                 type="number"
               />
-              <span className="text-[10px] text-text-muted px-1 block">
+              <span className="text-xs text-text-muted px-1 block">
                 ≈ {formatIndianCurrencyCompact(inputs.currentIncome * 12)} / year
               </span>
             </div>
@@ -1113,7 +1116,7 @@ export default function FinancialFreedomClient() {
                 onChange={(val) => handleChange('currentExpenses', parseInt(val, 10) || 0)}
                 type="number"
               />
-              <span className="text-[10px] text-text-muted px-1 block">
+              <span className="text-xs text-text-muted px-1 block">
                 ≈ {formatIndianCurrencyCompact(inputs.currentExpenses * 12)} / year
               </span>
             </div>
@@ -1130,8 +1133,8 @@ export default function FinancialFreedomClient() {
               max={5.0}
               step={0.25}
             />
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-text-muted">Presets:</span>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-xs text-text-muted">Presets:</span>
               {[
                 { label: '3.5% (Conservative)', val: 3.5 },
                 { label: '4.0% (Standard 25×)', val: 4.0 },
@@ -1139,11 +1142,12 @@ export default function FinancialFreedomClient() {
                 <button
                   key={p.val}
                   type="button"
+                  aria-pressed={inputs.withdrawalRate === p.val}
                   onClick={() => handleChange('withdrawalRate', p.val)}
-                  className={`px-2 py-0.5 rounded-lg text-[10px] font-medium transition-colors ${
+                  className={`px-2.5 py-1 min-h-11 rounded-lg text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                     inputs.withdrawalRate === p.val
                       ? 'bg-primary text-white'
-                      : 'bg-surface text-text-secondary hover:bg-surface-3'
+                      : 'bg-surface text-text-secondary hover:bg-elevated'
                   }`}
                 >
                   {p.label}
@@ -1164,7 +1168,7 @@ export default function FinancialFreedomClient() {
                 max={20}
                 step={0.5}
               />
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 flex-wrap">
                 {[
                   { label: '10%', val: 10 },
                   { label: '12% (MF)', val: 12 },
@@ -1173,11 +1177,12 @@ export default function FinancialFreedomClient() {
                   <button
                     key={p.val}
                     type="button"
+                    aria-pressed={inputs.expectedReturnRate === p.val}
                     onClick={() => handleChange('expectedReturnRate', p.val)}
-                    className={`px-2 py-0.5 rounded-lg text-[10px] font-medium transition-colors ${
+                    className={`px-2.5 py-1 min-h-11 rounded-lg text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                       inputs.expectedReturnRate === p.val
                         ? 'bg-primary text-white'
-                        : 'bg-surface text-text-secondary hover:bg-surface-3'
+                        : 'bg-surface text-text-secondary hover:bg-elevated'
                     }`}
                   >
                     {p.label}
@@ -1196,7 +1201,7 @@ export default function FinancialFreedomClient() {
                 max={12}
                 step={0.5}
               />
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 flex-wrap">
                 {[
                   { label: '5%', val: 5 },
                   { label: '6% (Avg)', val: 6 },
@@ -1205,11 +1210,12 @@ export default function FinancialFreedomClient() {
                   <button
                     key={p.val}
                     type="button"
+                    aria-pressed={inputs.expectedInflationRate === p.val}
                     onClick={() => handleChange('expectedInflationRate', p.val)}
-                    className={`px-2 py-0.5 rounded-lg text-[10px] font-medium transition-colors ${
+                    className={`px-2.5 py-1 min-h-11 rounded-lg text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                       inputs.expectedInflationRate === p.val
                         ? 'bg-primary text-white'
-                        : 'bg-surface text-text-secondary hover:bg-surface-3'
+                        : 'bg-surface text-text-secondary hover:bg-elevated'
                     }`}
                   >
                     {p.label}
@@ -1222,17 +1228,18 @@ export default function FinancialFreedomClient() {
       </section>
 
       {/* 9. Advanced Settings Accordion: Healthcare, Dual Returns, Longevity */}
-      <section className="bg-surface-2 rounded-3xl border border-border overflow-hidden">
+      <section className="bg-elevated rounded-3xl border border-border overflow-hidden">
         <button
           type="button"
+          aria-expanded={showAdvanced}
           onClick={() => setShowAdvanced((prev) => !prev)}
-          className="w-full p-4 sm:p-5 flex items-center justify-between font-bold text-sm sm:text-base text-text-primary hover:bg-surface-3 transition-colors"
+          className="w-full min-h-11 p-4 sm:p-5 flex items-center justify-between font-bold text-sm sm:text-base text-text-primary hover:bg-surface transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
         >
           <div className="flex items-center gap-2">
-            <Sliders size={18} className="text-primary" />
+            <Sliders size={18} className="text-primary" aria-hidden="true" />
             <span>Advanced Settings (Dual-Phase Returns, Healthcare Inflation, Longevity Horizon)</span>
           </div>
-          {showAdvanced ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+          {showAdvanced ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
         </button>
 
         {showAdvanced && (
@@ -1240,7 +1247,7 @@ export default function FinancialFreedomClient() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
                 <h4 className="font-semibold text-sm text-text-primary flex items-center gap-2">
-                  <HeartPulse size={16} className="text-rose-500" />
+                  <HeartPulse size={16} className="text-error" aria-hidden="true" />
                   Healthcare & Medical Inflation
                 </h4>
                 <ToolInput
@@ -1263,7 +1270,7 @@ export default function FinancialFreedomClient() {
 
               <div className="space-y-4">
                 <h4 className="font-semibold text-sm text-text-primary flex items-center gap-2">
-                  <Calendar size={16} className="text-indigo-600 dark:text-indigo-400" />
+                  <Calendar size={16} className="text-primary" aria-hidden="true" />
                   Dual-Phase Return & Longevity
                 </h4>
                 <SliderField
@@ -1291,10 +1298,10 @@ export default function FinancialFreedomClient() {
       </section>
 
       {/* 10. Life Milestones & Cash Flow Injections */}
-      <section className="bg-surface-2 p-4 sm:p-6 rounded-3xl min-w-0 w-full border border-border space-y-4">
+      <section className="bg-elevated p-4 sm:p-6 rounded-3xl min-w-0 w-full border border-border space-y-4 tabular-nums">
         <div>
           <h3 className="font-bold text-base sm:text-lg text-text-primary flex items-center gap-2">
-            <Calendar size={18} className="text-primary" />
+            <Calendar size={18} className="text-primary" aria-hidden="true" />
             Life Milestones & Cash Flow Events
           </h3>
           <p className="text-xs text-text-secondary mt-0.5">
@@ -1313,10 +1320,10 @@ export default function FinancialFreedomClient() {
                 <div>
                   <div className="flex items-center gap-1.5 mb-1">
                     <span
-                      className={`px-2 py-0.5 rounded-full font-bold uppercase text-[10px] ${
+                      className={`px-2 py-0.5 rounded-full font-bold uppercase text-xs ${
                         evt.type === 'inflow'
                           ? 'bg-success/20 text-success'
-                          : 'bg-rose-500/20 text-rose-600 dark:text-rose-400'
+                          : 'bg-error/20 text-error'
                       }`}
                     >
                       {evt.type === 'inflow' ? '+ Inflow' : '- Outflow'}
@@ -1337,9 +1344,9 @@ export default function FinancialFreedomClient() {
                   type="button"
                   onClick={() => handleRemoveEvent(evt.id)}
                   aria-label={`Remove ${evt.title}`}
-                  className="p-1.5 text-text-muted hover:text-rose-400 rounded-lg hover:bg-rose-500/10 transition-colors"
+                  className="p-2 min-h-11 min-w-11 flex items-center justify-center text-text-muted hover:text-error rounded-lg hover:bg-error/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
-                  <Trash2 size={16} />
+                  <Trash2 size={16} aria-hidden="true" />
                 </button>
               </div>
             ))}
@@ -1386,7 +1393,7 @@ export default function FinancialFreedomClient() {
                 id="event-type-select"
                 value={eventType}
                 onChange={(e) => setEventType(e.target.value as FinancialEventType)}
-                className="w-full px-3 py-2 rounded-xl bg-surface-2 border border-border text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                className="w-full min-h-11 px-3 py-2 rounded-xl bg-elevated border border-border text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-border-focus"
               >
                 <option value="outflow">Outflow (Expense / Goal)</option>
                 <option value="inflow">Inflow (Windfall / Sale)</option>
@@ -1396,34 +1403,35 @@ export default function FinancialFreedomClient() {
 
           <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
             <div className="flex flex-wrap items-center gap-4 text-xs text-text-secondary">
-              <label className="flex items-center gap-1.5 cursor-pointer">
+              <label className="flex items-center gap-1.5 cursor-pointer min-h-11">
                 <input
                   type="checkbox"
                   checked={eventInflation}
                   onChange={(e) => setEventInflation(e.target.checked)}
-                  className="rounded border-border text-primary focus:ring-primary"
+                  className="rounded border-border text-primary focus:ring-border-focus"
                 />
                 <span>Inflation-adjusted amount</span>
               </label>
-              <label className="flex items-center gap-1.5 cursor-pointer">
+              <label className="flex items-center gap-1.5 cursor-pointer min-h-11">
                 <input
                   type="checkbox"
                   checked={eventRecurring}
                   onChange={(e) => setEventRecurring(e.target.checked)}
-                  className="rounded border-border text-primary focus:ring-primary"
+                  className="rounded border-border text-primary focus:ring-border-focus"
                 />
                 <span>Recurring multi-year</span>
               </label>
               {eventRecurring && (
                 <div className="flex items-center gap-1">
-                  <span>Duration:</span>
+                  <label htmlFor="event-duration">Duration:</label>
                   <input
+                    id="event-duration"
                     type="number"
                     min={1}
                     max={20}
                     value={eventDuration}
                     onChange={(e) => setEventDuration(parseInt(e.target.value, 10) || 1)}
-                    className="w-16 px-2 py-1 rounded-lg bg-surface-2 border border-border text-text-primary text-xs"
+                    className="w-16 min-h-11 px-2 py-1 rounded-lg bg-elevated border border-border text-text-primary text-xs focus:outline-none focus:ring-2 focus:ring-border-focus"
                   />
                   <span>years</span>
                 </div>
@@ -1434,9 +1442,9 @@ export default function FinancialFreedomClient() {
               type="button"
               onClick={handleAddEvent}
               disabled={!eventTitle.trim() || eventAmount <= 0}
-              className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold flex items-center gap-1.5 hover:bg-primary/90 disabled:opacity-50 transition-all"
+              className="px-4 py-2 min-h-11 rounded-xl bg-primary text-white text-xs font-bold flex items-center gap-1.5 hover:bg-primary/90 disabled:opacity-50 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
-              <Plus size={14} />
+              <Plus size={14} aria-hidden="true" />
               Add Event
             </button>
           </div>
@@ -1444,7 +1452,7 @@ export default function FinancialFreedomClient() {
       </section>
 
       {/* 11. Year-by-Year Cash Flow Projection Table */}
-      <section className="bg-surface-2 p-4 sm:p-6 rounded-3xl min-w-0 w-full border border-border space-y-4">
+      <section className="bg-elevated p-4 sm:p-6 rounded-3xl min-w-0 w-full border border-border space-y-4 tabular-nums">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-bold text-base sm:text-lg text-text-primary">
@@ -1457,8 +1465,9 @@ export default function FinancialFreedomClient() {
           <div className="flex items-center gap-1 bg-surface p-1 rounded-xl border border-border">
             <button
               type="button"
+              aria-pressed={tableMode === 'milestones'}
               onClick={() => setTableMode('milestones')}
-              className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${
+              className={`px-3 py-1 min-h-11 rounded-lg text-xs font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                 tableMode === 'milestones'
                   ? 'bg-primary text-white'
                   : 'text-text-secondary hover:text-text-primary'
@@ -1468,8 +1477,9 @@ export default function FinancialFreedomClient() {
             </button>
             <button
               type="button"
+              aria-pressed={tableMode === 'all'}
               onClick={() => setTableMode('all')}
-              className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${
+              className={`px-3 py-1 min-h-11 rounded-lg text-xs font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                 tableMode === 'all'
                   ? 'bg-primary text-white'
                   : 'text-text-secondary hover:text-text-primary'
@@ -1482,7 +1492,7 @@ export default function FinancialFreedomClient() {
 
         <div className="overflow-x-auto w-full max-w-full min-w-0">
           <table className="w-full text-xs text-left text-text-secondary whitespace-nowrap">
-            <thead className="text-[11px] text-text-primary uppercase bg-surface">
+            <thead className="text-xs text-text-primary uppercase bg-surface">
               <tr>
                 <th className="px-3 py-3 rounded-l-lg">Age (Year)</th>
                 <th className="px-3 py-3">Phase</th>
@@ -1515,34 +1525,34 @@ export default function FinancialFreedomClient() {
                   >
                     <td className="px-3 py-2.5 text-text-primary font-medium flex items-center gap-1.5">
                       <span>Age {proj.age}</span>
-                      <span className="text-[10px] text-text-muted">({proj.calendarYear})</span>
+                      <span className="text-xs text-text-muted">({proj.calendarYear})</span>
                       {proj.age === inputs.targetAge && (
-                        <span className="text-[10px] bg-primary/20 text-primary px-1.5 py-0.5 rounded-full font-bold">
+                        <span className="text-xs bg-primary/20 text-primary px-1.5 py-0.5 rounded-full font-bold">
                           Target
                         </span>
                       )}
                       {proj.isFinanciallyFree && (
-                        <span className="text-[10px] bg-success/20 text-success px-1.5 py-0.5 rounded-full font-bold">
+                        <span className="text-xs bg-success/20 text-success px-1.5 py-0.5 rounded-full font-bold">
                           FIRE
                         </span>
                       )}
                     </td>
                     <td className="px-3 py-2.5 capitalize">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                        className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                           proj.phase === 'accumulation'
-                            ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
-                            : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                            ? 'bg-primary/10 text-primary'
+                            : 'bg-success/10 text-success'
                         }`}
                       >
                         {proj.phase}
                       </span>
                     </td>
                     <td className="px-3 py-2.5">{formatCurrency(Math.round(proj.annualExpenses))}</td>
-                    <td className="px-3 py-2.5 text-indigo-600 dark:text-indigo-400">
+                    <td className="px-3 py-2.5 text-primary">
                       {proj.annualInvestment > 0 ? `+${formatCurrency(Math.round(proj.annualInvestment))}` : '—'}
                     </td>
-                    <td className="px-3 py-2.5 text-rose-600 dark:text-rose-400">
+                    <td className="px-3 py-2.5 text-error">
                       {proj.annualWithdrawal > 0 ? `-${formatCurrency(Math.round(proj.annualWithdrawal))}` : '—'}
                     </td>
                     <td className="px-3 py-2.5">
@@ -1551,7 +1561,7 @@ export default function FinancialFreedomClient() {
                           className={
                             proj.eventInflows >= proj.eventOutflows
                               ? 'text-success font-medium'
-                              : 'text-rose-600 dark:text-rose-400 font-medium'
+                              : 'text-error font-medium'
                           }
                         >
                           {proj.eventInflows >= proj.eventOutflows ? '+' : ''}

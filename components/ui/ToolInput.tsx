@@ -21,6 +21,8 @@ interface ToolInputProps {
   loading?: boolean | undefined;
   style?: React.CSSProperties | undefined;
   step?: string | number | undefined;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }
 
 export function ToolInput({ 
@@ -40,7 +42,9 @@ export function ToolInput({
   className,
   loading,
   style,
-  step
+  step,
+  onFocus,
+  onBlur,
 }: ToolInputProps) {
   const generatedId = useId();
   const id = providedId || generatedId;
@@ -62,12 +66,12 @@ export function ToolInput({
   return (
     <div className="space-y-2">
       {(label || description) && (
-        <div className="flex justify-between items-end px-1">
+        <div className="flex flex-wrap justify-between items-baseline gap-x-3 gap-y-1 px-1">
           {label && <label htmlFor={id} className="text-sm font-bold text-text-2">{label}</label>}
           {description && (
             <span 
               id={descriptionId}
-              className="text-xs text-text-4 uppercase font-black tracking-widest"
+              className="text-xs text-text-4 font-semibold tracking-wider text-right"
             >
               {description}
             </span>
@@ -83,6 +87,8 @@ export function ToolInput({
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange?.(e.target.value)}
+          onFocus={onFocus}
+          onBlur={onBlur}
           readOnly={readOnly || loading}
           autoComplete={autoComplete}
           aria-describedby={cn(
@@ -103,6 +109,8 @@ export function ToolInput({
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange?.(e.target.value)}
+          onFocus={onFocus}
+          onBlur={onBlur}
           readOnly={readOnly || loading}
           aria-describedby={cn(
             description ? descriptionId : undefined,

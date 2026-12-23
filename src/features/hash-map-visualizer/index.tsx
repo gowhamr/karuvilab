@@ -40,7 +40,9 @@ export default function HashMapVisualizer() {
       
       const existingIdx = bucket.findIndex(e => e.key === keyInput);
       if (existingIdx >= 0) {
-        bucket[existingIdx] = { key: keyInput, value: valInput, hash };
+        newBuckets[bucketIdx] = bucket.map((entry, idx) =>
+          idx === existingIdx ? { key: keyInput, value: valInput, hash } : entry
+        );
       } else {
         newBuckets[bucketIdx] = [...bucket, { key: keyInput, value: valInput, hash }];
       }
@@ -84,11 +86,12 @@ export default function HashMapVisualizer() {
             placeholder="e.g. jdoe123"
           />
           <button
+            type="button"
             onClick={handleInsert}
             disabled={!keyInput}
-            className="h-12 bg-blue hover:bg-blue-light disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium rounded-xl flex items-center justify-center gap-2 transition-all active:scale-95 shadow-lg shadow-blue/20"
+            className="min-h-11 h-12 bg-primary hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-medium rounded-xl flex items-center justify-center gap-2 transition-transform active:scale-95 shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
-            <Plus className="w-5 h-5" />
+            <Plus className="w-5 h-5" aria-hidden="true" />
             Insert
           </button>
         </div>
@@ -101,14 +104,16 @@ export default function HashMapVisualizer() {
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 20 }}
-            className="flex items-center gap-3 text-sm bg-blue/10 border border-blue/20 text-blue p-4 rounded-2xl"
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-3 text-sm bg-primary/10 border border-primary/20 text-primary p-4 rounded-2xl"
           >
-            <Info className="w-4 h-4 flex-shrink-0" />
+            <Info className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
             <span>
               {lastAction.type === 'insert' ? 'Inserted' : 'Deleted'} 
-              <strong> "{lastAction.key}"</strong>. 
-              Hash: <code className="bg-blue/20 px-1 rounded">{lastAction.hash}</code> → 
-              Bucket: <code className="bg-blue/20 px-1 rounded">{lastAction.bucket}</code> 
+              <strong> &quot;{lastAction.key}&quot;</strong>. 
+              Hash: <code className="bg-primary/20 px-1 rounded tabular-nums">{lastAction.hash}</code> → 
+              Bucket: <code className="bg-primary/20 px-1 rounded tabular-nums">{lastAction.bucket}</code> 
               (Hash % {BUCKET_COUNT})
             </span>
           </m.div>
@@ -120,12 +125,12 @@ export default function HashMapVisualizer() {
           <div 
             key={i} 
             className={`flex flex-col border-2 rounded-2xl min-h-40 transition-colors ${
-              lastAction?.bucket === i ? 'border-blue bg-blue/5' : 'border-border bg-surface/30'
+              lastAction?.bucket === i ? 'border-primary bg-primary/5' : 'border-border bg-surface/30'
             }`}
           >
             <div className="p-3 border-b border-border flex justify-between items-center bg-surface/50 rounded-t-lg">
-              <span className="text-xs font-bold text-text-4 uppercase tracking-tight">Bucket {i}</span>
-              <span className="text-xs bg-bg-input text-text-3 px-1.5 py-0.5 rounded-full">{bucket?.length || 0}</span>
+              <span className="text-xs font-bold text-text-muted uppercase tracking-tight">Bucket <span className="tabular-nums">{i}</span></span>
+              <span className="text-xs bg-bg-input text-text-muted px-1.5 py-0.5 rounded-full tabular-nums">{bucket?.length || 0}</span>
             </div>
             <div className="p-2 space-y-2 flex-grow">
               <AnimatePresence>
@@ -140,20 +145,22 @@ export default function HashMapVisualizer() {
                     >
                       <div className="flex justify-between items-start gap-2">
                         <div className="min-w-0">
-                          <p className="text-xs font-mono text-blue truncate">{entry.key}</p>
-                          <p className="text-sm text-text-2 truncate">{entry.value}</p>
+                          <p className="text-xs font-mono text-primary truncate">{entry.key}</p>
+                          <p className="text-sm text-text truncate">{entry.value}</p>
                         </div>
-                        <button 
+                        <button
+                          type="button"
                           onClick={() => handleDelete(entry.key)}
-                          className="text-text-4 hover:text-error p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                          aria-label={`Remove key ${entry.key}`}
+                          className="min-h-11 min-w-11 inline-flex items-center justify-center text-text-muted hover:text-error p-1 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-lg transition-opacity"
                         >
-                          <Trash2 className="w-3 h-3" />
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </div>
                     </m.div>
                   ))
                 ) : (
-                  <div className="h-full flex items-center justify-center py-8 opacity-20 italic text-xs text-text-4">
+                  <div className="h-full flex items-center justify-center py-8 italic text-xs text-text-muted">
                     Empty
                   </div>
                 )}

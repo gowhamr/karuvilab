@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Download, Copy, Check, Palette, LayoutGrid } from "lucide-react";
 import { m } from "framer-motion";
 import { useToast } from "@/components/ui/Toast";
@@ -8,6 +8,15 @@ import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 import { DataPoint, ChartType, PALETTES, ChartOptions } from "./types";
 import ChartPreview from "./ChartPreview";
 import ChartControls from "./ChartControls";
+
+function utf8ToBase64(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  bytes.forEach(b => {
+    bin += String.fromCharCode(b);
+  });
+  return btoa(bin);
+}
 
 export default function ChartGeneratorClient() {
   const { toast } = useToast();
@@ -28,11 +37,18 @@ export default function ChartGeneratorClient() {
   });
   
   const svgRef = useRef<SVGSVGElement>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [copied, setCopied] = useState(false);
 
-  // Actions
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
   const addPoint = () => {
-    const nextColor = PALETTES[options.activePalette]!.colors[data.length % PALETTES[options.activePalette]!.colors.length]!;
+    const palette = PALETTES[options.activePalette]!.colors;
+    const nextColor = palette[data.length % palette.length]!;
     setData([...data, { 
       id: Math.random().toString(36).substring(7), 
       label: `Point ${data.length + 1}`, 
@@ -41,7 +57,7 @@ export default function ChartGeneratorClient() {
     }]);
   };
 
-  const updatePoint = (id: string, key: keyof DataPoint, val: any) => {
+  const updatePoint = <K extends keyof DataPoint>(id: string, key: K, val: DataPoint[K]) => {
     setData(data.map(p => p.id === id ? { ...p, [key]: val } : p));
   };
 
@@ -62,7 +78,6 @@ export default function ChartGeneratorClient() {
     })));
   };
 
-  // Export logic
   const downloadPNG = () => {
     if (!svgRef.current) return;
     
@@ -87,7 +102,7 @@ export default function ChartGeneratorClient() {
       toast("Chart exported as PNG", "success");
     };
     
-    img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
+    img.src = "data:image/svg+xml;base64," + utf8ToBase64(svgData);
   };
 
   const copySVG = async () => {
@@ -96,9 +111,10 @@ export default function ChartGeneratorClient() {
     try {
       await navigator.clipboard.writeText(svgData);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
       toast("SVG code copied to clipboard", "success");
-    } catch (err) {
+    } catch {
       toast("Failed to copy", "error");
     }
   };
@@ -114,7 +130,7 @@ export default function ChartGeneratorClient() {
     canvas.width = 1600;
     canvas.height = 1200;
     
-    img.onload = async () => {
+    img.onload = () => {
       if (!ctx) return;
       ctx.fillStyle = "#FFFFFF";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -127,13 +143,13 @@ export default function ChartGeneratorClient() {
             new ClipboardItem({ "image/png": blob })
           ]);
           toast("Image copied to clipboard", "success");
-        } catch (err) {
+        } catch {
           toast("Failed to copy image", "error");
         }
       });
     };
     
-    img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
+    img.src = "data:image/svg+xml;base64," + utf8ToBase64(svgData);
   };
 
   return (
@@ -154,9 +170,6 @@ export default function ChartGeneratorClient() {
       }
       output={
         <div className="flex flex-col items-center justify-center min-h-[500px] h-full relative overflow-hidden group/canvas py-4 md:py-8">
-          {/* Background Texture */}
-          <div className="absolute inset-0 opacity-[0.04] pointer-events-none rounded-3xl" style={{ backgroundImage: 'radial-gradient(var(--color-primary, #4F46E5) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
-
           <div className="relative z-content w-full flex flex-col items-center gap-12">
             {options.title && (
               <m.h2 
@@ -176,38 +189,41 @@ export default function ChartGeneratorClient() {
               svgRef={svgRef}
             />
             
-            {/* Legend */}
             <div className="flex flex-wrap justify-center gap-6 max-w-xl">
               {data.map((d) => (
                 <div key={d.id} className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full shadow-sm" style={{ backgroundColor: d.color }} />
+                  <span className="w-3 h-3 rounded-full shadow-sm inline-block shrink-0" style={{ backgroundColor: d.color }} />
                   <span className="text-xs font-bold text-text-2">{d.label}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Float Actions */}
-          <div className="absolute top-2 right-2 flex items-center gap-3 opacity-0 group-hover/canvas:opacity-100 transition-opacity">
-            <button 
-              onClick={copySVG}
-              className="p-3 bg-surface border border-border rounded-2xl text-text-3 hover:text-blue hover:border-blue/30 transition-all active:scale-90 shadow-sm"
+          <div className="mt-6 sm:mt-0 sm:absolute top-2 right-2 flex items-center gap-3 opacity-100 sm:opacity-0 sm:group-hover/canvas:opacity-100 sm:group-focus-within/canvas:opacity-100 transition-opacity">
+            <button
+              type="button"
+              onClick={() => void copySVG()}
+              aria-label="Copy SVG code"
+              className="min-w-11 min-h-11 p-3 bg-surface border border-border rounded-2xl text-text-3 hover:text-primary hover:border-primary/30 transition-all active:scale-90 shadow-sm flex items-center justify-center"
               title="Copy SVG Code"
             >
-              {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+              {copied ? <Check className="w-4 h-4 text-success" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}
             </button>
-            <button 
-              onClick={copyImage}
-              className="p-3 bg-surface border border-border rounded-2xl text-text-3 hover:text-blue hover:border-blue/30 transition-all active:scale-90 shadow-sm"
+            <button
+              type="button"
+              onClick={() => void copyImage()}
+              aria-label="Copy PNG image to clipboard"
+              className="min-w-11 min-h-11 p-3 bg-surface border border-border rounded-2xl text-text-3 hover:text-primary hover:border-primary/30 transition-all active:scale-90 shadow-sm flex items-center justify-center"
               title="Copy Image"
             >
-              <LayoutGrid className="w-4 h-4" />
+              <LayoutGrid className="w-4 h-4" aria-hidden="true" />
             </button>
-            <button 
+            <button
+              type="button"
               onClick={downloadPNG}
-              className="flex items-center gap-2 px-6 py-3 bg-blue text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl shadow-blue/20 hover:scale-105 active:scale-95 transition-all"
+              className="min-h-11 flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl shadow-primary/20 hover:scale-105 active:scale-95 transition-all"
             >
-              <Download className="w-4 h-4" /> Export PNG
+              <Download className="w-4 h-4" aria-hidden="true" /> Export PNG
             </button>
           </div>
         </div>
@@ -215,7 +231,7 @@ export default function ChartGeneratorClient() {
       infoPanel={
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="p-6 bg-surface border border-border rounded-4xl flex items-center gap-4 shadow-sm">
-            <div className="w-12 h-12 rounded-2xl bg-blue/5 flex items-center justify-center text-blue flex-shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-primary/5 flex items-center justify-center text-primary flex-shrink-0">
               <Palette className="w-6 h-6" />
             </div>
             <div>
@@ -224,12 +240,12 @@ export default function ChartGeneratorClient() {
             </div>
           </div>
           <div className="p-6 bg-surface border border-border rounded-4xl flex items-center gap-4 shadow-sm">
-            <div className="w-12 h-12 rounded-2xl bg-blue/5 flex items-center justify-center text-blue flex-shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-primary/5 flex items-center justify-center text-primary flex-shrink-0">
               <LayoutGrid className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="font-bold text-sm">Vector Precision</h3>
-              <p className="text-xs text-text-muted">Charts are rendered as high-fidelity SVGs for maximum crispness.</p>
+              <h3 className="font-bold text-sm">Client-Side Exports</h3>
+              <p className="text-xs text-text-muted">Download scalable SVG markup or rendered high-res PNG charts offline.</p>
             </div>
           </div>
         </div>

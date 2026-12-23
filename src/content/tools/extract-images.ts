@@ -5,16 +5,15 @@ export const extractImagesContent: ToolContent = {
   howTo: [
     "Select and upload the PDF or document file containing the embedded images you wish to extract.",
     "Allow a few seconds for the local engine to parse the file structure securely within your browser.",
-    "Review the gallery of extracted images that will appear in the results section below.",
-    "Select individual images you wish to keep, or choose the 'Download All' option to save them as a ZIP file.",
-    "Verify that the images have been saved securely to your device's local storage."
+    "Review the completed queue item and download the generated ZIP archive containing all extracted PNG images.",
+    "Unzip the archive locally to access each extracted image by page and object order."
   ],
   examples: [
     {
       label: "Extract Photos from a PDF Report",
       description: "Pulls out high-resolution photographs embedded within an annual corporate PDF report.",
       input: "A 50-page corporate PDF report containing 12 images.",
-      output: "12 individual JPEG/PNG files extracted and ready for download."
+      output: "12 individual PNG image files packaged in a ZIP archive."
     },
     {
       label: "Isolate Charts from Presentations",
@@ -44,7 +43,7 @@ export const extractImagesContent: ToolContent = {
     },
     {
       question: "What file formats are supported for the extracted images?",
-      answer: "The tool typically extracts images in their native embedded formats, such as JPEG, PNG, or TIFF, depending on how they were originally saved in the document."
+      answer: "The engine decodes embedded raster XObjects via pdfjs-dist and exports each extracted image as a lossless PNG file inside a ZIP archive."
     },
     {
       question: "Is there a limit to the size of the PDF I can process?",

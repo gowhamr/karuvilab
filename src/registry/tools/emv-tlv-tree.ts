@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const emvTlvTree: ToolEntry = {
   "id": "emv-tlv-tree",
   "name": "Emv Tlv Tree",
-  "desc": "Inspect and parse EMV TLV payment packets for bank transaction analysis.",
+  "desc": "Parse hex-encoded EMV BER-TLV payment data into a structured JSON tree with tag names, byte lengths, and nested values locally in your browser.",
   "href": "/developer-tools/emv-tlv-tree/",
   "category": "developer",
   "subCategory": "Banking Tools",

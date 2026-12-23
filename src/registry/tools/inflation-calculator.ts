@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const inflationCalculator: ToolEntry = {
   "id": "inflation-calculator",
   "name": "Inflation Calculator",
-  "desc": "Calculate compound price escalation, future purchasing power erosion, loss percentage, and Rule of 70 halving time",
+  "desc": "Calculate compound price inflation, future purchasing power erosion, Rule of 70 halving time, sector presets, and yearly CSV schedules.",
   "href": "/calculators/inflation-calculator/",
   "category": "calculators",
   "subCategory": "Finance & Investment",

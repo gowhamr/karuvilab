@@ -15,7 +15,7 @@ export default function Page() {
   return (
     <ToolShell 
       title="CSP Builder"
-      description="Content Security Policy builder."
+      description="Build, audit, and export Content Security Policy headers, HTML meta tags, Nginx, and Apache configs directly in your browser."
       category={cat}
       toolId={toolId}
     >

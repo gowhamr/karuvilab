@@ -7,6 +7,7 @@ type ParamSchema = Record<string, ParamValue>;
 
 interface UseUrlStateOptions<T extends ParamSchema> {
   defaults: T;
+  aliases?: Record<string, keyof T & string>;
   debounceMs?: number;
   prefix?: string;
   encode?: boolean;
@@ -27,6 +28,7 @@ export function useUrlState<T extends ParamSchema>(
 ): UseUrlStateReturn<T> {
   const {
     defaults,
+    aliases,
     debounceMs = 400,
     prefix = '',
     encode = true,
@@ -37,16 +39,33 @@ export function useUrlState<T extends ParamSchema>(
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const isDebouncingRef = useRef(false);
+  const lastWrittenUrlRef = useRef<string | null>(null);
   const [isSynced, setIsSynced] = useState(false);
+  const [initialHasParams] = useState(() => searchParams.toString().length > 0);
 
   const defaultsStr = JSON.stringify(defaults);
+  const aliasesStr = JSON.stringify(aliases || {});
 
   const parseFromUrl = useCallback((): T => {
     const currentDefaults = JSON.parse(defaultsStr) as T;
+    const currentAliases = JSON.parse(aliasesStr) as Record<string, string>;
     const result = { ...currentDefaults } as T;
     for (const key in currentDefaults) {
       const paramKey = prefix ? `${prefix}_${key}` : key;
-      const raw = searchParams.get(paramKey);
+      let raw = searchParams.get(paramKey);
+      if (raw === null) {
+        for (const aliasKey in currentAliases) {
+          if (currentAliases[aliasKey] === key) {
+            const aliasParamKey = prefix ? `${prefix}_${aliasKey}` : aliasKey;
+            const aliasRaw = searchParams.get(aliasParamKey);
+            if (aliasRaw !== null) {
+              raw = aliasRaw;
+              break;
+            }
+          }
+        }
+      }
       if (raw === null) continue;
       const defaultVal = currentDefaults[key];
       try {
@@ -63,9 +82,11 @@ export function useUrlState<T extends ParamSchema>(
       }
     }
     return result;
-  }, [defaultsStr, prefix, encode, searchParams]);
+  }, [defaultsStr, aliasesStr, prefix, encode, searchParams]);
 
   const [state, setStateInternal] = useState<T>(() => parseFromUrl());
+  const stateRef = useRef<T>(state);
+  stateRef.current = state;
 
   const buildUrl = useCallback((s: T): string => {
     const currentDefaults = JSON.parse(defaultsStr) as T;
@@ -90,26 +111,42 @@ export function useUrlState<T extends ParamSchema>(
   }, [defaultsStr, prefix, encode, pathname]);
 
   const setState = useCallback((updates: Partial<T>) => {
-    setStateInternal(prev => {
-      const next = { ...prev, ...updates };
-      setIsSynced(false);
-      clearTimeout(debounceRef.current);
-      debounceRef.current = setTimeout(() => {
-        const url = buildUrl(next);
-        if (historyMode === 'replace') {
-          window.history.replaceState(window.history.state, '', url);
-        } else {
-          window.history.pushState(window.history.state, '', url);
-        }
-        setIsSynced(true);
-      }, debounceMs);
-      return next;
-    });
+    const prev = stateRef.current;
+    let changed = false;
+    for (const key in updates) {
+      if (prev[key] !== updates[key]) {
+        changed = true;
+        break;
+      }
+    }
+    if (!changed) return;
+
+    const next = { ...prev, ...updates };
+    stateRef.current = next;
+    setStateInternal(next);
+    setIsSynced(false);
+    isDebouncingRef.current = true;
+    clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      const url = buildUrl(next);
+      lastWrittenUrlRef.current = url;
+      isDebouncingRef.current = false;
+      if (historyMode === 'replace') {
+        window.history.replaceState(window.history.state, '', url);
+      } else {
+        window.history.pushState(window.history.state, '', url);
+      }
+      setIsSynced(true);
+    }, debounceMs);
   }, [debounceMs, historyMode, buildUrl]);
 
   const resetState = useCallback(() => {
     clearTimeout(debounceRef.current);
-    setStateInternal(JSON.parse(defaultsStr) as T);
+    isDebouncingRef.current = false;
+    const resetVal = JSON.parse(defaultsStr) as T;
+    stateRef.current = resetVal;
+    setStateInternal(resetVal);
+    lastWrittenUrlRef.current = pathname;
     window.history.replaceState(window.history.state, '', pathname);
     setIsSynced(true);
   }, [pathname, defaultsStr]);
@@ -119,21 +156,27 @@ export function useUrlState<T extends ParamSchema>(
   }, []);
 
   useEffect(() => {
+    if (isDebouncingRef.current) return;
+    const currentUrl = searchParams.toString() ? `${pathname}?${searchParams.toString()}` : pathname;
+    if (lastWrittenUrlRef.current === currentUrl) {
+      lastWrittenUrlRef.current = null;
+      return;
+    }
     const parsed = parseFromUrl();
     Promise.resolve().then(() => {
+      if (isDebouncingRef.current) return;
       setStateInternal(prev => {
         if (JSON.stringify(prev) === JSON.stringify(parsed)) return prev;
+        stateRef.current = parsed;
         return parsed;
       });
       setIsSynced(true);
     });
-  }, [parseFromUrl]);
+  }, [parseFromUrl, pathname, searchParams]);
 
   const shareUrl = typeof window !== 'undefined'
     ? `${window.location.origin}${buildUrl(state)}`
     : buildUrl(state);
 
-  const hasParams = searchParams.toString().length > 0;
-
-  return { state, setState, resetState, shareUrl, isSynced, hasParams };
+  return { state, setState, resetState, shareUrl, isSynced, hasParams: initialHasParams };
 }

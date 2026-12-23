@@ -25,7 +25,7 @@ The algorithm is computationally simple, which allowed mechanical machines in th
 **The Steps:**
 1. Drop the final digit (this is the Check Digit you are trying to verify).
 2. Starting from the rightmost digit, double the value of every second digit.
-3. If doubling a number results in a two-digit number (e.g., $8 \\times 2 = 16$), add those two digits together ($1 + 6 = 7$).
+3. If doubling a number results in a two-digit number (e.g., 8 × 2 = 16), add those two digits together (1 + 6 = 7).
 4. Sum all the resulting digits together.
 5. Calculate \`Sum Modulo 10\`.
 6. Subtract the result from 10. This is your Check Digit. 
@@ -84,22 +84,68 @@ Because JavaScript can execute the Luhn algorithm in a fraction of a millisecond
 
 `,
   howTo: [
-    "**Step 1:** Enter the Credit Card, IMEI, or Identification number.",
-    "**Step 2:** The tool instantly calculates the Modulo 10 sum as you type.",
-    "**Step 3:** If the final digit perfectly aligns with the checksum, the tool marks it as Valid."
+    "Enter the Credit Card, IMEI, or Identification number into the input field.",
+    "Review the instant Modulo 10 PASS or FAIL status and detected prefix issuer heuristic as you type.",
+    "Inspect the Calculated Luhn Check Digit and Complete Number fields to generate a valid check digit for any numeric prefix.",
+    "Copy the complete validated string cleanly from the result card.",
   ],
   faq: [
     {
-      question: "Is it safe to test real credit card numbers here?",
-      answer: "This tool runs the math entirely in your local browser and does not save or transmit the data. However, as a strict rule of operational security, you should NEVER type your real credit card number into random utilities on the internet."
+      question: "Is it safe to test numbers in this Luhn Validator?",
+      answer: "All arithmetic runs locally in your browser without network requests or logging. However, avoid pasting real active payment card PANs into any browser utility—use synthetic test BIN numbers instead."
     },
     {
-      question: "Why does my fake test number show up as Valid?",
-      answer: "Luhn only verifies that the mathematical structure of the number is correct. Anyone can generate a random 16-digit string that passes the Luhn check, but it will be declined by the bank's actual authorization servers."
+      question: "Why does a syntactically valid test number pass Luhn check?",
+      answer: "Luhn validates only mathematical structural integrity against single-digit and transposition typos; it does not check bank issuance, expiration, or card balances."
+    },
+    {
+      question: "How is the Calculated Check Digit computed?",
+      answer: "The tool doubles alternating digits from right to left assuming a placeholder check digit slot, sums all resulting single digits, and finds (10 - (sum mod 10)) mod 10."
+    },
+    {
+      question: "Which identifiers besides payment cards use the Luhn algorithm?",
+      answer: "Mobile device 15-digit IMEI numbers, Canadian Social Insurance Numbers, US NPI healthcare provider IDs, and various ICCID SIM numbers use Luhn check digits."
+    },
+    {
+      question: "Does Luhn catch every possible digit transposition error?",
+      answer: "Almost all adjacent swaps change the weighted sum, except transposing 09 to 90 (or vice versa) because doubling 0 gives 0 and doubling 9 yields 1+8=9."
     }
   ],
-  useCases: [],
-  examples: [],
-  commonErrors: [],
-  alternatives: ["IBAN Validator"]
+  useCases: [
+    "Debugging checkout form card-prefix and Luhn validation logic during QA testing.",
+    "Generating valid synthetic test card and IMEI check digits locally.",
+    "Teaching Modulo 10 checksums and transposition error detection.",
+    "Verifying account identifier sequences without external server calls.",
+  ],
+  examples: [
+    {
+      label: "Valid Test Visa PAN",
+      input: "4532015112830366",
+      output: "VALID Luhn Checksum | Detected Pattern: Visa (16 digits) | Mod 10 Check: PASS",
+      description: "Passes standard Modulo 10 right-to-left check digit verification.",
+    },
+    {
+      label: "Appending Check Digit to Payload Prefix",
+      input: "7992739871",
+      output: "Calculated Check Digit: 3 | Complete Number: 79927398713",
+      description: "Derives the check digit '3' that makes the 11-digit ID pass Luhn validation.",
+    },
+    {
+      label: "Single-Digit Typo Rejection",
+      input: "4532015112830367",
+      output: "INVALID Luhn Checksum | Mod 10 Check: FAIL",
+      description: "Changing the final check digit by 1 is caught immediately.",
+    },
+  ],
+  commonErrors: [
+    {
+      error: "Treating Luhn Checksum Pass as Proof of Real Card Authorization",
+      fix: "Luhn only filters out accidental typing mistakes client-side; real authorization always happens with the payment processor.",
+    },
+    {
+      error: "Keeping Hyphens or Spaces When Counting Index Positions",
+      fix: "Always strip non-digit characters before running the Modulo 10 loop—this tool handles that automatically.",
+    },
+  ],
+  alternatives: ["UUID Generator", "NanoID Generator", "Hash Generator"]
 };

@@ -41,6 +41,30 @@ const RetirementCalculatorClient = memo(function RetirementCalculatorClient() {
     return { yearsToRetire, retirementYears, inflatedExpenses, corpus };
   }, [age, retireAge, expenses, expectancy, inflation, postRetireReturn]);
 
+  const handleAgeChange = (nextAge: number) => {
+    const clamped = Math.min(79, Math.max(18, nextAge));
+    setAge(clamped);
+    if (clamped >= retireAge) {
+      const nextRetire = Math.min(80, clamped + 1);
+      setRetireAge(nextRetire);
+      if (nextRetire >= expectancy) {
+        setExpectancy(Math.min(100, nextRetire + 1));
+      }
+    }
+  };
+
+  const handleRetireAgeChange = (nextRetire: number) => {
+    const clamped = Math.max(age + 1, Math.min(80, nextRetire));
+    setRetireAge(clamped);
+    if (clamped >= expectancy) {
+      setExpectancy(Math.min(100, clamped + 1));
+    }
+  };
+
+  const handleExpectancyChange = (nextExp: number) => {
+    setExpectancy(Math.max(retireAge + 1, Math.min(100, nextExp)));
+  };
+
   const summary = `Retirement Planner Results\n----------------------\nCurrent Age: ${age} | Retirement Age: ${retireAge}\nMonthly Expenses: ${inr(expenses)}\nInflation: ${inflation}% | Post-Retire Return: ${postRetireReturn}%\n\nExpenses at Retirement: ${inr(result.inflatedExpenses)} / month\nEstimated Corpus Needed: ${inr(result.corpus)}\n\nGenerated via KaruviLab`;
 
   return (
@@ -52,10 +76,10 @@ const RetirementCalculatorClient = memo(function RetirementCalculatorClient() {
               label="Current Age"
               id="ret-age"
               min={18}
-              max={retireAge - 1}
+              max={79}
               step={1}
               value={age}
-              onChange={setAge}
+              onChange={handleAgeChange}
               format={(v) => v + " yr"}
             />
             <SliderField
@@ -65,7 +89,7 @@ const RetirementCalculatorClient = memo(function RetirementCalculatorClient() {
               max={80}
               step={1}
               value={retireAge}
-              onChange={setRetireAge}
+              onChange={handleRetireAgeChange}
               format={(v) => v + " yr"}
             />
           </div>
@@ -88,15 +112,15 @@ const RetirementCalculatorClient = memo(function RetirementCalculatorClient() {
             max={100}
             step={1}
             value={expectancy}
-            onChange={setExpectancy}
+            onChange={handleExpectancyChange}
             format={(v) => v + " yr"}
           />
         </div>
       }
       optionsPanel={
         <div className="space-y-6">
-          <div className="flex items-center gap-2 text-blue">
-            <Settings2 className="w-4 h-4" />
+          <div className="flex items-center gap-2 text-primary">
+            <Settings2 className="w-4 h-4" aria-hidden="true" />
             <span className="text-sm font-black uppercase tracking-wider">Assumptions</span>
           </div>
           <SliderField
@@ -143,12 +167,11 @@ const RetirementCalculatorClient = memo(function RetirementCalculatorClient() {
         </div>
       }
       infoPanel={
-        <div className="bg-blue/5 border border-blue/10 p-6 rounded-2xl">
-          <h2 className="text-sm font-black uppercase tracking-widest text-blue mb-2">Planning Insight</h2>
+        <div className="bg-primary/5 border border-primary/10 p-6 rounded-2xl">
+          <h2 className="text-sm font-black uppercase tracking-widest text-primary mb-2">Planning Insight</h2>
           <p className="text-sm text-text-2 leading-relaxed">
-            Due to inflation, your current expenses will significantly increase by the time you retire. 
-...
-            To maintain the same lifestyle, you need a corpus that can generate monthly income while also growing enough to offset inflation. 
+            Due to inflation, your current expenses will significantly increase by the time you retire.
+            To maintain the same lifestyle, you need a corpus that can generate monthly income while also growing enough to offset inflation.
             The calculated corpus assumes you will consume the principal entirely by the end of your life expectancy.
           </p>
         </div>

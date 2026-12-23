@@ -1,7 +1,7 @@
 export interface DecodedJWT {
   raw: string;
-  header: any;
-  payload: any;
+  header: Record<string, unknown>;
+  payload: Record<string, unknown>;
   sig: string;
   parts: { p0: string; p1: string; p2: string };
   sizes: {
@@ -17,11 +17,11 @@ export interface DecodedJWT {
 }
 
 export function b64urlDecode(str: string): string {
-  const padded = str.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - str.length % 4) % 4);
+  const bytes = base64UrlToBuffer(str);
   try {
-    return decodeURIComponent(escape(atob(padded)));
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    return atob(padded);
+    return new TextDecoder("latin1").decode(bytes);
   }
 }
 
@@ -33,6 +33,14 @@ export function base64UrlToBuffer(str: string): Uint8Array {
     bytes[i] = binary.charCodeAt(i);
   }
   return bytes;
+}
+
+export function tryBase64UrlToBuffer(str: string): Uint8Array | null {
+  try {
+    return base64UrlToBuffer(str);
+  } catch {
+    return null;
+  }
 }
 
 export function calculateEntropy(str: string): string {

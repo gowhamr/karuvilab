@@ -27,7 +27,18 @@ interface SwiftParsedBlock {
   parsedFields?: Record<string, string>;
 }
 
-export function parseSwiftMT(message: string): any {
+export interface SwiftMTResult {
+  format: "MT (FIN)";
+  blocks: SwiftParsedBlock[];
+}
+
+export interface SwiftMXResult {
+  format: "MX (ISO 20022)";
+  root: string;
+  parsedFields: Record<string, string>;
+}
+
+export function parseSwiftMT(message: string): SwiftMTResult {
   const blocks: SwiftParsedBlock[] = [];
   
   // Extract block 1
@@ -162,7 +173,7 @@ export function parseSwiftMT(message: string): any {
   };
 }
 
-export function parseSwiftMX(xmlStr: string): any {
+export function parseSwiftMX(xmlStr: string): SwiftMXResult {
   const parser = new DOMParser();
   const doc = parser.parseFromString(xmlStr, "application/xml");
   const parseError = doc.getElementsByTagName("parsererror");
@@ -211,8 +222,8 @@ export default function ToolClient() {
       const isXml = deferredInput.trim().startsWith('<');
       const parsed = isXml ? parseSwiftMX(deferredInput) : parseSwiftMT(deferredInput);
       return { output: JSON.stringify(parsed, null, 2), error: null };
-    } catch (err: any) {
-      return { output: '', error: err.message || 'Failed to parse SWIFT message' };
+    } catch (err: unknown) {
+      return { output: '', error: err instanceof Error ? err.message : 'Failed to parse SWIFT message' };
     }
   }, [deferredInput]);
 
@@ -228,7 +239,7 @@ export default function ToolClient() {
       }
       output={
         error ? (
-          <div className="p-4 bg-error/10 text-error rounded-xl border border-error/20 flex items-start gap-3">
+          <div role="alert" className="p-4 bg-error/10 text-error rounded-xl border border-error/20 flex items-start gap-3">
              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
              <div>
                <p className="font-bold">Parsing Error</p>

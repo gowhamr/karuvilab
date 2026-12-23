@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Search, Home, ArrowRight, Compass } from "lucide-react";
 
 export const metadata: Metadata = { 
-  title: "404 – Page Not Found | KaruviLab",
+  title: "404 – Page Not Found",
   description: "The requested tool or page could not be found. Browse our full collection of privacy-first browser tools.",
 };
 

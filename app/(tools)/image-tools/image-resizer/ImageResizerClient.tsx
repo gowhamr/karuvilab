@@ -1,6 +1,5 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
-import { CATEGORIES } from "@/src/tool-registry";
+import { useState, useId } from "react";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 import { useObjectUrlManager, useAsyncSafeState } from "@/src/lib/hooks";
 import { workerManager } from "@/src/workers/manager";
@@ -10,11 +9,11 @@ import { DropZone } from "@/components/ui/DropZone";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ToolInput } from "@/components/ui/ToolInput";
 
-const cat = CATEGORIES.find(c => c.id === "image")!;
 type Mode = "fit" | "fill" | "stretch";
 
 export default function ImageResizerClient() {
   const { createUrl, revokeUrl } = useObjectUrlManager();
+  const modeLabelId = useId();
   const [originalUrl, setOriginalUrl] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [origW, setOrigW] = useState(0);
@@ -84,7 +83,7 @@ export default function ImageResizerClient() {
       };
     }, 'image-resizer');
 
-    if (result.success && result.data) {
+    if (result.success) {
       if (resizedUrl) revokeUrl(resizedUrl);
       setResizedUrl(result.data.url);
       setResizedSize(result.data.size);
@@ -123,7 +122,7 @@ export default function ImageResizerClient() {
           />
 
           {origW > 0 && (
-            <p className="text-xs text-text-muted text-center mt-4">Original: {origW} × {origH}px</p>
+            <p className="text-xs text-text-muted text-center mt-4 tabular-nums">Original: {origW} × {origH}px</p>
           )}
         </>
       }
@@ -153,12 +152,19 @@ export default function ImageResizerClient() {
               onChange={e => setLockRatio(e.target.checked)}
             />
             
-            <div className="flex gap-2 bg-bg p-1 rounded-xl border border-border w-full sm:w-auto">
+            <div
+              role="group"
+              aria-label="Resize mode"
+              id={modeLabelId}
+              className="flex gap-2 bg-bg p-1 rounded-xl border border-border w-full sm:w-auto"
+            >
               {(["fit", "fill", "stretch"] as const).map(m => (
                 <button
                   key={m}
+                  type="button"
+                  aria-pressed={mode === m}
                   onClick={() => setMode(m)}
-                  className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-bold capitalize transition-all ${mode === m ? "bg-blue text-white shadow-md" : "text-text-3 hover:text-text-2"}`}
+                  className={`flex-1 sm:flex-none min-h-11 px-4 py-2 rounded-lg text-sm font-bold capitalize transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${mode === m ? "bg-blue text-white shadow-md" : "text-text-3 hover:text-text-2"}`}
                 >
                   {m}
                 </button>
@@ -166,13 +172,18 @@ export default function ImageResizerClient() {
             </div>
           </div>
 
-          <button onClick={resize} disabled={!originalUrl || processing} className="w-full py-4 bg-blue text-white font-bold rounded-xl hover:scale-102 active:scale-98 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:scale-100">
+          <button
+            type="button"
+            onClick={resize}
+            disabled={!originalUrl || processing}
+            className="w-full min-h-11 py-4 bg-blue text-white font-bold rounded-xl hover:scale-102 active:scale-98 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+          >
             {processing ? "Processing…" : "Resize Image"}
           </button>
         </>
       }
       output={
-        <>
+        <div aria-live="polite">
           <h2 className="font-black text-text-2 text-sm uppercase tracking-widest mb-2">Result</h2>
           {resizeError && (
             <div role="alert" className="mb-3 p-3 rounded-xl bg-error/10 border border-error/20 text-xs font-semibold text-error">
@@ -182,11 +193,15 @@ export default function ImageResizerClient() {
           {resizedUrl ? (
             <div className="space-y-4">
               <img src={resizedUrl} alt="Resized" className="mx-auto max-h-64 rounded-xl object-contain border border-border" />
-              <div className="flex items-center justify-between text-xs font-bold text-text-muted uppercase tracking-wider">
+              <div className="flex items-center justify-between text-xs font-bold text-text-muted uppercase tracking-wider tabular-nums">
                 <span>{width} × {height}px</span>
                 <span>{resizedSize}</span>
               </div>
-              <button onClick={download} className="w-full py-4 bg-blue text-white font-bold rounded-xl hover:scale-102 active:scale-98 transition-all">
+              <button
+                type="button"
+                onClick={download}
+                className="w-full min-h-11 py-4 bg-blue text-white font-bold rounded-xl hover:scale-102 active:scale-98 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              >
                 Download Resized Image
               </button>
             </div>
@@ -195,7 +210,7 @@ export default function ImageResizerClient() {
               Resized image will appear here
             </div>
           )}
-        </>
+        </div>
       }
     />
   );

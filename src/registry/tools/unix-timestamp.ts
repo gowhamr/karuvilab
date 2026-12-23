@@ -12,7 +12,6 @@ export const unixTimestamp: ToolEntry = {
   featured: true,
   popular: true,
   status: 'stable',
-  lastAdded: '2026-08-27',
   keywords: [
     'unix timestamp',
     'epoch converter',

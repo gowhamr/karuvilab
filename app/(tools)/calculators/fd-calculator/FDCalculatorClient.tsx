@@ -39,17 +39,18 @@ export default function FDCalculatorClient() {
       payout_freq: '4',
       senior: '0',
       tds: '1',
-      // Legacy parameter fallbacks
-      p: '100000',
-      r: '6.5',
-      t: '5',
+    },
+    aliases: {
+      p: 'principal',
+      r: 'rate',
+      t: 'tenure',
     },
     debounceMs: 350,
   });
 
-  const principal = parseFloat((state.principal as string) || (state.p as string) || '100000') || 0;
-  const rate = parseFloat((state.rate as string) || (state.r as string) || '6.5') || 0;
-  const tenure = parseFloat((state.tenure as string) || (state.t as string) || '5') || 0;
+  const principal = parseFloat((state.principal as string) || '100000') || 0;
+  const rate = parseFloat((state.rate as string) || '6.5') || 0;
+  const tenure = parseFloat((state.tenure as string) || '5') || 0;
   const tenureUnit = ((state.unit as string) || 'years') as TenureUnit;
   const compounding = (parseInt((state.compounding as string) || '4', 10) || 4) as CompoundingFrequency;
   const fdType = ((state.type as string) || 'cumulative') as FdType;
@@ -60,9 +61,9 @@ export default function FDCalculatorClient() {
   const [showTable, setShowTable] = useState(false);
   const [isQrOpen, setIsQrOpen] = useState(false);
 
-  const setPrincipal = useCallback((p: number) => setState({ principal: String(p), p: String(p) }), [setState]);
-  const setRate = useCallback((r: number) => setState({ rate: String(r), r: String(r) }), [setState]);
-  const setTenure = useCallback((t: number) => setState({ tenure: String(t), t: String(t) }), [setState]);
+  const setPrincipal = useCallback((p: number) => setState({ principal: String(p) }), [setState]);
+  const setRate = useCallback((r: number) => setState({ rate: String(r) }), [setState]);
+  const setTenure = useCallback((t: number) => setState({ tenure: String(t) }), [setState]);
   const setTenureUnit = useCallback((unit: TenureUnit) => {
     // Reset or adjust tenure within reasonable bounds when switching unit
     let adjustedTenure = tenure;
@@ -88,9 +89,6 @@ export default function FDCalculatorClient() {
       payout_freq: '4',
       senior: '0',
       tds: '1',
-      p: '100000',
-      r: '6.5',
-      t: '5',
     });
   }, [setState]);
 
@@ -412,13 +410,13 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/fd-calculator/`
               </div>
 
               {/* Supporting Metrics Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 w-full min-w-0">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 w-full min-w-0" aria-live="polite">
                 <MetricCard
                   label="Total Interest Earned"
                   value={fdResponse.data.formattedTotalInterest}
                   sub={`At ${fdResponse.data.effectiveRate}% p.a.${isSenior ? ' (Senior Rate)' : ''}`}
-                  className="bg-emerald-500/5 border-emerald-500/20"
-                  valueClassName="text-emerald-500 font-bold"
+                  className="bg-success/5 border-success/20"
+                  valueClassName="text-success font-bold"
                   dataResultField="total-interest"
                 />
                 <MetricCard
@@ -441,8 +439,8 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/fd-calculator/`
                         ? `10% TDS (Interest exceeded ₹${fdResponse.data.tdsThreshold.toLocaleString('en-IN')})`
                         : `₹0 (Interest below ₹${fdResponse.data.tdsThreshold.toLocaleString('en-IN')} threshold)`
                     }
-                    className={fdResponse.data.isTdsApplicable ? "bg-amber-500/5 border-amber-500/20" : ""}
-                    valueClassName={fdResponse.data.isTdsApplicable ? "text-amber-500 font-bold" : ""}
+                    className={fdResponse.data.isTdsApplicable ? "bg-warning/5 border-warning/20" : ""}
+                    valueClassName={fdResponse.data.isTdsApplicable ? "text-warning font-bold" : ""}
                     dataResultField="total-tds"
                   />
                 )}
@@ -458,12 +456,12 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/fd-calculator/`
               </div>
 
               {/* Mathematical Formula Banner */}
-              <div className="bg-surface-2/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              <div className="bg-elevated/50 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
                 <div className="space-y-0.5 min-w-0">
                   <p className="text-xs font-semibold text-text">
-                    Calculation Formula & Engine Spec
+                    Calculation Formula &amp; Engine Spec
                   </p>
-                  <p className="text-[11px] text-text-muted font-mono truncate">
+                  <p className="text-xs text-text-muted font-mono truncate">
                     {fdResponse.data.formula}
                   </p>
                 </div>
@@ -476,12 +474,12 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/fd-calculator/`
               aria-live="assertive"
               data-error-code={fdResponse.error.code}
               data-error-message={fdResponse.error.message}
-              className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+              className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full"
             >
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1 min-w-0 flex-1">
-                  <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                  <h3 className="font-bold text-sm sm:text-base text-error">
                     Calculation Error
                   </h3>
                   <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -494,7 +492,7 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/fd-calculator/`
                 <button
                   type="button"
                   onClick={resetAll}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                  className="min-h-11 px-4 py-2 rounded-xl text-xs font-semibold bg-elevated border border-border text-text hover:text-blue transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
                   Reset Defaults
                 </button>
@@ -537,27 +535,27 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/fd-calculator/`
                 <div className="overflow-x-auto rounded-2xl border border-border bg-surface shadow-sm">
                   <table className="w-full text-left border-collapse text-xs sm:text-sm">
                     <thead>
-                      <tr className="bg-surface-2 border-b border-border text-[11px] font-bold uppercase tracking-wider text-text-muted">
-                        <th className="px-4 py-3">Year</th>
-                        <th className="px-4 py-3 text-right">Opening Bal</th>
-                        <th className="px-4 py-3 text-right">Interest</th>
-                        {applyTds && <th className="px-4 py-3 text-right">TDS</th>}
-                        <th className="px-4 py-3 text-right">{fdType === 'cumulative' ? 'Closing Bal' : 'Payout'}</th>
+                      <tr className="bg-elevated border-b border-border text-xs font-bold uppercase tracking-wider text-text-muted">
+                        <th scope="col" className="px-4 py-3">Year</th>
+                        <th scope="col" className="px-4 py-3 text-right">Opening Bal</th>
+                        <th scope="col" className="px-4 py-3 text-right">Interest</th>
+                        {applyTds && <th scope="col" className="px-4 py-3 text-right">TDS</th>}
+                        <th scope="col" className="px-4 py-3 text-right">{fdType === 'cumulative' ? 'Closing Bal' : 'Payout'}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border/60 font-mono">
+                    <tbody className="divide-y divide-border/60 font-mono tabular-nums">
                       {fdResponse.data.yearlySchedule.map((row) => (
                         <tr
                           key={row.year}
-                          className="hover:bg-surface-2/30 transition-colors"
+                          className="hover:bg-elevated/40 transition-colors"
                         >
                           <td className="px-4 py-3 text-text font-sans font-medium">Year {row.year}</td>
                           <td className="px-4 py-3 text-right text-text-muted">{formatCurrency(row.openingBalance)}</td>
-                          <td className="px-4 py-3 text-right text-emerald-500 font-medium">
+                          <td className="px-4 py-3 text-right text-success font-medium">
                             +{formatCurrency(row.interestEarned)}
                           </td>
                           {applyTds && (
-                            <td className="px-4 py-3 text-right text-amber-500">
+                            <td className="px-4 py-3 text-right text-warning">
                               {row.tdsDeducted > 0 ? `-${formatCurrency(row.tdsDeducted)}` : '₹0'}
                             </td>
                           )}

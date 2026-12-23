@@ -34,9 +34,9 @@ export default function Page() {
         </LearningSection>
 
         <LearningSection type="standards" title="The RD Formula">
-          <p>Because of this stepped timeline, banks calculate RD interest using a specialized formula based on the sum of an arithmetic progression of months:</p>
-          <pre className="bg-surface-2 p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>Maturity = P × [ (1 + r/n)^(n×t) - 1 ] / [ 1 - (1 + r/n)^(-1/3) ]</code></pre>
-          <p className="mt-2 text-sm text-kv-text-muted">Note: This specific mathematical formula varies slightly depending on if the bank compounds quarterly (as is standard in India) or monthly.</p>
+          <p>Because of this stepped timeline, banks calculate RD interest using a specialized formula based on the sum of a geometric progression of periodic compounding intervals:</p>
+          <pre className="bg-surface-elevated p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>Maturity = P × [ (1 + r/f)^(f×t) - 1 ] / [ 1 - (1 + r/f)^(-f/12) ]</code></pre>
+          <p className="mt-2 text-sm text-kv-text-muted">Note: Here <code>f</code> is the compounding frequency per year (<code>f = 4</code> for Indian quarterly compounding, making the denominator exponent <code>-1/3</code>) and <code>t</code> is the tenure in years.</p>
           <p className="mt-4">RDs are not mathematically designed to beat lumpsum returns; they are a behavioral forced-saving mechanism designed to build discipline for people who earn monthly salaries.</p>
         </LearningSection>
 

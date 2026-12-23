@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const hmacGenerator: ToolEntry = {
   "id": "hmac-generator",
   "name": "Hmac Generator",
-  "desc": "Calculate keyed-hash message authentication codes (HMAC) to verify integrity.",
+  "desc": "Generate and verify HMAC signatures using SHA-1, SHA-256, SHA-384, or SHA-512 with Hex, Base64, and Base64URL output in your browser.",
   "href": "/security-tools/hmac-generator/",
   "category": "security",
   "icon": null,

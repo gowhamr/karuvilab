@@ -24,7 +24,7 @@ export function WorldEventPanel({ event, date, onClose }: WorldEventPanelProps) 
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
-        className="fixed inset-0 bg-black/40 backdrop-blur-sm z-modal-backdrop"
+        className="fixed inset-0 bg-bg/70 backdrop-blur-sm z-modal-backdrop"
       />
 
       {/* Slide-in Panel */}
@@ -38,13 +38,14 @@ export function WorldEventPanel({ event, date, onClose }: WorldEventPanelProps) 
         {/* Header Actions */}
         <div className="flex items-center justify-between mb-6">
           <span className="text-sm font-bold text-text-4 flex items-center gap-2 uppercase tracking-wider">
-            <Globe className="w-4 h-4 text-indigo-500" />
+            <Globe className="w-4 h-4 text-primary" />
             World Event details
           </span>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close event details"
-            className="w-10 h-10 rounded-xl bg-surface-2 hover:bg-hover border border-border/30 flex items-center justify-center text-text-3 hover:text-text active:scale-95 transition-all"
+            className="min-w-11 min-h-11 rounded-xl bg-elevated hover:bg-hover border border-border/30 flex items-center justify-center text-text-3 hover:text-text active:scale-95 transition-all"
           >
             <X className="w-5 h-5" />
           </button>
@@ -68,10 +69,10 @@ export function WorldEventPanel({ event, date, onClose }: WorldEventPanelProps) 
               )}>
                 {event.category.replace('-', ' ')}
               </span>
-              <span className="px-2.5 py-0.5 rounded-full text-tiny font-black uppercase tracking-wider bg-surface-2 text-text-3 border border-border/30">
+              <span className="px-2.5 py-0.5 rounded-full text-tiny font-black uppercase tracking-wider bg-elevated text-text-3 border border-border/30">
                 {event.importance}
               </span>
-              <span className="px-2.5 py-0.5 rounded-full text-tiny font-black uppercase tracking-wider bg-surface-2 text-text-3 border border-border/30">
+              <span className="px-2.5 py-0.5 rounded-full text-tiny font-black uppercase tracking-wider bg-elevated text-text-3 border border-border/30">
                 {event.globalReach.replace('-', ' ')}
               </span>
             </div>
@@ -79,8 +80,8 @@ export function WorldEventPanel({ event, date, onClose }: WorldEventPanelProps) 
         </div>
 
         {/* Date Display */}
-        <div className="mb-6 px-4 py-3 bg-surface-2 border border-border/20 rounded-2xl flex items-center gap-3">
-          <Calendar className="w-5 h-5 text-indigo-500/80" />
+        <div className="mb-6 px-4 py-3 bg-elevated border border-border/20 rounded-2xl flex items-center gap-3">
+          <Calendar className="w-5 h-5 text-primary/80" />
           <div>
             <p className="text-xs font-bold text-text-4 uppercase tracking-wider leading-none">Date Observed</p>
             <p className="text-sm font-black text-text mt-1">{format(date, 'EEEE, MMMM d, yyyy')}</p>
@@ -88,15 +89,18 @@ export function WorldEventPanel({ event, date, onClose }: WorldEventPanelProps) 
         </div>
 
         {/* Custom Segmented Tabs */}
-        <div className="flex border-b border-border/20 mb-6 gap-2">
+        <div className="flex border-b border-border/20 mb-6 gap-2" role="tablist" aria-label="Event details tabs">
           {(['about', 'history', 'celebrate', 'facts'] as const).map((tab) => (
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab}
               key={tab}
               onClick={() => setActiveTab(tab)}
               className={cn(
-                "pb-3 text-xs font-black uppercase tracking-wider transition-all border-b-2 px-1 relative -bottom-[2px]",
+                "pb-3 min-h-11 text-xs font-black uppercase tracking-wider transition-all border-b-2 px-1 relative -bottom-[2px]",
                 activeTab === tab 
-                  ? "border-indigo-500 text-indigo-500 font-black" 
+                  ? "border-primary text-primary font-black" 
                   : "border-transparent text-text-4 hover:text-text-2 font-bold"
               )}
             >
@@ -113,8 +117,8 @@ export function WorldEventPanel({ event, date, onClose }: WorldEventPanelProps) 
                 {event.description.full}
               </p>
               
-              <div className="p-5 bg-indigo-500/[0.03] border border-indigo-500/10 rounded-2xl">
-                <p className="text-xs font-black uppercase tracking-wider text-indigo-400 mb-2">
+              <div className="p-5 bg-primary/[0.04] border border-primary/15 rounded-2xl">
+                <p className="text-xs font-black uppercase tracking-wider text-primary mb-2">
                   Why We Celebrate
                 </p>
                 <p className="text-xs md:text-sm text-text-3 leading-relaxed">
@@ -137,9 +141,9 @@ export function WorldEventPanel({ event, date, onClose }: WorldEventPanelProps) 
           )}
 
           {activeTab === 'facts' && (
-            <div className="p-5 bg-yellow-500/[0.03] border border-yellow-500/10 rounded-2xl">
-              <p className="text-sm font-bold text-yellow-500 flex items-center gap-2 mb-2">
-                💡 Did You Know?
+            <div className="p-5 bg-warning/5 border border-warning/20 rounded-2xl">
+              <p className="text-sm font-bold text-warning flex items-center gap-2 mb-2">
+                <span aria-hidden="true">💡</span> Did You Know?
               </p>
               <p className="text-xs md:text-sm text-text-2 leading-relaxed">
                 {event.description.funFact}
@@ -155,7 +159,7 @@ export function WorldEventPanel({ event, date, onClose }: WorldEventPanelProps) 
             {event.tags.map((tag) => (
               <span
                 key={tag}
-                className="px-2.5 py-1 rounded-lg text-xs font-bold bg-surface-2 border border-border/20 text-text-3"
+                className="px-2.5 py-1 rounded-lg text-xs font-bold bg-elevated border border-border/20 text-text-3"
               >
                 #{tag}
               </span>
@@ -172,7 +176,7 @@ export function WorldEventPanel({ event, date, onClose }: WorldEventPanelProps) 
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1.5 transition-colors"
+                    className="text-xs font-bold text-primary hover:underline flex items-center gap-1.5 transition-colors"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     {link.label}

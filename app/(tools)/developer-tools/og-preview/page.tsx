@@ -31,7 +31,7 @@ export default function Page() {
         <LearningSection type="standards" title="The Open Graph Standard">
           <p>Created by Facebook in 2010, the <strong>Open Graph (OG)</strong> protocol is the industry standard for declaring this rich metadata.</p>
           <p className="mt-2">A typical implementation looks like this:</p>
-          <pre className="bg-surface-2 p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>&lt;meta property="og:title" content="My Article" /&gt;
+          <pre className="bg-elevated border border-border p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>&lt;meta property="og:title" content="My Article" /&gt;
 &lt;meta property="og:description" content="A brief summary." /&gt;
 &lt;meta property="og:image" content="https://example.com/hero.jpg" /&gt;</code></pre>
         </LearningSection>

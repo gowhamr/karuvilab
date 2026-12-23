@@ -28,16 +28,16 @@ export function ApiSnippets({ decoded }: ApiSnippetsProps) {
     <section aria-labelledby="snippets-heading" className="bg-surface border border-border p-5 rounded-3xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 id="snippets-heading" className="text-sm font-bold text-text flex items-center gap-2">
-          <Code className="w-4 h-4 text-amber-500" aria-hidden="true" /> API Request Snippets
+          <Code className="w-4 h-4 text-warning" aria-hidden="true" /> API Request Snippets
         </h3>
-        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Code Snippet Languages">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Code Snippet Languages">
           {(["curl", "js", "node", "python", "go", "java", "csharp"] as const).map(lang => (
             <button
               key={lang}
-              role="tab"
-              aria-selected={snippetLang === lang}
+              type="button"
+              aria-pressed={snippetLang === lang}
               onClick={() => setSnippetLang(lang)}
-              className={`min-h-[44px] md:min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+              className={`min-h-11 px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider transition-all outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer ${
                 snippetLang === lang 
                   ? "bg-blue text-white shadow-sm" 
                   : "bg-bg text-text-muted hover:text-text border border-border"
@@ -50,11 +50,11 @@ export function ApiSnippets({ decoded }: ApiSnippetsProps) {
       </div>
 
       <div className="relative">
-        <pre className="p-4 rounded-2xl bg-bg border border-border font-mono text-xs text-amber-600 dark:text-amber-400 leading-relaxed overflow-x-auto">
+        <pre className="p-4 pr-24 rounded-2xl bg-bg border border-border font-mono text-xs text-text leading-relaxed overflow-x-auto">
           {codeSnippets[snippetLang]}
         </pre>
         <div className="absolute top-3 right-3">
-          <CopyButton text={codeSnippets[snippetLang] || ""} aria-label={`Copy ${snippetLang} snippet`} />
+          <CopyButton text={codeSnippets[snippetLang] || ""} label={`Copy ${snippetLang}`} />
         </div>
       </div>
     </section>

@@ -18,7 +18,7 @@ export default function Page() {
     <ToolShell 
       toolId={toolId} 
       title="PDF Bookmarks"
-      description="View, edit, or remove the table of contents (bookmarks) in your PDF."
+      description="View and export the table of contents (bookmarks) from your PDF."
       category={cat}
     >
       <PdfBookmarksClientWrapper />
@@ -35,9 +35,9 @@ export default function Page() {
           <p className="mt-2">The most common type of action is a <code>/GoTo</code> action. This action contains a Destination array, which tells the PDF viewer exactly which internal Page Object to jump to when clicked. It can even specify exact <code>(X, Y)</code> coordinate points and a specific zoom magnification level.</p>
         </LearningSection>
 
-        <LearningSection type="algorithm" title="Real-Time Pointer Updates">
-          <p>When you edit or rearrange bookmarks using this tool's UI, we aren't just changing a text file.</p>
-          <p className="mt-2">Behind the scenes, we are traversing this doubly-linked list of dictionaries and surgically updating their internal pointers (First, Last, Next, Prev) and Action arrays in real-time before re-saving the file structure.</p>
+        <LearningSection type="algorithm" title="Recursive Outline Traversal">
+          <p>When you inspect bookmarks using this tool, our worker parses the PDF's outline hierarchy and reconstructs the nested tree.</p>
+          <p className="mt-2">Each node preserves its title, nested child items, and styling hints (bold/italic), allowing you to browse the full hierarchy in-browser or export it cleanly as indented plain text or structured JSON.</p>
         </LearningSection>
 
         <LearningSection type="general" title="Check Your Knowledge" fullWidth>

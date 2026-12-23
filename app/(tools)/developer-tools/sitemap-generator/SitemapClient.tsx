@@ -41,7 +41,7 @@ export default function SitemapClient() {
   const [bulkPriority, setBulkPriority] = useState("0.8");
   const [bulkChangeFreq, setBulkChangeFreq] = useState("weekly");
 
-  const { createUrl, revokeUrl } = useObjectUrlManager();
+  const { createUrl } = useObjectUrlManager();
   const { toast } = useToast();
 
   const addEntry = () => {
@@ -83,16 +83,24 @@ export default function SitemapClient() {
     });
   };
 
+  const escapeXml = (str: string) =>
+    str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;");
+
   const generatedXml = useMemo(() => {
     const base = baseUrl.replace(/\/$/, "");
     const items = entries.map(e => {
       const fullUrl = e.url.startsWith('http') ? e.url : `${base}${e.url.startsWith('/') ? e.url : '/' + e.url}`;
       return [
         `  <url>`,
-        `    <loc>${fullUrl}</loc>`,
-        e.lastmod ? `    <lastmod>${e.lastmod}</lastmod>` : null,
-        `    <changefreq>${e.changefreq}</changefreq>`,
-        `    <priority>${e.priority}</priority>`,
+        `    <loc>${escapeXml(fullUrl)}</loc>`,
+        e.lastmod ? `    <lastmod>${escapeXml(e.lastmod)}</lastmod>` : null,
+        `    <changefreq>${escapeXml(e.changefreq)}</changefreq>`,
+        `    <priority>${escapeXml(e.priority)}</priority>`,
         `  </url>`,
       ].filter(Boolean).join('\n');
     }).join('\n');
@@ -122,7 +130,6 @@ export default function SitemapClient() {
     a.href = url;
     a.download = filename;
     a.click();
-    revokeUrl(url);
   };
 
   return (
@@ -223,10 +230,11 @@ export default function SitemapClient() {
                         </select>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <button 
+                        <button
+                          type="button"
                           onClick={() => removeEntry(entry.id)}
-                          aria-label="Remove URL"
-                          className="p-2 text-text-4 hover:text-error transition-colors rounded-lg hover:bg-error/5"
+                          aria-label={`Remove ${entry.url}`}
+                          className="min-w-11 min-h-11 p-2 inline-flex items-center justify-center text-text-4 hover:text-error transition-colors rounded-lg hover:bg-error/5"
                         >
                           <X size={14} aria-hidden="true" />
                         </button>
@@ -238,9 +246,9 @@ export default function SitemapClient() {
             </div>
           ) : (
             <div className="space-y-4 flex flex-col h-full">
-              <div className="bg-blue/5 border border-blue/10 p-4 rounded-xl flex gap-3">
-                <AlertTriangle className="text-blue shrink-0" size={18} aria-hidden="true" />
-                <p className="text-xs font-medium text-blue/80 leading-relaxed">
+              <div className="bg-primary/5 border border-primary/10 p-4 rounded-xl flex gap-3">
+                <AlertTriangle className="text-primary shrink-0" size={18} aria-hidden="true" />
+                <p className="text-xs font-medium text-primary leading-relaxed">
                   Paste a list of relative paths (e.g. <code>/about</code>) or full URLs (one per line). 
                   Existing entries will be preserved.
                 </p>
@@ -248,14 +256,14 @@ export default function SitemapClient() {
               
               <div className="flex gap-4">
                 <div className="flex-1 space-y-2">
-                  <label className="text-tiny font-bold uppercase tracking-widest-sm text-text-4">Default Priority</label>
-                  <select value={bulkPriority} onChange={e => setBulkPriority(e.target.value)} className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:border-blue outline-none text-xs font-bold">
+                  <label htmlFor="sitemap-bulk-priority" className="text-tiny font-bold uppercase tracking-widest-sm text-text-4 block">Default Priority</label>
+                  <select id="sitemap-bulk-priority" value={bulkPriority} onChange={e => setBulkPriority(e.target.value)} className="w-full min-h-11 px-4 py-3 bg-bg border border-border rounded-xl focus:border-primary outline-none text-xs font-bold">
                     {PRIORITIES.map(p => <option key={p} value={p}>{p}</option>)}
                   </select>
                 </div>
                 <div className="flex-1 space-y-2">
-                  <label className="text-tiny font-bold uppercase tracking-widest-sm text-text-4">Default Frequency</label>
-                  <select value={bulkChangeFreq} onChange={e => setBulkChangeFreq(e.target.value)} className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:border-blue outline-none text-xs font-bold uppercase">
+                  <label htmlFor="sitemap-bulk-freq" className="text-tiny font-bold uppercase tracking-widest-sm text-text-4 block">Default Frequency</label>
+                  <select id="sitemap-bulk-freq" value={bulkChangeFreq} onChange={e => setBulkChangeFreq(e.target.value)} className="w-full min-h-11 px-4 py-3 bg-bg border border-border rounded-xl focus:border-primary outline-none text-xs font-bold uppercase">
                     {CHANGEFREQS.map(f => <option key={f} value={f}>{f}</option>)}
                   </select>
                 </div>

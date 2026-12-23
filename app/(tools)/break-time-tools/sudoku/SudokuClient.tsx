@@ -219,69 +219,60 @@ export default function SudokuClient() {
     saveBestTime(difficulty, elapsed);
   }, [solvedBoard, difficulty, elapsed, saveBestTime]);
 
-  // Input numbers
+  const [validationMessage, setValidationMessage] = useState<string | null>(null);
+
+  // Input numbers (computed outside React state updaters for StrictMode purity)
   const inputNumber = useCallback((val: number | null) => {
     if (!selectedCell || gameWon) return;
     const { r, c } = selectedCell;
-    if (clues[r]![c]) return; // clue cells cannot be modified
+    if (clues[r]![c]) return;
 
-    setTimerActive(true); // Start timer on first move
+    setTimerActive(true);
+    setValidationMessage(null);
 
     if (isPencilMode && val !== null) {
-      setNotes(prevNotes => {
-        const cellNotes = prevNotes[r]![c]!;
-        const hasNote = cellNotes.includes(val);
-        const newCellNotes = hasNote ? cellNotes.filter(n => n !== val) : [...cellNotes, val].sort();
-        
-        setHistory(prev => [
-          { r, c, prevVal: grid[r]![c]!, newVal: null, isNote: true, prevNotes: cellNotes },
-          ...prev,
-        ]);
+      const cellNotes = notes[r]![c]!;
+      const hasNote = cellNotes.includes(val);
+      const newCellNotes = hasNote ? cellNotes.filter(n => n !== val) : [...cellNotes, val].sort();
 
-        const nextNotes = prevNotes.map((row, ri) =>
+      setHistory(prev => [
+        { r, c, prevVal: grid[r]![c]!, newVal: null, isNote: true, prevNotes: cellNotes },
+        ...prev,
+      ]);
+      setNotes(prevNotes =>
+        prevNotes.map((row, ri) =>
           row.map((cell, ci) => (ri === r && ci === c ? newCellNotes : cell))
-        );
-        return nextNotes;
-      });
-      // Clear cell value if writing a note
-      setGrid(prev => {
-        const next = prev.map((row, ri) =>
+        )
+      );
+      setGrid(prev =>
+        prev.map((row, ri) =>
           row.map((cell, ci) => (ri === r && ci === c ? null : cell))
-        );
-        return next;
-      });
+        )
+      );
     } else {
-      // Direct number entry
-      setGrid(prev => {
-        const prevVal = prev[r]![c]!;
-        const next = prev.map((row, ri) =>
-          row.map((cell, ci) => (ri === r && ci === c ? val : cell))
-        );
-        
-        setHistory(prevHist => [
-          { r, c, prevVal, newVal: val, isNote: false, prevNotes: [] },
-          ...prevHist,
-        ]);
+      const prevVal = grid[r]![c]!;
+      const nextGrid = grid.map((row, ri) =>
+        row.map((cell, ci) => (ri === r && ci === c ? val : cell))
+      );
 
-        // Wipe pencil marks on direct entry
-        setNotes(prevNotes =>
-          prevNotes.map((row, ri) =>
-            row.map((cell, ci) => (ri === r && ci === c ? [] : cell))
-          )
-        );
-
-        // Remove error highlight on change
-        setValidationErrors(errs =>
-          errs.map((row, ri) =>
-            row.map((cell, ci) => (ri === r && ci === c ? false : cell))
-          )
-        );
-
-        checkVictory(next);
-        return next;
-      });
+      setGrid(nextGrid);
+      setHistory(prevHist => [
+        { r, c, prevVal, newVal: val, isNote: false, prevNotes: [] },
+        ...prevHist,
+      ]);
+      setNotes(prevNotes =>
+        prevNotes.map((row, ri) =>
+          row.map((cell, ci) => (ri === r && ci === c ? [] : cell))
+        )
+      );
+      setValidationErrors(errs =>
+        errs.map((row, ri) =>
+          row.map((cell, ci) => (ri === r && ci === c ? false : cell))
+        )
+      );
+      checkVictory(nextGrid);
     }
-  }, [selectedCell, clues, isPencilMode, grid, checkVictory, gameWon]);
+  }, [selectedCell, clues, isPencilMode, grid, notes, checkVictory, gameWon]);
 
   const undoLastMove = useCallback(() => {
     if (history.length === 0 || gameWon) return;
@@ -328,20 +319,24 @@ export default function SudokuClient() {
   // Validation
   const validateGrid = useCallback(() => {
     const nextErrors = Array.from({ length: 9 }, () => Array(9).fill(false));
-    let hasError = false;
+    let errorCount = 0;
 
     for (let r = 0; r < 9; r++) {
       for (let c = 0; c < 9; c++) {
         const val = grid[r]![c]!;
         if (val !== null && val !== solvedBoard[r]![c]) {
           nextErrors[r]![c] = true;
-          hasError = true;
+          errorCount += 1;
         }
       }
     }
     setValidationErrors(nextErrors);
-    if (!hasError && grid.some(row => row.some(cell => cell === null))) {
-      // No errors but not complete
+    if (errorCount > 0) {
+      setValidationMessage(`${errorCount} incorrect cell${errorCount === 1 ? "" : "s"} highlighted.`);
+    } else if (grid.some(row => row.some(cell => cell === null))) {
+      setValidationMessage("All filled entries match the solution so far.");
+    } else {
+      setValidationMessage("All 81 cells verified!");
     }
   }, [grid, solvedBoard]);
 
@@ -447,10 +442,12 @@ export default function SudokuClient() {
 
               return (
                 <m.button
+                  type="button"
                   key={`${r}-${c}`}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => setSelectedCell({ r, c })}
                   role="gridcell"
+                  aria-label={`Row ${r + 1}, Column ${c + 1}, ${cell !== null ? (isClue ? `fixed clue ${cell}` : `entered ${cell}`) : "empty"}`}
                   className={`
                     relative aspect-square flex items-center justify-center border-r border-b text-lg font-bold transition-all outline-none
                     ${isThickRight ? "border-r-2 border-r-text" : "border-r-border/60"}
@@ -475,7 +472,7 @@ export default function SudokuClient() {
                     </m.div>
                   ) : (
                     // Note cell
-                    <div className="grid grid-cols-3 gap-0.5 w-full h-full p-1 leading-none text-[8px] text-text-muted font-normal">
+                    <div className="grid grid-cols-3 gap-0.5 w-full h-full p-0.5 leading-none text-tiny text-text-3 font-normal">
                       {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
                         <span key={num} className="flex items-center justify-center">
                           {cellNotes.includes(num) ? num : ""}
@@ -559,26 +556,34 @@ export default function SudokuClient() {
 
           <div className="flex gap-2">
             <m.button
+              type="button"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.95 }}
               onClick={fillHint}
               disabled={!selectedCell || clues[selectedCell.r]![selectedCell.c]!}
-              className="flex items-center gap-1.5 px-4 py-2 bg-surface border border-border text-text-2 rounded-xl font-bold hover:border-primary disabled:opacity-40 disabled:hover:border-border disabled:hover:text-text-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="min-h-11 flex items-center gap-1.5 px-4 py-2 bg-surface border border-border text-text-2 rounded-xl font-bold hover:border-primary disabled:opacity-40 disabled:hover:border-border disabled:hover:text-text-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               title="Get clue for selected cell"
             >
-              <Lightbulb className="w-4 h-4 text-amber-500" /> Hint
+              <Lightbulb className="w-4 h-4 text-warning" aria-hidden="true" /> Hint
             </m.button>
             <m.button
+              type="button"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.95 }}
               onClick={validateGrid}
-              className="flex items-center gap-1.5 px-4 py-2 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="min-h-11 flex items-center gap-1.5 px-4 py-2 bg-primary text-light-text rounded-xl font-bold hover:bg-primary-hover transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               title="Validate grid errors"
             >
-              <Check className="w-4 h-4" /> Check
+              <Check className="w-4 h-4" aria-hidden="true" /> Check
             </m.button>
           </div>
         </div>
+
+        {validationMessage && (
+          <p role="status" aria-live="polite" className="text-xs font-bold text-text-2 bg-elevated border border-border rounded-xl px-3 py-2 text-center">
+            {validationMessage}
+          </p>
+        )}
 
         {/* Number Pad */}
         <div className="grid grid-cols-9 gap-2">

@@ -2,24 +2,24 @@ import { ToolContent } from '../../registry/types';
 
 export const bgRemover: ToolContent = {
   detailedDescription: `
-<p>The Background Remover is a specialized image editing utility that allows you to isolate subjects by removing their backgrounds with a single click. Ideal for creating product photos for e-commerce, prepping profile pictures, or designing social media graphics, this tool provides a fast and efficient way to handle common design tasks without needing complex software like Photoshop.</p>
+<p>The Background Remover is a specialized image editing utility that allows you to isolate subjects by removing their backgrounds locally in your browser. Ideal for creating product photos for e-commerce, prepping profile pictures, or designing social media graphics, it supports both instant color-matching removal for solid backdrops and local AI neural segmentation (U²-NetP / RMBG 2.0) for complex scenes.</p>
 
-<p>Unlike many online background removal services that upload your photos to a server for AI processing—often compromising your privacy and owning your data—KaruviLab's Background Remover operates entirely within your browser. By utilizing advanced color-matching and edge-detection algorithms locally, you can process sensitive personal or professional images with complete confidentiality. The tool is designed to work best with solid or high-contrast backgrounds.</p>
+<p>Unlike cloud background removal services that upload your photos to remote servers, KaruviLab's Background Remover processes all pixel and neural inference operations locally on your device. You can refine masks with threshold and edge-feathering sliders, touch up cutouts in the Brush Studio, swap in solid, studio-gradient, blurred, or custom image backdrops, and process multiple images in batch mode.</p>
 
-<p>Once the background is removed, you can export your subject as a transparent PNG. This ensures that you can easily overlay your images onto any other design or background. The local-first architecture also means you don't have to wait for large file uploads or downloads, making it one of the fastest ways to clean up your image assets.</p>
+<p>Once the background is removed, you can export your subject as a transparent PNG or download a composited PNG, WebP, or JPEG with your chosen backdrop.</p>
 `,
   howTo: [
-    "<strong>Upload Image:</strong> Select or drag a photo into the tool area.",
-    "<strong>Click Subject:</strong> Click on the background color you want to remove.",
-    "<strong>Adjust Tolerance:</strong> Use the sensitivity slider to fine-tune the removal if edges are too sharp or too soft.",
-    "<strong>Preview:</strong> Check the transparency against the checkerboard grid.",
-    "<strong>Download PNG:</strong> Save your subject with a transparent background to your device.",
+    "<strong>Upload Image:</strong> Select, drag, or paste (Ctrl+V) a photo into the tool area.",
+    "<strong>Choose Removal Mode:</strong> Use <em>Instant Canvas</em> for solid backdrops or <em>AI Neural Removal</em> (U²-NetP / RMBG 2.0) for complex backgrounds.",
+    "<strong>Refine &amp; Touch Up:</strong> Adjust color tolerance or AI mask threshold/feathering, or open the Brush Studio for manual edits.",
+    "<strong>Swap Backdrop (Optional):</strong> Keep a transparent background or apply a solid color, studio gradient, blur, or custom photo.",
+    "<strong>Download Result:</strong> Export a transparent PNG, copy to clipboard, or download your composited image.",
   ],
   faq: [
-    { question: "Does it work on complex backgrounds?", answer: "It works best on solid or distinct backgrounds. Busy backgrounds with many colors may require more manual tuning." },
-    { question: "Is the output a PNG?", answer: "Yes, the tool exports a high-quality PNG with an alpha channel for transparency." },
-    { question: "Can I remove people?", answer: "Yes, it can remove backgrounds from photos of people, provided there is sufficient contrast between the subject and the backdrop." },
-    { question: "Is it as good as AI removers?", answer: "Our tool focuses on privacy and speed using deterministic algorithms. For simple to moderate tasks, it is excellent and much more secure than cloud AI." },
+    { question: "Does it work on complex backgrounds?", answer: "Yes. Use the local AI Neural Removal mode (U²-NetP or RMBG 2.0) for complex scenes, hair, and varied lighting, or Instant Canvas mode for fast solid-color backgrounds." },
+    { question: "Is the output a PNG?", answer: "Yes, transparent cutouts export as PNG with an alpha channel. When using a replacement backdrop, you can also export as PNG, WebP, or JPEG." },
+    { question: "Can I remove people?", answer: "Yes, both modes can isolate people from backgrounds—AI Neural mode handles varied outdoor or indoor backgrounds especially well." },
+    { question: "Does the AI mode upload my photos?", answer: "No. Neural models (U²-NetP or RMBG 2.0) are downloaded once to your browser cache and run locally via ONNX Runtime Web (WASM/WebGPU) without uploading your images." },
     { question: "Are my photos private?", answer: "100%. No image data ever leaves your browser. All processing is strictly local." }
   ],
   examples: [

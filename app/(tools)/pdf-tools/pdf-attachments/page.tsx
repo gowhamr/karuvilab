@@ -18,7 +18,7 @@ export default function Page() {
     <ToolShell 
       toolId={toolId} 
       title="PDF Attachments"
-      description="View, extract, or remove hidden files attached inside your PDF."
+      description="Inspect and extract hidden embedded files attached inside your PDF."
       category={cat}
     >
       <PdfAttachmentsClientWrapper />

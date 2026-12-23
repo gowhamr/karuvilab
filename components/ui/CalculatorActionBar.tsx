@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { Share2, Save, Download, FileText } from "lucide-react";
 import { CopyButton } from "./CopyButton";
 import { useToast } from "./Toast";
 import { addToHistory } from "@/src/lib/db";
+import { copyToClipboard } from "@/src/lib/clipboard";
+import { ClipboardFallbackModal } from "./ClipboardFallbackModal";
 
 interface CalculatorActionBarProps {
   summary: string;
@@ -25,13 +28,15 @@ export function CalculatorActionBar({
   onToggleProjection
 }: CalculatorActionBarProps) {
   const { toast } = useToast();
+  const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
 
   const handleShare = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
+    const url = typeof window !== "undefined" ? window.location.href : "";
+    const ok = await copyToClipboard(url);
+    if (ok) {
       toast("Link copied to clipboard!");
-    } catch {
-      toast("Failed to copy link", "error");
+    } else {
+      setFallbackUrl(url);
     }
   };
 
@@ -45,45 +50,55 @@ export function CalculatorActionBar({
       <div className="flex flex-wrap gap-2">
         <CopyButton text={summary} label="Summary" />
         <button
+          type="button"
           onClick={handleShare}
-          className="flex items-center gap-2 px-3 py-2 text-sm font-bold bg-surface border border-border rounded-lg hover:border-blue hover:text-blue transition-all focus-visible:ring-2 focus-visible:ring-blue/20 outline-none"
+          className="min-h-11 flex items-center gap-2 px-3.5 py-2 text-sm font-bold bg-surface border border-border rounded-lg hover:border-blue hover:text-blue transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
           title="Share Result URL"
           aria-label="Share current calculation link"
         >
           <Share2 className="w-4 h-4" aria-hidden="true" />
-          Share
+          <span>Share</span>
         </button>
         <button
+          type="button"
           onClick={handleSaveHistory}
-          className="flex items-center gap-2 px-3 py-2 text-sm font-bold bg-surface border border-border rounded-lg hover:border-blue hover:text-blue transition-all focus-visible:ring-2 focus-visible:ring-blue/20 outline-none"
+          className="min-h-11 flex items-center gap-2 px-3.5 py-2 text-sm font-bold bg-surface border border-border rounded-lg hover:border-blue hover:text-blue transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
           title="Save to History"
           aria-label="Save calculation to local history"
         >
           <Save className="w-4 h-4" aria-hidden="true" />
-          Save
+          <span>Save</span>
         </button>
         {onToggleProjection && (
           <button
+            type="button"
             onClick={onToggleProjection}
-            className="flex items-center gap-2 px-3 py-2 text-sm font-bold bg-surface border border-border rounded-lg hover:border-blue hover:text-blue transition-all focus-visible:ring-2 focus-visible:ring-blue/20 outline-none"
+            className="min-h-11 flex items-center gap-2 px-3.5 py-2 text-sm font-bold bg-surface border border-border rounded-lg hover:border-blue hover:text-blue transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
             aria-label={showProjection ? "Hide data projection" : "Show data projection"}
             aria-expanded={showProjection}
           >
             <FileText className="w-4 h-4" aria-hidden="true" />
-            {showProjection ? "Hide" : "Show"} Projection
+            <span>{showProjection ? "Hide" : "Show"} Projection</span>
           </button>
         )}
       </div>
       {onExport && showProjection && (
         <button
+          type="button"
           onClick={onExport}
-          className="flex items-center gap-2 px-3 py-1.5 text-tiny font-bold uppercase tracking-widest-sm bg-blue text-white rounded-lg hover:bg-blue/90 transition-colors focus-visible:ring-2 focus-visible:ring-blue/20 outline-none"
+          className="min-h-11 flex items-center gap-2 px-3.5 py-2 text-xs font-bold uppercase tracking-wider bg-blue text-white rounded-lg hover:bg-blue/90 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
           aria-label="Export projection data as CSV"
         >
           <Download className="w-3.5 h-3.5" aria-hidden="true" />
-          Export CSV
+          <span>Export CSV</span>
         </button>
       )}
+      <ClipboardFallbackModal
+        isOpen={fallbackUrl !== null}
+        text={fallbackUrl || ""}
+        title="Share Link"
+        onClose={() => setFallbackUrl(null)}
+      />
     </div>
   );
 }

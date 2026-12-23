@@ -1,70 +1,69 @@
 import { ToolContent } from '../../registry/types';
 
 export const rotatePdfContent: ToolContent = {
-  detailedDescription: "<p>The <strong>Rotate PDF</strong> tool is a highly efficient utility designed to instantly correct the orientation of your PDF pages directly within your browser. Strictly adhering to KaruviLab's <strong>Zero-Server-Upload</strong> and <strong>Privacy-First</strong> standards, this tool guarantees that your personal documents, scanned receipts, and professional files are never transmitted to external servers. The entire rotation process happens securely on your local device.</p><p>Powered by our advanced <strong>Local-First Execution</strong> architecture, the tool allows you to manipulate document orientations instantly. Whether you need to rotate a single upside-down page or fix an entire landscape document that was scanned improperly, the local processing engine handles it in milliseconds. This eliminates the sluggish upload times and security risks associated with cloud-based PDF editors.</p><p>Furthermore, the Rotate PDF tool is built with complete <strong>Offline Resilience</strong>. Once the application is fully loaded in your browser, you can safely sever your internet connection and continue adjusting your documents. This offline capability provides peace of mind for professionals handling sensitive data while traveling or working in environments with unreliable network access.</p>",
+  detailedDescription: `
+<p>The <strong>Rotate PDF</strong> tool updates the <code>/Rotate</code> orientation attribute on all pages or individual pages of a PDF by <strong>90° CW</strong>, <strong>180°</strong>, <strong>270° CW</strong>, or <strong>−90° CCW</strong> locally inside your browser.</p>
+
+<p>Because PDF rotation updates dictionary metadata rather than re-encoding pixels, vector typography, hyperlinks, and image detail stay 100% lossless—making batch or per-page orientation fixes fast and private with zero server uploads.</p>
+`,
   howTo: [
-    "Upload the PDF document that contains pages needing rotation.",
-    "Select whether you want to rotate all pages in the document or select specific individual pages.",
-    "Choose the rotation direction: 90 degrees clockwise, 90 degrees counter-clockwise, or 180 degrees.",
-    "Click the action button to apply the rotation locally using your device's processing power.",
-    "Download the newly oriented PDF file directly to your local file system."
+    "Drop your PDF document into the file selector to inspect its page count cleanly.",
+    "Keep 'Rotate all pages by the same angle' checked for uniform rotation, or uncheck it to inspect and click individual page thumbnails.",
+    "Choose 90° CW, 180°, 270° CW, or −90° CCW (or click individual page cards to step by +90°).",
+    "Click Rotate & Download to apply orientation updates in a background worker and save your PDF.",
   ],
   examples: [
     {
-      label: "Fix a Scanned Upside-Down Document",
-      description: "Corrects an entire document that was accidentally scanned backwards.",
-      input: "A 5-page PDF where all text is completely upside down.",
-      output: "The same PDF rotated 180 degrees so all pages are readable."
+      label: "Fix Upside-Down Scan",
+      input: "5-page contract scanned upside down; Mode: Rotate all pages 180°",
+      output: "All 5 pages upright and readable with identical text clarity",
+      description: "Updates orientation flags across the entire document in milliseconds.",
     },
     {
-      label: "Rotate a Landscape Chart",
-      description: "Adjusts a specific page containing a wide chart to landscape mode.",
-      input: "A portrait PDF where page 3 contains a sideways chart.",
-      output: "The PDF with only page 3 rotated 90 degrees for optimal viewing."
+      label: "Rotate Only Page 3 Chart",
+      input: "Uncheck Rotate all -> click Page 3 once to set 90°",
+      output: "Only Page 3 rotates 90° clockwise; all other pages remain 0°",
+      description: "Mixed portrait/landscape fix with live page thumbnail preview.",
     },
     {
-      label: "Correct Mobile Camera Scans",
-      description: "Fixes receipts or documents snapped with a phone camera that saved sideways.",
-      input: "A PDF of a receipt displaying in a sideways landscape orientation.",
-      output: "The receipt rotated 90 degrees to standard portrait orientation."
-    }
+      label: "Turn Sideways Phone Receipt",
+      input: "1-page receipt saved sideways; choose −90° (CCW)",
+      output: "Upright portrait PDF receipt",
+      description: "Fast single-page orientation fix completely offline.",
+    },
   ],
   faq: [
     {
-      question: "Are my documents uploaded to a server to be rotated?",
-      answer: "No. We utilize a strict Zero-Server-Upload design. Your files are processed entirely on your device, ensuring maximum privacy."
+      question: "Are my PDFs uploaded to rotate pages?",
+      answer: "No. Everything runs locally inside a browser Web Worker using pdf-lib.",
     },
     {
-      question: "Can I use the Rotate PDF tool offline?",
-      answer: "Yes, the tool features complete Offline Resilience. You can use it without an internet connection once the page is fully loaded."
+      question: "Does rotating a PDF degrade image or text quality?",
+      answer: "No. Rotation updates the PDF /Rotate flag without re-compressing embedded images or fonts.",
     },
     {
-      question: "Can I rotate just one specific page in a large document?",
-      answer: "Yes, the tool allows you to select specific pages to rotate, leaving the rest of the document's orientation unchanged."
+      question: "Can I rotate just one page instead of the whole document?",
+      answer: "Yes. Uncheck 'Rotate all pages by the same angle' and click any individual page card to cycle its rotation in 90-degree increments.",
     },
     {
-      question: "Will rotating the PDF reduce its quality?",
-      answer: "No, our Local-First Execution engine only changes the metadata orientation of the pages. The original text, images, and resolution remain perfectly intact."
+      question: "What happens if I click a page 4 times back to 0 degrees?",
+      answer: "Pages start at 0° delta and wrap cleanly through 90°, 180°, 270°, and back to 0° with zero unintended rotation.",
     },
     {
-      question: "Is there a limit to how many pages I can rotate at once?",
-      answer: "Because processing happens locally, the limit is based on your device's memory. It can easily handle rotating hundreds of pages instantly."
-    }
+      question: "Does Rotate PDF work offline?",
+      answer: "Yes. Once loaded, it runs completely offline without internet access.",
+    },
   ],
   useCases: [
-    "Administrative staff fixing large batches of incorrectly oriented documents generated by legacy scanning hardware.",
-    "Accounting professionals rotating sideways photos of expense receipts before submitting them for reimbursement.",
-    "Students adjusting specific landscape diagram pages in their digital textbooks for easier reading on a tablet.",
-    "Legal assistants ensuring all pages of a digital evidence binder are uniformly oriented in portrait mode before court submission."
+    "Correcting upside-down or sideways pages from duplex document scanners.",
+    "Adjusting embedded landscape spreadsheets inside portrait reports.",
+    "Fixing rotated mobile camera receipts before submitting expenses.",
   ],
   commonErrors: [
     {
       error: "Encrypted PDF Error",
-      fix: "The tool cannot modify password-protected or encrypted PDFs. Please use the Unlock PDF tool first to remove the restrictions before applying rotation."
+      fix: "Unlock password-protected PDFs before rotating pages.",
     },
-    {
-      error: "Visual Cache Not Updating",
-      fix: "Occasionally, your browser's built-in PDF viewer might cache the old orientation. Download the file and open it in a dedicated viewer to confirm the rotation was successful."
-    }
-  ]
+  ],
+  alternatives: ["Rotate Selected Pages", "Reorder PDF Pages", "Split PDF"],
 };

@@ -2,23 +2,22 @@ import { ToolEntry } from '../types';
 
 export const videoTrim: ToolEntry = {
   "id": "video-trim",
-  "name": "Video Trim",
-  "desc": "Trim and cut MP4 video clips directly in your browser.",
+  "name": "Video Trimmer",
+  "desc": "Select start and end timestamps to clip and export local videos in your browser with real-time range preview and zero server uploads.",
   "href": "/media-tools/video-trim/",
   "category": "media",
-  "icon": null,
-  "color": null,
+  "subCategory": "Video",
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
-    "video trim",
+    "video trimmer",
+    "trim video",
+    "cut clip",
     "media"
   ],
-  "input": null,
-  "output": null,
-  "related": [],
-  "subCategory": null,
+  "input": "any-file",
+  "output": "any-file",
+  "related": ["video-metadata-viewer", "audio-converter", "gif-creator", "mic-camera-tester"],
   "requiresNetwork": false
 };

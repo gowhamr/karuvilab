@@ -186,6 +186,14 @@ Format: `[Date] [Severity] Description — context and resolution path`
 - **Description:** `.github/workflows/nextjs.yml` builds with `GITHUB_PAGES=true` (`output: 'export'`), which strips `headers()` (CSP/COOP/COEP/X-Frame-Options) and omits `/api/send-feedback/` and `/api/contact/`. Additionally, `public/ads.txt` (`google.com, pub-9410082747856486`) exists in the repository while `app/privacy/page.tsx` and `app/cookies/page.tsx` state KaruviLab is ad-free and loads no ad scripts.
 - **Blocked by:** Human deployment decision on retiring vs securing GitHub Pages static export (e.g., `<meta>` CSP / `NEXT_PUBLIC_API_BASE_URL` / hiding feedback UI in static builds) and legal/compliance review of `public/ads.txt` vs privacy copy (`AGENTS.md` Rules 5 & 10).
 
+### TD-062 · `world-clock` — Live Chromium E2E execution blocked by headless container crash
+- **Date logged:** 2026-12-17
+- **Severity:** Low (Verification Environment)
+- **Source:** World Clock Country/Code Search & UX Upgrade (2026-12-17)
+- **Description:** `e2e/world-clock.spec.ts` is implemented and linted, and Vitest unit + jsdom React component tests (`world-clock.test.ts` and `world-clock-ui.test.tsx`) verify behavior, but live `/usr/bin/chromium` execution inside this headless ARM64 PRoot environment exits at launch (`GPU process isn't usable` under Playwright / `Trace/breakpoint trap` under `chromium-mcp-start.sh` `xvfb-run`).
+- **Resolution path:** Run `npx playwright test e2e/world-clock.spec.ts` in an environment with an active X display / healthy Chromium GPU/sandbox support and confirm zero console errors and 320px mobile overflow compliance.
+- **Blocked by:** Headless Chromium launch support in current container.
+
 ---
 
 ## Resolved Items

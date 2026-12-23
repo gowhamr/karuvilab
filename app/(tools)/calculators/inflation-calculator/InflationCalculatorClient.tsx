@@ -30,24 +30,25 @@ export default function InflationCalculatorClient() {
       rate: '6',
       years: '10',
       preset: 'general',
-      // Legacy params support
-      p: '100000',
-      r: '6',
-      t: '10',
+    },
+    aliases: {
+      p: 'amount',
+      r: 'rate',
+      t: 'years',
     },
     debounceMs: 350,
   });
 
-  const amount = parseFloat((state.amount as string) || (state.p as string) || '100000') || 100000;
-  const rate = parseFloat((state.rate as string) || (state.r as string) || '6') || 0;
-  const years = parseFloat((state.years as string) || (state.t as string) || '10') || 10;
+  const amount = parseFloat((state.amount as string) || '100000') || 100000;
+  const rate = parseFloat((state.rate as string) || '6') || 0;
+  const years = parseFloat((state.years as string) || '10') || 10;
   const preset = ((state.preset as string) || 'general') as InflationPresetId;
 
   const [showTable, setShowTable] = useState(false);
   const [isQrOpen, setIsQrOpen] = useState(false);
 
   const setAmount = useCallback(
-    (a: number) => setState({ amount: String(a), p: String(a) }),
+    (a: number) => setState({ amount: String(a) }),
     [setState]
   );
 
@@ -56,7 +57,6 @@ export default function InflationCalculatorClient() {
       const match = INFLATION_SECTOR_PRESETS.find((p) => p.rate === r);
       setState({
         rate: String(r),
-        r: String(r),
         preset: match ? match.id : 'custom',
       });
     },
@@ -64,7 +64,7 @@ export default function InflationCalculatorClient() {
   );
 
   const setYears = useCallback(
-    (y: number) => setState({ years: String(y), t: String(y) }),
+    (y: number) => setState({ years: String(y) }),
     [setState]
   );
 
@@ -72,7 +72,6 @@ export default function InflationCalculatorClient() {
     (presetItem: (typeof INFLATION_SECTOR_PRESETS)[0]) => {
       setState({
         rate: String(presetItem.rate),
-        r: String(presetItem.rate),
         preset: presetItem.id,
       });
     },
@@ -85,9 +84,6 @@ export default function InflationCalculatorClient() {
       rate: '6',
       years: '10',
       preset: 'general',
-      p: '100000',
-      r: '6',
-      t: '10',
     });
   }, [setState]);
 
@@ -137,14 +133,19 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/inflation-calcula
       "Loss of Value (%)",
       "Cumulative Inflation Multiplier"
     ];
+    const sanitizeCsvCell = (val: unknown): string | number => {
+      if (typeof val === 'number') return val;
+      const str = String(val ?? '');
+      return /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+    };
     const rows = inflationResponse.data.projections.map((p) => [
       p.year,
       p.futureCost,
       p.purchasingPower,
       `${p.purchasingPowerLossPercent}%`,
       `${p.cumulativeInflationMultiplier}x`,
-    ]);
-    exportToCSV(`inflation-projection-${Date.now()}.csv`, headers, rows);
+    ].map(sanitizeCsvCell));
+    exportToCSV(`inflation-projection-${Date.now()}.csv`, headers.map(h => String(sanitizeCsvCell(h))), rows);
     toast("Exported yearly inflation projection to CSV");
   }, [inflationResponse, toast]);
 
@@ -168,7 +169,7 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/inflation-calcula
                   <Sparkles className="w-3.5 h-3.5 text-blue" aria-hidden="true" />
                   Sector Inflation Presets
                 </label>
-                <span className="text-[11px] font-medium text-text-muted">
+                <span className="text-xs font-medium text-text-muted tabular-nums">
                   {currentPresetName} ({rate}%)
                 </span>
               </div>
@@ -182,17 +183,17 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/inflation-calcula
                       onClick={() => selectPreset(p)}
                       aria-pressed={isSelected}
                       className={cn(
-                        "p-3 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between",
+                        "p-3 min-h-11 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                         isSelected
                           ? "bg-blue/10 text-text border-blue shadow-sm shadow-blue/10"
-                          : "bg-surface-2 border-border text-text-muted hover:text-text hover:border-blue/30"
+                          : "bg-elevated border-border text-text-muted hover:text-text hover:border-blue/30"
                       )}
                     >
                       <div className="flex items-center justify-between w-full">
                         <span className="text-xs font-bold text-text truncate">{p.name}</span>
-                        <span className="text-xs font-mono font-bold text-blue">{p.rate}%</span>
+                        <span className="text-xs font-mono font-bold text-blue tabular-nums">{p.rate}%</span>
                       </div>
-                      <span className="text-[10px] text-text-muted line-clamp-1 mt-1">
+                      <span className="text-xs text-text-muted line-clamp-1 mt-1">
                         {p.category}
                       </span>
                     </button>
@@ -246,7 +247,7 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/inflation-calcula
         }
         output={
           inflationResponse.success ? (
-            <div className="space-y-6 sm:space-y-8 min-w-0 w-full">
+            <div className="space-y-6 sm:space-y-8 min-w-0 w-full tabular-nums" aria-live="polite">
               {/* Machine-readable outputs for automation / agents */}
               <div className="sr-only" aria-hidden="true">
                 <output data-result-field="future-cost">{inflationResponse.data.futureCost}</output>
@@ -265,10 +266,10 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/inflation-calcula
                   <button
                     type="button"
                     onClick={resetAll}
-                    className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap"
+                    className="flex items-center justify-center gap-1.5 bg-elevated border border-border rounded-xl px-3 py-2 min-h-11 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     title="Reset to defaults"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                    <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" aria-hidden="true" />
                     <span>Reset</span>
                   </button>
                   <ShareButton
@@ -286,7 +287,7 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/inflation-calcula
                   value={inflationResponse.data.formattedFutureCost}
                   accent
                   className="bg-primary/5 border-primary/20 shadow-sm w-full min-w-0"
-                  valueClassName="text-2xl sm:text-4xl text-red-500 leading-tight font-bold font-mono"
+                  valueClassName="text-2xl sm:text-4xl text-error leading-tight font-bold font-mono tabular-nums"
                   sub={`What ${inflationResponse.data.formattedAmount} buys today will cost this in ${years} yrs`}
                   dataResultField="future-cost"
                 />
@@ -294,7 +295,7 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/inflation-calcula
                   label="Future Purchasing Power"
                   value={inflationResponse.data.formattedPurchasingPower}
                   className="bg-blue/5 border-blue/20 shadow-sm w-full min-w-0"
-                  valueClassName="text-2xl sm:text-4xl text-blue leading-tight font-bold font-mono"
+                  valueClassName="text-2xl sm:text-4xl text-blue leading-tight font-bold font-mono tabular-nums"
                   sub={`What ${inflationResponse.data.formattedAmount} cash will be worth in today's terms`}
                   dataResultField="purchasing-power"
                 />
@@ -307,7 +308,7 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/inflation-calcula
                   value={inflationResponse.data.formattedLossPercent}
                   sub="Proportional real value lost"
                   className="bg-error/5 border-error/20"
-                  valueClassName="text-error font-bold"
+                  valueClassName="text-error font-bold tabular-nums"
                   dataResultField="loss-percent"
                 />
                 <MetricCard
@@ -325,12 +326,12 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/inflation-calcula
               </div>
 
               {/* Summary Copy Banner */}
-              <div className="bg-surface-2/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              <div className="bg-elevated/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
                 <div className="space-y-0.5 min-w-0">
                   <p className="text-xs font-semibold text-text">
                     Future Price: {inflationResponse.data.formattedFutureCost} | Real Value: {inflationResponse.data.formattedPurchasingPower}
                   </p>
-                  <p className="text-[11px] text-text-muted font-mono truncate">
+                  <p className="text-xs text-text-muted font-mono truncate">
                     {inflationResponse.data.formula}
                   </p>
                 </div>
@@ -339,7 +340,7 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/inflation-calcula
                   <button
                     type="button"
                     onClick={() => setShowTable((v) => !v)}
-                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold bg-surface border border-border rounded-xl hover:border-blue hover:text-blue transition-all cursor-pointer"
+                    className="flex items-center gap-1.5 px-3 py-2 min-h-11 text-xs font-bold bg-surface border border-border rounded-xl hover:border-blue hover:text-blue transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     aria-expanded={showTable}
                   >
                     <Table className="w-3.5 h-3.5" aria-hidden="true" />
@@ -358,7 +359,7 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/inflation-calcula
                     <button
                       type="button"
                       onClick={handleExport}
-                      className="flex items-center gap-1.5 text-xs font-bold text-blue hover:underline cursor-pointer"
+                      className="flex items-center gap-1.5 px-2 py-1 min-h-11 text-xs font-bold text-blue hover:underline cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     >
                       <Download className="w-3.5 h-3.5" aria-hidden="true" />
                       Export CSV
@@ -366,8 +367,8 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/inflation-calcula
                   </div>
                   <div className="bg-surface border border-border rounded-2xl overflow-hidden shadow-sm">
                     <div className="overflow-x-auto w-full max-w-full min-w-0 max-h-72">
-                      <table className="w-full text-left border-collapse">
-                        <thead className="sticky top-0 bg-surface-2 border-b border-border text-[11px] font-bold uppercase tracking-wider text-text-muted">
+                      <table className="w-full text-left border-collapse tabular-nums">
+                        <thead className="sticky top-0 bg-elevated border-b border-border text-xs font-bold uppercase tracking-wider text-text-muted">
                           <tr>
                             <th className="px-4 py-3">Year</th>
                             <th className="px-4 py-3 text-right">Future Cost</th>
@@ -378,9 +379,9 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/inflation-calcula
                         </thead>
                         <tbody className="text-xs divide-y divide-border/60 font-mono">
                           {inflationResponse.data.projections.map((row) => (
-                            <tr key={row.year} className="hover:bg-surface-2/30 transition-colors">
+                            <tr key={row.year} className="hover:bg-elevated/30 transition-colors">
                               <td className="px-4 py-2.5 font-sans font-bold text-text">Year {row.year}</td>
-                              <td className="px-4 py-2.5 text-right font-bold text-red-500">
+                              <td className="px-4 py-2.5 text-right font-bold text-error">
                                 {formatCurrency(row.futureCost)}
                               </td>
                               <td className="px-4 py-2.5 text-right font-bold text-blue">
@@ -407,12 +408,12 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/inflation-calcula
               aria-live="assertive"
               data-error-code={inflationResponse.error.code}
               data-error-message={inflationResponse.error.message}
-              className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+              className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full"
             >
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1 min-w-0 flex-1">
-                  <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                  <h3 className="font-bold text-sm sm:text-base text-error">
                     Calculation Error
                   </h3>
                   <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -425,7 +426,7 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/inflation-calcula
                 <button
                   type="button"
                   onClick={resetAll}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                  className="px-3.5 py-2 min-h-11 rounded-xl text-xs font-semibold bg-elevated border border-border text-text hover:text-blue transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
                   Reset Defaults
                 </button>

@@ -8,15 +8,15 @@ import { BackendSelector } from "@/components/ui/ai/BackendSelector";
 import { ModelManagerDialog } from "@/components/ui/ai/ModelManagerDialog";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 import { YOLO_FACE_MANIFEST, BlurStyle } from "@/src/features/detection/constants";
-import { preprocessDetectionImage } from "@/src/features/detection/preprocess";
-import { processDetectionOutputs, DetectedObjectBox } from "@/src/features/detection/postprocess";
+import { DetectedObjectBox } from "@/src/features/detection/postprocess";
 import { renderBlurredCanvas } from "@/src/features/detection/renderer";
 import { useObjectUrlManager } from "@/src/lib/hooks";
+import { logger } from "@/src/lib/logger";
 import { useToast } from "@/components/ui/Toast";
 import { ModelBackend } from "@/src/ai/types";
-import { 
-  Sparkles, Download, RefreshCw, Layers, ShieldCheck, 
-  Cpu, HardDrive, Info, Check, Eye, HelpCircle, AlertCircle, EyeOff, Sliders, BookOpen
+import {
+  Download, RefreshCw, ShieldCheck,
+  HardDrive, AlertCircle, EyeOff, BookOpen
 } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 
@@ -44,6 +44,7 @@ export default function ToolClient() {
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
+  const lastRenderedRef = useRef<{ style: BlurStyle; strength: number } | null>(null);
 
   // Check IndexedDB cache status
   useEffect(() => {
@@ -114,6 +115,7 @@ export default function ToolClient() {
         model: YOLO_FACE_MANIFEST.id,
         imageBitmap,
         confidenceThreshold: 0.45,
+        ...(selectedBackend !== 'auto' ? { preferredBackend: selectedBackend } : {}),
         abortSignal: abortControllerRef.current.signal,
         onProgress: (p) => {
           setProgress({ percent: 50 + Math.round(p.percent * 0.3), stage: `Detection Engine: ${p.stage}` });
@@ -132,8 +134,9 @@ export default function ToolClient() {
         blurStrength
       });
 
+      const outputMime = file.type === 'image/jpeg' || file.type === 'image/webp' ? file.type : 'image/png';
       const resultBlob = await new Promise<Blob | null>((resolve) => {
-        blurredCanvas.toBlob((blob) => resolve(blob), file.type || 'image/png', 0.95);
+        blurredCanvas.toBlob((blob) => resolve(blob), outputMime, 0.95);
       });
 
       if (!resultBlob) {
@@ -141,6 +144,7 @@ export default function ToolClient() {
       }
 
       const blurredUrl = createUrl(resultBlob);
+      lastRenderedRef.current = { style: blurStyle, strength: blurStrength };
       setResultUrl(blurredUrl);
       setIsCachedModel(true);
       toast(`Found and blurred ${boxes.length} face(s)!`, 'success');
@@ -154,7 +158,7 @@ export default function ToolClient() {
       setIsProcessing(false);
       setProgress(null);
     }
-  }, [file, originalUrl, blurStyle, blurStrength, createUrl, toast]);
+  }, [file, originalUrl, blurStyle, blurStrength, selectedBackend, createUrl, toast]);
 
   useEffect(() => {
     if (file && originalUrl && !resultUrl && !isProcessing && !error) {
@@ -165,28 +169,47 @@ export default function ToolClient() {
     };
   }, [file, originalUrl, resultUrl, isProcessing, error, processFaceBlur]);
 
-  const reRenderFaceBlur = useCallback(async () => {
+  const reRenderFaceBlur = useCallback(async (style: BlurStyle, strength: number) => {
     if (!imageRef.current || detectedBoxes.length === 0 || !file) return;
     try {
       const blurredCanvas = await renderBlurredCanvas({
         image: imageRef.current,
         boxes: detectedBoxes,
-        style: blurStyle,
-        blurStrength
+        style,
+        blurStrength: strength
       });
 
+      const outputMime = file.type === 'image/jpeg' || file.type === 'image/webp' ? file.type : 'image/png';
       const resultBlob = await new Promise<Blob | null>((resolve) => {
-        blurredCanvas.toBlob((blob) => resolve(blob), file.type || 'image/png', 0.95);
+        blurredCanvas.toBlob((blob) => resolve(blob), outputMime, 0.95);
       });
 
       if (resultBlob) {
-        if (resultUrl) revokeUrl(resultUrl);
-        setResultUrl(createUrl(resultBlob));
+        lastRenderedRef.current = { style, strength };
+        setResultUrl((prev) => {
+          if (prev) revokeUrl(prev);
+          return createUrl(resultBlob);
+        });
       }
     } catch (err) {
-      console.error('Re-render failed:', err);
+      logger.error('Re-render failed', { toolId: 'face-blur', action: 'reRenderFaceBlur', error: err });
     }
-  }, [detectedBoxes, blurStyle, blurStrength, file, resultUrl, createUrl, revokeUrl]);
+  }, [detectedBoxes, file, createUrl, revokeUrl]);
+
+  useEffect(() => {
+    if (!resultUrl || detectedBoxes.length === 0 || isProcessing) return;
+    if (
+      lastRenderedRef.current &&
+      lastRenderedRef.current.style === blurStyle &&
+      lastRenderedRef.current.strength === blurStrength
+    ) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      reRenderFaceBlur(blurStyle, blurStrength);
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [blurStyle, blurStrength, resultUrl, detectedBoxes.length, isProcessing, reRenderFaceBlur]);
 
   const handleReset = () => {
     if (abortControllerRef.current) {
@@ -195,6 +218,8 @@ export default function ToolClient() {
     if (originalUrl) revokeUrl(originalUrl);
     if (resultUrl) revokeUrl(resultUrl);
 
+    lastRenderedRef.current = null;
+    imageRef.current = null;
     setFile(null);
     setOriginalUrl(null);
     setResultUrl(null);
@@ -209,7 +234,8 @@ export default function ToolClient() {
     const a = document.createElement('a');
     a.href = resultUrl;
     const baseName = file.name.replace(/\.[^/.]+$/, "");
-    a.download = `${baseName}-privacy-blurred.png`;
+    const ext = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/webp' ? 'webp' : 'png';
+    a.download = `${baseName}-privacy-blurred.${ext}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -223,7 +249,7 @@ export default function ToolClient() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-blue/10 border border-blue/20 flex items-center justify-center text-blue">
-              <EyeOff className="w-4 h-4" />
+              <EyeOff className="w-4 h-4" aria-hidden="true" />
             </div>
             <h1 className="text-lg font-black text-text tracking-tight">AI Face Blur &amp; Privacy Shield</h1>
           </div>
@@ -235,11 +261,13 @@ export default function ToolClient() {
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <ModelStatusBadge isCached={isCachedModel} sizeMB={YOLO_FACE_MANIFEST.sizeMB} />
           <button
+            type="button"
             onClick={() => setIsManagerOpen(true)}
-            className="p-1.5 hover:bg-surface-elevated rounded-xl border border-border text-text-muted hover:text-text transition-colors"
+            aria-label="Open AI Model Manager"
+            className="min-w-11 min-h-11 inline-flex items-center justify-center hover:bg-elevated rounded-xl border border-border text-text-muted hover:text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             title="Open AI Model Manager"
           >
-            <HardDrive className="w-4 h-4" />
+            <HardDrive className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -255,22 +283,26 @@ export default function ToolClient() {
             {file && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-text-muted uppercase tracking-wider">Blur Mask Style</label>
+                  <p className="text-xs font-bold text-text-muted uppercase tracking-wider">Blur Mask Style</p>
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => { setBlurStyle('pixelate'); setTimeout(() => { if (resultUrl) reRenderFaceBlur(); }, 0); }}
+                      type="button"
+                      onClick={() => setBlurStyle('pixelate')}
+                      aria-pressed={blurStyle === 'pixelate'}
                       className={cn(
-                        "flex-1 py-1.5 px-3 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer",
-                        blurStyle === 'pixelate' ? "bg-blue text-white shadow-sm" : "bg-surface-elevated text-text-muted hover:text-text"
+                        "flex-1 min-h-11 px-3 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
+                        blurStyle === 'pixelate' ? "bg-blue text-white shadow-sm" : "bg-elevated text-text-muted hover:text-text"
                       )}
                     >
                       Pixelated
                     </button>
                     <button
-                      onClick={() => { setBlurStyle('gaussian'); setTimeout(() => { if (resultUrl) reRenderFaceBlur(); }, 0); }}
+                      type="button"
+                      onClick={() => setBlurStyle('gaussian')}
+                      aria-pressed={blurStyle === 'gaussian'}
                       className={cn(
-                        "flex-1 py-1.5 px-3 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer",
-                        blurStyle === 'gaussian' ? "bg-blue text-white shadow-sm" : "bg-surface-elevated text-text-muted hover:text-text"
+                        "flex-1 min-h-11 px-3 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
+                        blurStyle === 'gaussian' ? "bg-blue text-white shadow-sm" : "bg-elevated text-text-muted hover:text-text"
                       )}
                     >
                       Gaussian Blur
@@ -280,17 +312,17 @@ export default function ToolClient() {
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs font-bold text-text-muted uppercase tracking-wider">
-                    <span>Blur Radius / Intensity</span>
-                    <span className="text-blue font-mono">{blurStrength}px</span>
+                    <label htmlFor="blur-strength-slider">Blur Radius / Intensity</label>
+                    <span className="text-blue font-mono tabular-nums">{blurStrength}px</span>
                   </div>
                   <input
+                    id="blur-strength-slider"
                     type="range"
                     min="5"
                     max="50"
                     value={blurStrength}
                     onChange={(e) => setBlurStrength(Number(e.target.value))}
-                    onMouseUp={() => { if (resultUrl) reRenderFaceBlur(); }}
-                    className="w-full cursor-pointer accent-blue"
+                    className="w-full min-h-11 cursor-pointer accent-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-lg"
                   />
                 </div>
               </div>
@@ -312,21 +344,23 @@ export default function ToolClient() {
           file ? (
             <div className="space-y-6">
               {error && (
-                <div role="alert" className="p-4 bg-red-500/10 border border-red-500/30 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-red-500">
+                <div role="alert" className="p-4 bg-error/10 border border-error/30 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-error">
                   <div className="flex items-center gap-2">
-                    <AlertCircle className="w-5 h-5 shrink-0" />
+                    <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
                     <span className="text-xs font-semibold">{error}</span>
                   </div>
                   <div className="flex items-center gap-2 self-end sm:self-auto">
                     <button
+                      type="button"
                       onClick={processFaceBlur}
-                      className="px-3 py-1 bg-red-500 text-white text-xs font-bold rounded-lg hover:bg-red-600 transition-colors"
+                      className="min-h-11 px-4 py-2 bg-error text-white text-xs font-bold rounded-lg hover:bg-error/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     >
                       Retry
                     </button>
                     <button
+                      type="button"
                       onClick={handleReset}
-                      className="px-3 py-1 bg-surface border border-border text-text-muted text-xs font-bold rounded-lg hover:bg-surface-elevated transition-colors"
+                      className="min-h-11 px-4 py-2 bg-surface border border-border text-text-muted text-xs font-bold rounded-lg hover:bg-elevated transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     >
                       Reset
                     </button>
@@ -344,27 +378,29 @@ export default function ToolClient() {
 
               {resultUrl && originalUrl && !isProcessing && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2" aria-live="polite">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-text-muted uppercase tracking-wider">Before / After Comparison</span>
-                      <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500 text-tiny font-mono font-bold border border-emerald-500/20">
+                      <span className="px-2 py-0.5 rounded-md bg-success/10 text-success text-xs font-mono font-bold border border-success/20 tabular-nums">
                         {detectedBoxes.length} Face(s) Protected
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2">
                       <button
+                        type="button"
                         onClick={handleReset}
-                        className="px-3 py-1.5 rounded-xl border border-border hover:bg-surface-elevated text-xs font-semibold text-text-muted hover:text-text transition-colors flex items-center gap-1.5"
+                        className="min-h-11 px-3 rounded-xl border border-border hover:bg-elevated text-xs font-semibold text-text-muted hover:text-text transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       >
-                        <RefreshCw className="w-3.5 h-3.5" />
+                        <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Reset</span>
                       </button>
                       <button
+                        type="button"
                         onClick={handleDownload}
-                        className="px-4 py-1.5 rounded-xl bg-blue hover:bg-blue-hover text-white text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
+                        className="min-h-11 px-4 rounded-xl bg-blue hover:bg-blue-dark text-white text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       >
-                        <Download className="w-3.5 h-3.5" />
+                        <Download className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Download Anonymized Photo</span>
                       </button>
                     </div>
@@ -413,25 +449,28 @@ export default function ToolClient() {
         infoPanel={
           <div className="p-6 bg-surface border border-border rounded-3xl space-y-6">
             <div className="flex items-center gap-2 text-xs font-bold text-text-4 uppercase tracking-widest">
-              <BookOpen className="w-4 h-4 text-blue" />
+              <BookOpen className="w-4 h-4 text-blue" aria-hidden="true" />
               <span>Educational Learning Section (ELS)</span>
             </div>
 
-            <div className="flex flex-wrap gap-2 border-b border-border/60 pb-3">
+            <div role="tablist" aria-label="Face detection learning topics" className="flex flex-wrap gap-2 border-b border-border/60 pb-3">
               {[
-                { id: 'yolo', label: '1. YOLOv8 Face Architecture' },
-                { id: 'nms', label: '2. Non-Maximum Suppression' },
-                { id: 'rendering', label: '3. Pixelated & Gaussian Blur' },
-                { id: 'privacy', label: '4. Zero-Data Privacy' }
+                { id: 'yolo' as const, label: '1. YOLOv8 Face Architecture' },
+                { id: 'nms' as const, label: '2. Non-Maximum Suppression' },
+                { id: 'rendering' as const, label: '3. Pixelated & Gaussian Blur' },
+                { id: 'privacy' as const, label: '4. Zero-Data Privacy' }
               ].map(tab => (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveElsTab(tab.id as any)}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeElsTab === tab.id}
+                  onClick={() => setActiveElsTab(tab.id)}
                   className={cn(
-                    "px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer",
+                    "min-h-11 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                     activeElsTab === tab.id
                       ? "bg-blue text-white shadow-sm"
-                      : "text-text-muted hover:bg-surface-elevated hover:text-text"
+                      : "text-text-muted hover:bg-elevated hover:text-text"
                   )}
                 >
                   {tab.label}
@@ -479,8 +518,8 @@ export default function ToolClient() {
               )}
             </div>
 
-            <div className="flex items-center gap-2 text-tiny font-mono text-text-4 pt-2 border-t border-border/50">
-              <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+            <div className="flex items-center gap-2 text-xs font-mono text-text-4 pt-2 border-t border-border/50">
+              <ShieldCheck className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
               <span>100% Client-Side • ONNX Runtime Web • Zero Server Transmission</span>
             </div>
           </div>

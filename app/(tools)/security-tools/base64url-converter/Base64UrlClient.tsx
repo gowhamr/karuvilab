@@ -43,30 +43,33 @@ export default function Base64UrlClient() {
       layout="split"
       tabs={{
         options: [
-          { id: 'encode', label: 'Encode to Base64URL', icon: <ArrowRightLeft size={16} /> },
-          { id: 'decode', label: 'Decode Base64URL', icon: <ArrowRightLeft size={16} className="rotate-180" /> }
+          { id: 'encode', label: 'Encode to Base64URL', icon: <ArrowRightLeft size={16} aria-hidden="true" /> },
+          { id: 'decode', label: 'Decode Base64URL', icon: <ArrowRightLeft size={16} className="rotate-180" aria-hidden="true" /> }
         ],
         activeId: mode,
         onChange: (id) => {
            setMode(id as 'encode' | 'decode');
            setInput("");
            setResult("");
+           setError(undefined);
         }
       }}
       input={
         <div className="flex flex-col h-full space-y-2">
           <div className="flex justify-between items-center px-1">
-            <span className="text-sm font-bold text-text-2">
+            <label htmlFor="base64url-input" className="text-sm font-bold text-text-2">
               {mode === 'encode' ? 'Plaintext / UTF-8 Input' : 'Base64URL Encoded String'}
-            </span>
-            <button 
+            </label>
+            <button
+              type="button"
               onClick={() => setInput('')}
-              className="text-xs font-bold text-red-500 hover:underline"
+              className="min-h-11 px-3 text-xs font-bold text-error hover:underline rounded-md focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
             >
               Clear
             </button>
           </div>
           <ToolInput
+            id="base64url-input"
             value={input}
             onChange={setInput}
             placeholder={mode === 'encode' ? 'Type text to encode...' : 'Paste Base64URL string (e.g. eyJhbGciOiJSUzI1Ni...)'}
@@ -80,8 +83,8 @@ export default function Base64UrlClient() {
           label="Result Output"
           value={result}
           error={error}
-          downloadFilename={`base64url-result-${Date.now()}.txt`}
-          contentClassName="min-h-52 text-emerald-700 dark:text-emerald-300"
+          downloadFilename={`base64url-${mode}.txt`}
+          contentClassName="min-h-52 text-success"
         />
       }
     />

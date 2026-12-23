@@ -2,8 +2,8 @@
 
 import React, { useState, useMemo, useCallback } from 'react';
 import { Home, Info, CheckCircle2 } from 'lucide-react';
-import { m, AnimatePresence } from 'framer-motion';
-import { cn, formatCurrency } from '@/src/lib/utils';
+import { cn } from '@/src/lib/utils';
+import { formatCurrency } from '@/src/features/calculators/emi';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { useUrlState } from '@/src/hooks/useUrlState';
 import { ShareButton } from '@/components/ui/ShareButton';
@@ -32,20 +32,24 @@ interface HRAResult {
 }
 
 function calculateHRA(input: HRAInput): HRAResult {
-  const daAmount = (input.basicSalary * input.daPercent) / 100;
-  const basicPlusDa = input.basicSalary + daAmount;
+  const basicSalary = Math.max(0, input.basicSalary || 0);
+  const daPercent = Math.max(0, Math.min(200, input.daPercent || 0));
+  const hraReceived = Math.max(0, input.hraReceived || 0);
+  const rentPaid = Math.max(0, input.rentPaid || 0);
+  const daAmount = (basicSalary * daPercent) / 100;
+  const basicPlusDa = basicSalary + daAmount;
 
   // Method 1: Actual HRA received
-  const method1 = input.hraReceived;
+  const method1 = hraReceived;
 
   // Method 2: 50% / 40% of Basic + DA
   const method2 = input.city === 'metro' ? basicPlusDa * 0.5 : basicPlusDa * 0.4;
 
   // Method 3: Rent paid - 10% of Basic + DA
-  const method3 = Math.max(0, input.rentPaid - (basicPlusDa * 0.1));
+  const method3 = Math.max(0, rentPaid - (basicPlusDa * 0.1));
 
   const exemption = Math.min(method1, method2, method3);
-  const taxable = Math.max(0, input.hraReceived - exemption);
+  const taxable = Math.max(0, hraReceived - exemption);
 
   return {
     method1,
@@ -99,8 +103,8 @@ export default function HraCalculatorClient() {
         input={
           <div className="space-y-8">
             <div className="flex items-center justify-between">
-              <h3 className="text-tiny font-bold uppercase tracking-widest-sm-lg text-blue flex items-center gap-2">
-                <Home className="w-3.5 h-3.5" /> Salary & Rent Details
+              <h3 className="text-xs font-bold uppercase tracking-wider text-blue flex items-center gap-2">
+                <Home className="w-3.5 h-3.5" aria-hidden="true" /> Salary & Rent Details
               </h3>
               <span className="text-xs font-bold text-text-muted uppercase bg-bg px-2 py-1 rounded-md">Monthly Values</span>
             </div>
@@ -109,13 +113,14 @@ export default function HraCalculatorClient() {
               <div className="space-y-3">
                 <label htmlFor="basic-salary" className="text-xs font-bold text-text-3 block">Basic Salary (Monthly)</label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-text-muted">₹</span>
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-text-muted" aria-hidden="true">₹</span>
                   <input
                     id="basic-salary"
                     type="number"
+                    min={0}
                     value={basicSalary || ''}
-                    onChange={(e) => setBasicSalary(Number(e.target.value))}
-                    className="w-full bg-bg border border-border rounded-2xl py-3.5 pl-10 pr-4 font-mono text-lg text-text focus:ring-4 focus:ring-blue/10 focus:border-blue outline-none transition-all"
+                    onChange={(e) => setBasicSalary(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full min-h-11 bg-bg border border-border rounded-2xl py-3.5 pl-10 pr-4 font-mono tabular-nums text-lg text-text focus-visible:ring-2 focus-visible:ring-border-focus focus:border-blue outline-none transition-colors"
                   />
                 </div>
               </div>
@@ -123,7 +128,7 @@ export default function HraCalculatorClient() {
               <div className="space-y-3">
                 <div className="flex justify-between">
                   <label htmlFor="da-percent" className="text-xs font-bold text-text-3 block">Dearness Allowance (DA)</label>
-                  <span className="text-xs font-bold text-text-muted">{daPercent}%</span>
+                  <span className="text-xs font-bold text-text-muted tabular-nums">{daPercent}%</span>
                 </div>
                 <input
                   id="da-percent"
@@ -131,8 +136,8 @@ export default function HraCalculatorClient() {
                   min={0}
                   max={100}
                   value={daPercent}
-                  onChange={(e) => setDaPercent(Number(e.target.value))}
-                  className="w-full h-1.5 bg-border rounded-full appearance-none cursor-pointer accent-blue"
+                  onChange={(e) => setDaPercent(Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
+                  className="w-full h-2 bg-border rounded-full appearance-none cursor-pointer accent-blue"
                 />
                 <p className="text-xs text-text-muted font-medium">DA is typically for Govt employees. Keep 0 if NA.</p>
               </div>
@@ -140,13 +145,14 @@ export default function HraCalculatorClient() {
               <div className="space-y-3">
                 <label htmlFor="hra-received" className="text-xs font-bold text-text-3 block">HRA Received from Employer</label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-text-muted">₹</span>
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-text-muted" aria-hidden="true">₹</span>
                   <input
                     id="hra-received"
                     type="number"
+                    min={0}
                     value={hraReceived || ''}
-                    onChange={(e) => setHraReceived(Number(e.target.value))}
-                    className="w-full bg-bg border border-border rounded-2xl py-3.5 pl-10 pr-4 font-mono text-lg text-text focus:ring-4 focus:ring-blue/10 focus:border-blue outline-none transition-all"
+                    onChange={(e) => setHraReceived(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full min-h-11 bg-bg border border-border rounded-2xl py-3.5 pl-10 pr-4 font-mono tabular-nums text-lg text-text focus-visible:ring-2 focus-visible:ring-border-focus focus:border-blue outline-none transition-colors"
                   />
                 </div>
               </div>
@@ -154,39 +160,44 @@ export default function HraCalculatorClient() {
               <div className="space-y-3">
                 <label htmlFor="rent-paid" className="text-xs font-bold text-text-3 block">Actual Rent Paid (Monthly)</label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-text-muted">₹</span>
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-text-muted" aria-hidden="true">₹</span>
                   <input
                     id="rent-paid"
                     type="number"
+                    min={0}
                     value={rentPaid || ''}
-                    onChange={(e) => setRentPaid(Number(e.target.value))}
-                    className="w-full bg-bg border border-border rounded-2xl py-3.5 pl-10 pr-4 font-mono text-lg text-text focus:ring-4 focus:ring-blue/10 focus:border-blue outline-none transition-all"
+                    onChange={(e) => setRentPaid(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full min-h-11 bg-bg border border-border rounded-2xl py-3.5 pl-10 pr-4 font-mono tabular-nums text-lg text-text focus-visible:ring-2 focus-visible:ring-border-focus focus:border-blue outline-none transition-colors"
                   />
                 </div>
               </div>
 
               <div className="space-y-3 pt-2 border-t border-border/50">
-                <label id="city-type-label" className="text-xs font-bold text-text-3 block">City Type</label>
-                <div role="group" aria-labelledby="city-type-label" className="flex bg-bg border border-border rounded-2xl p-1">
+                <span id="city-type-label" className="text-xs font-bold text-text-3 block">City Type</span>
+                <div role="group" aria-labelledby="city-type-label" className="flex bg-bg border border-border rounded-2xl p-1 gap-1">
                   <button
+                    type="button"
+                    aria-pressed={city === 'metro'}
                     onClick={() => setCity('metro')}
                     className={cn(
-                      "flex-1 py-3 rounded-xl text-xs font-bold transition-all",
+                      "flex-1 min-h-11 py-2.5 px-2 rounded-xl text-xs font-bold transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                       city === 'metro' ? "bg-surface text-blue shadow-sm ring-1 ring-border" : "text-text-muted hover:text-text"
                     )}
                   >
                     Metro (50%)
-                    <span className="block text-tiny font-medium text-text-muted mt-0.5">Delhi, Mumbai, Chennai, Kolkata</span>
+                    <span className="block text-xs font-medium text-text-muted mt-0.5">Delhi, Mumbai, Chennai, Kolkata</span>
                   </button>
                   <button
+                    type="button"
+                    aria-pressed={city === 'non-metro'}
                     onClick={() => setCity('non-metro')}
                     className={cn(
-                      "flex-1 py-3 rounded-xl text-xs font-bold transition-all",
+                      "flex-1 min-h-11 py-2.5 px-2 rounded-xl text-xs font-bold transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                       city === 'non-metro' ? "bg-surface text-blue shadow-sm ring-1 ring-border" : "text-text-muted hover:text-text"
                     )}
                   >
                     Non-Metro (40%)
-                    <span className="block text-tiny font-medium text-text-muted mt-0.5">All other cities</span>
+                    <span className="block text-xs font-medium text-text-muted mt-0.5">All other cities</span>
                   </button>
                 </div>
               </div>
@@ -194,12 +205,14 @@ export default function HraCalculatorClient() {
           </div>
         }
         output={
-          <div className="space-y-6 flex flex-col h-full">
-            <div className="flex items-center justify-between">
-              <h3 className="text-tiny font-bold uppercase tracking-widest-sm-lg text-text-muted">Calculation Results</h3>
+          <div className="space-y-6 flex flex-col h-full" aria-live="polite" aria-atomic="false">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-text-muted">Calculation Results</h3>
               <button
+                type="button"
+                aria-pressed={isAnnual}
                 onClick={() => setIsAnnual(!isAnnual)}
-                className="text-xs font-bold uppercase tracking-widest text-blue hover:underline"
+                className="min-h-11 px-3 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-blue hover:bg-blue/10 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
                 Show {isAnnual ? 'Monthly' : 'Annually'}
               </button>

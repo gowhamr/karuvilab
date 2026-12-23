@@ -77,6 +77,19 @@ export default function CurrencyConverterClient() {
 
   const [showDebug, setShowDebug] = useState(false);
   const [currentTime, setCurrentTime] = useState<number>(0);
+  const [isOffline, setIsOffline] = useState<boolean>(
+    () => typeof navigator !== 'undefined' && !navigator.onLine
+  );
+
+  useEffect(() => {
+    const updateOnlineStatus = () => setIsOffline(!navigator.onLine);
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+    return () => {
+      window.removeEventListener('online', updateOnlineStatus);
+      window.removeEventListener('offline', updateOnlineStatus);
+    };
+  }, []);
 
   useEffect(() => {
     Promise.resolve().then(() => {
@@ -108,11 +121,12 @@ export default function CurrencyConverterClient() {
     }));
   }, [currencies]);
 
-  const convert = useCallback((val: number, f: string, t: string) => {
-    if (!ratesData) return 0;
-    const baseRate = ratesData.rates[f] || 1;
-    const targetRate = ratesData.rates[t] || 1;
-    // Cross conversion through base (1/baseRate converts to USD, then * targetRate)
+  const convert = useCallback((val: number, f: string, t: string): number | null => {
+    if (!ratesData) return null;
+    const baseRate = ratesData.rates[f] ?? (f === ratesData.base ? 1 : undefined);
+    const targetRate = ratesData.rates[t] ?? (t === ratesData.base ? 1 : undefined);
+    if (!baseRate || !targetRate) return null;
+    // Cross conversion through API base currency
     return (val / baseRate) * targetRate;
   }, [ratesData]);
 
@@ -123,9 +137,12 @@ export default function CurrencyConverterClient() {
 
   const rate = useMemo(() => convert(1, from, to), [from, to, convert]);
 
-  const fmt = (n: number, currency: string): string => {
+  const fmt = (n: number, currency: string, highPrecisionSmall = false): string => {
     const sym = CURRENCY_SYMBOLS[currency] ?? currency;
     if (currency === "JPY") return sym + Math.round(n).toLocaleString();
+    if (highPrecisionSmall && n > 0 && n < 1) {
+      return sym + n.toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+    }
     return sym + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
@@ -141,23 +158,23 @@ export default function CurrencyConverterClient() {
   };
 
   const isStale = ratesData && currentTime > 0 && (currentTime > ratesData.expiresAt);
-  const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
 
   return (
     <div className="space-y-6">
       {/* Network/Status Banners */}
       {error && (
-        <div className="bg-error/10 border border-error/30 rounded-xl p-4 text-xs font-bold text-error space-y-2 animate-in fade-in slide-in-from-top-2" role="alert">
+        <div className="bg-error/10 border border-error/30 rounded-xl p-4 text-xs font-bold text-error space-y-2" role="alert">
           <div className="flex items-center gap-3">
-            <AlertTriangle size={16} />
+            <AlertTriangle size={16} aria-hidden="true" />
             {error}
           </div>
           {ratesData?.debugInfo && (
             <button 
+              type="button"
               onClick={() => setShowDebug(true)}
-              className="ml-7 text-xs uppercase tracking-widest text-error hover:underline flex items-center gap-1"
+              className="ml-7 min-h-11 text-xs uppercase tracking-widest text-error hover:underline flex items-center gap-1 outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-lg px-2 cursor-pointer"
             >
-              <Terminal size={10} />
+              <Terminal size={12} aria-hidden="true" />
               View Technical Details
             </button>
           )}
@@ -167,15 +184,16 @@ export default function CurrencyConverterClient() {
       {isOffline && !ratesData && (
         <div className="bg-surface border border-border rounded-2xl p-12 text-center space-y-4">
           <div className="w-16 h-16 bg-blue/10 rounded-full flex items-center justify-center mx-auto text-blue">
-            <WifiOff size={32} />
+            <WifiOff size={32} aria-hidden="true" />
           </div>
           <h3 className="text-lg font-black uppercase tracking-tight">Offline</h3>
           <p className="text-sm text-text-4 max-w-xs mx-auto font-bold uppercase leading-relaxed">
             Internet connection required to load exchange rates for the first time.
           </p>
           <button 
+            type="button"
             onClick={() => fetchRates(true)}
-            className="px-6 py-3 bg-blue text-white rounded-xl text-tiny font-bold uppercase tracking-widest-sm hover:scale-105 active:scale-95 transition-all"
+            className="min-h-11 px-6 py-3 bg-blue text-white rounded-xl text-tiny font-bold uppercase tracking-widest-sm hover:scale-105 active:scale-95 transition-all outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
           >
             Retry Connection
           </button>
@@ -183,8 +201,8 @@ export default function CurrencyConverterClient() {
       )}
 
       {ratesData && (isOffline || (ratesData.source === 'cache' && isStale)) && (
-        <div className="bg-warning/10 border border-warning/30 rounded-xl p-4 text-xs font-bold text-warning flex items-center gap-3 animate-in fade-in slide-in-from-top-2" role="alert">
-          <AlertTriangle size={16} className="shrink-0" />
+        <div className="bg-warning/10 border border-warning/30 rounded-xl p-4 text-xs font-bold text-warning flex items-center gap-3" role="alert">
+          <AlertTriangle size={16} className="shrink-0" aria-hidden="true" />
           <div className="flex-1">
             {isOffline ? "You are currently offline." : "Using cached rates – go online for live updates."} 
             <span className="block mt-0.5 opacity-80 font-medium">Last updated: {new Date(ratesData.timestamp).toLocaleString()}</span>
@@ -194,24 +212,26 @@ export default function CurrencyConverterClient() {
 
       {/* Debug Console */}
       {showDebug && ratesData?.debugInfo && (
-        <div className="bg-surface border border-border rounded-2xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="bg-surface border border-border rounded-2xl overflow-hidden shadow-2xl">
           <div className="px-5 py-3 border-b border-border flex items-center justify-between bg-surface/50">
             <div className="flex items-center gap-2 text-text-4">
-              <Terminal size={14} />
+              <Terminal size={14} aria-hidden="true" />
               <span className="text-tiny font-bold uppercase tracking-widest-sm">Network Diagnostics</span>
             </div>
             <button 
+              type="button"
               onClick={() => setShowDebug(false)}
-              className="text-text-4 hover:text-white transition-colors"
+              aria-label="Close network diagnostics"
+              className="min-h-11 min-w-11 flex items-center justify-center text-text-4 hover:text-text transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-lg cursor-pointer"
             >
-              <ChevronUp size={16} />
+              <ChevronUp size={16} aria-hidden="true" />
             </button>
           </div>
           <div className="p-5 space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-surface/80 p-3 rounded-xl border border-border/50">
                 <span className="block text-xs text-text-4 font-black uppercase tracking-widest mb-1">Total Latency</span>
-                <span className="text-blue font-mono text-sm font-bold">{ratesData.debugInfo.latency || 'N/A'}ms</span>
+                <span className="text-blue font-mono text-sm font-bold tabular-nums">{ratesData.debugInfo.latency || 'N/A'}ms</span>
               </div>
               <div className="bg-surface/80 p-3 rounded-xl border border-border/50">
                 <span className="block text-xs text-text-4 font-black uppercase tracking-widest mb-1">Active Source</span>
@@ -231,11 +251,11 @@ export default function CurrencyConverterClient() {
                       )} />
                       <span className="text-xs font-bold text-text-3 uppercase">{attempt.source}</span>
                     </div>
-                    {attempt.latency && <span className="text-xs font-mono text-text-4">{attempt.latency}ms</span>}
+                    {attempt.latency && <span className="text-xs font-mono text-text-4 tabular-nums">{attempt.latency}ms</span>}
                   </div>
                   {attempt.url && (
                     <div className="flex items-center gap-1.5 opacity-50 overflow-hidden">
-                      <ExternalLink size={10} className="shrink-0" />
+                      <ExternalLink size={12} className="shrink-0" aria-hidden="true" />
                       <span className="text-xs font-mono truncate text-text-4">{attempt.url}</span>
                     </div>
                   )}
@@ -282,11 +302,12 @@ export default function CurrencyConverterClient() {
 
               <div className="sm:col-span-1 flex justify-center pb-2">
                 <button
+                  type="button"
                   onClick={swapCurrencies}
                   aria-label="Swap currencies"
-                  className="p-3 rounded-full bg-surface border border-border hover:border-blue hover:text-blue transition-all active:rotate-180 duration-500"
+                  className="min-h-11 min-w-11 flex items-center justify-center p-3 rounded-full bg-surface border border-border hover:border-blue hover:text-blue transition-all active:rotate-180 duration-500 outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                 >
-                  <ArrowRightLeft size={18} />
+                  <ArrowRightLeft size={18} aria-hidden="true" />
                 </button>
               </div>
 
@@ -306,24 +327,26 @@ export default function CurrencyConverterClient() {
               <div className="flex items-center gap-2 text-tiny font-bold uppercase tracking-widest-sm text-text-4" aria-live="polite">
                 {isLoading ? (
                   <>
-                    <RefreshCw size={10} className="animate-spin text-blue" />
+                    <RefreshCw size={12} className="animate-spin text-blue" aria-hidden="true" />
                     <span className="text-blue">Updating rates...</span>
                   </>
                 ) : ratesData ? (
                   <>
-                    {isStale ? <AlertTriangle size={10} className="text-warning" /> : <Clock size={10} />}
+                    {isStale ? <AlertTriangle size={12} className="text-warning" aria-hidden="true" /> : <Clock size={12} aria-hidden="true" />}
                     <span className={cn(isStale && "text-warning")}>
                       Rates updated: {getTimeAgo(ratesData.timestamp)}
                       {isStale && " (May be outdated)"}
                     </span>
                     <button 
+                      type="button"
                       onClick={() => setShowDebug(!showDebug)}
+                      aria-expanded={showDebug}
                       className={cn(
-                        "ml-2 flex items-center gap-1 transition-colors",
-                        showDebug ? "text-blue" : "hover:text-blue opacity-50 hover:opacity-100"
+                        "ml-2 min-h-11 px-2 flex items-center gap-1 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-lg cursor-pointer",
+                        showDebug ? "text-blue" : "hover:text-blue opacity-70 hover:opacity-100"
                       )}
                     >
-                      <Activity size={10} />
+                      <Activity size={12} aria-hidden="true" />
                       Diagnostics
                     </button>
                   </>
@@ -331,29 +354,38 @@ export default function CurrencyConverterClient() {
               </div>
               
               <button
+                type="button"
                 onClick={() => fetchRates(true)}
                 disabled={isLoading}
                 aria-label="Refresh exchange rates"
-                className="flex items-center gap-1.5 text-tiny font-bold uppercase tracking-widest-sm text-blue hover:opacity-70 disabled:opacity-30 transition-opacity"
+                className="min-h-11 px-2 flex items-center gap-1.5 text-tiny font-bold uppercase tracking-widest-sm text-blue hover:opacity-70 disabled:opacity-30 transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-lg cursor-pointer"
               >
-                <RefreshCw size={10} className={cn(isLoading && "animate-spin")} />
+                <RefreshCw size={12} className={cn(isLoading && "animate-spin")} aria-hidden="true" />
                 Refresh
               </button>
             </div>
           </div>
         }
         output={
-          <ToolResultArea
-            label={`Converted Amount (${to})`}
-            value={ratesData ? `${fmt(result, to)}\n\nExchange Rate: 1 ${from} = ${fmt(rate, to)}` : ''}
-            contentClassName="text-3xl font-black tabular-nums tracking-tight"
-          />
+          <div aria-live="polite">
+            <ToolResultArea
+              label={`Converted Amount (${to})`}
+              value={
+                ratesData
+                  ? result !== null && rate !== null
+                    ? `${fmt(result, to)}\n\nExchange Rate: 1 ${from} = ${fmt(rate, to, true)}`
+                    : `Rate unavailable for ${from} → ${to} in current source`
+                  : ''
+              }
+              contentClassName="text-3xl font-black tabular-nums tracking-tight"
+            />
+          </div>
         }
         infoPanel={
           <div className="bg-surface border border-border rounded-4xl overflow-hidden shadow-sm">
             <div className="p-5 border-b border-border bg-surface/50 backdrop-blur-sm flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <Globe size={18} className="text-blue" />
+                <Globe size={18} className="text-blue" aria-hidden="true" />
                 <h2 className="font-black uppercase tracking-widest text-xs">Live Market Rates</h2>
               </div>
               <span className="text-xs font-bold text-text-4 uppercase tracking-wider">Base: {from}</span>
@@ -369,7 +401,7 @@ export default function CurrencyConverterClient() {
                 </thead>
                 <tbody className="divide-y divide-border/30">
                   {currencies.slice(0, 15).map((c) => {
-                    const r = ratesData?.rates[c];
+                    const r = convert(1, from, c);
                     return (
                       <tr
                         key={c}
@@ -384,7 +416,7 @@ export default function CurrencyConverterClient() {
                           "px-6 py-4 text-right font-black tabular-nums text-xs",
                           c === to ? "text-blue" : "text-text"
                         )}>
-                          {r ? fmt(r, c) : '--'}
+                          {r !== null ? fmt(r, c, true) : '--'}
                         </td>
                       </tr>
                     );

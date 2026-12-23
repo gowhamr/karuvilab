@@ -4,8 +4,15 @@ import { articles } from '@/src/content/blog/articles';
 import { getArticleMetadata } from '@/src/content/blog/utils';
 
 const BASE_URL = 'https://karuvilab.com';
+const DEFAULT_LAST_MODIFIED = new Date('2026-08-31T00:00:00.000Z');
 
 export const dynamic = 'force-static';
+
+function parseDateSafe(value?: string | null): Date {
+  if (!value) return DEFAULT_LAST_MODIFIED;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? DEFAULT_LAST_MODIFIED : parsed;
+}
 
 /**
  * Generates a single, comprehensive sitemap for all KaruviLab pages.
@@ -16,9 +23,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticPages: MetadataRoute.Sitemap = [
     '',
     '/about',
+    '/affiliate-disclosure',
     '/help',
     '/settings',
     '/privacy',
+    '/cookies',
     '/terms',
     '/disclaimer',
     '/contact',
@@ -26,24 +35,30 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/blog',
   ].map(route => ({
     url: `${BASE_URL}${route}/`,
-    lastModified: new Date(),
+    lastModified: DEFAULT_LAST_MODIFIED,
     changeFrequency: 'monthly',
     priority: route === '' ? 1.0 : (route === '/blog' ? 0.8 : 0.8),
   }));
 
   // 2. Category Hubs
-  const categoryPages: MetadataRoute.Sitemap = CATEGORIES.map(cat => ({
-    url: `${BASE_URL}/${cat.href.replace(/^\/+|\/+$/g, '')}/`,
-    lastModified: new Date(),
-    changeFrequency: 'monthly',
-    priority: 0.9,
-  }));
+  const categoryPages: MetadataRoute.Sitemap = CATEGORIES.map(cat => {
+    const catDates = ALL_TOOLS
+      .filter(t => t.category === cat.id)
+      .map(t => parseDateSafe(t.lastUpdated || t.lastAdded).getTime());
+    const latestCatDate = catDates.length > 0 ? new Date(Math.max(...catDates)) : DEFAULT_LAST_MODIFIED;
+    return {
+      url: `${BASE_URL}/${cat.href.replace(/^\/+|\/+$/g, '')}/`,
+      lastModified: latestCatDate,
+      changeFrequency: 'monthly',
+      priority: 0.9,
+    };
+  });
 
   // 3. Individual Tools
   const toolPages: MetadataRoute.Sitemap = ALL_TOOLS
     .map(tool => ({
     url: `${BASE_URL}/${tool.href.replace(/^\/+|\/+$/g, '')}/`,
-    lastModified: tool.lastUpdated ? new Date(tool.lastUpdated) : new Date(),
+    lastModified: parseDateSafe(tool.lastUpdated || tool.lastAdded),
     changeFrequency: 'monthly',
     priority: tool.priority || 0.8,
   }));

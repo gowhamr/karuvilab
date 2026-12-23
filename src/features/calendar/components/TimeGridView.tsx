@@ -3,7 +3,7 @@
 import { useCalendarStore } from "../store";
 import { format, parseISO, startOfDay, endOfDay, differenceInMinutes, addHours } from "date-fns";
 import { getEventsInInterval } from "../utils";
-import { COLOR_MAP } from "../constants";
+import { getEventColorClasses } from "../constants";
 import { cn } from "@/src/lib/utils";
 import { m } from "framer-motion";
 import { useEffect, useState } from "react";
@@ -26,8 +26,8 @@ export function TimeGridView({ days }: { days: Date[] }) {
       <div className="flex-1 flex flex-col overflow-x-auto no-scrollbar">
         <div className={cn(
           "flex flex-col min-w-full",
-          days.length > 1 ? "md:min-w-0" : ""
-        )} style={{ minWidth: days.length > 1 ? (typeof window !== 'undefined' && window.innerWidth < 768 ? '700px' : '1000px') : 'auto' }}>
+          days.length > 1 ? "min-w-[700px] md:min-w-[1000px]" : ""
+        )}>
           {/* Headers */}
           <div className="flex border-b border-border/30 bg-bg/50 sticky top-0 z-sidebar backdrop-blur-md">
             <div className="w-12 md:w-16 border-r border-border/20 flex-shrink-0" />
@@ -41,21 +41,21 @@ export function TimeGridView({ days }: { days: Date[] }) {
           {/* Grid Content */}
           <div className="flex-1 overflow-y-auto no-scrollbar relative min-h-full">
             {/* Time Labels */}
-            <div className="absolute top-0 left-0 bottom-0 w-12 md:w-16 border-r border-border/20 bg-bg/20 z-content">
+            <div className="w-12 md:w-16 border-r border-border/20 bg-bg/20 z-content">
               {hours.map(hour => (
-                <div key={hour.toISOString()} className="h-20 px-1 md:px-2 pt-1 text-micro md:text-tiny font-black text-text-4 uppercase text-right">
+                <div key={hour.toISOString()} className="h-20 px-1 md:px-2 pt-1 text-tiny font-black text-text-4 uppercase text-right">
                   {format(hour, 'h a')}
                 </div>
               ))}
             </div>
 
             {/* Columns & Event Cards */}
-            <div className={cn("grid flex-1 ml-12 md:ml-16 relative", days.length > 1 ? "grid-cols-7" : "grid-cols-1")}>
+            <div className={cn("grid flex-1 ml-12 md:ml-16 absolute inset-0", days.length > 1 ? "grid-cols-7" : "grid-cols-1")}>
               {/* Background Lines */}
               {hours.map((hour, i) => (
                 <div
                   key={hour.toISOString()}
-                  className="absolute left-0 right-0 border-b border-border/10"
+                  className="absolute left-0 right-0 border-b border-border/10 pointer-events-none"
                   style={{ top: `${i * 80}px`, height: '80px' }}
                 />
               ))}
@@ -71,10 +71,10 @@ export function TimeGridView({ days }: { days: Date[] }) {
                     {/* Current Time Indicator */}
                     {isToday && (
                       <div 
-                        className="absolute left-0 right-0 border-t-2 border-red-500 z-above pointer-events-none flex items-center"
+                        className="absolute left-0 right-0 border-t-2 border-error z-above pointer-events-none flex items-center"
                         style={{ top: `${(now.getHours() * 60 + now.getMinutes()) / 1440 * 1920}px` }}
                       >
-                        <div className="w-2.5 h-2.5 rounded-full bg-red-500 -ml-1.25 shadow-glow-error" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-error -ml-1.25 shadow-glow-error" />
                       </div>
                     )}
 
@@ -92,9 +92,11 @@ export function TimeGridView({ days }: { days: Date[] }) {
                       // Column width adjustments
                       const widthPercentage = 100 / totalColumns;
                       const leftOffset = column * widthPercentage;
+                      const colorClasses = getEventColorClasses(event.color);
 
                       return (
-                        <m.div
+                        <m.button
+                          type="button"
                           key={event.id}
                           initial={{ opacity: 0, scale: 0.95 }}
                           animate={{ opacity: 1, scale: 1 }}
@@ -103,10 +105,10 @@ export function TimeGridView({ days }: { days: Date[] }) {
                             useCalendarStore.getState().setSelectedEvent(baseId);
                           }}
                           className={cn(
-                            "absolute rounded-2xl p-3 border shadow-md cursor-pointer z-content overflow-hidden group hover:z-sidebar transition-all hover:shadow-xl hover:scale-102",
-                            (COLOR_MAP as any)[event.color].bg,
-                            (COLOR_MAP as any)[event.color].border,
-                            (COLOR_MAP as any)[event.color].text
+                            "text-left absolute rounded-2xl p-3 border shadow-md cursor-pointer z-content overflow-hidden group hover:z-sidebar transition-all hover:shadow-xl hover:scale-102",
+                            colorClasses.bg,
+                            colorClasses.border,
+                            colorClasses.text
                           )}
                           style={{ 
                             top: `${top}px`, 
@@ -123,10 +125,10 @@ export function TimeGridView({ days }: { days: Date[] }) {
                           )}
                           {duration >= 60 && event.location && (
                             <div className="text-tiny font-medium opacity-60 mt-1 truncate flex items-center gap-1.5">
-                              <span className="text-xs">📍</span> {event.location}
+                              <span className="text-xs" aria-hidden="true">📍</span> {event.location}
                             </div>
                           )}
-                        </m.div>
+                        </m.button>
                       );
                     })}
                   </div>
@@ -145,15 +147,15 @@ function HeaderCell({ day }: { day: Date }) {
 
   return (
     <div className="py-3 md:py-5 text-center border-r border-border/20 last:border-r-0 relative group">
-      <span className="text-tiny md:text-tiny font-bold uppercase tracking-widest-sm-md md:tracking-widest-lg text-text-4 block mb-1 md:mb-1.5">
+      <span className="text-tiny font-bold uppercase tracking-widest-md md:tracking-widest-lg text-text-4 block mb-1 md:mb-1.5">
         {format(day, 'EEE')}
       </span>
       <div className="flex flex-col items-center">
         <span className={cn(
           "w-8 h-8 md:w-10 md:h-10 inline-flex items-center justify-center rounded-xl md:rounded-2xl text-sm md:text-base font-black transition-all",
           isToday
-            ? "bg-indigo-600 text-white shadow-lg md:shadow-xl shadow-indigo-500/40"
-            : "text-text-2 group-hover:text-indigo-600 group-hover:bg-indigo-500/5"
+            ? "bg-primary text-light-text shadow-lg md:shadow-xl"
+            : "text-text-2 group-hover:text-primary group-hover:bg-primary/5"
         )}>
           {format(day, 'd')}
         </span>

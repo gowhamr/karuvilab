@@ -34,13 +34,14 @@ export default function SalaryCalculatorClient() {
       d80c: "0",
       d80d: "0",
       hraExempt: "0",
-      // Legacy alias
-      ctc: "1200000",
+    },
+    aliases: {
+      ctc: "gross",
     },
     debounceMs: 350,
   });
 
-  const grossVal = parseFloat((state.gross as string) || (state.ctc as string) || "1200000") || 1200000;
+  const grossVal = parseFloat((state.gross as string) || "1200000") || 1200000;
   const regime: TaxRegime = state.regime === "old" ? "old" : "new";
   const basicPercent = parseFloat((state.basic as string) || "40") || 40;
   const ded80c = parseFloat((state.d80c as string) || "0") || 0;
@@ -51,7 +52,7 @@ export default function SalaryCalculatorClient() {
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   const setGross = useCallback(
-    (g: number) => setState({ gross: String(g), ctc: String(g) }),
+    (g: number) => setState({ gross: String(g) }),
     [setState]
   );
   const setRegime = useCallback(
@@ -75,7 +76,7 @@ export default function SalaryCalculatorClient() {
     [setState]
   );
 
-  const resetAll = () => {
+  const resetAll = useCallback(() => {
     setState({
       gross: "1200000",
       regime: "new",
@@ -83,9 +84,8 @@ export default function SalaryCalculatorClient() {
       d80c: "0",
       d80d: "0",
       hraExempt: "0",
-      ctc: "1200000",
     });
-  };
+  }, [setState]);
 
   // Pure deterministic calculation response
   const salaryResponse = useMemo(() => {
@@ -147,19 +147,19 @@ export default function SalaryCalculatorClient() {
             </div>
 
             <div className="space-y-2" data-input-field="tax-regime">
-              <label className="text-xs font-bold uppercase tracking-wider text-text-muted">
+              <span className="block text-xs font-bold uppercase tracking-wider text-text-muted">
                 Tax Regime Selection
-              </label>
+              </span>
               <div className="grid grid-cols-2 gap-2" role="group" aria-label="Tax Regime">
                 <button
                   type="button"
                   onClick={() => setRegime("new")}
                   aria-pressed={regime === "new"}
                   className={cn(
-                    "py-2.5 px-3 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all cursor-pointer",
+                    "py-2.5 px-3 min-h-11 rounded-xl text-xs font-bold uppercase tracking-wider border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                     regime === "new"
-                      ? "bg-blue text-white border-blue shadow-sm shadow-blue/20"
-                      : "bg-surface-2 border-border text-text-muted hover:text-text hover:border-blue/30"
+                      ? "bg-primary text-white border-primary shadow-sm"
+                      : "bg-elevated border-border text-text-muted hover:text-text hover:border-primary/30"
                   )}
                 >
                   New Regime (₹75k Std Ded)
@@ -169,10 +169,10 @@ export default function SalaryCalculatorClient() {
                   onClick={() => setRegime("old")}
                   aria-pressed={regime === "old"}
                   className={cn(
-                    "py-2.5 px-3 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all cursor-pointer",
+                    "py-2.5 px-3 min-h-11 rounded-xl text-xs font-bold uppercase tracking-wider border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                     regime === "old"
-                      ? "bg-blue text-white border-blue shadow-sm shadow-blue/20"
-                      : "bg-surface-2 border-border text-text-muted hover:text-text hover:border-blue/30"
+                      ? "bg-primary text-white border-primary shadow-sm"
+                      : "bg-elevated border-border text-text-muted hover:text-text hover:border-primary/30"
                   )}
                 >
                   Old Regime (80C / HRA)
@@ -197,18 +197,19 @@ export default function SalaryCalculatorClient() {
             <div className="pt-2 border-t border-border">
               <button
                 type="button"
+                aria-expanded={showAdvanced}
                 onClick={() => setShowAdvanced(!showAdvanced)}
-                className="flex items-center justify-between w-full py-2 text-xs font-bold uppercase tracking-wider text-text-muted hover:text-text transition-colors cursor-pointer"
+                className="flex items-center justify-between w-full py-2 min-h-11 text-xs font-bold uppercase tracking-wider text-text-muted hover:text-text transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-lg"
               >
                 <span className="flex items-center gap-2">
-                  <Sliders className="w-3.5 h-3.5 text-blue" />
+                  <Sliders className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                   <span>{regime === "old" ? "Tax Deductions & Exemptions" : "Custom Allowances & Deductions"}</span>
                 </span>
-                {showAdvanced ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                {showAdvanced ? <ChevronUp className="w-4 h-4" aria-hidden="true" /> : <ChevronDown className="w-4 h-4" aria-hidden="true" />}
               </button>
 
               {showAdvanced && (
-                <div className="space-y-4 pt-3 mt-1 animate-in fade-in duration-200">
+                <div className="space-y-4 pt-3 mt-1">
                   {regime === "old" && (
                     <>
                       <div data-input-field="deductions-80c">
@@ -253,8 +254,8 @@ export default function SalaryCalculatorClient() {
                   )}
 
                   {regime === "new" && (
-                    <div className="p-3 bg-surface-2 rounded-xl text-xs text-text-muted leading-relaxed">
-                      💡 Under the <strong>New Tax Regime</strong> (FY 2024-25), deductions like Section 80C, 80D, and HRA exemption are omitted in favor of simplified tax slabs and an enhanced standard deduction of <strong>₹75,000</strong>.
+                    <div className="p-3 bg-elevated rounded-xl text-xs text-text-muted leading-relaxed">
+                      Under the <strong>New Tax Regime</strong> (FY 2024-25), deductions like Section 80C, 80D, and HRA exemption are omitted in favor of simplified tax slabs and an enhanced standard deduction of <strong>₹75,000</strong>.
                     </div>
                   )}
                 </div>
@@ -287,10 +288,10 @@ export default function SalaryCalculatorClient() {
                   <button
                     type="button"
                     onClick={resetAll}
-                    className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap"
+                    className="flex items-center justify-center gap-1.5 min-h-11 bg-elevated border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     title="Reset to defaults"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                    <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" aria-hidden="true" />
                     <span>Reset</span>
                   </button>
                   <ShareButton
@@ -308,7 +309,7 @@ export default function SalaryCalculatorClient() {
                   value={salaryResponse.data.formattedMonthlyTakeHome}
                   accent
                   className="bg-primary/5 border-primary/20 shadow-sm w-full min-w-0"
-                  valueClassName="text-2xl sm:text-4xl text-blue leading-tight font-bold font-mono"
+                  valueClassName="text-2xl sm:text-4xl text-primary leading-tight font-bold font-mono tabular-nums"
                   sub={`Annual Take-Home: ${salaryResponse.data.formattedAnnualTakeHome} (${formatNumber((salaryResponse.data.annualTakeHome / (salaryResponse.data.ctc || 1)) * 100)}% of CTC)`}
                   dataResultField="monthly-take-home"
                 />
@@ -332,16 +333,16 @@ export default function SalaryCalculatorClient() {
                   label="Total Annual Deductions"
                   value={salaryResponse.data.formattedTotalDeductions}
                   sub={`PF + PT + Income Tax`}
-                  className="bg-red-500/5 border-red-500/20"
-                  valueClassName="text-red-600 dark:text-red-400 font-bold"
+                  className="bg-error/5 border-error/20"
+                  valueClassName="text-error font-bold tabular-nums"
                   dataResultField="total-deductions"
                 />
                 <MetricCard
                   label="Total Income Tax (TDS)"
                   value={salaryResponse.data.formattedTotalTax}
                   sub={`Effective Tax Rate: ${salaryResponse.data.effectiveTaxRate}%`}
-                  className={salaryResponse.data.deductions.totalIncomeTax === 0 ? "bg-emerald-500/5 border-emerald-500/20" : ""}
-                  valueClassName={salaryResponse.data.deductions.totalIncomeTax === 0 ? "text-emerald-500 font-bold" : "text-amber-600 dark:text-amber-400 font-bold"}
+                  className={salaryResponse.data.deductions.totalIncomeTax === 0 ? "bg-success/5 border-success/20" : ""}
+                  valueClassName={salaryResponse.data.deductions.totalIncomeTax === 0 ? "text-success font-bold tabular-nums" : "text-warning font-bold tabular-nums"}
                   dataResultField="income-tax"
                 />
               </div>
@@ -350,12 +351,12 @@ export default function SalaryCalculatorClient() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full min-w-0">
                 {/* Salary Components */}
                 <div className="bg-surface border border-border rounded-2xl overflow-hidden shadow-sm">
-                  <div className="p-4 border-b border-border bg-surface-2/40">
+                  <div className="p-4 border-b border-border bg-elevated/40">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-text-muted">
                       Salary Components (Earnings)
                     </h4>
                   </div>
-                  <div className="divide-y divide-border/60">
+                  <div className="divide-y divide-border/60 tabular-nums">
                     <div className="flex justify-between items-center px-4 py-3 text-xs">
                       <span className="text-text-muted">Basic Salary ({basicPercent}% of CTC)</span>
                       <span className="font-mono font-medium text-text">{salaryResponse.data.formattedBasicSalary}</span>
@@ -368,24 +369,24 @@ export default function SalaryCalculatorClient() {
                       <span className="text-text-muted">Special / Other Allowances</span>
                       <span className="font-mono font-medium text-text">{salaryResponse.data.formattedSpecialAllowance}</span>
                     </div>
-                    <div className="flex justify-between items-center px-4 py-3 text-xs bg-blue/5 font-semibold">
-                      <span className="text-blue">Gross Earnings (Monthly: {formatCurrency(salaryResponse.data.monthlyGrossSalary)})</span>
-                      <span className="font-mono text-blue">{salaryResponse.data.formattedGrossSalary}</span>
+                    <div className="flex justify-between items-center px-4 py-3 text-xs bg-primary/5 font-semibold">
+                      <span className="text-primary">Gross Earnings (Monthly: {formatCurrency(salaryResponse.data.monthlyGrossSalary)})</span>
+                      <span className="font-mono text-primary">{salaryResponse.data.formattedGrossSalary}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Deductions */}
                 <div className="bg-surface border border-border rounded-2xl overflow-hidden shadow-sm">
-                  <div className="p-4 border-b border-border bg-surface-2/40">
+                  <div className="p-4 border-b border-border bg-elevated/40">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-text-muted">
                       Paycheck Deductions (From Gross)
                     </h4>
                   </div>
-                  <div className="divide-y divide-border/60">
+                  <div className="divide-y divide-border/60 tabular-nums">
                     <div className="flex justify-between items-center px-4 py-3 text-xs">
                       <span className="text-text-muted">Employee EPF (12% of Basic)</span>
-                      <span className="font-mono font-medium text-red-600 dark:text-red-400">{salaryResponse.data.formattedPfEmployee}</span>
+                      <span className="font-mono font-medium text-error">{salaryResponse.data.formattedPfEmployee}</span>
                     </div>
                     <div className="flex justify-between items-center px-4 py-3 text-xs">
                       <span className="text-text-muted">Employer EPF (Paid into EPFO)</span>
@@ -393,15 +394,15 @@ export default function SalaryCalculatorClient() {
                     </div>
                     <div className="flex justify-between items-center px-4 py-3 text-xs">
                       <span className="text-text-muted">Professional Tax (PT)</span>
-                      <span className="font-mono font-medium text-red-600 dark:text-red-400">{salaryResponse.data.formattedProfessionalTax}</span>
+                      <span className="font-mono font-medium text-error">{salaryResponse.data.formattedProfessionalTax}</span>
                     </div>
                     <div className="flex justify-between items-center px-4 py-3 text-xs">
                       <span className="text-text-muted">Income Tax (TDS with 4% Cess)</span>
-                      <span className="font-mono font-medium text-red-600 dark:text-red-400">{salaryResponse.data.formattedTotalTax}</span>
+                      <span className="font-mono font-medium text-error">{salaryResponse.data.formattedTotalTax}</span>
                     </div>
-                    <div className="flex justify-between items-center px-4 py-3 text-xs bg-red-500/5 font-semibold">
-                      <span className="text-red-600 dark:text-red-400">Total Deductions (Monthly: {formatCurrency(salaryResponse.data.monthlyTotalDeductions)})</span>
-                      <span className="font-mono text-red-600 dark:text-red-400">{salaryResponse.data.formattedTotalDeductions}</span>
+                    <div className="flex justify-between items-center px-4 py-3 text-xs bg-error/5 font-semibold">
+                      <span className="text-error">Total Deductions (Monthly: {formatCurrency(salaryResponse.data.monthlyTotalDeductions)})</span>
+                      <span className="font-mono text-error">{salaryResponse.data.formattedTotalDeductions}</span>
                     </div>
                   </div>
                 </div>
@@ -413,14 +414,14 @@ export default function SalaryCalculatorClient() {
                   <h4 className="text-xs font-bold uppercase tracking-wider text-text-muted">
                     Income Tax Slab Calculation
                   </h4>
-                  <span className="text-xs font-medium text-text-muted font-mono">
+                  <span className="text-xs font-medium text-text-muted font-mono tabular-nums">
                     Taxable Income: {salaryResponse.data.formattedTaxableIncome} (after {formatCurrency(salaryResponse.data.deductions.standardDeduction)} Std Ded)
                   </span>
                 </div>
                 <div className="bg-surface border border-border rounded-2xl overflow-hidden shadow-sm">
                   <div className="overflow-x-auto w-full max-w-full min-w-0">
-                    <table className="w-full text-left border-collapse">
-                      <thead className="bg-surface-2 border-b border-border text-[11px] font-bold uppercase tracking-wider text-text-muted">
+                    <table className="w-full text-left border-collapse tabular-nums">
+                      <thead className="bg-elevated border-b border-border text-xs font-bold uppercase tracking-wider text-text-muted">
                         <tr>
                           <th className="px-4 py-3">Income Slab</th>
                           <th className="px-4 py-3 text-center">Tax Rate</th>
@@ -430,7 +431,7 @@ export default function SalaryCalculatorClient() {
                       </thead>
                       <tbody className="text-xs divide-y divide-border/60">
                         {salaryResponse.data.slabs.map((s) => (
-                          <tr key={s.range} className="hover:bg-surface-2/30 transition-colors">
+                          <tr key={s.range} className="hover:bg-elevated/30 transition-colors">
                             <td className="px-4 py-2.5 font-bold text-text">{s.range}</td>
                             <td className="px-4 py-2.5 text-center font-mono text-text-muted">{s.rate}</td>
                             <td className="px-4 py-2.5 text-right font-mono text-text-muted">{formatCurrency(s.taxableAmount)}</td>
@@ -444,12 +445,12 @@ export default function SalaryCalculatorClient() {
               </div>
 
               {/* Summary Copy Banner */}
-              <div className="bg-surface-2/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              <div className="bg-elevated/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
                 <div className="space-y-0.5 min-w-0">
                   <p className="text-xs font-semibold text-text">
                     In-Hand Pay: {salaryResponse.data.formattedMonthlyTakeHome} / month ({salaryResponse.data.formattedAnnualTakeHome} / year)
                   </p>
-                  <p className="text-[11px] text-text-muted font-mono truncate">
+                  <p className="text-xs text-text-muted font-mono truncate">
                     {salaryResponse.data.formula}
                   </p>
                 </div>
@@ -462,12 +463,12 @@ export default function SalaryCalculatorClient() {
               aria-live="assertive"
               data-error-code={salaryResponse.error.code}
               data-error-message={salaryResponse.error.message}
-              className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+              className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full"
             >
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1 min-w-0 flex-1">
-                  <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                  <h3 className="font-bold text-sm sm:text-base text-error">
                     Calculation Error
                   </h3>
                   <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -480,7 +481,7 @@ export default function SalaryCalculatorClient() {
                 <button
                   type="button"
                   onClick={resetAll}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                  className="px-3.5 py-2 min-h-11 rounded-xl text-xs font-semibold bg-elevated border border-border text-text hover:text-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
                   Reset Defaults
                 </button>

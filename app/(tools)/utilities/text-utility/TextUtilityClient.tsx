@@ -5,20 +5,39 @@ import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 import { ToolInput } from "@/components/ui/ToolInput";
 import { ToolResultArea } from "@/components/ui/ToolResultArea";
 
+function splitWords(s: string): string[] {
+  return s
+    .replace(/([a-z\d])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .trim()
+    .split(/[^a-zA-Z0-9]+/)
+    .filter(Boolean);
+}
+
 function toTitleCase(s: string) {
   return s.replace(/\b\w/g, c => c.toUpperCase());
 }
 function toCamelCase(s: string) {
-  return s.toLowerCase().replace(/[^a-zA-Z0-9]+(.)/g, (_, c) => c.toUpperCase());
+  const words = splitWords(s);
+  if (words.length === 0) return "";
+  return words
+    .map((w, idx) =>
+      idx === 0
+        ? w.toLowerCase()
+        : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
+    )
+    .join("");
 }
 function toSnakeCase(s: string) {
-  return s.replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_]/g, "").toLowerCase();
+  return splitWords(s).map(w => w.toLowerCase()).join("_");
 }
 function toKebabCase(s: string) {
-  return s.replace(/\s+/g, "-").replace(/[^a-zA-Z0-9-]/g, "").toLowerCase();
+  return splitWords(s).map(w => w.toLowerCase()).join("-");
 }
 function toPascalCase(s: string) {
-  return s.replace(/(?:^\w|[A-Z]|\b\w)/g, c => c.toUpperCase()).replace(/\s+/g, "");
+  return splitWords(s)
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join("");
 }
 function shuffle(arr: string[]) {
   const a = [...arr];

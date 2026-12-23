@@ -29,7 +29,7 @@ export default function Page() {
         
         <LearningSection type="api" title="Weighted vs Simple Average">
           <p>If you buy 10 shares at ₹100, and later buy 1000 shares at ₹50, your average price is not ₹75. Because you bought so many more shares at ₹50, the average price is pulled heavily down towards ₹50.</p>
-          <pre className="bg-surface-2 p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>Weighted Average = Total Cost of All Shares / Total Number of Shares</code></pre>
+          <pre className="bg-elevated border border-border p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>Weighted Average = Total Cost of All Shares / Total Number of Shares</code></pre>
         </LearningSection>
 
         <LearningSection type="failures" title="Averaging Down: A Double-Edged Sword">

@@ -1,8 +1,11 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Contact Us | KaruviLab",
+  title: "Contact Us",
   description: "Get in touch with the KaruviLab team. Report bugs, share feedback, or make business inquiries.",
+  alternates: {
+    canonical: "https://karuvilab.com/contact/",
+  },
 };
 
 export default function ContactUs() {

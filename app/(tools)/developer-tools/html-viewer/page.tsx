@@ -33,9 +33,9 @@ export default function HtmlViewerPage() {
           <p className="mt-2">We selectively re-enable features using flags like <code>allow-scripts</code> (so your JavaScript runs) but we deliberately omit <code>allow-same-origin</code>. This forces the browser to treat the iframe as if it came from a completely different domain (a unique origin), ensuring the code you write has absolutely zero access to our application state.</p>
         </LearningSection>
 
-        <LearningSection type="api" title="Data URIs vs Blob URLs">
-          <p>How do we pass your code into the iframe without sending it to a server? We generate a Blob URL.</p>
-          <p className="mt-2">Using <code>URL.createObjectURL(new Blob([html], {"{"} type: 'text/html' {"}"}))</code> creates a temporary, local URL that points directly to the browser's memory. This is significantly faster and more memory-efficient than using a massive Base64 Data URI, especially for large blocks of code.</p>
+        <LearningSection type="api" title="Sandboxed Srcdoc vs Client Downloads">
+          <p>How does the preview iframe load your HTML, CSS, and JavaScript locally without sending it to a server? The live preview writes the compiled document directly to the iframe&apos;s <code>srcdoc</code> property so updates render immediately inside the sandboxed frame.</p>
+          <p className="mt-2">When you export your bundled page as an <code>index.html</code> download, the tool wraps the markup in an in-memory HTML <code>Blob</code> via our managed object-URL helper and triggers a local file save directly from browser memory.</p>
         </LearningSection>
 
         <LearningSection type="general" title="Check Your Knowledge" fullWidth>

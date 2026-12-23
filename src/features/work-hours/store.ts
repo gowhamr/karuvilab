@@ -24,16 +24,22 @@ function todayStr(): string {
   return new Date().toISOString().split("T")[0] || "";
 }
 
+let rowIdSeq = Date.now();
+function createRowId(): number {
+  rowIdSeq += 1;
+  return rowIdSeq;
+}
+
 export const useWorkHoursStore = create<WorkHoursState>()(
   persist(
     (set) => ({
-      rows: [{ id: Date.now(), date: todayStr(), start: "09:00", end: "18:00", breakMins: "60" }],
+      rows: [{ id: createRowId(), date: todayStr(), start: "09:00", end: "18:00", breakMins: "60" }],
       hourlyRate: "0",
       addRow: () =>
         set((state) => ({
           rows: [
             ...state.rows,
-            { id: Date.now(), date: todayStr(), start: "09:00", end: "18:00", breakMins: "60" },
+            { id: createRowId(), date: todayStr(), start: "09:00", end: "18:00", breakMins: "60" },
           ],
         })),
       removeRow: (id) =>
@@ -47,7 +53,7 @@ export const useWorkHoursStore = create<WorkHoursState>()(
       setHourlyRate: (hourlyRate) => set({ hourlyRate }),
       clearAll: () =>
         set({
-          rows: [{ id: Date.now(), date: todayStr(), start: "09:00", end: "18:00", breakMins: "60" }],
+          rows: [{ id: createRowId(), date: todayStr(), start: "09:00", end: "18:00", breakMins: "60" }],
         }),
     }),
     {

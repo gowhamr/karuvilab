@@ -66,7 +66,7 @@ interface BreadcrumbListItem {
 }
 
 /**
- * Renders JSON-LD structured data for Tools, Breadcrumbs, FAQ, and HowTo.
+ * Renders JSON-LD structured data for Tools, Breadcrumbs, and FAQ.
  */
 export function StructuredData({ tool, category, content: propsContent, isHead }: StructuredDataProps): React.JSX.Element {
   const scripts: Record<string, unknown>[] = [];
@@ -157,22 +157,18 @@ export function StructuredData({ tool, category, content: propsContent, isHead }
     });
   }
 
-  if (propsContent?.detailedDescription && !tool) {
-    scripts.push({
-      "@context": "https://schema.org",
-      "@type": "BlogPosting",
-      "headline": "Blog Article",
-      "description": propsContent.detailedDescription.substring(0, 160).replace(/<[^>]*>/g, ""),
-      "articleBody": propsContent.detailedDescription.replace(/<[^>]*>/g, ""),
-      "author": {
-        "@type": "Organization",
-        "name": "KaruviLab"
-      }
-    });
-  }
-
   if (tool) {
-    const detailedDesc = propsContent?.detailedDescription || tool.desc;
+    const stripHtmlAndTex = (raw: string) =>
+      raw
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\$\$?([^$]+)\$\$?/g, "$1")
+        .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "($1) / ($2)")
+        .replace(/\\(?:cdot|times)/g, "×")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    const rawDesc = propsContent?.detailedDescription || tool.desc;
+    const detailedDesc = stripHtmlAndTex(rawDesc);
     
     const getApplicationCategory = (catId?: string) => {
       switch (catId) {
@@ -225,28 +221,11 @@ export function StructuredData({ tool, category, content: propsContent, isHead }
           "name": f.question,
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": f.answer
+            "text": stripHtmlAndTex(f.answer)
           }
         }))
       };
       scripts.push(faqSchema);
-    }
-
-    const howTo = propsContent?.howTo;
-    if (howTo && howTo.length > 0) {
-      const howToSchema = {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        "name": `How to use ${tool.name}`,
-        "description": `Step-by-step guide on using the ${tool.name} tool on KaruviLab.`,
-        "step": howTo.map((step: string, i: number) => ({
-          "@type": "HowToStep",
-          "position": i + 1,
-          "text": step,
-          "name": `Step ${i + 1}`
-        }))
-      };
-      scripts.push(howToSchema);
     }
   }
 

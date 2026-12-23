@@ -6,10 +6,10 @@ export const discountCalculator: ToolContent = {
 
 <p>Discounting is fundamental to commercial trade, e-commerce promotions, and clearance sales. While a single flat percentage markdown (e.g. 20% off $1,000) is straightforward, real-world retail transactions frequently introduce complexities:</p>
 <ul>
-  <li><strong>Double Stacking Discounts:</strong> Combining a storewide clearance sale (e.g. 30% off) with an additional coupon or member discount (e.g. extra 10% off). Rather than simply adding percentages (which would incorrectly yield 40%), secondary discounts apply to the intermediate discounted price, resulting in an effective combined discount of $1 - (0.70 \times 0.90) = 37\%$.</li>
+  <li><strong>Double Stacking Discounts:</strong> Combining a storewide clearance sale (e.g. 30% off) with an additional coupon or member discount (e.g. extra 10% off). Rather than simply adding percentages (which would incorrectly yield 40%), secondary discounts apply to the intermediate discounted price, resulting in an effective combined discount of <code>1 − (0.70 × 0.90) = 37%</code>.</li>
   <li><strong>Post-Discount Sales Tax & VAT:</strong> Calculating sales tax on the net discounted subtotal rather than the full manufacturer suggested retail price (MSRP).</li>
   <li><strong>Target Markdown Optimization:</strong> Determining the exact discount percentage required to clear inventory down to a specific target cash price.</li>
-  <li><strong>Reverse Original MSRP Recovery:</strong> Back-calculating pre-sale sticker prices from final discounted receipts ($P_{\\text{original}} = P_{\\text{sale}} / (1 - d)$).</li>
+  <li><strong>Reverse Original MSRP Recovery:</strong> Back-calculating pre-sale sticker prices from final discounted receipts (<code>P<sub>original</sub> = P<sub>sale</sub> / (1 − d)</code>).</li>
 </ul>
 
 <p>All calculations run locally in your browser memory. No shopping carts, product prices, or merchant margins are ever uploaded or tracked.</p>

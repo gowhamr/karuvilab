@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const fdCalculator: ToolEntry = {
   id: "fd-calculator",
   name: "Fixed Deposit (FD) Calculator",
-  desc: "Calculate FD maturity value, interest payouts, senior citizen rates, APY, TDS deductions, and amortization schedule",
+  desc: "Calculate FD maturity value, periodic payouts, senior citizen rates, effective APY, Section 194A TDS, and yearly schedule offline.",
   href: "/calculators/fd-calculator/",
   category: "calculators",
   subCategory: "Finance & Investment",

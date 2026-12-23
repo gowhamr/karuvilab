@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const markdown: ToolEntry = {
   "id": "markdown",
   "name": "Markdown Editor",
-  "desc": "Professional Markdown editor with live GitHub-style preview, Mermaid diagrams, and high-performance export options.",
+  "desc": "Write and preview GitHub-flavored Markdown with live side-by-side rendering, Mermaid diagrams, syntax highlighting, and HTML or DOCX export.",
   "href": "/utilities/markdown/",
   "category": "utilities",
   "keywords": [
@@ -13,18 +13,21 @@ export const markdown: ToolEntry = {
     "preview",
     "mermaid",
     "diagrams",
-    "export pdf",
+    "export html",
     "export docx"
   ],
   "difficulty": "intermediate",
   "searchIntent": "transactional",
   "priority": 0.8,
   "related": [
-    "html-viewer",
-    "code-minifier",
+    "notes",
+    "grammar-checker",
     "text-utility",
     "word-counter"
   ],
   "status": "stable",
-  "lastUpdated": "2026-05-28"
+  "lastUpdated": "2026-05-28",
+  "input": "text",
+  "output": "html",
+  "requiresNetwork": false
 };

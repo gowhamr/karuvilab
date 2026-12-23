@@ -4,13 +4,13 @@ import React, { useEffect, useState } from "react";
 import { useNotesStore } from "./store";
 import { SearchBar } from "./components/SearchBar";
 import { TagFilter } from "./components/TagFilter";
-import { NoteList } from "./components/NoteList";
 import { NoteEditor } from "./components/NoteEditor";
 import { NoteCard } from "./components/NoteCard";
 import { ImportNoteModal } from "./components/ImportNoteModal";
+import { NotesExportModal } from "./components/NotesExportModal";
 import { FolderSidebar } from "./components/FolderSidebar";
 import { m, AnimatePresence } from "framer-motion";
-import { Plus, Archive, Trash2, StickyNote, Inbox, LucideIcon } from "lucide-react";
+import { Plus, Archive, Trash2, Inbox, LucideIcon } from "lucide-react";
 import { generateId } from "./utils";
 import { Note } from "./types";
 import { cn } from "@/src/lib/utils";
@@ -27,6 +27,7 @@ export default function NotesPage() {
   const notes = useNotesStore(state => state.notes);
   const [activeTab, setActiveTab] = useState<StatusTab>("active");
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const { toast } = useToast();
 
   const fetchFolders = useNotesStore(state => state.fetchFolders);
@@ -79,31 +80,34 @@ export default function NotesPage() {
       <main className="flex-1 max-w-screen-2xl mx-auto px-4 md:px-8 py-8 space-y-8 pb-32">
         {/* Tabs Section */}
         <div className="flex justify-start">
-          <div className="relative z-base flex items-center gap-1 bg-surface border border-border rounded-2xl p-1 shadow-sm w-full md:w-auto overflow-x-auto no-scrollbar">
+          <div role="tablist" aria-label="Note folders by status" className="relative z-base flex items-center gap-1 bg-surface border border-border rounded-2xl p-1 shadow-sm w-full md:w-auto overflow-x-auto no-scrollbar">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             return (
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab.id}
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "relative flex-1 md:flex-none flex items-center justify-center gap-1.5 md:gap-2 px-3 md:px-6 py-2 md:py-2.5 rounded-xl text-xs md:text-tiny font-bold uppercase tracking-widest-sm transition-all outline-none",
-                  activeTab === tab.id ? "text-white shadow-md shadow-blue/20" : "text-text-muted hover:text-text hover:bg-bg"
+                  "relative min-h-11 flex-1 md:flex-none flex items-center justify-center gap-1.5 md:gap-2 px-3 md:px-6 py-2 md:py-2.5 rounded-xl text-xs md:text-tiny font-bold uppercase tracking-widest-sm transition-all outline-none",
+                  activeTab === tab.id ? "text-light-text shadow-md" : "text-text-3 hover:text-text hover:bg-bg"
                 )}
               >
                 {activeTab === tab.id && (
                   <m.div
                     layoutId="activeTab"
-                    className="absolute inset-0 bg-blue rounded-xl z-behind"
+                    className="absolute inset-0 bg-primary rounded-xl z-behind"
                     transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
                   />
                 )}
-                <Icon size={14} className={cn("relative z-content", activeTab === tab.id ? "text-white/80" : "text-text-muted")} />
+                <Icon size={14} className={cn("relative z-content", activeTab === tab.id ? "text-light-text" : "text-text-3")} aria-hidden="true" />
                 <span className="relative z-content">{tab.label}</span>
                 {counts[tab.id] > 0 && (
                   <span className={cn(
                     "relative z-content px-1.5 py-0.5 rounded-md text-tiny ml-1",
-                    activeTab === tab.id ? "bg-white/20 text-white" : "bg-blue/10 text-blue"
+                    activeTab === tab.id ? "bg-light-text/20 text-light-text" : "bg-primary/10 text-primary"
                   )}>
                     {counts[tab.id]}
                   </span>
@@ -114,7 +118,10 @@ export default function NotesPage() {
         </div>
       </div>
 
-      <SearchBar onImportClick={() => setIsImportModalOpen(true)} />
+      <SearchBar
+        onImportClick={() => setIsImportModalOpen(true)}
+        onExportClick={() => setIsExportModalOpen(true)}
+      />
       
       {activeTab === "active" && <TagFilter />}
 
@@ -122,15 +129,16 @@ export default function NotesPage() {
       {activeTab === "trash" && trashCount > 0 && (
         <div className="flex justify-center">
           <button
+            type="button"
             onClick={() => {
               toast("Are you sure you want to permanently delete all notes in the trash?", "warn", {
                 label: "Empty",
                 onClick: () => emptyTrash()
               });
             }}
-            className="flex items-center gap-2 px-6 py-2 border border-error/20 text-error bg-error/5 hover:bg-error/10 rounded-full text-tiny font-bold uppercase tracking-widest-sm transition-all"
+            className="min-h-11 flex items-center gap-2 px-6 py-2 border border-error/20 text-error bg-error/5 hover:bg-error/10 rounded-full text-tiny font-bold uppercase tracking-widest-sm transition-all"
           >
-            <Trash2 size={14} />
+            <Trash2 size={14} aria-hidden="true" />
             Empty Trash
           </button>
         </div>
@@ -142,16 +150,19 @@ export default function NotesPage() {
       <NoteEditor />
 
       <ImportNoteModal open={isImportModalOpen} onOpenChange={setIsImportModalOpen} />
+      <NotesExportModal open={isExportModalOpen} onOpenChange={setIsExportModalOpen} />
 
       {/* Floating Action Button */}
       <m.button
+        type="button"
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={handleCreateNote}
-        className="fixed bottom-24 md:bottom-10 right-6 md:right-10 w-16 h-16 bg-blue text-white rounded-full flex items-center justify-center shadow-2xl shadow-blue/40 z-max group hover:bg-blue/90 transition-colors outline-none focus-visible:ring-4 focus-visible:ring-blue/20"
+        className="fixed bottom-24 md:bottom-10 right-6 md:right-10 w-16 h-16 bg-primary text-light-text rounded-full flex items-center justify-center shadow-2xl z-max group hover:bg-primary-hover transition-colors outline-none focus-visible:ring-4 focus-visible:ring-primary/20"
         title="Create New Note"
+        aria-label="Create new note"
       >
-        <Plus size={32} className="group-hover:rotate-90 transition-transform duration-300" />
+        <Plus size={32} className="group-hover:rotate-90 transition-transform duration-300" aria-hidden="true" />
       </m.button>
       </main>
     </div>
@@ -190,13 +201,21 @@ function NoteListWrapper({ status }: { status: StatusTab }) {
   }).sort((a, b) => {
     if (a.pinned && !b.pinned) return -1;
     if (!a.pinned && b.pinned) return 1;
-    return b.updatedAt - a.updatedAt;
+    let cmp = 0;
+    if (filter.sort === "title") {
+      cmp = (a.title || "").localeCompare(b.title || "");
+    } else if (filter.sort === "createdAt") {
+      cmp = a.createdAt - b.createdAt;
+    } else {
+      cmp = a.updatedAt - b.updatedAt;
+    }
+    return filter.order === "asc" ? cmp : -cmp;
   });
 
   if (finalNotes.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-text-muted opacity-60 space-y-4">
-        <Inbox size={64} strokeWidth={1} />
+      <div className="flex flex-col items-center justify-center py-20 text-text-3 opacity-70 space-y-4">
+        <Inbox size={64} strokeWidth={1} aria-hidden="true" />
         <p className="text-sm font-medium uppercase tracking-widest">
           {status === "active" ? "No notes found" : `Your ${status} is empty`}
         </p>

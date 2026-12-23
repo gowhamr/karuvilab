@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const aesEncryptDecrypt: ToolEntry = {
   "id": "aes-encrypt-decrypt",
   "name": "Aes Encrypt Decrypt",
-  "desc": "Encrypt and decrypt text or files using AES, entirely in your browser.",
+  "desc": "Encrypt and decrypt text locally in your browser using AES-GCM or AES-CBC with 128, 192, or 256-bit keys and PBKDF2 key derivation.",
   "href": "/security-tools/aes-encrypt-decrypt/",
   "category": "security",
   "icon": null,

@@ -13,7 +13,7 @@ To prevent SSR hydration errors and avoid loading heavy WASM or browser-only API
 ## 3. The 3-File Pattern
 Tools within the `app/(tools)/` directory generally follow a structured 3-file pattern to separate concerns:
 1. `page.tsx`: A Server Component responsible for fetching metadata (from `tool-registry.ts`) and defining the page shell.
-2. `ToolClientWrapper.tsx`: The `"use client"` boundary. It often dynamically imports the heavy tool logic (sometimes with `ssr: false`) to keep the initial payload lightweight.
+2. `ToolClientWrapper.tsx`: The `"use client"` boundary. Dynamically imports `ToolClient` with `{ ssr: false, loading: () => <ToolSkeleton /> }` (`KL-07` / `KL-03` — mandatory for all tools using browser-only APIs or heavy client libraries; verified across 201/201 `*Wrapper*.tsx` files in `app/(tools)/`) to prevent SSR hydration mismatches and keep the initial payload lightweight.
 3. `ToolClient.tsx`: The core Client Component containing the interactive logic, state bindings, and UI for the specific tool.
 
 ## 4. State Management & Store Usage

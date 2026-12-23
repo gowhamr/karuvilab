@@ -2,59 +2,68 @@ import { ToolContent } from '../../registry/types';
 
 export const chartGeneratorContent: ToolContent = {
   detailedDescription: `
-<p>The KaruviLab Chart & Graph Generator is a professional-grade visualization utility designed to transform raw data into beautiful, production-ready charts instantly. Whether you need a quick bar chart for a presentation, a pie chart for data analysis, or a line graph to track trends, this tool offers a fast and secure solution directly in your browser.</p>
+<p>The KaruviLab <strong>Chart &amp; Graph Generator</strong> transforms structured metrics or CSV rows into sharp SVG visualizations—supporting <strong>Bar</strong>, <strong>Line</strong>, <strong>Area</strong>, <strong>Pie</strong>, and <strong>Doughnut</strong> charts cleanly inside your browser.</p>
 
-<p>We prioritize both aesthetics and privacy. Unlike cloud-based visualization platforms that track your data, KaruviLab's generator operates on a 100% local-first architecture. Your data points, labels, and resulting graphics are processed entirely within your browser's sandbox. This makes it an ideal tool for visualizing sensitive business metrics, personal finances, or research data without any risk of server-side leaks.</p>
-
-<p>Our generator features a live-preview engine, high-resolution export options (PNG and SVG), and a modern design system that ensures your charts look clean and readable across all devices. With support for multiple chart types and customizable color palettes, you can create professional visualizations in seconds.</p>
+<p>Everything runs locally inside browser memory without uploading spreadsheets or financial figures to cloud charting tools. Customize palettes, toggle gridlines or smooth Bezier curves, copy inline SVG code directly, or export standalone high-resolution 1600×1200 PNG charts offline.</p>
 `,
   howTo: [
-    "<strong>Input Your Data:</strong> Use the sidebar to add data points with labels and numerical values.",
-    "<strong>Choose Your Chart Type:</strong> Toggle between Bar, Pie, Doughnut, and Line charts using the selector at the top.",
-    "<strong>Customize Styles:</strong> Select from pre-defined professional color palettes or assign custom colors to specific data points.",
-    "<strong>Export and Share:</strong> Download your finished visualization as a high-resolution PNG for documents or a perfectly scalable SVG for web and design projects.",
-  ],
-  faq: [
-    {
-      question: "Is my data uploaded to any server?",
-      answer: "No. KaruviLab follows a strict zero-upload policy. All data processing and chart rendering occur locally on your device. Your data never touches the internet.",
-    },
-    {
-      question: "Can I export charts in high resolution?",
-      answer: "Yes. Our tool exports charts as crisp, high-resolution PNG files or as infinitely scalable SVG vectors, suitable for both digital presentations and high-quality print documents.",
-    },
-    {
-      question: "Which chart types are supported?",
-      answer: "We currently support Bar Charts, Pie Charts, Doughnut Charts, and Line Graphs. We are constantly expanding our library of visualization types based on user feedback.",
-    },
-    {
-      question: "Does it work on mobile devices?",
-      answer: "Yes, the Chart Generator is fully responsive. You can input data and generate graphics directly on your smartphone or tablet.",
-    },
-    {
-      question: "Can I use this tool offline?",
-      answer: "Absolutely. Once the KaruviLab application is loaded in your browser, the generator functions 100% offline via our Service Worker architecture.",
-    },
-  ],
-  useCases: [
-    "Visualizing monthly budget breakdowns and expense categories.",
-    "Creating clear data representations for academic or business reports.",
-    "Generating quick trend lines for project milestones and progress tracking.",
-    "Designing social-media-ready data snippets with a clean, modern aesthetic.",
+    "Select Bar, Line, Area, Pie, or Doughnut under Chart Configuration and enter an optional Chart Title.",
+    "Add, reorder, recolor, or adjust labels and values in Data Points—or click Import CSV to paste comma-separated rows.",
+    "Customize Show Values, Show Grid, Smooth Curves, and Color Palette options to match your report styling.",
+    "Click Export PNG (or Copy SVG / Copy Image) cleanly from the preview action bar.",
   ],
   examples: [
     {
-      label: "Market Share Breakdown",
-      input: "Brand A: 40, Brand B: 30, Brand C: 30",
-      output: "[Professional Pie Chart Visualization]",
-      description: "A classic representation of proportional data using our Pie or Doughnut modes."
+      label: "Quarterly Revenue Bar Comparison",
+      input: "Q1: 450, Q2: 680, Q3: 520, Q4: 890 (Chart Type: Bar)",
+      output: "Labeled vertical bar SVG with gridlines and standalone white-background PNG export",
+      description: "Visualizes seasonal growth clearly without sharing revenue externally.",
     },
     {
-      label: "Quarterly Growth Trend",
-      input: "Q1: 150, Q2: 210, Q3: 280, Q4: 400",
-      output: "[Clean Line Graph with Smooth Curves]",
-      description: "Visualizing growth or changes over time using the Line Chart mode."
-    }
+      label: "100% Single-Category Allocation Doughnut",
+      input: "Infrastructure: 100 (Chart Type: Doughnut)",
+      output: "Complete full-ring annulus displaying centered 100% share label cleanly",
+      description: "Renders single-slice 100% totals cleanly without SVG arc dropouts.",
+    },
+    {
+      label: "CSV Paste Import",
+      input: "Chrome, 65\\nSafari, 19\\nFirefox, 10",
+      output: "Instant multi-series Pie/Bar breakdown ready for export",
+      description: "Skips malformed rows cleanly with count feedback.",
+    },
   ],
-  alternatives: ["Google Charts", "Canva Chart Maker", "Chart.js (Library)", "Microsoft Excel"],
+  faq: [
+    {
+      question: "Are my spreadsheets or CSV rows sent to any external server?",
+      answer: "No. SVG rendering and canvas PNG conversion execute completely inside your browser.",
+    },
+    {
+      question: "Which chart types and exports are supported?",
+      answer: "You can render Bar, Line, Area, Pie, and Doughnut charts and export crisp 1600×1200 PNGs or copy raw SVG markup directly.",
+    },
+    {
+      question: "Do exported PNGs keep axis labels and percentage text visible?",
+      answer: "Yes. SVG elements embed explicit fill attributes so standalone rasterization renders labels cleanly rather than losing external CSS styles.",
+    },
+    {
+      question: "Does it handle 100% single-slice pie or doughnut datasets?",
+      answer: "Yes. Full-circle single slices draw complete circular rings properly instead of breaking arc geometry.",
+    },
+    {
+      question: "Can I use Chart Generator offline?",
+      answer: "Yes. Once loaded, chart editing and PNG/SVG export work completely offline.",
+    },
+  ],
+  useCases: [
+    "Creating quick stakeholder slides from confidential quarterly figures offline.",
+    "Exporting lightweight SVG diagrams for engineering blog posts and docs.",
+    "Comparing CSV poll distributions immediately inside a browser.",
+  ],
+  commonErrors: [
+    {
+      error: "CSV Import Skips Rows",
+      fix: "Format each row cleanly as Label, NumericValue (non-negative numbers only) on separate lines.",
+    },
+  ],
+  alternatives: ["CSV to JSON", "JSON to CSV", "Word Counter"],
 };

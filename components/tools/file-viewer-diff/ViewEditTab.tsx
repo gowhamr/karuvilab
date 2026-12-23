@@ -146,18 +146,20 @@ export function ViewEditTab() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <button
+              type="button"
               onClick={handlePasteFromClipboard}
-              className="w-full sm:w-auto px-6 py-3 bg-blue text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-blue/90 transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-95"
+              className="w-full sm:w-auto min-h-11 px-6 py-3 bg-blue text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-blue/90 transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
-              <Clipboard className="w-4 h-4" />
+              <Clipboard className="w-4 h-4" aria-hidden="true" />
               <span>Paste from Clipboard</span>
             </button>
 
             <button
+              type="button"
               onClick={handleNewBlankFile}
-              className="w-full sm:w-auto px-6 py-3 bg-surface border border-border hover:border-blue/50 text-text rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+              className="w-full sm:w-auto min-h-11 px-6 py-3 bg-surface border border-border hover:border-blue/50 text-text rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
-              <FileCode className="w-4 h-4 text-blue" />
+              <FileCode className="w-4 h-4 text-blue" aria-hidden="true" />
               <span>Start Blank Editor</span>
             </button>
           </div>
@@ -167,11 +169,11 @@ export function ViewEditTab() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-blue/10 flex items-center justify-center text-blue">
-                <FileText className="w-5 h-5" />
+                <FileText className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
                 <h3 className="text-sm font-bold text-text truncate max-w-52">{fileA.name}</h3>
-                <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-4">
+                <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-4 tabular-nums">
                   {fileA.language} • {formatFileSize(fileA.size)}
                 </p>
               </div>
@@ -180,46 +182,51 @@ export function ViewEditTab() {
             <div className="flex items-center gap-2">
               {['json', 'html', 'xml', 'css', 'sql', 'markdown'].includes(fileA.language.toLowerCase()) && (
                 <button
+                  type="button"
                   onClick={handleBeautify}
-                  className="px-4 py-2.5 bg-blue/10 text-blue border border-blue/20 rounded-xl text-tiny font-bold uppercase tracking-widest-sm hover:bg-blue hover:text-white transition-all flex items-center gap-2 cursor-pointer"
+                  className="min-h-11 px-4 py-2.5 bg-blue/10 text-blue border border-blue/20 rounded-xl text-tiny font-bold uppercase tracking-widest-sm hover:bg-blue hover:text-white transition-all flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   title="Beautify / Format"
                   aria-label="Beautify Content"
                 >
-                  <Sparkles className="w-4 h-4" />
+                  <Sparkles className="w-4 h-4" aria-hidden="true" />
                   <span>Beautify</span>
                 </button>
               )}
               <button
+                type="button"
                 onClick={handlePasteFromClipboard}
-                className="p-2.5 bg-surface border border-border rounded-xl text-text-3 hover:text-blue transition-all cursor-pointer"
+                className="min-h-11 min-w-11 flex items-center justify-center p-2.5 bg-surface border border-border rounded-xl text-text-3 hover:text-blue transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 title="Paste from Clipboard"
                 aria-label="Paste from Clipboard"
               >
-                <Clipboard className="w-4 h-4" />
+                <Clipboard className="w-4 h-4" aria-hidden="true" />
               </button>
               <button
+                type="button"
                 onClick={handleCopy}
-                className="p-2.5 bg-surface border border-border rounded-xl text-text-3 hover:text-blue transition-all cursor-pointer"
+                className="min-h-11 min-w-11 flex items-center justify-center p-2.5 bg-surface border border-border rounded-xl text-text-3 hover:text-blue transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 title="Copy Content"
                 aria-label="Copy Content"
               >
-                <Copy className="w-4 h-4" />
+                <Copy className="w-4 h-4" aria-hidden="true" />
               </button>
               <button
+                type="button"
                 onClick={handleDownload}
-                className="p-2.5 bg-blue text-white rounded-xl hover:scale-105 transition-all shadow-md shadow-blue/10 cursor-pointer"
+                className="min-h-11 min-w-11 flex items-center justify-center p-2.5 bg-blue text-white rounded-xl hover:scale-105 transition-all shadow-md shadow-blue/10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 title="Download File"
                 aria-label="Download File"
               >
-                <Download className="w-4 h-4" />
+                <Download className="w-4 h-4" aria-hidden="true" />
               </button>
               <button
+                type="button"
                 onClick={() => setFileA(null)}
-                className="p-2.5 bg-surface border border-border rounded-xl text-red-500 hover:bg-red-500/5 transition-all cursor-pointer"
+                className="min-h-11 min-w-11 flex items-center justify-center p-2.5 bg-surface border border-border rounded-xl text-error hover:bg-error/10 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 title="Clear File"
                 aria-label="Clear File"
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>

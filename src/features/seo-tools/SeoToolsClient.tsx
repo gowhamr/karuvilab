@@ -29,21 +29,26 @@ export default function SeoToolsClient() {
   return (
     <div className="space-y-8">
       {/* Tab Navigation */}
-      <div className="flex overflow-x-auto hide-scrollbar gap-2 pb-2">
+      <div className="flex overflow-x-auto hide-scrollbar gap-2 pb-2" role="tablist" aria-label="SEO utilities">
         {tabs.map((tab) => (
           <button
             key={tab.id}
+            type="button"
+            role="tab"
+            id={`seo-tab-${tab.id}`}
+            aria-selected={activeTab === tab.id}
+            aria-controls={`seo-panel-${tab.id}`}
             onClick={() => setActiveTab(tab.id)}
-            className={`whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold transition-all relative ${
+            className={`min-h-11 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold transition-all relative ${
               activeTab === tab.id
                 ? 'text-white'
-                : 'text-text-3 hover:bg-surface-hover hover:text-text'
+                : 'text-text-3 hover:bg-hover hover:text-text'
             }`}
           >
             {activeTab === tab.id && (
               <m.div
                 layoutId="seoTabsBg"
-                className="absolute inset-0 bg-blue rounded-xl z-base"
+                className="absolute inset-0 bg-primary rounded-xl z-base"
                 transition={{ type: 'spring', stiffness: 400, damping: 30 }}
               />
             )}
@@ -56,6 +61,9 @@ export default function SeoToolsClient() {
       <AnimatePresence mode="wait">
         <m.div
           key={activeTab}
+          role="tabpanel"
+          id={`seo-panel-${activeTab}`}
+          aria-labelledby={`seo-tab-${activeTab}`}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}

@@ -4,7 +4,7 @@ export const glassmorphismGenerator: ToolContent = {
   detailedDescription: `
 The **Glassmorphism Generator** tool is a privacy-first utility designed to run entirely in your browser.
 
-Generate CSS code for modern frosted-glass card designs..
+Generate CSS and Tailwind utility classes for modern frosted-glass card designs with a live interactive preview.
 
 In line with KaruviLab's strict privacy policy, all processing happens locally on your device. Your data is never uploaded to external servers, ensuring maximum security and speed.
 `,

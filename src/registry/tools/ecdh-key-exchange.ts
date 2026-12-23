@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const ecdhKeyExchange: ToolEntry = {
   "id": "ecdh-key-exchange",
   "name": "Ecdh Key Exchange",
-  "desc": "Generate shared cryptographic keys using ECDH protocols.",
+  "desc": "Simulate Elliptic Curve Diffie-Hellman (ECDH) key exchange across P-256, P-384, and P-521 curves in your browser to derive shared secrets.",
   "href": "/security-tools/ecdh-key-exchange/",
   "category": "security",
   "icon": null,

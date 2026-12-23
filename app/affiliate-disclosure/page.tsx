@@ -1,8 +1,11 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Affiliate Disclosure | KaruviLab",
+  title: "Affiliate Disclosure",
   description: "Learn about KaruviLab's affiliate relationships and our commitment to editorial independence and transparency.",
+  alternates: {
+    canonical: "https://karuvilab.com/affiliate-disclosure/",
+  },
 };
 
 export default function AffiliateDisclosure() {

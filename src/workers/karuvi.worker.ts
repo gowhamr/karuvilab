@@ -1,5 +1,21 @@
 import * as Comlink from "comlink";
 import { MetadataDocument, PrivacyFinding } from '../features/metadata-viewer/types';
+import {
+  computePdfPagePlacement,
+  detectImageFormatFromBytes,
+  getJpegExifOrientation,
+  normalizeRotationDegrees,
+  rasterizeImageForPdf,
+  type ImageToPdfOptions,
+  type PdfImageInput,
+  type PdfPageSize,
+} from '../lib/pdf-image-utils';
+import {
+  detectDocumentQuadFromRgba,
+  processScanRgbaPipeline,
+  type QuadCorners,
+  type ScanProcessOptions,
+} from '../lib/document-scanner-utils';
 
 const MAGIC_MAP: Record<string, { format: string; mime: string; ext: string[] }> = {
   'FFD8FFE0': { format: 'JPEG', mime: 'image/jpeg', ext: ['jpg', 'jpeg'] },
@@ -1151,31 +1167,206 @@ const api: Partial<WorkerAPI> = {
     return Comlink.transfer(outBytes, [outBytes.buffer]);
   },
 
-  async convertImagesToPdf(images: Array<{ buffer: ArrayBuffer, mime: string }>, pageSize: "a4" | "letter" | "fit", onProgress: any) {
+  async convertImagesToPdf(
+    images: PdfImageInput[],
+    pageSize: PdfPageSize,
+    optionsOrProgress?: ImageToPdfOptions | ((p: any) => void),
+    maybeProgress?: (p: any) => void
+  ) {
+    const options: ImageToPdfOptions =
+      typeof optionsOrProgress === "function" || optionsOrProgress === undefined
+        ? {}
+        : optionsOrProgress;
+    const onProgress =
+      typeof optionsOrProgress === "function" ? optionsOrProgress : maybeProgress;
+
+    if (!images || images.length === 0) {
+      throw new Error("Please add at least one image.");
+    }
+
     const { PDFDocument } = await import("pdf-lib");
     const pdf = await PDFDocument.create();
-    const PAGE_SIZES: Record<string, [number, number]> = { a4: [595.28, 841.89], letter: [612, 792] };
+    const orientation = options.orientation ?? "auto";
+    const margin = options.margin ?? "none";
+    const quality = options.quality ?? 0.92;
 
     for (let i = 0; i < images.length; i++) {
-      if (onProgress) onProgress({ percent: (i / images.length) * 100, message: `Processing image ${i + 1}/${images.length}...` });
+      if (onProgress) {
+        onProgress({
+          percent: Math.round((i / images.length) * 90),
+          message: `Processing image ${i + 1} of ${images.length}...`,
+        });
+      }
       const item = images[i];
       if (!item) continue;
-      let img;
-      if (item.mime === "image/png") img = await pdf.embedPng(item.buffer);
-      else img = await pdf.embedJpg(item.buffer);
-      const { width: iw, height: ih } = img;
-      let pw = iw, ph = ih;
-      if (pageSize === "a4") { [pw, ph] = PAGE_SIZES.a4!; }
-      else if (pageSize === "letter") { [pw, ph] = PAGE_SIZES.letter!; }
-      const page = pdf.addPage([pw, ph]);
-      const scale = Math.min(pw / iw, ph / ih);
-      const dw = iw * scale, dh = ih * scale;
-      page.drawImage(img, { x: (pw - dw) / 2, y: (ph - dh) / 2, width: dw, height: dh });
+
+      const bytes = new Uint8Array(item.buffer);
+      const format = detectImageFormatFromBytes(bytes, item.mime);
+      const userRotation = normalizeRotationDegrees(item.rotation);
+
+      let embedBuffer = item.buffer;
+      let embedType: "png" | "jpeg";
+
+      if (format === "png" && userRotation === 0) {
+        embedType = "png";
+      } else if (
+        format === "jpeg" &&
+        userRotation === 0 &&
+        getJpegExifOrientation(bytes) === 1
+      ) {
+        embedType = "jpeg";
+      } else {
+        try {
+          const normalized = await rasterizeImageForPdf(
+            item.buffer,
+            item.mime,
+            userRotation,
+            quality
+          );
+          embedBuffer = normalized.buffer;
+          embedType = normalized.mime === "image/png" ? "png" : "jpeg";
+        } catch (err: any) {
+          throw new Error(
+            `Could not decode image ${i + 1}${format !== "unknown" ? ` (${format.toUpperCase()})` : ""}: ${err?.message || "unsupported or corrupted image."}`
+          );
+        }
+      }
+
+      const img =
+        embedType === "png"
+          ? await pdf.embedPng(embedBuffer)
+          : await pdf.embedJpg(embedBuffer);
+
+      const placement = computePdfPagePlacement(
+        img.width,
+        img.height,
+        pageSize,
+        orientation,
+        margin
+      );
+
+      const page = pdf.addPage([placement.pageWidth, placement.pageHeight]);
+      page.drawImage(img, {
+        x: placement.x,
+        y: placement.y,
+        width: placement.width,
+        height: placement.height,
+      });
     }
-    
-    if (onProgress) onProgress({ percent: 100, message: "Saving PDF..." });
+
+    if (onProgress) onProgress({ percent: 95, message: "Saving PDF..." });
     const bytes = await pdf.save();
+    if (onProgress) onProgress({ percent: 100, message: "Done" });
     return Comlink.transfer(bytes, [bytes.buffer]);
+  },
+
+  async detectScanCorners(
+    buffer: ArrayBuffer,
+    mime: string,
+    onProgress?: any
+  ): Promise<QuadCorners> {
+    if (onProgress) onProgress({ percent: 25, message: "Detecting document edges..." });
+    let bitmap: ImageBitmap | null = null;
+    try {
+      const blob = new Blob([buffer], { type: mime || "image/jpeg" });
+      try {
+        bitmap = await createImageBitmap(blob, { imageOrientation: "from-image" });
+      } catch {
+        bitmap = await createImageBitmap(blob);
+      }
+      if (typeof OffscreenCanvas === "undefined") {
+        throw new Error("OffscreenCanvas not supported in this browser.");
+      }
+      const scale = Math.min(1, 320 / Math.max(1, bitmap.width, bitmap.height));
+      const w = Math.max(16, Math.round(bitmap.width * scale));
+      const h = Math.max(16, Math.round(bitmap.height * scale));
+      const canvas = new OffscreenCanvas(w, h);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Could not acquire OffscreenCanvas 2D context.");
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const quad = detectDocumentQuadFromRgba(imageData.data, w, h);
+      if (onProgress) onProgress({ percent: 100, message: "Edges detected" });
+      return quad;
+    } finally {
+      if (bitmap) bitmap.close();
+    }
+  },
+
+  async processScannedDocument(
+    buffer: ArrayBuffer,
+    mime: string,
+    options: ScanProcessOptions,
+    onProgress?: any
+  ) {
+    if (onProgress) onProgress({ percent: 15, message: "Decoding captured page..." });
+    let bitmap: ImageBitmap | null = null;
+    try {
+      const blob = new Blob([buffer], { type: mime || "image/jpeg" });
+      try {
+        bitmap = await createImageBitmap(blob, { imageOrientation: "from-image" });
+      } catch {
+        bitmap = await createImageBitmap(blob);
+      }
+      if (typeof OffscreenCanvas === "undefined") {
+        throw new Error("OffscreenCanvas not supported in this browser.");
+      }
+
+      const maxDim = options.maxDimension ?? 2200;
+      const scale = Math.min(1, maxDim / Math.max(1, bitmap.width, bitmap.height));
+      const srcW = Math.max(16, Math.round(bitmap.width * scale));
+      const srcH = Math.max(16, Math.round(bitmap.height * scale));
+
+      const srcCanvas = new OffscreenCanvas(srcW, srcH);
+      const srcCtx = srcCanvas.getContext("2d");
+      if (!srcCtx) throw new Error("Could not acquire OffscreenCanvas 2D context.");
+      srcCtx.drawImage(bitmap, 0, 0, srcW, srcH);
+      const srcImageData = srcCtx.getImageData(0, 0, srcW, srcH);
+
+      if (onProgress) onProgress({ percent: 50, message: "Applying perspective warp & scan filter..." });
+      const { pages: rgbaPages, appliedDeskewDeg } = processScanRgbaPipeline(
+        srcImageData.data,
+        srcW,
+        srcH,
+        options
+      );
+
+      const encodedPages: Array<{ buffer: ArrayBuffer; mime: string; width: number; height: number }> = [];
+      for (let i = 0; i < rgbaPages.length; i++) {
+        const p = rgbaPages[i]!;
+        if (onProgress) {
+          onProgress({
+            percent: 70 + Math.round(((i + 1) / rgbaPages.length) * 25),
+            message: `Encoding page ${i + 1} of ${rgbaPages.length}...`,
+          });
+        }
+        const outCanvas = new OffscreenCanvas(p.width, p.height);
+        const outCtx = outCanvas.getContext("2d");
+        if (!outCtx) throw new Error("Could not acquire output OffscreenCanvas context.");
+        const outImgData = new ImageData(
+          new Uint8ClampedArray(p.data),
+          p.width,
+          p.height
+        );
+        outCtx.putImageData(outImgData, 0, 0);
+        const outBlob = await outCanvas.convertToBlob({ type: "image/jpeg", quality: 0.9 });
+        encodedPages.push({
+          buffer: await outBlob.arrayBuffer(),
+          mime: "image/jpeg",
+          width: p.width,
+          height: p.height,
+        });
+      }
+
+      if (onProgress) onProgress({ percent: 100, message: "Scan processed" });
+      const transferables = encodedPages.map((p) => p.buffer);
+      return Comlink.transfer(
+        { pages: encodedPages, appliedDeskewDeg },
+        transferables
+      );
+    } finally {
+      if (bitmap) bitmap.close();
+    }
   },
 
   async lockPdf(file: ArrayBuffer, userPassword: string, ownerPassword?: string, onProgress?: any) {
@@ -1394,18 +1585,23 @@ const api: Partial<WorkerAPI> = {
     },
     onProgress?: any
   ) {
-    const { PDFDocument } = await import("pdf-lib");
+    const { PDFDocument, PDFDict, PDFName } = await import("pdf-lib");
     if (onProgress) onProgress({ percent: 10, message: "Loading PDF..." });
     const doc = await PDFDocument.load(file);
     
     if (onProgress) onProgress({ percent: 50, message: "Updating metadata..." });
     if (metadata.clearAll) {
-      doc.setTitle('');
-      doc.setAuthor('');
-      doc.setSubject('');
-      doc.setKeywords([]);
-      doc.setProducer('');
-      doc.setCreator('');
+      const infoRef = doc.context.trailerInfo.Info;
+      if (infoRef) {
+        const infoObj = doc.context.lookup(infoRef);
+        if (infoObj instanceof PDFDict) {
+          for (const key of ['Title', 'Author', 'Subject', 'Keywords', 'Producer', 'Creator', 'CreationDate', 'ModDate']) {
+            infoObj.delete(PDFName.of(key));
+          }
+        }
+      }
+      // Remove XMP metadata stream if present
+      doc.catalog.delete(PDFName.of('Metadata'));
     } else {
       if (metadata.title !== undefined) doc.setTitle(metadata.title || '');
       if (metadata.author !== undefined) doc.setAuthor(metadata.author || '');
@@ -1413,10 +1609,8 @@ const api: Partial<WorkerAPI> = {
       if (metadata.keywords !== undefined) doc.setKeywords(metadata.keywords || []);
       if (metadata.producer !== undefined) doc.setProducer(metadata.producer || '');
       if (metadata.creator !== undefined) doc.setCreator(metadata.creator || '');
+      doc.setModificationDate(new Date());
     }
-
-    // Always update modification date when editing metadata
-    doc.setModificationDate(new Date());
 
     if (onProgress) onProgress({ percent: 90, message: "Saving PDF..." });
     const outBytes = await doc.save();

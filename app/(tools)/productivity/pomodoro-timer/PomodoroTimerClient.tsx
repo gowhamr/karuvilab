@@ -9,24 +9,32 @@ import { m, AnimatePresence } from 'framer-motion';
 import { Play, Pause, RotateCcw, Settings, Bell, Sparkles, Trophy, Coffee, Timer } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { sendNotification } from '@/src/lib/notifications';
+import { logger } from '@/src/lib/logger';
 import { PomodoroSettings } from './PomodoroSettings';
 import { useFullscreenContext } from '@/src/contexts/FullscreenContext';
 
-// STYLE-001: Standardized animation tokens
-const TRANSITION = { type: "spring", bounce: 0.2, duration: 0.6 } as const;
+type PomodoroMode = 'focus' | 'break' | 'longBreak';
 
-// Simple audio beep
 const playSound = () => {
   try {
-    const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const audioContext = new AudioCtx();
     const oscillator = audioContext.createOscillator();
     oscillator.type = 'sine';
     oscillator.frequency.setValueAtTime(440, audioContext.currentTime);
     oscillator.connect(audioContext.destination);
     oscillator.start();
     oscillator.stop(audioContext.currentTime + 0.5);
-  } catch(e) {
-    console.warn("Could not play sound:", e);
+    setTimeout(() => {
+      if (audioContext.state !== 'closed') {
+        void audioContext.close().catch(() => {});
+      }
+    }, 700);
+  } catch (e: unknown) {
+    logger.warn("Could not play Pomodoro alarm sound", { error: e, toolId: "pomodoro-timer" });
   }
 };
 
@@ -52,17 +60,21 @@ export default function PomodoroTimerClient() {
   const { displayMode, activeToolId } = useFullscreenContext();
   const isDashboard = displayMode === 'dashboard' && activeToolId === 'pomodoro-timer';
 
-  const [mode, setMode] = useState<'focus' | 'break'>('focus');
+  const [mode, setMode] = useState<PomodoroMode>('focus');
   const [isActive, setIsActive] = useState(false);
   const [timeLeft, setTimeLeft] = useState(focusDuration * 60);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [notificationStatus, setNotificationStatus] = useState<NotificationPermission | 'unsupported'>('default');
   
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const targetEndTimeRef = useRef<number | null>(null);
-  const totalDuration = (mode === 'focus' ? focusDuration : breakDuration) * 60;
+  const hasPausedRef = useRef(false);
 
-  // STATS-001: Track current cycle
+  const durationForMode = (m: PomodoroMode) =>
+    (m === 'focus' ? focusDuration : m === 'longBreak' ? longBreakDuration : breakDuration) * 60;
+
+  const totalDuration = durationForMode(mode);
+
   const dailyCompleted = sessions.filter(s => 
     s.completed && 
     new Date(s.startTime).toDateString() === new Date().toDateString() &&
@@ -78,16 +90,24 @@ export default function PomodoroTimerClient() {
   }, []);
 
   useEffect(() => {
+    const prevTitle = document.title;
     if (isActive) {
-      document.title = `${formatTime(timeLeft)} - ${mode === 'focus' ? 'Focus' : 'Break'} | KaruviLab`;
+      const label = mode === 'focus' ? 'Focus' : mode === 'longBreak' ? 'Long Break' : 'Break';
+      document.title = `${formatTime(timeLeft)} - ${label} | KaruviLab`;
     } else {
       document.title = 'Pomodoro Timer - KaruviLab';
     }
+    return () => {
+      document.title = prevTitle;
+    };
   }, [timeLeft, isActive, mode]);
 
   useEffect(() => {
     const savedState = loadState<{ focus: number; break: number; longBreak: number }>('pomodoro-timer');
-    if (savedState) {
+    if (
+      savedState &&
+      (savedState.focus !== 25 || savedState.break !== 5 || savedState.longBreak !== 15)
+    ) {
       setDurations(savedState);
       setShowRestoredBanner(true);
     }
@@ -97,26 +117,38 @@ export default function PomodoroTimerClient() {
     saveState('pomodoro-timer', { focus: focusDuration, break: breakDuration, longBreak: longBreakDuration });
   }, [focusDuration, breakDuration, longBreakDuration, saveState]);
 
+  // Update timer duration ONLY when configuration/mode changes while not mid-pause
   useEffect(() => {
-    if (!isActive) {
-      setTimeLeft((mode === 'focus' ? focusDuration : breakDuration) * 60);
+    if (!isActive && !hasPausedRef.current) {
+      setTimeLeft(
+        (mode === 'focus' ? focusDuration : mode === 'longBreak' ? longBreakDuration : breakDuration) * 60
+      );
     }
-  }, [focusDuration, breakDuration, mode, isActive]);
+  }, [focusDuration, breakDuration, longBreakDuration, mode, isActive]);
 
   const handleTimerEnd = useCallback(() => {
     playSound();
-    addSession({ startTime: Date.now(), duration: totalDuration / 60, type: mode, completed: true });
+    const sessionType = mode === 'focus' ? 'focus' : 'break';
+    addSession({ startTime: Date.now(), duration: totalDuration / 60, type: sessionType, completed: true });
     
-    sendNotification(`Pomodoro: ${mode === 'focus' ? 'Focus' : 'Break'} session complete!`, {
+    sendNotification(`Pomodoro: ${mode === 'focus' ? 'Focus' : mode === 'longBreak' ? 'Long Break' : 'Break'} session complete!`, {
       icon: '/icon.png'
     });
 
-    const nextMode = mode === 'focus' ? 'break' : 'focus';
+    const completedFocusCount = mode === 'focus' ? dailyCompleted + 1 : dailyCompleted;
+    const nextMode: PomodoroMode =
+      mode === 'focus'
+        ? (completedFocusCount % 4 === 0 ? 'longBreak' : 'break')
+        : 'focus';
+
+    hasPausedRef.current = false;
     setMode(nextMode);
-    setTimeLeft((nextMode === 'focus' ? focusDuration : breakDuration) * 60);
+    setTimeLeft(
+      (nextMode === 'focus' ? focusDuration : nextMode === 'longBreak' ? longBreakDuration : breakDuration) * 60
+    );
     targetEndTimeRef.current = null;
     setIsActive(false);
-  }, [mode, focusDuration, breakDuration, addSession, totalDuration]);
+  }, [mode, focusDuration, breakDuration, longBreakDuration, addSession, totalDuration, dailyCompleted]);
 
   useEffect(() => {
     if (isActive && targetEndTimeRef.current) {
@@ -129,8 +161,9 @@ export default function PomodoroTimerClient() {
           setTimeLeft(remaining);
         }
       }, 1000);
-    } else {
-      if (intervalRef.current) clearInterval(intervalRef.current);
+    } else if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
     }
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
@@ -139,24 +172,32 @@ export default function PomodoroTimerClient() {
 
   const toggleTimer = () => {
     if (!isActive) {
+      hasPausedRef.current = false;
       targetEndTimeRef.current = Date.now() + timeLeft * 1000;
       setIsActive(true);
     } else {
+      hasPausedRef.current = true;
+      if (targetEndTimeRef.current) {
+        setTimeLeft(Math.max(0, Math.ceil((targetEndTimeRef.current - Date.now()) / 1000)));
+      }
       targetEndTimeRef.current = null;
       setIsActive(false);
     }
   };
 
   const resetTimer = () => {
+    hasPausedRef.current = false;
     setIsActive(false);
     targetEndTimeRef.current = null;
-    setTimeLeft((mode === 'focus' ? focusDuration : breakDuration) * 60);
+    setTimeLeft(durationForMode(mode));
   };
 
-  const switchMode = (newMode: 'focus' | 'break') => {
+  const switchMode = (newMode: PomodoroMode) => {
+    hasPausedRef.current = false;
     setIsActive(false);
     targetEndTimeRef.current = null;
     setMode(newMode);
+    setTimeLeft(durationForMode(newMode));
   };
   
   const requestNotificationPermission = async () => {
@@ -167,34 +208,36 @@ export default function PomodoroTimerClient() {
   };
 
   const handleClearSession = () => {
+    hasPausedRef.current = false;
     clearState('pomodoro-timer');
     setDurations({ focus: 25, break: 5, longBreak: 15 });
     setShowRestoredBanner(false);
   };
 
-  const progress = timeLeft / totalDuration;
+  const progress = totalDuration > 0 ? timeLeft / totalDuration : 0;
 
   if (isDashboard) {
     return (
-      <div className={cn("h-full w-full flex flex-col items-center justify-center relative overflow-hidden transition-colors duration-1000", mode === 'focus' ? "bg-black text-white" : "bg-blue-950 text-blue-50")}>
+      <div className={cn("h-full w-full flex flex-col items-center justify-center relative overflow-hidden transition-colors duration-1000", mode === 'focus' ? "bg-surface text-text" : "bg-primary/20 text-text")}>
         <div className="flex flex-col items-center justify-center w-full max-w-7xl px-8 flex-1">
-          <m.p 
-            key={timeLeft}
-            className="text-[14rem] md:text-[22rem] font-black font-mono tabular-nums tracking-tighter"
-          >
+          <p className="text-7xl sm:text-9xl md:text-[11rem] font-black font-mono tabular-nums tracking-tighter">
             {formatTime(timeLeft)}
-          </m.p>
-          <div className="flex items-center gap-6 mt-8 scale-150">
+          </p>
+          <div className="flex items-center gap-6 mt-8 scale-125">
             <button
+              type="button"
               onClick={resetTimer}
-              className="w-16 h-16 rounded-full flex items-center justify-center border-4 border-white/20 text-white hover:border-white hover:bg-white/10 transition-all focus:outline-none"
+              aria-label="Reset timer"
+              className="w-16 h-16 rounded-full flex items-center justify-center border-4 border-border text-text hover:border-primary transition-all focus:outline-none"
               title="Reset Timer"
             >
-              <RotateCcw className="w-6 h-6" />
+              <RotateCcw className="w-6 h-6" aria-hidden="true" />
             </button>
 
             <button
+              type="button"
               onClick={toggleTimer}
+              aria-label={isActive ? "Pause timer" : "Start timer"}
               className={cn(
                 "w-24 h-24 rounded-full flex items-center justify-center transition-all focus:outline-none text-white shadow-2xl",
                 isActive 
@@ -203,10 +246,10 @@ export default function PomodoroTimerClient() {
               )}
               title={isActive ? "Pause" : "Start"}
             >
-              {isActive ? <Pause className="w-10 h-10 fill-current" /> : <Play className="w-12 h-12 fill-current" />}
+              {isActive ? <Pause className="w-10 h-10 fill-current" aria-hidden="true" /> : <Play className="w-12 h-12 fill-current" aria-hidden="true" />}
             </button>
-            <div className="w-16 flex items-center justify-center opacity-50 font-bold uppercase tracking-widest text-xs">
-               {mode}
+            <div className="w-24 flex items-center justify-center opacity-70 font-bold uppercase tracking-widest text-xs">
+              {mode === 'longBreak' ? 'Long Break' : mode}
             </div>
           </div>
         </div>
@@ -235,20 +278,20 @@ export default function PomodoroTimerClient() {
         tabs={{
           options: [
             { id: 'focus' as const, label: 'Focus', icon: <Sparkles size={14} /> },
-            { id: 'break' as const, label: 'Break', icon: <Coffee size={14} /> },
+            { id: 'break' as const, label: 'Short Break', icon: <Coffee size={14} /> },
+            { id: 'longBreak' as const, label: 'Long Break', icon: <Timer size={14} /> },
           ],
           activeId: mode,
-          onChange: (id) => switchMode(id as 'focus' | 'break'),
+          onChange: (id) => switchMode(id as PomodoroMode),
         }}
         input={
-          /* Header Stats */
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-warning/10 flex items-center justify-center text-warning">
                 <Trophy size={20} />
               </div>
               <div>
-                <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted">Today's Focus</p>
+                <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted">Today&apos;s Focus</p>
                 <p className="text-sm font-black text-text">{dailyCompleted} Sessions</p>
               </div>
             </div>
@@ -256,34 +299,32 @@ export default function PomodoroTimerClient() {
             <div className="h-8 w-px bg-border/50 mx-2" />
 
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-blue/10 flex items-center justify-center text-blue">
+              <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
                 <Sparkles size={20} />
               </div>
               <div>
-                <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted">Current Streak</p>
+                <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted">Cycle Streak</p>
                 <p className="text-sm font-black text-text">{dailyCompleted % 4} / 4 Pomos</p>
               </div>
             </div>
           </div>
         }
         output={
-          /* Timer Card */
           <div className="flex items-center justify-center py-4">
             <div className="relative group">
-              {/* Glow Effect */}
               <AnimatePresence>
                 {isActive && (
                   <m.div
                     initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1.1 }}
+                    animate={{ opacity: 1, scale: 1.08 }}
                     exit={{ opacity: 0, scale: 0.8 }}
-                    className="absolute inset-0 bg-blue/20 blur-3xl rounded-full z-behind"
+                    className="absolute inset-0 bg-primary/20 blur-3xl rounded-full z-behind"
                     transition={{ repeat: Infinity, repeatType: "reverse", duration: 2 }}
                   />
                 )}
               </AnimatePresence>
 
-              <div className="relative w-72 md:w-80 aspect-square rounded-full flex items-center justify-center bg-surface border border-border/50 shadow-surface-4 transition-all group-hover:border-blue/30">
+              <div className="relative w-72 md:w-80 aspect-square rounded-full flex items-center justify-center bg-surface border border-border/50 shadow-surface-4 transition-all group-hover:border-primary/30">
                 <svg className="absolute inset-0 w-full h-full transform -rotate-90 p-4" viewBox="0 0 100 100">
                   <circle
                     cx="50"
@@ -292,34 +333,29 @@ export default function PomodoroTimerClient() {
                     stroke="currentColor"
                     strokeWidth="1.5"
                     fill="transparent"
-                    className="text-white/5"
+                    className="text-border"
                   />
                   <m.circle
                     cx="50"
                     cy="50"
                     r="48"
                     stroke="currentColor"
-                    className="text-blue"
+                    className="text-primary"
                     strokeWidth="2.5"
                     strokeDasharray="301.6"
                     initial={{ strokeDashoffset: 0 }}
                     animate={{ strokeDashoffset: 301.6 * (1 - progress) }}
-                    transition={{ duration: 1, ease: "linear" }}
+                    transition={{ duration: 0.4, ease: "linear" }}
                     fill="transparent"
                     strokeLinecap="round"
                   />
                 </svg>
                 <div className="text-center z-content">
-                  <m.p 
-                    key={timeLeft}
-                    initial={{ scale: 0.95, opacity: 0.8 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    className="text-7xl font-black font-mono tabular-nums tracking-tighter text-text"
-                  >
+                  <p className="text-6xl md:text-7xl font-black font-mono tabular-nums tracking-tighter text-text">
                     {formatTime(timeLeft)}
-                  </m.p>
-                  <p className="text-tiny font-bold uppercase tracking-widest-sm-2xl text-text-muted mt-2">
-                    {isActive ? 'Keep Going' : 'Ready?'}
+                  </p>
+                  <p className="text-tiny font-bold uppercase tracking-widest text-text-muted mt-2">
+                    {isActive ? 'Keep Going' : hasPausedRef.current ? 'Paused' : 'Ready?'}
                   </p>
                 </div>
               </div>
@@ -327,70 +363,70 @@ export default function PomodoroTimerClient() {
           </div>
         }
         optionsPanel={
-          /* Controls */
           <div className="flex items-center justify-center gap-8">
-            <m.button 
+            <m.button
+              type="button"
               whileHover={{ scale: 1.1, rotate: -30 }}
               whileTap={{ scale: 0.9 }}
-              onClick={resetTimer} 
+              onClick={resetTimer}
               title="Reset Timer"
-              className="p-5 rounded-3xl bg-surface border border-border hover:border-blue/30 hover:text-blue transition-all shadow-sm"
+              aria-label="Reset Pomodoro timer"
+              className="min-w-14 min-h-14 p-5 rounded-3xl bg-surface border border-border hover:border-primary/30 hover:text-primary transition-all shadow-sm flex items-center justify-center"
             >
-              <RotateCcw className="w-6 h-6" />
+              <RotateCcw className="w-6 h-6" aria-hidden="true" />
             </m.button>
             
-            <m.button 
+            <m.button
+              type="button"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              onClick={toggleTimer} 
-              className="w-28 h-28 rounded-5xl bg-blue text-white flex items-center justify-center shadow-2xl shadow-blue/40 hover:bg-blue/90 transition-all border-4 border-white/10"
+              onClick={toggleTimer}
+              aria-label={isActive ? "Pause Pomodoro timer" : "Start Pomodoro timer"}
+              className="w-28 h-28 rounded-5xl bg-primary text-white flex items-center justify-center shadow-2xl shadow-primary/40 hover:bg-primary/90 transition-all border-4 border-border"
             >
-              {isActive ? <Pause className="w-12 h-12" /> : <Play className="w-12 h-12 ml-1" />}
+              {isActive ? <Pause className="w-12 h-12" aria-hidden="true" /> : <Play className="w-12 h-12 ml-1" aria-hidden="true" />}
             </m.button>
 
-            <m.button 
+            <m.button
+              type="button"
               whileHover={{ scale: 1.1, rotate: 30 }}
               whileTap={{ scale: 0.9 }}
-              onClick={() => setIsSettingsOpen(true)} 
+              onClick={() => setIsSettingsOpen(true)}
               title="Settings"
-              className="p-5 rounded-3xl bg-surface border border-border hover:border-blue/30 hover:text-blue transition-all shadow-sm"
+              aria-label="Open Pomodoro settings"
+              className="min-w-14 min-h-14 p-5 rounded-3xl bg-surface border border-border hover:border-primary/30 hover:text-primary transition-all shadow-sm flex items-center justify-center"
             >
-              <Settings className="w-6 h-6" />
+              <Settings className="w-6 h-6" aria-hidden="true" />
             </m.button>
           </div>
         }
         infoPanel={
-          /* Footer Info */
           <div className="flex flex-col items-center gap-4">
             {notificationStatus !== 'granted' && notificationStatus !== 'unsupported' && notificationStatus !== 'denied' && (
-              <button 
-                onClick={requestNotificationPermission}
-                className="flex items-center gap-2 px-6 py-3 bg-blue/5 border border-blue/10 rounded-2xl text-tiny font-bold uppercase tracking-widest-sm text-blue hover:bg-blue/10 transition-all"
+              <button
+                type="button"
+                onClick={() => void requestNotificationPermission()}
+                className="min-h-11 flex items-center gap-2 px-6 py-3 bg-primary/5 border border-primary/10 rounded-2xl text-tiny font-bold uppercase tracking-widest-sm text-primary hover:bg-primary/10 transition-all"
               >
                 <Bell className="w-4 h-4" /> Enable Alerts
               </button>
             )}
             
             {notificationStatus === 'denied' && (
-              <p className="text-xs text-error font-bold uppercase tracking-widest text-center max-w-sm">
+              <p className="text-xs text-error font-bold uppercase tracking-widest text-center max-w-sm" role="alert">
                 ⚠️ Web Notifications are blocked. You will only hear an audio alert when the timer finishes.
               </p>
             )}
             
             <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-surface/30 border border-border/50">
-              <div className={cn("w-2 h-2 rounded-full", isActive ? "bg-success animate-pulse" : "bg-text-4")} />
-              <span className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted">
-                {isActive ? 'Session in progress' : 'Timer Paused'}
-              </span>
+              <div className="w-2 h-2 rounded-full bg-success motion-safe:animate-pulse" />
+              <span className="text-xs font-medium text-text-muted">Sessions &amp; durations saved locally · Long Break triggers every 4 sessions</span>
             </div>
           </div>
         }
       />
 
-      <PomodoroSettings 
-        isOpen={isSettingsOpen} 
-        onClose={() => setIsSettingsOpen(false)} 
-      />
+      <PomodoroSettings isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
     </div>
   );
 }

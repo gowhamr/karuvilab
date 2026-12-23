@@ -22,21 +22,24 @@ export default function QAWorkbenchClient() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-2 p-2 bg-surface border border-border rounded-2xl">
+      <div className="flex flex-wrap gap-2 p-2 bg-surface border border-border rounded-2xl" role="tablist" aria-label="QA Workbench tools">
         {TABS.map(tab => {
           const isActive = activeTab === tab.id;
           const Icon = tab.icon;
           return (
             <button
               key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 min-w-[120px] flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold transition-all text-sm ${
-                isActive 
-                  ? "bg-blue text-white shadow-md shadow-blue/20" 
-                  : "bg-transparent text-text-4 hover:text-text-2 hover:bg-bg"
+              className={`flex-1 min-w-[120px] min-h-11 flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold transition-colors text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
+                isActive
+                  ? "bg-primary text-white shadow-sm"
+                  : "bg-transparent text-text-muted hover:text-text hover:bg-bg"
               }`}
             >
-              <Icon size={16} />
+              <Icon size={16} aria-hidden="true" />
               {tab.label}
             </button>
           );
@@ -47,6 +50,7 @@ export default function QAWorkbenchClient() {
         <AnimatePresence mode="wait">
           <m.div
             key={activeTab}
+            role="tabpanel"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}

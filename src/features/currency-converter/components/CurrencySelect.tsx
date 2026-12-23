@@ -92,13 +92,13 @@ export function CurrencySelect({ label, value, onChange, options, popularCodes }
       {/* Search Header */}
       <div className="p-4 bg-bg/50 border-b border-border sticky top-0 z-content backdrop-blur-md">
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-4" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-4" aria-hidden="true" />
           <input
             autoFocus
             type="text"
             aria-label="Search currencies"
             placeholder="Search currencies..."
-            className="w-full pl-11 pr-4 py-3 bg-surface border border-border rounded-xl text-sm font-bold focus:ring-2 focus:ring-blue outline-none transition-all"
+            className="w-full min-h-11 pl-11 pr-4 py-3 bg-surface border border-border rounded-xl text-sm font-bold focus-visible:ring-2 focus-visible:ring-border-focus outline-none transition-all"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -106,7 +106,7 @@ export function CurrencySelect({ label, value, onChange, options, popularCodes }
       </div>
 
       {/* List */}
-      <div className="overflow-y-auto p-2 space-y-1 custom-scrollbar flex-1">
+      <div className="overflow-y-auto p-2 space-y-1 custom-scrollbar flex-1" role="listbox" aria-label={label}>
         {filteredOptions.length === 0 ? (
           <div className="py-12 text-center text-text-4 text-tiny font-bold uppercase tracking-widest-sm">
             No currencies found
@@ -117,12 +117,15 @@ export function CurrencySelect({ label, value, onChange, options, popularCodes }
             return (
               <button
                 key={opt.code}
+                type="button"
+                role="option"
+                aria-selected={value === opt.code}
                 onClick={() => {
                   onChange(opt.code);
                   setIsOpen(false);
                 }}
                 className={cn(
-                  "w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all text-left group",
+                  "w-full min-h-11 flex items-center justify-between px-4 py-3 rounded-xl transition-all text-left group outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
                   value === opt.code 
                     ? "bg-blue text-white shadow-lg shadow-blue/20" 
                     : "hover:bg-bg"
@@ -141,20 +144,23 @@ export function CurrencySelect({ label, value, onChange, options, popularCodes }
                     <div className="text-sm font-bold truncate flex items-center gap-2">
                       {opt.code}
                       {isPopular && (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-blue/10 text-blue text-tiny font-black uppercase tracking-tighter">
+                        <span className={cn(
+                          "inline-flex items-center px-1.5 py-0.5 rounded text-tiny font-black uppercase tracking-tighter",
+                          value === opt.code ? "bg-white/20 text-white" : "bg-blue/10 text-blue"
+                        )}>
                           Top
                         </span>
                       )}
                     </div>
                     <div className={cn(
                       "text-xs truncate font-medium uppercase tracking-tighter",
-                      value === opt.code ? "text-blue" : "text-text-4"
+                      value === opt.code ? "text-white/85" : "text-text-4"
                     )}>
                       {opt.name}
                     </div>
                   </div>
                 </div>
-                {value === opt.code && <Check className="w-4 h-4 flex-shrink-0" />}
+                {value === opt.code && <Check className="w-4 h-4 flex-shrink-0" aria-hidden="true" />}
               </button>
             );
           })
@@ -164,15 +170,16 @@ export function CurrencySelect({ label, value, onChange, options, popularCodes }
       {/* Footer Info */}
       <div className="px-6 py-3 bg-bg/30 border-t border-border flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Globe className="w-3 h-3 text-text-4" />
-          <span className="text-tiny font-black text-text-4 uppercase tracking-widest">
+          <Globe className="w-3 h-3 text-text-4" aria-hidden="true" />
+          <span className="text-tiny font-black text-text-4 uppercase tracking-widest tabular-nums">
             {options.length} Assets Available
           </span>
         </div>
         {isMobile && (
           <button 
+            type="button"
             onClick={() => setIsOpen(false)}
-            className="text-tiny font-black text-blue uppercase tracking-widest hover:underline"
+            className="min-h-11 px-3 text-tiny font-black text-blue uppercase tracking-widest hover:underline outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-lg cursor-pointer"
           >
             Close
           </button>
@@ -188,8 +195,10 @@ export function CurrencySelect({ label, value, onChange, options, popularCodes }
       <button
         onClick={() => setIsOpen(!isOpen)}
         type="button"
+        aria-expanded={isOpen}
+        aria-haspopup="listbox"
         className={cn(
-          "w-full flex items-center justify-between px-5 py-5 bg-bg border border-border rounded-2xl transition-all text-left group",
+          "w-full min-h-11 flex items-center justify-between px-5 py-5 bg-bg border border-border rounded-2xl transition-all text-left group outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
           isOpen ? "ring-4 ring-blue/10 border-blue shadow-lg" : "hover:border-blue/30"
         )}
       >
@@ -207,7 +216,7 @@ export function CurrencySelect({ label, value, onChange, options, popularCodes }
             </div>
           </div>
         </div>
-        <ChevronDown className={cn("w-5 h-5 text-text-4 transition-transform duration-500", isOpen && "rotate-180")} />
+        <ChevronDown className={cn("w-5 h-5 text-text-4 transition-transform duration-500", isOpen && "rotate-180")} aria-hidden="true" />
       </button>
 
       <AnimatePresence>

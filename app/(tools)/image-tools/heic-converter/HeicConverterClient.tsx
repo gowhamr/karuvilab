@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { loadHeic } from "@/src/format-utils";
 import { useObjectUrlManager, useAsyncSafeState } from "@/src/lib/hooks";
 import { DropZone } from "@/components/ui/DropZone";
+import { useToast } from "@/components/ui/Toast";
 
 import { formatError } from "@/src/lib/formatError";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
@@ -65,6 +66,24 @@ export default function HeicConverterClient() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [statusText, setStatusText] = useState<string>("");
+  const qualityReqIdRef = useRef(0);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsFullscreen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isFullscreen]);
 
   const activeItem = items[selectedIndex] || null;
 
@@ -205,16 +224,17 @@ export default function HeicConverterClient() {
   // Handle re-export when quality slider changes
   const handleQualityChange = useCallback(
     async (newQuality: number) => {
+      const reqId = ++qualityReqIdRef.current;
       setQuality(newQuality);
 
       if (items.length === 0) return;
 
-      // Re-encode existing decoded images at new quality level
       const updatedItems = await Promise.all(
         items.map(async (item) => {
           if (!item.imageElement || item.status !== "done") return item;
           try {
             const { blob } = await renderJpeg(item.imageElement, newQuality);
+            if (reqId !== qualityReqIdRef.current) return item;
             if (item.jpegUrl) revokeUrl(item.jpegUrl);
             const newUrl = createUrl(blob);
             return {
@@ -229,7 +249,9 @@ export default function HeicConverterClient() {
         })
       );
 
-      setItems(updatedItems);
+      if (reqId === qualityReqIdRef.current) {
+        setItems(updatedItems);
+      }
     },
     [items, renderJpeg, createUrl, revokeUrl]
   );
@@ -280,15 +302,19 @@ export default function HeicConverterClient() {
                 new ClipboardItem({ "image/png": pngBlob }),
               ]);
               setCopiedId(item.id);
-              setTimeout(() => setCopiedId(null), 2000);
+              toast("Converted PNG copied to clipboard");
+              if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+              copyTimerRef.current = setTimeout(() => setCopiedId(null), 2000);
+              return;
             }
           }
         }
       }
+      toast("Clipboard image copy is not supported in this browser; please download JPG.", "error");
     } catch {
-      // Fallback if clipboard API is restricted
+      toast("Clipboard permission denied; please download the JPG instead.", "error");
     }
-  }, []);
+  }, [toast]);
 
   // Reset converter state
   const handleReset = useCallback(() => {
@@ -387,7 +413,7 @@ export default function HeicConverterClient() {
                         <AlertCircle className="w-5 h-5 text-error" />
                       </div>
                     )}
-                    <div className="absolute bottom-0 inset-x-0 bg-bg/90 backdrop-blur p-1 text-[10px] font-bold text-text truncate">
+                    <div className="absolute bottom-0 inset-x-0 bg-bg/90 backdrop-blur p-1 text-xs font-bold text-text truncate">
                       {item.originalName}
                     </div>
                   </button>
@@ -403,11 +429,12 @@ export default function HeicConverterClient() {
               JPEG Quality
             </div>
             <div className="space-y-1">
-              <div className="flex justify-between text-xs font-bold text-text">
-                <span>Quality</span>
+              <div className="flex justify-between text-xs font-bold text-text tabular-nums">
+                <label htmlFor="heic-quality-slider">Quality</label>
                 <span className="text-blue">{Math.round(quality * 100)}%</span>
               </div>
               <input
+                id="heic-quality-slider"
                 type="range"
                 min="0.50"
                 max="1.00"
@@ -436,6 +463,15 @@ export default function HeicConverterClient() {
                   <span className="text-xs font-bold text-blue">{statusText}</span>
                 </div>
               )}
+              {activeItem && activeItem.status === "error" && (
+                <div role="alert" className="p-4 bg-error/10 border border-error/20 rounded-xl flex items-start gap-3 text-xs font-semibold text-error">
+                  <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="space-y-1">
+                    <p className="font-bold">Failed to convert {activeItem.originalName}</p>
+                    <p className="text-text-muted">{activeItem.errorMessage || "Unsupported or corrupted HEIC/HEIF file."}</p>
+                  </div>
+                </div>
+              )}
               {activeItem && activeItem.status === "done" && activeItem.jpegUrl && (
                 <>
                   <div className="relative group overflow-hidden flex-1 min-h-[250px] flex flex-col items-center justify-center bg-bg rounded-xl border border-border p-2">
@@ -445,11 +481,13 @@ export default function HeicConverterClient() {
                       className="max-h-[360px] w-auto object-contain rounded-xl shadow-sm transition-transform duration-200"
                     />
                     <button
+                      type="button"
                       onClick={() => setIsFullscreen(true)}
-                      className="absolute top-4 right-4 p-2 bg-surface/80 backdrop-blur border border-border/50 text-text rounded-xl opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue hover:text-white"
+                      aria-label={`View ${activeItem.originalName} fullscreen`}
+                      className="absolute top-3 right-3 min-w-11 min-h-11 flex items-center justify-center bg-surface/90 backdrop-blur border border-border text-text rounded-xl opacity-80 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-blue hover:text-white cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       title="View Fullscreen"
                     >
-                      <Maximize2 className="w-4 h-4" />
+                      <Maximize2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                     <div className="absolute bottom-4 left-4 right-4 bg-surface/80 backdrop-blur border border-border/50 p-2.5 rounded-xl flex items-center justify-between text-xs text-text-muted font-medium">
                       <div className="flex items-center gap-2 truncate">
@@ -458,14 +496,14 @@ export default function HeicConverterClient() {
                         </span>
                       </div>
                       {activeItem.dimensions && (
-                        <span className="shrink-0 bg-blue/10 text-blue font-bold px-2 py-0.5 rounded-md">
+                        <span className="shrink-0 bg-blue/10 text-blue font-bold px-2 py-0.5 rounded-md tabular-nums">
                           {activeItem.dimensions.width} × {activeItem.dimensions.height} px
                         </span>
                       )}
                     </div>
                   </div>
-                  <div className="space-y-4 mt-auto">
-                    <div className="bg-bg border border-border p-4 rounded-xl space-y-3">
+                  <div className="space-y-4 mt-auto" aria-live="polite">
+                    <div className="bg-bg border border-border p-4 rounded-xl space-y-3 tabular-nums">
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-text-muted font-medium">Original HEIC</span>
                         <span className="font-bold text-text">
@@ -480,7 +518,7 @@ export default function HeicConverterClient() {
                         </span>
                       </div>
                       {activeItem.originalSize > 0 && activeItem.jpegSize > 0 && (
-                        <div className="pt-1 text-[11px] text-emerald-500 font-bold flex items-center justify-between">
+                        <div className="pt-1 text-xs text-success font-bold flex items-center justify-between">
                           <span>Size Diff</span>
                           <span>
                             {activeItem.jpegSize < activeItem.originalSize
@@ -500,25 +538,27 @@ export default function HeicConverterClient() {
                     </div>
                     <div className="flex gap-2">
                       <button
+                        type="button"
                         onClick={() => handleDownload(activeItem)}
-                        className="flex-1 py-2.5 bg-blue hover:bg-blue/90 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-colors shadow-md shadow-blue/20"
+                        className="flex-1 min-h-11 py-2.5 bg-blue hover:bg-blue/90 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       >
-                        <Download className="w-4 h-4" />
-                        Download JPG
+                        <Download className="w-4 h-4" aria-hidden="true" />
+                        <span>Download JPG</span>
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleCopyImage(activeItem)}
-                        className="flex-1 py-2.5 bg-bg hover:bg-surface border border-border text-text rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors"
+                        className="flex-1 min-h-11 py-2.5 bg-bg hover:bg-surface border border-border text-text rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       >
                         {copiedId === activeItem.id ? (
                           <>
-                            <Check className="w-4 h-4 text-emerald-500" />
-                            <span className="text-emerald-500">Copied!</span>
+                            <Check className="w-4 h-4 text-success" aria-hidden="true" />
+                            <span className="text-success">Copied!</span>
                           </>
                         ) : (
                           <>
-                            <Copy className="w-4 h-4 text-text-muted" />
-                            Copy Image
+                            <Copy className="w-4 h-4 text-text-muted" aria-hidden="true" />
+                            <span>Copy Image</span>
                           </>
                         )}
                       </button>
@@ -533,12 +573,13 @@ export default function HeicConverterClient() {
           <AnimatePresence>
             {globalError && (
               <m.div
+                role="alert"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 10 }}
                 className="p-4 bg-error/10 border border-error/20 rounded-2xl flex items-center gap-3 text-xs font-bold text-error"
               >
-                <AlertCircle className="w-5 h-5 shrink-0" />
+                <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <div className="flex-1">{globalError}</div>
               </m.div>
             )}
@@ -549,20 +590,30 @@ export default function HeicConverterClient() {
       {/* Fullscreen Lightbox Modal */}
       {isFullscreen && activeItem && activeItem.jpegUrl && (
         <div
-          className="fixed inset-0 z-dropdown bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
-          onClick={() => setIsFullscreen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Fullscreen preview of ${activeItem.originalName}`}
+          className="fixed inset-0 z-modal bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
         >
-          <div className="relative max-w-full max-h-full">
+          <button
+            type="button"
+            aria-label="Close fullscreen preview backdrop"
+            onClick={() => setIsFullscreen(false)}
+            className="absolute inset-0 w-full h-full cursor-default"
+          />
+          <div className="relative z-content max-w-full max-h-full">
             <img
               src={activeItem.jpegUrl}
               alt={activeItem.originalName}
               className="max-w-full max-h-[90vh] object-contain rounded-xl shadow-2xl"
             />
             <button
+              type="button"
               onClick={() => setIsFullscreen(false)}
-              className="absolute top-4 right-4 p-3 bg-white/20 text-white rounded-full font-bold hover:bg-white/40 transition-colors"
+              aria-label="Close fullscreen preview"
+              className="absolute top-3 right-3 min-w-11 min-h-11 flex items-center justify-center bg-black/70 text-white rounded-full font-bold hover:bg-black/90 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
-              ✕
+              ×
             </button>
           </div>
         </div>

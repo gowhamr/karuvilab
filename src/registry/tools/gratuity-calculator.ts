@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const gratuityCalculator: ToolEntry = {
   "id": "gratuity-calculator",
   "name": "Gratuity Calculator",
-  "desc": "Estimate standard gratuity benefits based on salary and tenure.",
+  "desc": "Calculate Indian Gratuity Act 1972 payouts with 26-day vs 30-day formulas, tenure rounding, and ₹20L tax-exempt limits offline.",
   "href": "/calculators/gratuity-calculator/",
   "category": "calculators",
   "icon": null,

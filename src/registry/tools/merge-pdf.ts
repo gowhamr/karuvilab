@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const mergePdf: ToolEntry = {
   "id": "merge-pdf",
   "name": "Merge PDF",
-  "desc": "Combine multiple PDFs into one",
+  "desc": "Combine and reorder multiple PDF files into one document directly in your browser using local processing with zero file uploads.",
   "href": "/pdf-tools/merge-pdf/",
   "category": "pdf",
   "subCategory": "Organize & Edit",

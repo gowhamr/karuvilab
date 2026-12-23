@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useId } from 'react';
 import { LapRecord, PrecisionMode } from '../types';
 import { formatStopwatchTime } from '../timing-engine';
 
@@ -11,6 +11,8 @@ interface LapPaceChartProps {
 }
 
 export function LapPaceChart({ laps, precision = 'centiseconds', className }: LapPaceChartProps) {
+  const gradientId = useId();
+
   const chartData = useMemo(() => {
     if (!laps || laps.length < 2) return null;
 
@@ -68,32 +70,33 @@ export function LapPaceChart({ laps, precision = 'centiseconds', className }: La
 
   return (
     <div className={className}>
-      <div className="flex items-center justify-between text-xs font-bold text-text-muted mb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-text-3 mb-2">
         <span>Lap Pace Curve</span>
-        <div className="flex items-center gap-3 text-[10px]">
-          <span className="flex items-center gap-1">
-            <span className="w-2 h-0.5 bg-blue" /> Lap Time
+        <div className="flex items-center gap-3 text-tiny">
+          <span className="flex items-center gap-1.5">
+            <span className="w-2.5 h-0.5 bg-primary rounded-full" /> Lap Time
           </span>
-          <span className="flex items-center gap-1">
-            <span className="w-2 h-0.5 bg-amber-400 stroke-dasharray-2" /> Average ({formatStopwatchTime(chartData.avg, precision)})
+          <span className="flex items-center gap-1.5">
+            <span className="w-2.5 h-0.5 border-t-2 border-dashed border-warning" /> Average ({formatStopwatchTime(chartData.avg, precision)})
           </span>
         </div>
       </div>
 
-      <div className="w-full overflow-hidden rounded-2xl bg-surface-2/30 border border-border p-2">
+      <div className="w-full overflow-hidden rounded-2xl bg-elevated/40 border border-border p-2">
         <svg
           viewBox={`0 0 ${chartData.width} ${chartData.height}`}
-          className="w-full h-auto select-none"
-          style={{ maxHeight: '200px' }}
+          className="w-full h-auto max-h-52 select-none"
+          role="img"
+          aria-label={`Lap pace curve across ${laps.length} laps with average time ${formatStopwatchTime(chartData.avg, precision)}`}
         >
           <defs>
-            <linearGradient id="lapPaceGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.3" />
-              <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.0" />
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.3" />
+              <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.0" />
             </linearGradient>
           </defs>
 
-          {/* Grid lines */}
+          {/* Grid line */}
           <line
             x1={chartData.padding.left}
             y1={chartData.height - chartData.padding.bottom}
@@ -110,29 +113,29 @@ export function LapPaceChart({ laps, precision = 'centiseconds', className }: La
             y1={chartData.avgY}
             x2={chartData.width - chartData.padding.right}
             y2={chartData.avgY}
-            stroke="#f59e0b"
+            stroke="var(--warning)"
             strokeWidth="1.5"
             strokeDasharray="4 4"
           />
 
           {/* Area fill */}
-          <path d={chartData.areaData} fill="url(#lapPaceGradient)" />
+          <path d={chartData.areaData} fill={`url(#${gradientId})`} />
 
           {/* Line path */}
           <path
             d={chartData.pathData}
             fill="none"
-            stroke="#3b82f6"
+            stroke="var(--primary)"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
 
           {/* Data Points */}
-          {chartData.points.map((p, idx) => {
+          {chartData.points.map((p) => {
             const isBest = p.lap.isFastest;
             const isWorst = p.lap.isSlowest;
-            const color = isBest ? '#10b981' : isWorst ? '#ef4444' : '#3b82f6';
+            const fillColor = isBest ? 'var(--success)' : isWorst ? 'var(--error)' : 'var(--primary)';
 
             return (
               <g key={p.lap.id}>
@@ -140,8 +143,8 @@ export function LapPaceChart({ laps, precision = 'centiseconds', className }: La
                   cx={p.x}
                   cy={p.y}
                   r={isBest || isWorst ? 5 : 3.5}
-                  fill={color}
-                  stroke="#0f172a"
+                  fill={fillColor}
+                  stroke="var(--surface)"
                   strokeWidth="2"
                 />
                 {/* X Axis Labels */}
@@ -149,7 +152,7 @@ export function LapPaceChart({ laps, precision = 'centiseconds', className }: La
                   x={p.x}
                   y={chartData.height - 10}
                   textAnchor="middle"
-                  className="fill-current text-text-muted text-[10px] font-mono"
+                  className="fill-current text-text-3 text-tiny font-mono"
                 >
                   L{p.lap.lapNumber}
                 </text>

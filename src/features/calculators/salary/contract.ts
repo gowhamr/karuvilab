@@ -8,23 +8,20 @@ export const salaryContract: ToolContract<SalaryCalculationInput, SalaryCalculat
   schema: {
     type: 'object',
     properties: {
-      ctc: { type: 'number', description: 'Cost to Company (Annual Gross Salary).' },
-      basicPercent: { type: 'number', description: 'Basic pay as a percentage of CTC (typically 40 or 50).' },
+      ctc: { type: 'number', description: 'Cost to Company (Annual Gross Package in INR).' },
+      grossSalary: { type: 'number', description: 'Optional alias for annual CTC.' },
+      regime: { type: 'string', enum: ['new', 'old'], description: 'Tax regime to evaluate (new or old).' },
+      basicSalaryPercent: { type: 'number', description: 'Basic salary as a percentage of CTC (typically 40 or 50).' },
       hraPercent: { type: 'number', description: 'HRA as a percentage of Basic Pay (typically 40 or 50).' },
-      lta: { type: 'number', description: 'Leave Travel Allowance (Annual).' },
-      specialAllowance: { type: 'number', description: 'Special allowance (calculated automatically if 0, but can be overridden).' },
-      bonus: { type: 'number', description: 'Annual bonus.' },
-      pfPercent: { type: 'number', description: 'Employee PF contribution percentage of Basic (typically 12).' },
-      employerPfPercent: { type: 'number', description: 'Employer PF contribution percentage of Basic (typically 12).' },
-      professionalTax: { type: 'number', description: 'Annual Professional Tax (e.g. 2400 for most states).' },
-      cityType: { type: 'string', enum: ['metro', 'non-metro'], description: 'City type for HRA calculation.' },
-      actualRentPaid: { type: 'number', description: 'Actual annual rent paid for HRA exemption in Old Regime.' },
-      deduction80C: { type: 'number', description: 'Section 80C deductions (max 1,50,000) for Old Regime.' },
-      deduction80D: { type: 'number', description: 'Section 80D (Health Insurance) deductions for Old Regime.' },
-      deduction80G: { type: 'number', description: 'Section 80G (Charity) deductions for Old Regime.' },
-      otherDeductions: { type: 'number', description: 'Any other deductions (e.g. Home loan interest Sec 24b) for Old Regime.' }
+      includePf: { type: 'boolean', description: 'Whether to include 12% Employee & Employer EPF.' },
+      includeProfessionalTax: { type: 'boolean', description: 'Whether to include annual Professional Tax.' },
+      professionalTaxAmount: { type: 'number', description: 'Custom annual Professional Tax amount in INR (default 2400).' },
+      customDeductions80C: { type: 'number', description: 'Section 80C deductions (max 1,50,000) for Old Regime.' },
+      customDeductions80D: { type: 'number', description: 'Section 80D health insurance deductions for Old Regime.' },
+      customHraExemption: { type: 'number', description: 'Section 10(13A) HRA exemption amount for Old Regime.' },
+      otherDeductions: { type: 'number', description: 'Additional Old Regime deductions such as Section 24(b) home loan interest.' }
     },
-    required: ['ctc', 'basicPercent', 'hraPercent', 'pfPercent', 'employerPfPercent', 'professionalTax', 'cityType']
+    required: ['ctc']
   },
   execute: (input) => {
     return calculateSalary(input);

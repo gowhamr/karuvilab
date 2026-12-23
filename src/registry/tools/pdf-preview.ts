@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const pdfPreview: ToolEntry = {
   id: 'pdf-preview',
   name: 'Preview PDF',
-  desc: 'A native, fast, offline PDF viewer with search and zoom capabilities.',
+  desc: 'Preview PDF documents offline in your browser with page-by-page navigation, 50% to 300% zoom controls, and sandboxed canvas rendering.',
   href: '/pdf-tools/pdf-preview/',
   category: 'pdf',
   subCategory: 'View & Compare',

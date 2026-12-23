@@ -31,7 +31,7 @@ export default function Page() {
         <LearningSection type="algorithm" title="The Alpha Blending Formula">
           <p>Every pixel in an image is represented by Red, Green, Blue, and Alpha (transparency) channels. When you instruct the HTML5 Canvas to use a <code>globalAlpha = 0.5</code> and draw a watermark text over a photo, the browser executes standard Alpha Blending.</p>
           <p className="mt-2">For every single pixel where the watermark overlaps the photo, it runs this exact formula:</p>
-          <pre className="text-xs sm:text-sm mt-2 p-2 bg-gray-100 dark:bg-gray-800 rounded"><code>Final_Color = (Watermark_Color * 0.5) + (Photo_Color * (1.0 - 0.5))</code></pre>
+          <pre className="text-xs sm:text-sm mt-2 p-3 bg-surface-elevated border border-border rounded-xl text-text overflow-x-auto"><code>Final_Color = (Watermark_Color * 0.5) + (Photo_Color * (1.0 - 0.5))</code></pre>
           <p className="mt-2">It is mathematically averaging the two colors based on the weight of the Alpha value.</p>
         </LearningSection>
 

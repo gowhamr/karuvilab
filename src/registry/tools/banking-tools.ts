@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const bankingTools: ToolEntry = {
   "id": "banking-tools",
   "name": "Banking Tools",
-  "desc": "Advanced financial data parsers for EMV, SWIFT, and core banking logs",
+  "desc": "Parse ISO 8583 core banking logs, EMV BER-TLV hex tags, SWIFT MT/MX messages, and Track 2 card data directly in your browser with zero uploads.",
   "href": "/developer-tools/banking-tools/",
   "category": "developer",
   "subCategory": "Analyzers & Viewers",

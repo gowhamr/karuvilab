@@ -50,14 +50,14 @@ export function SliderField({ label, id, min, max, step = 1, value, onChange, fo
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <label htmlFor={id} className={cn("text-sm font-bold", error ? "text-error" : "text-text-2")}>{label}</label>
         <input
           id={id}
           type="text"
           inputMode="decimal"
           className={cn(
-            "w-28 focus:w-32 min-h-11 bg-surface border rounded-lg px-2.5 py-2 text-sm font-black text-text text-right outline-none focus-visible:ring-2 hover:bg-surface-2 transition-all",
+            "w-32 sm:w-36 min-h-11 bg-surface border rounded-lg px-3 py-2 text-xs sm:text-sm font-black tabular-nums text-text text-right outline-none focus-visible:ring-2 hover:bg-elevated transition-colors shrink-0",
             error ? "border-error/50 focus-visible:ring-error" : "border-border hover:border-blue/50 focus:border-blue/50 focus-visible:ring-border-focus"
           )}
           value={isEditing ? inputValue : display}

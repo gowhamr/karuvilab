@@ -12,8 +12,8 @@ export const metadata: Metadata = generateToolMetadata(toolId);
 export default function Page() {
   return (
     <ToolShell
-      title="AI Image Upscaler"
-      description="Upscale and enhance images 2x or 4x locally in your browser using Real-ESRGAN local AI"
+      title="Image Upscaler (2x / 4x)"
+      description="Enlarge PNG, JPEG, and WebP images 2x or 4x locally in your browser with interactive split comparison and local runtime controls."
       category={cat}
       toolId={toolId}
     >

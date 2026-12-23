@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const rdCalculator: ToolEntry = {
   id: "rd-calculator",
   name: "Recurring Deposit (RD) Calculator",
-  desc: "Calculate RD maturity amount, quarterly compound interest, senior citizen rate boost, and Section 194A TDS deductions",
+  desc: "Calculate Recurring Deposit (RD) maturity amount, quarterly compound interest, senior citizen rate boost, and Section 194A TDS deductions offline.",
   href: "/calculators/rd-calculator/",
   category: "calculators",
   subCategory: "Finance & Investment",

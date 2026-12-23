@@ -5,6 +5,7 @@ import { useEditorStore, PageState } from "../store";
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { logger } from "@/src/lib/logger";
 
 interface ThumbnailItemProps {
   pdfDoc: any;
@@ -73,7 +74,8 @@ function ThumbnailItem({ pdfDoc, page, isActive, onClick, scrollContainer }: Thu
         if (active) setLoading(false);
       } catch (err: any) {
         if (active && err.name !== "RenderingCancelledException") {
-          console.error("Thumbnail render error", err);
+          logger.error("Thumbnail render error", { toolId: "pdf-editor", error: err });
+          setLoading(false);
         }
       }
     };
@@ -116,33 +118,44 @@ function ThumbnailItem({ pdfDoc, page, isActive, onClick, scrollContainer }: Thu
     <div 
       ref={setNodeRef}
       style={style}
-      className={`relative w-[120px] shrink-0 sm:mb-4 cursor-pointer transition-all border-2 rounded-xl bg-bg group ${isActive ? "border-blue shadow-md" : "border-transparent hover:border-border"} ${isDragging ? "opacity-50" : ""}`}
-      onClick={onClick}
+      className={`relative w-[120px] shrink-0 sm:mb-4 transition-colors border-2 rounded-xl bg-bg group ${isActive ? "border-primary shadow-md" : "border-transparent hover:border-border"} ${isDragging ? "opacity-50" : ""}`}
     >
       <div 
         {...attributes} 
         {...listeners}
-        className="relative bg-white min-h-[140px] flex items-center justify-center border border-border/50 overflow-hidden rounded-t-lg"
+        role="button"
+        tabIndex={0}
+        aria-label={`Select page ${page.originalIndex}`}
+        aria-current={isActive ? "page" : undefined}
+        onClick={onClick}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onClick();
+          }
+        }}
+        className="relative bg-white min-h-[140px] flex items-center justify-center border border-border/50 overflow-hidden rounded-t-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
       >
         <div ref={containerRef} className="w-full h-full flex items-center justify-center p-2">
           <canvas ref={canvasRef} className="max-w-full max-h-full block shadow-sm" />
           {isVisible && loading && (
             <div className="absolute inset-0 flex items-center justify-center bg-bg/50 backdrop-blur-sm">
-              <Loader2 className="w-4 h-4 animate-spin text-blue" />
+              <Loader2 className="w-4 h-4 animate-spin text-primary" aria-hidden="true" />
             </div>
           )}
         </div>
-        
-        <div className="absolute top-1 right-1 flex flex-col gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity z-content">
-          <button onClick={handleRotate} className="p-1.5 bg-surface text-text-2 rounded-md shadow-sm hover:text-blue hover:bg-bg border border-border/50 focus:outline-none focus:ring-2 focus:ring-blue" title="Rotate Clockwise">
-            <RotateCw className="w-3.5 h-3.5" />
-          </button>
-          <button onClick={handleDelete} className="p-1.5 bg-surface text-text-2 rounded-md shadow-sm hover:text-red-500 hover:bg-bg border border-border/50 focus:outline-none focus:ring-2 focus:ring-red-500" title="Delete Page">
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
       </div>
-      <div className={`text-center text-xs font-bold py-1.5 ${isActive ? "text-blue bg-blue/10" : "text-text-4 bg-surface-2"}`}>
+
+      <div className="absolute top-1 right-1 flex flex-col gap-1 opacity-75 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity z-content">
+        <button type="button" onClick={handleRotate} aria-label={`Rotate page ${page.originalIndex} clockwise`} className="p-2 bg-surface text-text-2 rounded-md shadow-sm hover:text-primary hover:bg-bg border border-border/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus" title="Rotate Clockwise">
+          <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
+        </button>
+        <button type="button" onClick={handleDelete} aria-label={`Delete page ${page.originalIndex}`} className="p-2 bg-surface text-text-2 rounded-md shadow-sm hover:text-error hover:bg-bg border border-border/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error" title="Delete Page">
+          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className={`text-center text-xs font-bold py-1.5 tabular-nums ${isActive ? "text-primary bg-primary/10" : "text-text-muted bg-surface-elevated"}`}>
         Page {page.originalIndex}
       </div>
     </div>
@@ -180,10 +193,10 @@ export default function ThumbnailSidebar({ pdfDoc, currentPageId, onSelectPage, 
   };
 
   return (
-    <div className={`w-full sm:w-40 h-32 sm:h-full border-b sm:border-b-0 sm:border-r border-border bg-surface-2 flex flex-col sm:flex-col z-sidebar select-none shrink-0 ${className}`}>
+    <div className={`w-full sm:w-40 h-32 sm:h-full border-b sm:border-b-0 sm:border-r border-border bg-surface-elevated flex flex-col sm:flex-col z-sidebar select-none shrink-0 ${className}`}>
       <div className="p-2 sm:p-4 border-b border-border bg-bg shadow-sm z-content flex items-center justify-between">
         <h3 className="font-bold text-xs text-text-2 uppercase tracking-wider text-center">Pages</h3>
-        <span className="text-[10px] font-bold text-text-4 bg-surface px-1.5 py-0.5 rounded-md">{activePages.length}</span>
+        <span className="text-xs font-bold text-text-muted bg-surface px-1.5 py-0.5 rounded-md tabular-nums">{activePages.length}</span>
       </div>
       <div ref={scrollRef} className="flex-1 overflow-x-auto sm:overflow-x-hidden overflow-y-hidden sm:overflow-y-auto p-2 sm:p-4 custom-scrollbar flex flex-row sm:flex-col items-center gap-4 sm:gap-0">
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>

@@ -86,12 +86,14 @@ function generateSentences(count: number, variant: LoremVariant, startWithLorem:
 
 function generateParagraphs(options: LoremOptions): string {
   const paragraphs = [];
+  const minS = Math.min(options.minSentences, options.maxSentences);
+  const maxS = Math.max(options.minSentences, options.maxSentences);
   for (let i = 0; i < options.count; i++) {
-    const sentenceCount = Math.floor(Math.random() * (options.maxSentences - options.minSentences + 1)) + options.minSentences;
+    const sentenceCount = Math.floor(Math.random() * (maxS - minS + 1)) + minS;
     const p = generateSentences(sentenceCount, options.variant, i === 0 && options.startWithLorem);
     paragraphs.push(options.includeHTML ? `<p>${p}</p>` : p);
   }
-  return paragraphs.join(options.includeHTML ? '\\n\\n' : '\\n\\n');
+  return paragraphs.join('\n\n');
 }
 
 function generateLorem(options: LoremOptions): string {
@@ -125,34 +127,35 @@ export default function LoremIpsumClient() {
     setOutput(generateLorem(options));
   }, [options, seed]);
 
-  const handleDownload = () => {
+  const handleDownload = useCallback(() => {
     const blob = new Blob([output], { type: 'text/plain' });
     const url = createUrl(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = 'lorem-ipsum.txt';
     a.click();
-    revokeUrl(url);
-  };
+    setTimeout(() => revokeUrl(url), 1000);
+  }, [output, createUrl, revokeUrl]);
 
-  const wordCount = output.split(/\\s+/).filter(w => w.length > 0).length;
-  const charCount = output.length;
-  const sentenceCount = output.split(/[.!?]+/).filter(s => s.trim().length > 0).length;
-  const paragraphCount = output.split(/\\n\\n/).filter(p => p.trim().length > 0).length;
+  const trimmedOutput = output.trim();
+  const wordCount = trimmedOutput ? trimmedOutput.split(/\s+/).length : 0;
+  const sentenceCount = trimmedOutput ? output.split(/[.!?]+/).filter(s => s.trim().length > 0).length : 0;
+  const paragraphCount = trimmedOutput ? output.split(/\n\n+/).filter(p => p.trim().length > 0).length : 0;
 
   const optionsPanel = (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-black uppercase tracking-widest-lg text-blue flex items-center gap-3">
-          <FileText className="w-4 h-4" />
+        <h2 className="text-sm font-black uppercase tracking-wider text-primary flex items-center gap-3">
+          <FileText className="w-4 h-4" aria-hidden="true" />
           Lorem Ipsum Generator
         </h2>
         <button
+          type="button"
           onClick={() => setSeed(s => s + 1)}
-          className="flex items-center gap-2 px-4 py-2 bg-blue/10 text-blue hover:bg-blue/20 rounded-xl font-bold text-xs uppercase tracking-wider transition-colors"
+          className="flex items-center gap-2 px-4 py-2 min-h-11 bg-primary/10 text-primary hover:bg-primary/20 rounded-xl font-bold text-xs uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           title="Regenerate"
         >
-          <RefreshCw className="w-4 h-4" />
+          <RefreshCw className="w-4 h-4" aria-hidden="true" />
           Regenerate
         </button>
       </div>
@@ -160,15 +163,17 @@ export default function LoremIpsumClient() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div className="space-y-6">
           <div className="space-y-3">
-            <label className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted">Unit</label>
-            <div className="flex bg-bg border border-border rounded-xl p-1">
+            <span className="block text-xs font-bold uppercase tracking-wider text-text-muted">Unit</span>
+            <div className="flex bg-bg border border-border rounded-xl p-1" role="group" aria-label="Generation unit">
               {(['words', 'sentences', 'paragraphs'] as LoremUnit[]).map(u => (
                 <button
                   key={u}
-                  onClick={() => setOptions({ ...options, unit: u })}
+                  type="button"
+                  aria-pressed={options.unit === u}
+                  onClick={() => setOptions(prev => ({ ...prev, unit: u }))}
                   className={cn(
-                    "flex-1 py-2 rounded-lg text-xs font-bold transition-all capitalize",
-                    options.unit === u ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text-3"
+                    "flex-1 py-2 min-h-11 rounded-lg text-xs font-bold transition-all capitalize focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
+                    options.unit === u ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text"
                   )}
                 >
                   {u}
@@ -178,37 +183,41 @@ export default function LoremIpsumClient() {
           </div>
 
           <div className="space-y-3">
-            <label className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted">Count</label>
+            <label htmlFor="lorem-count-number" className="block text-xs font-bold uppercase tracking-wider text-text-muted">Count</label>
             <div className="flex items-center gap-4">
               <input
                 type="range"
+                aria-label="Unit count slider"
                 min={1}
                 max={100}
                 value={options.count}
-                onChange={(e) => setOptions({ ...options, count: Number(e.target.value) })}
-                className="w-full h-1.5 bg-border rounded-full appearance-none cursor-pointer accent-blue"
+                onChange={(e) => setOptions(prev => ({ ...prev, count: Math.max(1, Math.min(100, Number(e.target.value))) }))}
+                className="w-full h-1.5 bg-border rounded-full appearance-none cursor-pointer accent-primary"
               />
               <input
+                id="lorem-count-number"
                 type="number"
                 min={1}
                 max={100}
                 value={options.count || ''}
-                onChange={(e) => setOptions({ ...options, count: Number(e.target.value) })}
-                className="w-20 bg-bg border border-border rounded-xl p-2 text-center text-sm font-bold text-text focus:ring-2 focus:ring-blue/20 outline-none"
+                onChange={(e) => setOptions(prev => ({ ...prev, count: Math.max(1, Math.min(100, Number(e.target.value) || 1)) }))}
+                className="w-20 min-h-11 bg-bg border border-border rounded-xl p-2 text-center text-sm font-bold tabular-nums text-text focus:ring-2 focus:ring-border-focus outline-none"
               />
             </div>
           </div>
 
           <div className="space-y-3">
-            <label className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted">Variant</label>
-            <div className="grid grid-cols-2 gap-2">
+            <span className="block text-xs font-bold uppercase tracking-wider text-text-muted">Variant</span>
+            <div className="grid grid-cols-2 gap-2" role="group" aria-label="Text variant">
               {(['classic', 'tech', 'hipster', 'random'] as LoremVariant[]).map(v => (
                 <button
                   key={v}
-                  onClick={() => setOptions({ ...options, variant: v })}
+                  type="button"
+                  aria-pressed={options.variant === v}
+                  onClick={() => setOptions(prev => ({ ...prev, variant: v }))}
                   className={cn(
-                    "px-4 py-2.5 rounded-xl text-xs font-bold transition-all capitalize border",
-                    options.variant === v ? "bg-blue/10 border-blue text-blue" : "bg-bg border-border text-text-muted hover:text-text hover:border-blue/50"
+                    "px-4 py-2.5 min-h-11 rounded-xl text-xs font-bold transition-all capitalize border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
+                    options.variant === v ? "bg-primary/10 border-primary text-primary" : "bg-bg border-border text-text-muted hover:text-text hover:border-primary/50"
                   )}
                 >
                   {v}
@@ -220,22 +229,24 @@ export default function LoremIpsumClient() {
 
         <div className="space-y-6">
           <div className="space-y-4 bg-bg border border-border rounded-2xl p-6">
-            <label className="flex items-center gap-3 cursor-pointer group">
+            <label htmlFor="lorem-start-with" className="flex items-center gap-3 min-h-11 cursor-pointer group">
               <input
+                id="lorem-start-with"
                 type="checkbox"
                 checked={options.startWithLorem}
-                onChange={(e) => setOptions({ ...options, startWithLorem: e.target.checked })}
-                className="w-4 h-4 rounded text-blue focus:ring-blue/20 border-border"
+                onChange={(e) => setOptions(prev => ({ ...prev, startWithLorem: e.target.checked }))}
+                className="w-4 h-4 rounded text-primary focus:ring-border-focus border-border"
               />
-              <span className="text-sm font-medium text-text-2 group-hover:text-text">Start with "Lorem ipsum..."</span>
+              <span className="text-sm font-medium text-text-2 group-hover:text-text">Start with &ldquo;Lorem ipsum...&rdquo;</span>
             </label>
 
-            <label className="flex items-center gap-3 cursor-pointer group">
+            <label htmlFor="lorem-include-html" className="flex items-center gap-3 min-h-11 cursor-pointer group">
               <input
+                id="lorem-include-html"
                 type="checkbox"
                 checked={options.includeHTML}
-                onChange={(e) => setOptions({ ...options, includeHTML: e.target.checked })}
-                className="w-4 h-4 rounded text-blue focus:ring-blue/20 border-border"
+                onChange={(e) => setOptions(prev => ({ ...prev, includeHTML: e.target.checked }))}
+                className="w-4 h-4 rounded text-primary focus:ring-border-focus border-border"
               />
               <span className="text-sm font-medium text-text-2 group-hover:text-text">Include &lt;p&gt; tags</span>
             </label>
@@ -243,25 +254,43 @@ export default function LoremIpsumClient() {
 
           {options.unit === 'paragraphs' && (
             <div className="space-y-4">
-              <label className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted">Sentences per Paragraph</label>
+              <span className="block text-xs font-bold uppercase tracking-wider text-text-muted">Sentences per Paragraph</span>
               <div className="flex items-center gap-4">
                 <input
+                  id="lorem-min-sentences"
+                  aria-label="Minimum sentences per paragraph"
                   type="number"
                   min={1}
                   max={20}
                   value={options.minSentences || ''}
-                  onChange={(e) => setOptions({ ...options, minSentences: Number(e.target.value) })}
-                  className="w-full bg-bg border border-border rounded-xl p-2 text-center text-sm font-bold text-text focus:ring-2 focus:ring-blue/20 outline-none"
+                  onChange={(e) => {
+                    const nextMin = Math.max(1, Math.min(20, Number(e.target.value) || 1));
+                    setOptions(prev => ({
+                      ...prev,
+                      minSentences: nextMin,
+                      maxSentences: Math.max(nextMin, prev.maxSentences),
+                    }));
+                  }}
+                  className="w-full min-h-11 bg-bg border border-border rounded-xl p-2 text-center text-sm font-bold tabular-nums text-text focus:ring-2 focus:ring-border-focus outline-none"
                   placeholder="Min"
                 />
                 <span className="text-text-muted font-bold">to</span>
                 <input
+                  id="lorem-max-sentences"
+                  aria-label="Maximum sentences per paragraph"
                   type="number"
                   min={1}
                   max={20}
                   value={options.maxSentences || ''}
-                  onChange={(e) => setOptions({ ...options, maxSentences: Number(e.target.value) })}
-                  className="w-full bg-bg border border-border rounded-xl p-2 text-center text-sm font-bold text-text focus:ring-2 focus:ring-blue/20 outline-none"
+                  onChange={(e) => {
+                    const nextMax = Math.max(1, Math.min(20, Number(e.target.value) || 1));
+                    setOptions(prev => ({
+                      ...prev,
+                      maxSentences: nextMax,
+                      minSentences: Math.min(prev.minSentences, nextMax),
+                    }));
+                  }}
+                  className="w-full min-h-11 bg-bg border border-border rounded-xl p-2 text-center text-sm font-bold tabular-nums text-text focus:ring-2 focus:ring-border-focus outline-none"
                   placeholder="Max"
                 />
               </div>
@@ -273,10 +302,10 @@ export default function LoremIpsumClient() {
   );
 
   const infoPanel = (
-    <div className="flex flex-wrap items-center justify-center gap-6 text-tiny font-bold uppercase tracking-widest-sm text-text-muted bg-surface border border-border p-4 rounded-3xl">
-      <span className="flex items-center gap-2"><Layers className="w-4 h-4 text-blue" /> {paragraphCount} Paragraphs</span>
-      <span className="flex items-center gap-2"><AlignLeft className="w-4 h-4 text-blue" /> {sentenceCount} Sentences</span>
-      <span className="flex items-center gap-2"><TextIcon className="w-4 h-4 text-blue" /> {wordCount} Words</span>
+    <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-bold uppercase tracking-wider text-text-muted bg-surface border border-border p-4 rounded-3xl tabular-nums">
+      <span className="flex items-center gap-2"><Layers className="w-4 h-4 text-primary" aria-hidden="true" /> {paragraphCount} Paragraphs</span>
+      <span className="flex items-center gap-2"><AlignLeft className="w-4 h-4 text-primary" aria-hidden="true" /> {sentenceCount} Sentences</span>
+      <span className="flex items-center gap-2"><TextIcon className="w-4 h-4 text-primary" aria-hidden="true" /> {wordCount} Words</span>
     </div>
   );
 

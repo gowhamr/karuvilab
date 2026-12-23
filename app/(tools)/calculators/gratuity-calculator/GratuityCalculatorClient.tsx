@@ -2,8 +2,9 @@
 
 import React, { useState, useMemo } from 'react';
 import { Award, Info, AlertTriangle } from 'lucide-react';
-import { m, AnimatePresence } from 'framer-motion';
-import { cn, formatCurrency } from '@/src/lib/utils';
+import { m } from 'framer-motion';
+import { cn } from '@/src/lib/utils';
+import { formatCurrency } from '@/src/features/calculators/emi';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { ToolWorkspace } from '@/components/ui/ToolWorkspace';
 
@@ -23,7 +24,10 @@ interface GratuityResult {
 }
 
 function calculateGratuity(input: GratuityInput): GratuityResult {
-  const { lastSalary, yearsOfService, monthsOfService, employeeType } = input;
+  const lastSalary = Math.max(0, input.lastSalary || 0);
+  const yearsOfService = Math.max(0, input.yearsOfService || 0);
+  const monthsOfService = Math.min(11, Math.max(0, input.monthsOfService || 0));
+  const { employeeType } = input;
   const maxExempt = 2000000; // 20 Lakhs
 
   let effectiveYears = yearsOfService;
@@ -36,11 +40,11 @@ function calculateGratuity(input: GratuityInput): GratuityResult {
       effectiveYears += 1;
     }
     gratuity = (lastSalary * 15 * effectiveYears) / 26;
-    formula = `(${formatCurrency(lastSalary)} × 15 × ${effectiveYears} years) ÷ 26`;
+    formula = `(${formatCurrency(lastSalary)} × 15 × ${effectiveYears} ${effectiveYears === 1 ? 'year' : 'years'}) ÷ 26`;
   } else {
     // Not covered: Ignore months
     gratuity = (lastSalary * 15 * effectiveYears) / 30;
-    formula = `(${formatCurrency(lastSalary)} × 15 × ${effectiveYears} years) ÷ 30`;
+    formula = `(${formatCurrency(lastSalary)} × 15 × ${effectiveYears} ${effectiveYears === 1 ? 'year' : 'years'}) ÷ 30`;
   }
 
   const taxExempt = Math.min(gratuity, maxExempt);
@@ -75,8 +79,8 @@ export default function GratuityCalculatorClient() {
       input={
         <div className="space-y-8">
           <div className="flex items-center justify-between">
-            <h3 className="text-tiny font-bold uppercase tracking-widest-sm-lg text-blue flex items-center gap-2">
-              <Award className="w-3.5 h-3.5" /> Employment Details
+            <h3 className="text-xs font-bold uppercase tracking-wider text-blue flex items-center gap-2">
+              <Award className="w-3.5 h-3.5" aria-hidden="true" /> Employment Details
             </h3>
           </div>
           
@@ -84,13 +88,14 @@ export default function GratuityCalculatorClient() {
             <div className="space-y-3">
               <label htmlFor="last-salary" className="text-xs font-bold text-text-3 block">Last Drawn Salary (Basic + DA)</label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-text-muted">₹</span>
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-text-muted" aria-hidden="true">₹</span>
                 <input
                   id="last-salary"
                   type="number"
+                  min={0}
                   value={lastSalary || ''}
-                  onChange={(e) => setLastSalary(Number(e.target.value))}
-                  className="w-full bg-bg border border-border rounded-2xl py-3.5 pl-10 pr-4 font-mono text-lg text-text focus:ring-4 focus:ring-blue/10 focus:border-blue outline-none transition-all"
+                  onChange={(e) => setLastSalary(Math.max(0, Number(e.target.value) || 0))}
+                  className="w-full min-h-11 bg-bg border border-border rounded-2xl py-3.5 pl-10 pr-4 font-mono tabular-nums text-lg text-text focus-visible:ring-2 focus-visible:ring-border-focus focus:border-blue outline-none transition-colors"
                 />
               </div>
             </div>
@@ -101,9 +106,11 @@ export default function GratuityCalculatorClient() {
                 <input
                   id="years-service"
                   type="number"
+                  min={0}
+                  max={60}
                   value={years || ''}
-                  onChange={(e) => setYears(Number(e.target.value))}
-                  className="w-full bg-bg border border-border rounded-2xl py-3.5 px-4 font-mono text-lg text-center text-text focus:ring-4 focus:ring-blue/10 focus:border-blue outline-none transition-all"
+                  onChange={(e) => setYears(Math.min(60, Math.max(0, Number(e.target.value) || 0)))}
+                  className="w-full min-h-11 bg-bg border border-border rounded-2xl py-3.5 px-4 font-mono tabular-nums text-lg text-center text-text focus-visible:ring-2 focus-visible:ring-border-focus focus:border-blue outline-none transition-colors"
                 />
               </div>
               <div className="space-y-3">
@@ -111,37 +118,56 @@ export default function GratuityCalculatorClient() {
                 <input
                   id="additional-months"
                   type="number"
+                  min={0}
+                  max={11}
                   value={months || ''}
-                  onChange={(e) => setMonths(Math.min(11, Number(e.target.value)))}
-                  className="w-full bg-bg border border-border rounded-2xl py-3.5 px-4 font-mono text-lg text-center text-text focus:ring-4 focus:ring-blue/10 focus:border-blue outline-none transition-all"
+                  onChange={(e) => setMonths(Math.min(11, Math.max(0, Number(e.target.value) || 0)))}
+                  className="w-full min-h-11 bg-bg border border-border rounded-2xl py-3.5 px-4 font-mono tabular-nums text-lg text-center text-text focus-visible:ring-2 focus-visible:ring-border-focus focus:border-blue outline-none transition-colors"
                 />
               </div>
             </div>
 
             <div className="space-y-3 pt-2 border-t border-border/50">
-              <label id="coverage-label" className="text-xs font-bold text-text-3 block flex items-center gap-2">
-                Gratuity Act 1972 Coverage
+              <div className="flex items-center gap-2">
+                <span id="coverage-label" className="text-xs font-bold text-text-3">
+                  Gratuity Act 1972 Coverage
+                </span>
                 <div className="group relative">
-                  <Info className="w-3.5 h-3.5 text-text-muted cursor-pointer" />
-                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 bg-surface border border-border shadow-xl rounded-xl text-xs text-text-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-content">
+                  <button
+                    type="button"
+                    aria-label="Coverage rules info"
+                    aria-describedby="coverage-tooltip"
+                    className="min-w-8 min-h-8 inline-flex items-center justify-center rounded-full text-text-muted hover:text-text outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                  >
+                    <Info className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                  <div
+                    id="coverage-tooltip"
+                    role="tooltip"
+                    className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 bg-surface border border-border shadow-xl rounded-xl text-xs text-text-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-opacity z-dropdown"
+                  >
                     If your employer has 10 or more employees, they are typically covered under the Act.
                   </div>
                 </div>
-              </label>
-              <div role="group" aria-labelledby="coverage-label" className="flex bg-bg border border-border rounded-2xl p-1">
+              </div>
+              <div role="group" aria-labelledby="coverage-label" className="flex bg-bg border border-border rounded-2xl p-1 gap-1">
                 <button
+                  type="button"
+                  aria-pressed={type === 'covered'}
                   onClick={() => setType('covered')}
                   className={cn(
-                    "flex-1 py-3 rounded-xl text-xs font-bold transition-all",
+                    "flex-1 min-h-11 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                     type === 'covered' ? "bg-surface text-blue shadow-sm ring-1 ring-border" : "text-text-muted hover:text-text"
                   )}
                 >
                   Covered
                 </button>
                 <button
+                  type="button"
+                  aria-pressed={type === 'not-covered'}
                   onClick={() => setType('not-covered')}
                   className={cn(
-                    "flex-1 py-3 rounded-xl text-xs font-bold transition-all",
+                    "flex-1 min-h-11 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                     type === 'not-covered' ? "bg-surface text-blue shadow-sm ring-1 ring-border" : "text-text-muted hover:text-text"
                   )}
                 >
@@ -153,14 +179,15 @@ export default function GratuityCalculatorClient() {
         </div>
       }
       output={
-        <div className="space-y-6">
+        <div className="space-y-6" aria-live="polite" aria-atomic="false">
           {!isEligible && (
             <m.div 
+              role="alert"
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               className="bg-error/10 border border-error/20 rounded-3xl p-6 flex gap-4 items-start"
             >
-              <AlertTriangle className="w-5 h-5 text-error shrink-0" />
+              <AlertTriangle className="w-5 h-5 text-error shrink-0" aria-hidden="true" />
               <div>
                 <p className="text-error text-sm font-black uppercase tracking-widest">
                   Not Eligible for Gratuity

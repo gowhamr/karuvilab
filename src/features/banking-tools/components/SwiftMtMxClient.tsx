@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useMemo, useDeferredValue } from 'react';
 import { ToolInput } from '@/components/ui/ToolInput';
 import { ToolResultArea } from '@/components/ui/ToolResultArea';
 
@@ -25,9 +25,11 @@ interface SwiftParsedBlock {
   parsedFields?: Record<string, string>;
 }
 
-export function parseSwiftMT(message: string): any {
+const DEFAULT_SWIFT_SAMPLE = '{1:F01BANKBEBBAXXX2222123456}{2:I100BANKBEBBXXXXN}{4:\n:20:REF123456\n:32A:260711USD15000,00\n:50K:JOHN DOE\n:59:JANE DOE\n-}';
+
+export function parseSwiftMT(message: string): { format: string; blocks: SwiftParsedBlock[] } {
   const blocks: SwiftParsedBlock[] = [];
-  
+
   // Extract block 1
   const b1Match = message.match(/\{1:([^}]+)\}/);
   if (b1Match) {
@@ -75,7 +77,6 @@ export function parseSwiftMT(message: string): any {
   if (b3Match) {
     const val = b3Match[1] || "";
     const parsedFields: Record<string, string> = {};
-    // Match subfields like {108:xxx}
     const tagMatches = val.matchAll(/\{(\d+):([^}]+)\}/g);
     for (const tm of tagMatches) {
       const tag = tm[1] || "";
@@ -97,20 +98,23 @@ export function parseSwiftMT(message: string): any {
   if (b4Match) {
     const val = b4Match[1] || "";
     const parsedFields: Record<string, string> = {};
-    
-    // Parse tag/value lines: e.g. :20:REF123
+
     const lines = val.split(/\r?\n/);
     let currentTag = "";
     let currentVal = "";
-    
+
     const appendCurrent = () => {
       if (currentTag) {
         const tagName = MT_TAG_DICTIONARY[currentTag] || `Field ${currentTag}`;
         if (currentTag === "32A" && currentVal.length >= 10) {
           const dateStr = currentVal.substring(0, 6);
           const curStr = currentVal.substring(6, 9);
-          const amtStr = currentVal.substring(9).replace(/,/g, ".");
-          parsedFields[tagName] = `Date: 20${dateStr.substring(0, 2)}-${dateStr.substring(2, 4)}-${dateStr.substring(4)}, Currency: ${curStr}, Amount: ${parseFloat(amtStr).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+          const amtStr = currentVal.substring(9).trim().replace(/,/g, ".");
+          const parsedAmt = parseFloat(amtStr);
+          const formattedAmt = Number.isFinite(parsedAmt)
+            ? parsedAmt.toLocaleString(undefined, { minimumFractionDigits: 2 })
+            : amtStr;
+          parsedFields[tagName] = `Date: 20${dateStr.substring(0, 2)}-${dateStr.substring(2, 4)}-${dateStr.substring(4)}, Currency: ${curStr}, Amount: ${formattedAmt}`;
         } else {
           parsedFields[tagName] = currentVal.trim();
         }
@@ -160,7 +164,7 @@ export function parseSwiftMT(message: string): any {
   };
 }
 
-export function parseSwiftMX(xmlStr: string): any {
+export function parseSwiftMX(xmlStr: string): { format: string; root: string; parsedFields: Record<string, string> } {
   const parser = new DOMParser();
   const doc = parser.parseFromString(xmlStr, "application/xml");
   const parseError = doc.getElementsByTagName("parsererror");
@@ -199,39 +203,48 @@ export function parseSwiftMX(xmlStr: string): any {
   };
 }
 
-export default function SwiftMtMxClient() {
-  const [input, setInput] = useState('{1:F01BANKBEBBAXXX2222123456}{2:I100BANKBEBBXXXXN}{4:\n:20:REF123456\n:32A:260711USD15000,00\n:50K:JOHN DOE\n:59:JANE DOE\n-}');
-  const [output, setOutput] = useState('');
-  
-  const parseSwift = (data: string) => {
-    try {
-      if (!data.trim()) return '';
-      if (data.length > 500 * 1024) {
-        return 'Failed to parse SWIFT message: Input is too large. Max size is 500KB.';
-      }
-      const isXml = data.trim().startsWith('<');
-      const parsed = isXml ? parseSwiftMX(data) : parseSwiftMT(data);
-      return JSON.stringify(parsed, null, 2);
-    } catch (err: any) {
-      return `Failed to parse SWIFT message: ${err.message}`;
+function parseSwift(data: string): { output: string; error?: string } {
+  try {
+    if (!data.trim()) return { output: '' };
+    if (data.length > 500 * 1024) {
+      return { output: '', error: 'Failed to parse SWIFT message: Input is too large. Max size is 500KB.' };
     }
-  };
+    const isXml = data.trim().startsWith('<');
+    if (isXml) {
+      const parsed = parseSwiftMX(data);
+      return { output: JSON.stringify(parsed, null, 2) };
+    }
+    const parsed = parseSwiftMT(data);
+    if (parsed.blocks.length === 0) {
+      return { output: '', error: 'No valid SWIFT MT blocks ({1:...} through {5:...}) found.' };
+    }
+    return { output: JSON.stringify(parsed, null, 2) };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { output: '', error: `Failed to parse SWIFT message: ${msg}` };
+  }
+}
 
-  const handleInput = (val: string) => {
-    setInput(val);
-    setOutput(parseSwift(val));
-  };
+export default function SwiftMtMxClient() {
+  const [input, setInput] = useState(DEFAULT_SWIFT_SAMPLE);
+  const deferredInput = useDeferredValue(input);
+
+  const { output, error } = useMemo(() => parseSwift(deferredInput), [deferredInput]);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <ToolInput 
-        value={input} 
-        onChange={handleInput} 
-        placeholder="Paste SWIFT MT (e.g. {1:F01...}) or MX (XML) message here" 
+      <ToolInput
+        value={input}
+        onChange={setInput}
+        placeholder="Paste SWIFT MT (e.g. {1:F01...}) or MX (XML) message here"
         label="SWIFT Message"
+        rows={10}
+        mono
       />
-      <ToolResultArea 
-        value={output} 
+      <ToolResultArea
+        value={output}
+        error={error}
+        onClear={input ? () => setInput('') : undefined}
         label="Parsed Message"
         language="json"
       />

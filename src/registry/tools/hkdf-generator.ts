@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const hkdfGenerator: ToolEntry = {
   "id": "hkdf-generator",
   "name": "Hkdf Generator",
-  "desc": "Derive cryptographically strong keys from raw input using HKDF.",
+  "desc": "Derive 128, 256, or 512-bit cryptographic keys via HKDF (SHA-256/384/512) with custom salt and info strings locally in your browser.",
   "href": "/security-tools/hkdf-generator/",
   "category": "security",
   "icon": null,

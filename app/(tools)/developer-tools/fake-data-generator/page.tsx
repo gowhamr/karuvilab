@@ -1,4 +1,4 @@
-import FakeDataGeneratorClient from "./FakeDataGeneratorClient";
+import FakeDataGeneratorClientWrapper from "./FakeDataGeneratorClientWrapper";
 import { Metadata } from "next";
 import { CATEGORIES } from "@/src/tool-registry";
 import { ToolShell } from "@/components/ui/ToolShell";
@@ -19,7 +19,7 @@ export default function FakeDataGeneratorPage() {
       category={category}
       toolId={toolId}
     >
-      <FakeDataGeneratorClient />
+      <FakeDataGeneratorClientWrapper />
 
       <LearningHub title="Understanding Data Mocking">
         

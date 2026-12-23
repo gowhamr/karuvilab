@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useRef, useId } from "react";
 import { OutputFormat } from "@/src/lib/canvas-image-engine";
 import { mirrorImage } from "@/src/lib/canvas-worker-client";
 import { useObjectUrlManager, useAsyncSafeState } from "@/src/lib/hooks";
@@ -27,6 +27,7 @@ const FORMAT_OPTIONS: { label: string; value: OutputFormat; ext: string }[] = [
 
 export default function ImageMirrorClient() {
   const { createUrl, revokeUrl } = useObjectUrlManager();
+  const formatLabelId = useId();
   const [file, setFile] = useState<File | null>(null);
   const [originalUrl, setOriginalUrl] = useState<string | null>(null);
   const [mirroredUrl, setMirroredUrl] = useState<string | null>(null);
@@ -48,11 +49,10 @@ export default function ImageMirrorClient() {
         const blob = await mirrorImage(imgElement, format, 0.92);
         const url = createUrl(blob);
 
-        if (mirroredUrl) {
-          revokeUrl(mirroredUrl);
-        }
-
-        setMirroredUrl(url);
+        setMirroredUrl((prev) => {
+          if (prev) revokeUrl(prev);
+          return url;
+        });
         setMirroredSize(blob.size);
       } catch (err) {
         setErrorMsg(formatError(err));
@@ -60,7 +60,7 @@ export default function ImageMirrorClient() {
         setIsProcessing(false);
       }
     },
-    [createUrl, revokeUrl, mirroredUrl, setIsProcessing]
+    [createUrl, revokeUrl, setIsProcessing]
   );
 
   const handleFilesSelected = useCallback(
@@ -122,7 +122,7 @@ export default function ImageMirrorClient() {
     if (!mirroredUrl || !file) return;
     const formatConfig = FORMAT_OPTIONS.find((f) => f.value === outputFormat) || FORMAT_OPTIONS[0];
     const baseName = file.name.replace(/\.[^.]+$/, "");
-    const downloadName = `${baseName}-mirrored${formatConfig?.ext || '.png'}`;
+    const downloadName = `${baseName}-mirrored.${formatConfig?.ext || 'png'}`;
 
     const a = document.createElement("a");
     a.href = mirroredUrl;
@@ -146,7 +146,7 @@ export default function ImageMirrorClient() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <h2 className="text-xl font-black text-text tracking-tight flex items-center gap-2">
-            <FlipHorizontal className="w-5 h-5 text-blue" />
+            <FlipHorizontal className="w-5 h-5 text-blue" aria-hidden="true" />
             Horizontal Mirror Reflection
           </h2>
           <p className="text-xs text-text-muted font-medium">
@@ -160,12 +160,13 @@ export default function ImageMirrorClient() {
       <AnimatePresence>
         {errorMsg && (
           <m.div
+            role="alert"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             className="flex items-center gap-3 p-4 bg-error/10 border border-error/20 rounded-2xl text-error text-xs font-semibold"
           >
-            <AlertCircle className="w-5 h-5 shrink-0" />
+            <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>{errorMsg}</span>
           </m.div>
         )}
@@ -184,7 +185,7 @@ export default function ImageMirrorClient() {
                 accept="image/*"
                 title="Drop image here or click to browse"
                 description="Supports PNG, JPEG, WebP, GIF, SVG"
-                icon={<FlipHorizontal className="w-10 h-10 text-blue" />}
+                icon={<FlipHorizontal className="w-10 h-10 text-blue" aria-hidden="true" />}
                 className="p-12 border-dashed border-2 border-border hover:border-blue/50 transition-colors"
               />
             </m.div>
@@ -196,11 +197,11 @@ export default function ImageMirrorClient() {
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-widest text-text-3 flex items-center gap-2">
-                  <FileImage className="w-4 h-4 text-text-muted" />
+                  <FileImage className="w-4 h-4 text-text-muted" aria-hidden="true" />
                   Original Image
                 </span>
                 {dimensions && (
-                  <span className="text-xs font-semibold text-text-muted">
+                  <span className="text-xs font-semibold text-text-muted tabular-nums">
                     {dimensions.width} × {dimensions.height} px
                   </span>
                 )}
@@ -218,7 +219,7 @@ export default function ImageMirrorClient() {
                 <span className="truncate max-w-[200px]" title={file?.name}>
                   {file?.name}
                 </span>
-                <span className="font-bold">{formatFileSize(originalSize)}</span>
+                <span className="font-bold tabular-nums">{formatFileSize(originalSize)}</span>
               </div>
             </m.div>
           )
@@ -232,16 +233,18 @@ export default function ImageMirrorClient() {
             >
               {/* Output Format Selector */}
               <div className="space-y-2 w-full md:w-auto">
-                <label className="text-xs font-bold uppercase tracking-widest text-text-3">
+                <span id={formatLabelId} className="text-xs font-bold uppercase tracking-widest text-text-3 block">
                   Output Format
-                </label>
-                <div className="flex gap-2 bg-bg p-1 rounded-2xl border border-border">
+                </span>
+                <div role="group" aria-labelledby={formatLabelId} className="flex gap-2 bg-bg p-1 rounded-2xl border border-border">
                   {FORMAT_OPTIONS.map((opt) => (
                     <button
                       key={opt.value}
+                      type="button"
+                      aria-pressed={outputFormat === opt.value}
                       onClick={() => handleFormatChange(opt.value)}
                       disabled={isProcessing}
-                      className={`flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                      className={`flex-1 sm:flex-initial min-h-11 px-4 py-2 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                         outputFormat === opt.value
                           ? "bg-blue text-white shadow-sm"
                           : "text-text-3 hover:text-text"
@@ -256,26 +259,28 @@ export default function ImageMirrorClient() {
               {/* Action Buttons */}
               <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
                 <button
+                  type="button"
                   onClick={handleReset}
-                  className="flex items-center justify-center gap-2 px-5 py-3 bg-bg hover:bg-surface border border-border text-text-3 font-bold rounded-xl text-xs transition-all hover:text-text"
+                  className="flex items-center justify-center gap-2 min-h-11 px-5 py-3 bg-bg hover:bg-surface border border-border text-text-3 font-bold rounded-xl text-xs transition-all hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
-                  <RotateCcw className="w-4 h-4" />
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" />
                   Change File
                 </button>
 
                 <button
+                  type="button"
                   onClick={handleDownload}
                   disabled={!mirroredUrl || isProcessing}
-                  className="flex items-center justify-center gap-2 px-6 py-3 bg-blue hover:bg-blue/90 text-white font-bold rounded-xl text-xs transition-all shadow-md shadow-blue/10 disabled:opacity-40 disabled:cursor-not-allowed hover:scale-102 active:scale-98"
+                  className="flex items-center justify-center gap-2 min-h-11 px-6 py-3 bg-blue hover:bg-blue/90 text-white font-bold rounded-xl text-xs transition-all shadow-md shadow-blue/10 disabled:opacity-40 disabled:cursor-not-allowed hover:scale-102 active:scale-98 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
                   {isProcessing ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                       Processing...
                     </>
                   ) : (
                     <>
-                      <Download className="w-4 h-4" />
+                      <Download className="w-4 h-4" aria-hidden="true" />
                       Download Mirrored Image
                     </>
                   )}
@@ -287,17 +292,18 @@ export default function ImageMirrorClient() {
         output={
           originalUrl ? (
             <m.div
+              aria-live="polite"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               className="flex flex-col h-full gap-4"
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-widest text-blue flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-blue" />
+                  <Sparkles className="w-4 h-4 text-blue" aria-hidden="true" />
                   Mirrored Preview
                 </span>
                 {dimensions && (
-                  <span className="text-xs font-semibold text-text-muted">
+                  <span className="text-xs font-semibold text-text-muted tabular-nums">
                     {dimensions.width} × {dimensions.height} px
                   </span>
                 )}
@@ -306,7 +312,7 @@ export default function ImageMirrorClient() {
               <div className="relative bg-bg border border-border rounded-2xl p-4 min-h-[300px] flex items-center justify-center overflow-hidden flex-1">
                 {isProcessing && (
                   <div className="absolute inset-0 bg-surface/80 backdrop-blur-xs flex flex-col items-center justify-center gap-2 z-content">
-                    <Loader2 className="w-8 h-8 text-blue animate-spin" />
+                    <Loader2 className="w-8 h-8 text-blue animate-spin" aria-hidden="true" />
                     <span className="text-xs font-bold text-text-3">Reflecting Image...</span>
                   </div>
                 )}
@@ -326,7 +332,7 @@ export default function ImageMirrorClient() {
 
               <div className="flex items-center justify-between text-xs text-text-muted pt-4 border-t border-border/50">
                 <span>Reflected horizontally</span>
-                <span className="font-bold text-text-2">{formatFileSize(mirroredSize)}</span>
+                <span className="font-bold text-text-2 tabular-nums">{formatFileSize(mirroredSize)}</span>
               </div>
             </m.div>
           ) : undefined

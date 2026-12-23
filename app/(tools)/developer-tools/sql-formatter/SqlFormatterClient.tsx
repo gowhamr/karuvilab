@@ -18,28 +18,35 @@ export function formatSql(sql: string, uppercaseKeywords: boolean = true, indent
     "ON", "INSERT INTO", "VALUES", "UPDATE", "SET", "DELETE FROM", "CREATE TABLE",
     "ALTER TABLE", "DROP TABLE", "UNION ALL", "UNION", "AS", "IN", "NOT IN",
     "EXISTS", "BETWEEN", "LIKE", "IS NULL", "IS NOT NULL", "CASE", "WHEN", "THEN", "ELSE", "END"
-  ];
+  ].sort((a, b) => b.length - a.length);
 
-  let cleaned = sql.replace(/\s+/g, " ");
+  const majorClauses = [
+    "INNER JOIN", "LEFT JOIN", "RIGHT JOIN", "FULL JOIN", "CROSS JOIN",
+    "UNION ALL", "GROUP BY", "ORDER BY", "INSERT INTO", "DELETE FROM",
+    "SELECT", "FROM", "WHERE", "HAVING", "LIMIT", "JOIN", "VALUES", "UPDATE", "SET", "UNION"
+  ].sort((a, b) => b.length - a.length);
 
-  // Handle Keyword Upper/Lower Casing
-  keywords.forEach((kw) => {
-    const regex = new RegExp(`\\b${kw.replace(/ /g, "\\s+")}\\b`, "gi");
-    cleaned = cleaned.replace(regex, uppercaseKeywords ? kw : kw.toLowerCase());
+  const kwPattern = keywords.map(kw => kw.replace(/ /g, "\\s+")).join("|");
+  const clausePattern = majorClauses.map(c => c.replace(/ /g, "\\s+")).join("|");
+
+  // Tokenize preserving string literals and comments untouched
+  const tokenRegex = new RegExp(`('(?:''|[^'])*'|"(?:""|[^"])*"|--[^\\n]*|/\\*[\\s\\S]*?\\*/|\\b(?:${kwPattern})\\b|\\s+)`, "gi");
+  const tokenized = sql.replace(tokenRegex, (match) => {
+    if (match.startsWith("'") || match.startsWith('"') || match.startsWith("--") || match.startsWith("/*")) {
+      return match;
+    }
+    if (/^\s+$/.test(match)) return " ";
+    const normalized = match.replace(/\s+/g, " ").toUpperCase();
+    return uppercaseKeywords ? normalized : normalized.toLowerCase();
   });
 
-  // Break lines on major clause boundaries
-  const majorClauses = [
-    "SELECT", "FROM", "WHERE", "GROUP BY", "ORDER BY", "HAVING", "LIMIT",
-    "INNER JOIN", "LEFT JOIN", "RIGHT JOIN", "FULL JOIN", "CROSS JOIN", "JOIN",
-    "INSERT INTO", "VALUES", "UPDATE", "SET", "DELETE FROM", "UNION ALL", "UNION"
-  ];
-
-  let formatted = cleaned;
-  majorClauses.forEach((clause) => {
-    const target = uppercaseKeywords ? clause : clause.toLowerCase();
-    const regex = new RegExp(`\\b${target}\\b`, "g");
-    formatted = formatted.replace(regex, `\n${target}`);
+  // Insert newlines cleanly at major clause boundaries outside quotes/comments
+  const splitRegex = new RegExp(`('(?:''|[^'])*'|"(?:""|[^"])*"|--[^\\n]*|/\\*[\\s\\S]*?\\*/|\\b(?:${clausePattern})\\b)`, "gi");
+  const formatted = tokenized.replace(splitRegex, (match) => {
+    if (match.startsWith("'") || match.startsWith('"') || match.startsWith("--") || match.startsWith("/*")) {
+      return match;
+    }
+    return `\n${match}`;
   });
 
   const indent = " ".repeat(indentSpaces);
@@ -95,8 +102,9 @@ export default function SqlFormatterClient() {
               onChange={(e) => setUppercaseKeywords(e.target.checked)}
             />
             <div className="flex items-center gap-2 px-1">
-              <span className="text-sm font-bold text-text-2">Indent:</span>
+              <label htmlFor="sql-indent-select" className="text-sm font-bold text-text-2">Indent:</label>
               <select
+                id="sql-indent-select"
                 value={indentSpaces}
                 onChange={(e) => setIndentSpaces(Number(e.target.value))}
                 className="w-[120px] px-4 py-3 bg-bg border border-divider rounded-input outline-none transition-all min-h-12 text-text-primary text-body focus:ring-4 focus:ring-inset focus:ring-primary/10 focus:border-primary"

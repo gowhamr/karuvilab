@@ -170,7 +170,8 @@ export default function HtmlViewerClient() {
     const cssLinks = safeCdns.filter(url => url.endsWith(".css")).map(url => `<link rel="stylesheet" href="${escapeAttr(url)}">`).join("\n");
     const jsLinks = safeCdns.filter(url => !url.endsWith(".css")).map(url => `<script src="${escapeAttr(url)}"></script>`).join("\n");
     const sanitizedHtml = sanitizeHtml(html);
-    const sanitizedCss = sanitizeHtml(css); 
+    const safeCss = css.replace(/<\/style/gi, '<\\/style');
+    const safeJs = js.replace(/<\/script/gi, '<\\/script');
 
     return `
       <!DOCTYPE html>
@@ -179,7 +180,7 @@ export default function HtmlViewerClient() {
           <meta charset="UTF-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
           ${cssLinks}
-          <style>${sanitizedCss}</style>
+          <style>${safeCss}</style>
           <script>
             const originalLog = console.log;
             const originalError = console.error;
@@ -198,7 +199,7 @@ export default function HtmlViewerClient() {
         <body>
           ${sanitizedHtml}
           ${jsLinks}
-          <script>${js}</script>
+          <script>${safeJs}</script>
         </body>
       </html>
     `;
@@ -243,14 +244,26 @@ export default function HtmlViewerClient() {
     a.href = url;
     a.download = "karuvilab-project.html";
     a.click();
-    revokeUrl(url);
+    setTimeout(() => revokeUrl(url), 1000);
   };
 
   const addCdn = () => {
-    if (newCdn && !cdns.includes(newCdn)) {
-      setCdns([...cdns, newCdn]);
-      setNewCdn("");
+    const trimmed = newCdn.trim();
+    if (!trimmed) return;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== "https:") {
+        toast("Only https:// CDN URLs are allowed in the sandbox.", "error");
+        return;
+      }
+    } catch {
+      toast("Enter a valid https:// CDN URL.", "error");
+      return;
     }
+    if (!cdns.includes(trimmed)) {
+      setCdns([...cdns, trimmed]);
+    }
+    setNewCdn("");
   };
 
   const removeCdn = (url: string) => {
@@ -278,20 +291,23 @@ export default function HtmlViewerClient() {
 
   return (
     <div className={cn(
-      "relative flex flex-col lg:flex-row h-tool-viewport min-h-full border border-border dark:border-white/5 rounded-3xl overflow-hidden bg-surface dark:bg-black/20 premium-card-shadow transition-all duration-500",
-      isFullscreen && "fixed inset-0 z-dropdown h-screen w-screen rounded-none m-0"
+      "relative flex flex-col lg:flex-row h-tool-viewport min-h-full border border-border dark:border-white/5 rounded-3xl overflow-hidden bg-surface dark:bg-black/20 premium-card-shadow transition-colors duration-300",
+      isFullscreen && "fixed inset-0 z-modal h-screen w-screen rounded-none m-0"
     )}>
       <div className="flex-1 flex flex-col min-w-0 border-r border-border dark:border-white/5">
         <div className="h-14 flex items-center justify-between px-4 bg-bg dark:bg-white/5 border-b border-border dark:border-white/5">
-          <div className="flex gap-1">
+          <div className="flex gap-1" role="tablist" aria-label="Code panes">
             {(["html", "css", "js"] as Tab[]).map(t => (
               <button
                 key={t}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === t}
                 onClick={() => setActiveTab(t)}
                 aria-label={`Switch to ${t.toUpperCase()} editor`}
                 className={cn(
-                  "px-4 py-2 rounded-xl text-tiny font-bold uppercase tracking-widest-sm transition-all",
-                  activeTab === t ? "bg-blue text-white neon-glow" : "text-text-4 hover:bg-blue/5 hover:text-blue"
+                  "min-h-11 px-4 py-2 rounded-xl text-tiny font-bold uppercase tracking-widest-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
+                  activeTab === t ? "bg-primary text-primary-foreground neon-glow" : "text-text-4 hover:bg-primary/5 hover:text-primary"
                 )}
               >
                 {t}
@@ -299,19 +315,19 @@ export default function HtmlViewerClient() {
             ))}
           </div>
           <div className="flex items-center gap-2">
-            <DropZone onFilesSelected={handleFiles} accept=".html,.css,.js" title="Import" description="" className="p-1 border-none bg-transparent hover:bg-blue/5 rounded-lg" icon={<Upload className="w-4 h-4 text-text-4" />} />
-            <button onClick={handleCopyCode} aria-label="Copy code" className="p-2 text-text-4 hover:bg-blue/5 hover:text-blue rounded-lg transition-colors" title="Copy Code">
-              {codeCopied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+            <DropZone onFilesSelected={handleFiles} accept=".html,.css,.js" title="Import" description="" className="p-1 border-none bg-transparent hover:bg-primary/5 rounded-lg" icon={<Upload className="w-4 h-4 text-text-4" aria-hidden="true" />} />
+            <button type="button" onClick={handleCopyCode} aria-label="Copy code" className="min-h-11 min-w-11 inline-flex items-center justify-center p-2 text-text-4 hover:bg-primary/5 hover:text-primary rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus" title="Copy Code">
+              {codeCopied ? <Check className="w-4 h-4 text-success" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}
             </button>
-            <button onClick={handleClear} aria-label="Clear code" className="p-2 text-text-4 hover:bg-blue/5 hover:text-red-500 rounded-lg transition-colors" title="Clear Editor">
-              <Trash2 className="w-4 h-4" />
+            <button type="button" onClick={handleClear} aria-label="Clear code" className="min-h-11 min-w-11 inline-flex items-center justify-center p-2 text-text-4 hover:bg-primary/5 hover:text-error rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus" title="Clear Editor">
+              <Trash2 className="w-4 h-4" aria-hidden="true" />
             </button>
             <div className="w-px h-4 bg-border mx-1" />
-            <button onClick={() => setIsCdnOpen(!isCdnOpen)} aria-label="Open libraries" className={cn("p-2 rounded-lg transition-colors", isCdnOpen ? "text-blue bg-blue/10" : "text-text-4 hover:bg-blue/5 hover:text-blue")} title="External Libraries">
-              <Plus className="w-4 h-4" />
+            <button type="button" onClick={() => setIsCdnOpen(!isCdnOpen)} aria-label="Open libraries" aria-expanded={isCdnOpen} className={cn("min-h-11 min-w-11 inline-flex items-center justify-center p-2 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus", isCdnOpen ? "text-primary bg-primary/10" : "text-text-4 hover:bg-primary/5 hover:text-primary")} title="External Libraries">
+              <Plus className="w-4 h-4" aria-hidden="true" />
             </button>
-            <button onClick={handleShare} aria-label="Share project" className="p-2 text-text-4 hover:bg-blue/5 hover:text-blue rounded-lg transition-colors" title="Copy Share Link">
-              {copied ? <Check className="w-4 h-4 text-green-500" /> : <Share2 className="w-4 h-4" />}
+            <button type="button" onClick={handleShare} aria-label="Share project" className="min-h-11 min-w-11 inline-flex items-center justify-center p-2 text-text-4 hover:bg-primary/5 hover:text-primary rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus" title="Copy Share Link">
+              {copied ? <Check className="w-4 h-4 text-success" aria-hidden="true" /> : <Share2 className="w-4 h-4" aria-hidden="true" />}
             </button>
           </div>
         </div>
@@ -353,24 +369,24 @@ export default function HtmlViewerClient() {
         <div className="h-14 flex items-center justify-between px-4 bg-bg dark:bg-white/5 border-b border-border dark:border-white/5 overflow-x-auto no-scrollbar">
             <SegmentedControl activeId={device} onChange={(id) => setDevice(id as Device)} options={[{ id: "desktop", label: "Desktop", icon: <Laptop size={14} /> }, { id: "tablet", label: "Tablet", icon: <Tablet size={14} /> }, { id: "mobile", label: "Mobile", icon: <Smartphone size={14} /> }, { id: "mobile-xs", label: "Mobile XS", icon: <Smartphone size={14} /> }]} />
           <div className="flex items-center gap-2">
-            <button onClick={handleDownload} aria-label="Download project" className="flex items-center gap-2 px-3 py-1.5 bg-surface border border-border rounded-lg text-tiny font-bold uppercase tracking-widest-sm text-text-4 hover:border-blue/30 hover:text-blue transition-all">
-              <Download className="w-3.5 h-3.5" />
+            <button type="button" onClick={handleDownload} aria-label="Download project" className="flex items-center gap-2 min-h-11 px-3 py-1.5 bg-surface border border-border rounded-lg text-tiny font-bold uppercase tracking-widest-sm text-text-4 hover:border-primary/30 hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus">
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Export</span>
             </button>
-            <button onClick={() => setIsFullscreen(!isFullscreen)} aria-label="Toggle fullscreen" className="p-2 text-text-4 hover:text-blue">
-              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            <button type="button" onClick={() => setIsFullscreen(!isFullscreen)} aria-label={isFullscreen ? "Exit fullscreen" : "Toggle fullscreen"} className="min-h-11 min-w-11 inline-flex items-center justify-center p-2 text-text-4 hover:text-primary rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus">
+              {isFullscreen ? <Minimize2 className="w-4 h-4" aria-hidden="true" /> : <Maximize2 className="w-4 h-4" aria-hidden="true" />}
             </button>
           </div>
         </div>
 
         <div className="flex-1 overflow-hidden p-4 md:p-8 flex items-center justify-center relative">
-            <div className="h-full bg-white rounded-xl shadow-2xl transition-all duration-500 overflow-hidden relative" style={{ width: DEVICE_SIZES[device] }}>
+            <div className="h-full bg-surface rounded-xl shadow-2xl overflow-hidden relative" style={{ width: DEVICE_SIZES[device] }}>
               <iframe ref={iframeRef} title="Sandbox Preview" className="w-full h-full border-none" sandbox="allow-scripts" />
             </div>
-            <button onClick={() => setIsConsoleOpen(!isConsoleOpen)} aria-label="Toggle console" className={cn("absolute bottom-6 right-6 p-3 rounded-2xl shadow-xl transition-all flex items-center gap-2", isConsoleOpen ? "bg-red-500 text-white" : "bg-surface border border-border text-text-2 hover:border-blue")}>
-              <Terminal className="w-4 h-4" />
-              <span className="text-tiny font-bold uppercase tracking-widest-sm">Console {logs.length > 0 && `(${logs.length})`}</span>
-              {isConsoleOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
+            <button type="button" onClick={() => setIsConsoleOpen(!isConsoleOpen)} aria-label="Toggle console" aria-expanded={isConsoleOpen} className={cn("absolute bottom-6 right-6 min-h-11 p-3 rounded-2xl shadow-xl transition-colors flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus", isConsoleOpen ? "bg-error text-white" : "bg-surface border border-border text-text-2 hover:border-primary")}>
+              <Terminal className="w-4 h-4" aria-hidden="true" />
+              <span className="text-tiny font-bold uppercase tracking-widest-sm tabular-nums">Console {logs.length > 0 && `(${logs.length})`}</span>
+              {isConsoleOpen ? <ChevronDown className="w-3 h-3" aria-hidden="true" /> : <ChevronUp className="w-3 h-3" aria-hidden="true" />}
             </button>
             <ConsoleDrawer isOpen={isConsoleOpen} logs={logs} onClear={() => setLogs([])} />
         </div>

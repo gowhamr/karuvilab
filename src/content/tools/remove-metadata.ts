@@ -2,72 +2,75 @@ import { ToolContent } from '../../registry/types';
 
 export const removeMetadata: ToolContent = {
   detailedDescription: `
-# KaruviLab Elite Learning Hub: Metadata Scrubbing & Anonymization
+<p>The <strong>Remove PDF Metadata</strong> tool inspects and strips document metadata properties from PDF files directly in your browser. Sensitive drafts often embed hidden authoring clues—your name, employer username, Adobe or Word software version, creation timestamps, and <strong>XMP (Extensible Metadata Platform)</strong> XML streams—inside the file header.</p>
 
-*(This guide focuses on the engineering mechanisms of securely wiping data. For an overview of what EXIF data is and the privacy threats it poses, refer to the **Edit Metadata** Learning Hub).*
+<p>Instead of uploading confidential PDFs to third-party servers, KaruviLab executes metadata removal inside a background Web Worker using <code>pdf-lib</code>. When scrubbing is triggered, the worker clears both the standard PDF <code>/Info</code> dictionary keys (<code>Title</code>, <code>Author</code>, <code>Subject</code>, <code>Keywords</code>, <code>Producer</code>, <code>Creator</code>, <code>CreationDate</code>, <code>ModDate</code>) and removes the catalog <code>/Metadata</code> XMP stream pointer, without re-adding a fresh modification timestamp.</p>
 
----
-
-## 1. Prerequisites: The Anatomy of a Scrub
-
-When you want to anonymize a photo before uploading it to a public forum, you must "Scrub" the metadata.
-
-**The Naive Approach (Lossy):**
-Some tools scrub a JPEG by loading it onto an HTML5 \`<canvas>\` and then re-exporting it as a new JPEG. 
-- *Pros:* It guarantees 100% of all hidden data (EXIF, XMP, IPTC) is destroyed because the canvas only cares about pixels.
-- *Cons:* Re-exporting a JPEG mathematically re-compresses the image. The photo loses visual quality (generation loss), and the file size changes unpredictably.
-
-**The Professional Approach (Lossless):**
-A professional scrubber performs Binary Header Manipulation. It reads the raw \`ArrayBuffer\` of the file, identifies the boundaries of the \`APP1\` (EXIF) and \`APP13\` (IPTC) blocks, and meticulously splices them out of the array without touching the \`Start of Scan (SOS)\` pixel data block.
-- *Result:* The image retains 100% of its original pixel quality, and the privacy risk is completely eliminated.
-
----
-
-## 2. The Danger of "Thumbnail" Leaks
-
-A major vulnerability in metadata is the **EXIF Thumbnail**.
-
-Digital cameras often embed a tiny, low-resolution version of the photo *inside* the EXIF data so the camera screen can display it instantly without decoding the massive 20MB RAW image.
-
-**The Disaster:** If a user edits a photo to crop out their face, but the software fails to update or delete the embedded EXIF thumbnail, the hidden thumbnail will still contain the original, uncropped photo! Hackers routinely extract EXIF thumbnails to see what the image looked like *before* it was cropped or censored. 
-
-When you use KaruviLab's Remove Metadata tool, the entire EXIF block—including the hidden thumbnail—is securely wiped.
-
----
-
-## 3. Threat Model: Steganography vs Metadata
-
-| Threat | Defended By | Explanation |
-|--------|-------------|-------------|
-| **GPS Tracking / Doxxing** | ✅ Metadata Scrub | Wiping the APP1 EXIF block permanently removes the latitude and longitude coordinates. |
-| **Steganography** | ❌ None | Steganography is the art of hiding data *inside* the actual pixel colors (e.g., slightly altering the red value of every 10th pixel to spell a secret message). Scrubbing metadata does absolutely nothing to stop Steganography, because the secret is embedded in the image itself, not the header. |
-
----
-
-## 4. Production Workflows
-
-- **Journalism / Whistleblowing:** SecureDrop systems used by investigative journalists automatically run rigorous metadata scrubbing on every leaked document and photo submitted to them. If they didn't, the EXIF data could expose the whistleblowers' identities to the government.
-- **Enterprise Security:** Law firms use automated scrubbing pipelines on PDF and Word documents to ensure hidden tracked changes, author names, and internal server paths are permanently deleted before sending the files to opposing counsel.
-
+<h3>What Metadata Removal Covers</h3>
+<ul>
+  <li><strong>Info Dictionary Keys:</strong> Removes visible property strings and creation/modification date entries.</li>
+  <li><strong>XMP Stream Pointer:</strong> Deletes the catalog <code>/Metadata</code> reference so bloated XML edit histories are detached cleanly.</li>
+  <li><strong>Visual Content Preserved:</strong> Vector text, fonts, and page layouts remain crisp without rasterization.</li>
+</ul>
 `,
   howTo: [
-    "**Step 1:** Select the image or document you wish to anonymize.",
-    "**Step 2:** The tool instantly performs a local, lossless binary scan of the file headers.",
-    "**Step 3:** Click 'Scrub Data'. The engine will splice out the APP1, EXIF, and XMP blocks.",
-    "**Step 4:** Download your mathematically anonymized file, safe for public sharing."
+    "Upload a PDF file to load its existing Info dictionary fields (Title, Author, Subject, Keywords, Producer, Creator).",
+    "Review the displayed metadata properties found inside the PDF header.",
+    "Click Remove All Metadata to clear the Info keys, dates, and catalog XMP metadata stream in a background worker.",
+    "Download your cleaned PDF file immediately without touching any external server.",
+  ],
+  examples: [
+    {
+      label: "Anonymize Peer Review Drafts",
+      input: "ResearchPaper.pdf containing Author: J. Doe and Creator: Microsoft Word 365",
+      output: "Cleaned PDF with Title, Author, Producer, Creator, timestamps, and XMP detached",
+      description: "Prevents double-blind reviewers from reading author usernames from document properties.",
+    },
+    {
+      label: "Strip Hidden XMP When Standard Fields Look Blank",
+      input: "Exported PDF showing blank Title/Author in Acrobat Info but containing XML history",
+      output: "Exported PDF with /Metadata catalog pointer removed",
+      description: "Clears hidden XML payloads even when standard Info strings appear empty.",
+    },
+    {
+      label: "Pre-Publication Compliance Check",
+      input: "Press release PDF created internally by staging CMS",
+      output: "Clean public PDF ready for distribution without internal producer banners",
+      description: "Removes internal toolchain strings before external publication.",
+    },
   ],
   faq: [
     {
-      question: "Are my files uploaded?",
-      answer: "No. For maximum privacy, KaruviLab executes the binary scrubbing algorithms 100% offline in your local browser."
+      question: "Are my PDF files uploaded anywhere during metadata removal?",
+      answer: "No. File parsing and metadata scrubbing run 100% locally inside a browser Web Worker.",
     },
     {
-      question: "Why did the file size shrink slightly?",
-      answer: "Metadata, especially embedded thumbnails and extensive camera profiles, can take up 50KB to 100KB of space. When wiped, the file size shrinks accordingly."
-    }
+      question: "Does Remove PDF Metadata modify visible page text or watermarks?",
+      answer: "No. It strips header Info fields, timestamps, and XMP metadata pointers while preserving rendered page content.",
+    },
+    {
+      question: "Does this tool work on JPEG/PNG photos or PDFs?",
+      answer: "This tool is built specifically for PDF documents. Use image metadata utilities for JPEG EXIF cleaning.",
+    },
+    {
+      question: "Why does the exported PDF omit a new Modification Date?",
+      answer: "In removal mode, the worker avoids stamping a fresh ModDate and deletes existing CreationDate and ModDate keys for cleaner anonymization.",
+    },
+    {
+      question: "Can I edit metadata values instead of erasing everything?",
+      answer: "Yes. Open Edit Metadata to inspect and overwrite Title, Author, Subject, or Keywords manually.",
+    },
   ],
-  useCases: [],
-  examples: [],
-  commonErrors: [],
-  alternatives: ["Edit Metadata"]
+  useCases: [
+    "Preparing anonymous manuscripts for blind peer review or legal disclosures.",
+    "Removing internal software producer names and edit timestamps before public release.",
+    "Auditing PDF document headers offline before uploading to external repositories.",
+  ],
+  commonErrors: [
+    {
+      error: "Encrypted PDF Cannot Be Modified",
+      fix: "Decrypt password-protected PDFs using Lock / Unlock PDF before stripping metadata.",
+    },
+  ],
+  alternatives: ["Edit Metadata", "Lock / Unlock PDF", "Watermark PDF"],
 };

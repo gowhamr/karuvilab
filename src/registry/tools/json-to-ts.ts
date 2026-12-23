@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const jsonToTs: ToolEntry = {
   id: "json-to-ts",
   name: "JSON to TypeScript",
-  desc: "Generate TypeScript interfaces from JSON",
+  desc: "Generate clean TypeScript interfaces from raw JSON objects and nested arrays locally in your browser with zero data uploaded to any server.",
   href: "/developer-tools/json-to-ts/",
   category: "developer",
   "subCategory": "Converters",

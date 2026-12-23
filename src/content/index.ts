@@ -28,6 +28,7 @@ import { compressPdf } from './tools/compress-pdf';
 import { mergePdf } from './tools/merge-pdf';
 import { splitPdf } from './tools/split-pdf';
 import { imageToPdf } from './tools/image-to-pdf';
+import { documentScanner } from './tools/document-scanner';
 import { mutualFundReturns } from './tools/mutual-fund-returns';
 import { lumpsumCalculator } from './tools/lumpsum-calculator';
 import { ppfCalculator } from './tools/ppf-calculator';
@@ -111,6 +112,7 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
   "merge-pdf": mergePdf,
   "split-pdf": splitPdf,
   "image-to-pdf": imageToPdf,
+  "document-scanner": documentScanner,
   "mutual-fund-returns": mutualFundReturns,
   "lumpsum-calculator": lumpsumCalculator,
   "ppf-calculator": ppfCalculator,

@@ -34,9 +34,9 @@ export default function Page() {
           <p className="mt-2">It looks at the exact coordinates of every single character on the page and guesses which ones are close enough together horizontally to form a "word." It then looks at the vertical spacing between words to guess what constitutes a "line," and finally groups lines to form a "paragraph." This reverse-engineering is why PDF-to-Word conversions are rarely 100% perfect, especially with complex multi-column layouts.</p>
         </LearningSection>
 
-        <LearningSection type="api" title="Scanned Documents & OCR">
-          <p>If you scan a piece of physical paper, the resulting PDF does not contain text characters at all. It only contains a single large photograph (an <code>Image XObject</code>) of the paper.</p>
-          <p className="mt-2">Because this tool runs entirely offline in your browser for absolute privacy, it does not include a heavy <strong>Optical Character Recognition (OCR)</strong> machine learning engine. Therefore, if you convert a scanned PDF, the resulting Word document will simply contain that single large image, rather than editable text.</p>
+        <LearningSection type="api" title="Scanned Documents &amp; OCR">
+          <p>If you scan a piece of physical paper, the resulting PDF often contains no selectable text layer at all—only an embedded bitmap image (an <code>Image XObject</code>) of the paper.</p>
+          <p className="mt-2">Because this tool runs offline in your browser without an Optical Character Recognition (OCR) model, it extracts embedded Unicode text streams only. When a scanned PDF contains zero text characters, the extractor warns you cleanly rather than outputting an empty document.</p>
         </LearningSection>
 
         <LearningSection type="general" title="Check Your Knowledge" fullWidth>
@@ -54,15 +54,15 @@ export default function Page() {
                 explanation: "PDFs are a finalized visual layout format. Reconstructing logical flow (paragraphs) requires guessing based on character coordinates."
               },
               {
-                question: "What happens if you use this offline tool to convert a PDF that was created by a physical paper scanner?",
+                question: "What happens if you upload a scanned PDF that contains no embedded text layer?",
                 options: [
-                  "It will perfectly transcribe the text.",
-                  "It will fail and crash.",
-                  "The Word document will contain a single large image of the scanned page, because this tool does not use OCR.",
-                  "It will convert the image into a spreadsheet."
+                  "It automatically runs cloud OCR.",
+                  "It silently crashes the browser tab.",
+                  "Since this offline tool reads embedded text streams without OCR, it detects zero extractable text and warns you instead of generating a blank .docx file.",
+                  "It turns the PDF into a spreadsheet."
                 ],
                 correctIndex: 2,
-                explanation: "Scanned PDFs contain photographs, not text characters. Extracting text from photographs requires Optical Character Recognition (OCR)."
+                explanation: "Scanned image-only PDFs contain bitmaps rather than selectable text objects. Reading text from raw scans requires an OCR pass first."
               }
             ]}
           />

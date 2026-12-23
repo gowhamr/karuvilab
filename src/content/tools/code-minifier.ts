@@ -4,11 +4,10 @@ export const codeMinifier: ToolContent = {
   detailedDescription:
     "Minify CSS, JavaScript, and HTML to reduce file sizes for faster web page loading. The tool strips comments, whitespace, and unnecessary characters while preserving functionality. All minification happens client-side — your source code is never sent to a server.",
   howTo: [
-    "Select the language tab: CSS, JavaScript, or HTML.",
-    "Paste your source code into the input editor.",
-    "Click 'Minify' to generate the compressed output.",
-    "View the size reduction percentage shown below the output.",
-    "Copy or download the minified code.",
+    "Choose 'File Upload' to process multiple files in a batch or 'Text Input' to minify pasted snippets.",
+    "Select the target language tab: CSS, JS, or HTML.",
+    "Drop files into the upload zone and click Process, or paste code directly into the input editor.",
+    "Copy the minified snippet or download individual files and ZIP archives.",
   ],
   faq: [
     {

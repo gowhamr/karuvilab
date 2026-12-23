@@ -1,11 +1,5 @@
-import type { Metadata } from "next";
+import type { ReactNode } from 'react';
 
-export const metadata: Metadata = {
-  title: "Rotate PDF | KV",
-  description: "Rotate individual pages or all pages in a PDF by 90°, 180°, or 270°.",
-  keywords: ["rotate pdf", "pdf rotate", "flip pdf", "pdf orientation", "rotate pdf pages"],
-};
-
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default function RotatePdfLayout({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }

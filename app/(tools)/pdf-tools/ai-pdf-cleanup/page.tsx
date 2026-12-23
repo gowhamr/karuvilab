@@ -12,8 +12,8 @@ export const metadata: Metadata = generateToolMetadata(toolId);
 export default function Page() {
   return (
     <ToolShell
-      title="AI PDF Cleanup & Document Intelligence"
-      description="Clean, deskew, denoise, and make scanned PDF documents searchable using in-browser computer vision"
+      title="AI Document Intelligence & PDF Cleanup"
+      description="Clean up and enhance scanned document images in your browser with text contrast boosting, before/after preview, and private offline PNG export."
       category={cat}
       toolId={toolId}
     >

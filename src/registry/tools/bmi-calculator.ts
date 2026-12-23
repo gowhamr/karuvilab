@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const bmiCalculator: ToolEntry = {
   "id": "bmi-calculator",
   "name": "Bmi Calculator",
-  "desc": "Calculate your Body Mass Index (BMI), BMI Prime, Ponderal Index, and healthy weight category",
+  "desc": "Calculate Body Mass Index (BMI), BMI Prime, Ponderal Index, and healthy weight range in metric or imperial units with WHO and Asian cutoffs—runs offline.",
   "href": "/calculators/bmi-calculator/",
   "category": "calculators",
   "subCategory": "Health & Fitness",

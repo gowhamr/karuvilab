@@ -3,22 +3,26 @@ import { ToolEntry } from '../types';
 export const notes: ToolEntry = {
   "id": "notes",
   "name": "Notes",
-  "desc": "Write and save markdown notes locally in your browser.",
+  "desc": "Write private Markdown notes, checklists, sketches, and AES-GCM encrypted notes offline in IndexedDB with ZIP and JSON export.",
   "href": "/productivity/notes/",
   "category": "productivity",
-  "icon": null,
-  "color": null,
-  "featured": false,
-  "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "notes",
+    "markdown notes",
+    "encrypted notes",
+    "checklist",
+    "ocr",
+    "offline notes",
     "productivity"
   ],
-  "input": null,
-  "output": null,
-  "related": [],
-  "subCategory": null,
+  "input": "text",
+  "output": "text",
+  "related": [
+    "calendar",
+    "task-reminder",
+    "text-utility",
+    "word-counter"
+  ],
   "requiresNetwork": false
 };

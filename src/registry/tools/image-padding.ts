@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const imagePadding: ToolEntry = {
   "id": "image-padding",
   "name": "Image Padding",
-  "desc": "Add uniform or per-side padding around your images",
+  "desc": "Add uniform or custom per-side padding around PNG, JPEG, and WebP images with background color controls locally in your browser.",
   "href": "/image-tools/image-padding/",
   "category": "image",
   "input": "image",
@@ -15,5 +15,12 @@ export const imagePadding: ToolEntry = {
     "space",
     "border",
     "whitespace"
-  ]
+  ],
+  "related": [
+    "image-resizer",
+    "image-crop",
+    "image-flip",
+    "image-converter"
+  ],
+  "status": "stable"
 };

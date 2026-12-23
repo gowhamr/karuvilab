@@ -92,6 +92,24 @@ const nextConfig = {
             { key: "Cross-Origin-Embedder-Policy", value: "unsafe-none" },
           ],
         },
+        {
+          source: "/pdf-tools/document-scanner/:path*",
+          headers: [
+            { key: "Permissions-Policy", value: "camera=(self), geolocation=(), browsing-topics=()" },
+          ],
+        },
+        {
+          source: "/utilities/barcode-scanner/:path*",
+          headers: [
+            { key: "Permissions-Policy", value: "camera=(self), geolocation=(), browsing-topics=()" },
+          ],
+        },
+        {
+          source: "/utilities/mic-camera-tester/:path*",
+          headers: [
+            { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(), browsing-topics=()" },
+          ],
+        },
       ];
     }
   }),

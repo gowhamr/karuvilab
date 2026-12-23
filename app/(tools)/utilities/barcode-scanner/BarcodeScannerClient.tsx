@@ -13,6 +13,40 @@ import { useToast } from "@/components/ui/Toast";
 
 // ─── Feature detection ──────────────────────────────────────────────────────
 
+interface BarcodeDetectorInstance {
+  detect: (source: ImageBitmapSource) => Promise<Array<{ rawValue: string; format?: string }>>;
+}
+
+interface BarcodeDetectorConstructor {
+  new (): BarcodeDetectorInstance;
+}
+
+interface WindowWithBarcode {
+  BarcodeDetector?: BarcodeDetectorConstructor;
+  scheduler?: { yield?: () => Promise<void> };
+  webkitAudioContext?: typeof AudioContext;
+}
+
+let detectorInstance: BarcodeDetectorInstance | null = null;
+function getBarcodeDetector(): BarcodeDetectorInstance | null {
+  if (typeof window === "undefined") return null;
+  const Ctor = (window as unknown as WindowWithBarcode).BarcodeDetector;
+  if (!Ctor) return null;
+  if (!detectorInstance) {
+    detectorInstance = new Ctor();
+  }
+  return detectorInstance;
+}
+
+async function yieldToMain(): Promise<void> {
+  const win = typeof window !== "undefined" ? (window as unknown as WindowWithBarcode) : undefined;
+  if (win?.scheduler && typeof win.scheduler.yield === "function") {
+    await win.scheduler.yield();
+  } else {
+    await new Promise<void>(r => setTimeout(r, 0));
+  }
+}
+
 function isBarcodeDetectorSupported(): boolean {
   return typeof window !== "undefined" && "BarcodeDetector" in window;
 }
@@ -91,9 +125,9 @@ export default function BarcodeScannerClient() {
       if (nativeSupported) {
         // ── Native BarcodeDetector path ────────────────────────────────
         try {
-          const detector = new (window as any).BarcodeDetector();
-          const barcodes = await detector.detect(videoRef.current);
-          if (barcodes.length > 0 && active) {
+          const detector = getBarcodeDetector();
+          const barcodes = detector ? await detector.detect(videoRef.current) : [];
+          if (barcodes.length > 0 && active && barcodes[0]) {
             setResult(barcodes[0].rawValue);
             setFormat(barcodes[0].format ?? "barcode");
             beep();
@@ -120,11 +154,7 @@ export default function BarcodeScannerClient() {
         setUsingFallback(true);
         const imageData = getVideoFrameImageData(videoRef.current, canvasRef.current);
         if (imageData) {
-          if ('scheduler' in window && 'yield' in (window as any).scheduler) {
-            await (window as any).scheduler.yield();
-          } else {
-            await new Promise(r => setTimeout(r, 0));
-          }
+          await yieldToMain();
           const code = jsqr(imageData.data, imageData.width, imageData.height);
           if (code && active) {
             setResult(code.data);
@@ -169,6 +199,15 @@ export default function BarcodeScannerClient() {
     };
   }, [mode, scanTrigger, toast]);
 
+  useEffect(() => {
+    return () => {
+      if (globalAudioCtx && globalAudioCtx.state !== "closed") {
+        globalAudioCtx.close().catch(() => {});
+        globalAudioCtx = null;
+      }
+    };
+  }, []);
+
   const handleImageUpload = useCallback(async (files: FileList | File[]) => {
     const file = files[0];
     if (!file) return;
@@ -176,76 +215,81 @@ export default function BarcodeScannerClient() {
     setError(null);
     const img = new Image();
     const url = createUrl(file);
-    img.src = url;
-    await new Promise<void>(r => { img.onload = () => r(); });
+    try {
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error("Could not decode the uploaded image file."));
+        img.src = url;
+      });
 
-    if (isBarcodeDetectorSupported()) {
-      // ── Native path ────────────────────────────────────────────────
-      try {
-        const detector = new (window as any).BarcodeDetector();
-        const barcodes = await detector.detect(img);
-        if (barcodes.length > 0) {
-          setResult(barcodes[0].rawValue);
-          setFormat(barcodes[0].format ?? "barcode");
-          toast("Barcode found in image!", "success");
-        } else {
-          setError("No barcode found in this image.");
-          toast("No barcode found.", "error");
+      if (isBarcodeDetectorSupported()) {
+        // ── Native path ────────────────────────────────────────────────
+        try {
+          const detector = getBarcodeDetector();
+          const barcodes = detector ? await detector.detect(img) : [];
+          if (barcodes.length > 0 && barcodes[0]) {
+            setResult(barcodes[0].rawValue);
+            setFormat(barcodes[0].format ?? "barcode");
+            toast("Barcode found in image!", "success");
+          } else {
+            setError("No barcode found in this image.");
+            toast("No barcode found.", "error");
+          }
+        } catch {
+          setError("Error analyzing image.");
+          toast("Failed to analyze image.", "error");
         }
-      } catch {
-        setError("Error analyzing image.");
-        toast("Failed to analyze image.", "error");
-      }
-    } else {
-      // ── jsQR fallback path ─────────────────────────────────────────
-      setUsingFallback(true);
-      const jsqr = await loadJsQR();
-      if (!jsqr) {
-        setFallbackUnavailable(true);
-        setError(
-          "QR scanning is not supported in this browser and the fallback library (jsqr) is not available. " +
-          "Try Chrome or Edge for full barcode support."
-        );
-        revokeUrl(url);
-        return;
-      }
+      } else {
+        // ── jsQR fallback path ─────────────────────────────────────────
+        setUsingFallback(true);
+        const jsqr = await loadJsQR();
+        if (!jsqr) {
+          setFallbackUnavailable(true);
+          setError(
+            "QR scanning is not supported in this browser and the fallback library (jsqr) is not available. " +
+            "Try Chrome or Edge for full barcode support."
+          );
+          return;
+        }
 
-      // Draw image onto canvas to extract pixel data
-      const canvas = document.createElement("canvas");
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        ctx.drawImage(img, 0, 0);
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        if ('scheduler' in window && 'yield' in (window as any).scheduler) {
-          await (window as any).scheduler.yield();
-        } else {
-          await new Promise(r => setTimeout(r, 0));
-        }
-        const code = jsqr(imageData.data, imageData.width, imageData.height);
-        if (code) {
-          setResult(code.data);
-          setFormat("qr_code (jsqr fallback)");
-          toast("QR Code found!", "success");
-        } else {
-          setError("No QR code found in this image. Note: fallback mode only detects QR codes, not other barcode formats.");
-          toast("No QR code found.", "error");
+        // Draw image onto canvas to extract pixel data
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0);
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          await yieldToMain();
+          const code = jsqr(imageData.data, imageData.width, imageData.height);
+          if (code) {
+            setResult(code.data);
+            setFormat("qr_code (jsqr fallback)");
+            toast("QR Code found!", "success");
+          } else {
+            setError("No QR code found in this image. Note: fallback mode only detects QR codes, not other barcode formats.");
+            toast("No QR code found.", "error");
+          }
         }
       }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Could not load the uploaded image.";
+      setError(msg);
+      toast(msg, "error");
+    } finally {
+      revokeUrl(url);
     }
-    revokeUrl(url);
   }, [createUrl, revokeUrl, toast]);
 
   return (
     <div className="space-y-8">
       {/* Browser compatibility notice */}
       {usingFallback && !fallbackUnavailable && (
-        <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-start gap-3" role="alert">
-          <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+        <div className="p-4 bg-warning/10 border border-warning/30 rounded-2xl flex items-start gap-3" role="alert">
+          <AlertCircle className="w-5 h-5 text-warning shrink-0 mt-0.5" aria-hidden="true" />
           <div className="text-sm">
-            <p className="font-bold text-amber-600 dark:text-amber-400">Fallback mode — QR codes only</p>
-            <p className="text-amber-600 dark:text-amber-400/80 mt-0.5">
+            <p className="font-bold text-text">Fallback mode — QR codes only</p>
+            <p className="text-text-3 mt-0.5">
               Your browser doesn&apos;t support the native Barcode Detection API (Firefox/Safari/iOS). 
               A JS fallback is active and can detect <strong>QR codes</strong> only. 
               For full barcode format support (EAN, Code128, etc.), use Chrome or Edge on desktop.
@@ -358,8 +402,10 @@ export default function BarcodeScannerClient() {
 let globalAudioCtx: AudioContext | null = null;
 function beep() {
   try {
-    if (!globalAudioCtx) {
-      globalAudioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    if (!globalAudioCtx || globalAudioCtx.state === 'closed') {
+      const AudioCtxCtor = window.AudioContext || (window as unknown as WindowWithBarcode).webkitAudioContext;
+      if (!AudioCtxCtor) return;
+      globalAudioCtx = new AudioCtxCtor();
     }
     const ctx = globalAudioCtx;
     if (ctx.state === 'suspended') ctx.resume();

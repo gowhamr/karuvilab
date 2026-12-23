@@ -32,7 +32,7 @@ export default function YamlValidatorPage() {
         <LearningSection type="failures" title="The Norway Problem">
           <p>In the older YAML 1.1 specification, the standard defined a massive set of boolean aliases. Along with <code>true</code> and <code>false</code>, words like <code>yes</code>, <code>no</code>, <code>on</code>, and <code>off</code> were also evaluated as booleans.</p>
           <p className="mt-2">This led to the infamous "Norway Problem" in software engineering. If a developer wrote a list of ISO country codes for a configuration file:</p>
-          <pre className="my-2 bg-kv-surface-2 p-3 rounded-md overflow-x-auto text-sm text-kv-text font-mono border border-kv-border">
+          <pre className="my-2 bg-elevated p-3 rounded-md overflow-x-auto text-sm text-text font-mono border border-border">
 {`countries:
   - GB
   - FR

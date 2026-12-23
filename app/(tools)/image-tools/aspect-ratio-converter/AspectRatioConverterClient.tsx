@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   ASPECT_RATIO_PRESETS,
   OutputFormat,
@@ -23,10 +23,8 @@ import {
   Check,
   Loader2,
   CircleAlert as AlertCircle,
-  Sparkles,
   Ratio,
   ImageIcon,
-  ArrowRight,
 } from "lucide-react";
 
 const PRESET_HINTS: Record<string, string> = {
@@ -84,6 +82,7 @@ export default function AspectRatioConverterClient() {
 
   const [isProcessing, setIsProcessing] = useAsyncSafeState(false);
   const [error, setError] = useState<string | null>(null);
+  const requestIdRef = useRef(0);
 
   // File Upload Handler
   const handleFileSelect = (files: FileList | File[]) => {
@@ -117,6 +116,7 @@ export default function AspectRatioConverterClient() {
   // Convert Aspect Ratio
   const processImage = useCallback(async () => {
     if (!originalImg || !file) return;
+    const reqId = ++requestIdRef.current;
 
     try {
       setIsProcessing(true);
@@ -131,6 +131,7 @@ export default function AspectRatioConverterClient() {
         format
       );
 
+      if (reqId !== requestIdRef.current) return;
       const url = createUrl(blob);
 
       const origW = originalImg.naturalWidth;
@@ -163,9 +164,13 @@ export default function AspectRatioConverterClient() {
       setResultBlob(blob);
       setResultUrl(prev => { if (prev) revokeUrl(prev); return url; });
     } catch (err) {
-      setError(formatError(err));
+      if (reqId === requestIdRef.current) {
+        setError(formatError(err));
+      }
     } finally {
-      setIsProcessing(false);
+      if (reqId === requestIdRef.current) {
+        setIsProcessing(false);
+      }
     }
   }, [originalImg, file, selectedPreset, mode, bgColor, format, createUrl, revokeUrl, setIsProcessing]);
 
@@ -217,11 +222,12 @@ export default function AspectRatioConverterClient() {
       {/* Error display */}
       {error && (
         <m.div
+          role="alert"
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-center gap-3 p-4 bg-red-500/10 border border-red-500/20 text-red-600 rounded-xl text-sm"
+          className="flex items-center gap-3 p-4 bg-error/10 border border-error/20 text-error rounded-xl text-sm"
         >
-          <AlertCircle className="w-5 h-5 shrink-0" />
+          <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </m.div>
       )}
@@ -249,11 +255,11 @@ export default function AspectRatioConverterClient() {
               {/* Presets Selection */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold uppercase tracking-widest text-text-3 flex items-center gap-2">
-                    <Ratio className="w-4 h-4 text-blue" />
+                  <span className="text-xs font-bold uppercase tracking-widest text-text-3 flex items-center gap-2">
+                    <Ratio className="w-4 h-4 text-blue" aria-hidden="true" />
                     Aspect Ratio Presets
-                  </label>
-                  <span className="text-xs font-semibold text-blue bg-blue/10 px-2.5 py-1 rounded-full">
+                  </span>
+                  <span className="text-xs font-semibold text-blue bg-blue/10 px-2.5 py-1 rounded-full tabular-nums">
                     {selectedPreset.label} ({selectedPreset.width}:{selectedPreset.height})
                   </span>
                 </div>
@@ -264,18 +270,19 @@ export default function AspectRatioConverterClient() {
                     const hint = PRESET_HINTS[preset.label];
                     return (
                       <button
+                        type="button"
                         key={preset.label}
                         onClick={() => setSelectedPreset(preset)}
-                        className={`flex flex-col items-center justify-center p-3 rounded-xl border text-left transition-all ${
+                        className={`flex flex-col items-center justify-center min-h-11 p-3 rounded-xl border text-left transition-all focus-visible:ring-2 focus-visible:ring-border-focus outline-none ${
                           isSelected
                             ? "bg-blue text-white border-blue shadow-sm ring-2 ring-blue/30"
                             : "bg-bg border-border text-text hover:border-blue/50"
                         }`}
                       >
-                        <span className="text-base font-bold">{preset.label}</span>
+                        <span className="text-base font-bold tabular-nums">{preset.label}</span>
                         {hint && (
                           <span
-                            className={`text-[10px] font-medium mt-0.5 truncate max-w-full ${
+                            className={`text-xs font-medium mt-0.5 truncate max-w-full ${
                               isSelected ? "text-white/80" : "text-text-muted"
                             }`}
                           >
@@ -292,15 +299,16 @@ export default function AspectRatioConverterClient() {
 
               {/* Mode Toggle */}
               <div className="space-y-4">
-                <label className="text-xs font-bold uppercase tracking-widest text-text-3 flex items-center gap-2">
-                  <Crop className="w-4 h-4 text-blue" />
+                <span className="text-xs font-bold uppercase tracking-widest text-text-3 flex items-center gap-2">
+                  <Crop className="w-4 h-4 text-blue" aria-hidden="true" />
                   Fitting Mode
-                </label>
+                </span>
 
                 <div className="grid grid-cols-2 gap-3">
                   <button
+                    type="button"
                     onClick={() => setMode("crop")}
-                    className={`flex items-start gap-3 p-4 rounded-xl border transition-all text-left ${
+                    className={`flex items-start gap-3 min-h-11 p-4 rounded-xl border transition-all text-left focus-visible:ring-2 focus-visible:ring-border-focus outline-none ${
                       mode === "crop"
                         ? "bg-blue/10 border-blue text-text ring-1 ring-blue"
                         : "bg-bg border-border text-text-3 hover:border-border/80"
@@ -311,7 +319,7 @@ export default function AspectRatioConverterClient() {
                         mode === "crop" ? "bg-blue text-white" : "bg-surface text-text-3"
                       }`}
                     >
-                      <Crop className="w-4 h-4" />
+                      <Crop className="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
                       <div className="font-bold text-sm text-text">Crop</div>
@@ -320,8 +328,9 @@ export default function AspectRatioConverterClient() {
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => setMode("pad")}
-                    className={`flex items-start gap-3 p-4 rounded-xl border transition-all text-left ${
+                    className={`flex items-start gap-3 min-h-11 p-4 rounded-xl border transition-all text-left focus-visible:ring-2 focus-visible:ring-border-focus outline-none ${
                       mode === "pad"
                         ? "bg-blue/10 border-blue text-text ring-1 ring-blue"
                         : "bg-bg border-border text-text-3 hover:border-border/80"
@@ -332,7 +341,7 @@ export default function AspectRatioConverterClient() {
                         mode === "pad" ? "bg-blue text-white" : "bg-surface text-text-3"
                       }`}
                     >
-                      <Maximize2 className="w-4 h-4" />
+                      <Maximize2 className="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
                       <div className="font-bold text-sm text-text">Pad</div>
@@ -347,16 +356,16 @@ export default function AspectRatioConverterClient() {
                   <div className="h-px bg-border w-full" />
                   {/* Background Color Picker (For Pad Mode) */}
                   <m.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="space-y-4 overflow-hidden"
+                    initial={{ opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    className="space-y-4"
                   >
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold uppercase tracking-widest text-text-3 flex items-center gap-2">
-                        <Palette className="w-4 h-4 text-blue" />
+                      <span className="text-xs font-bold uppercase tracking-widest text-text-3 flex items-center gap-2">
+                        <Palette className="w-4 h-4 text-blue" aria-hidden="true" />
                         Padding Background Color
-                      </label>
+                      </span>
                       <div className="flex items-center gap-2">
                         <div
                           className="w-5 h-5 rounded-full border border-border shadow-inner"
@@ -371,18 +380,21 @@ export default function AspectRatioConverterClient() {
                     <div className="flex flex-wrap items-center gap-2">
                       {COLOR_PRESETS.map((c) => (
                         <button
+                          type="button"
                           key={c.value}
                           onClick={() => setBgColor(c.value)}
                           title={c.label}
-                          className={`w-8 h-8 rounded-xl border transition-all flex items-center justify-center ${
+                          aria-label={`Select ${c.label} padding background`}
+                          className={`w-11 h-11 rounded-xl border transition-all flex items-center justify-center focus-visible:ring-2 focus-visible:ring-border-focus outline-none ${
                             bgColor.toLowerCase() === c.value.toLowerCase()
-                              ? "border-blue ring-2 ring-blue/30 scale-110"
+                              ? "border-blue ring-2 ring-blue/30 scale-105"
                               : "border-border hover:scale-105"
                           }`}
                           style={{ backgroundColor: c.value }}
                         >
                           {bgColor.toLowerCase() === c.value.toLowerCase() && (
                             <Check
+                              aria-hidden="true"
                               className={`w-4 h-4 ${
                                 c.value === "#ffffff" || c.value === "#e2e8f0" || c.value === "#f8fafc"
                                   ? "text-black"
@@ -398,10 +410,11 @@ export default function AspectRatioConverterClient() {
                           type="color"
                           value={bgColor.startsWith("#") ? bgColor : "#ffffff"}
                           onChange={(e) => setBgColor(e.target.value)}
-                          className="w-8 h-8 rounded-xl border border-border cursor-pointer opacity-0 absolute inset-0"
+                          aria-label="Custom padding background color"
+                          className="w-11 h-11 rounded-xl border border-border cursor-pointer opacity-0 absolute inset-0"
                         />
-                        <div className="w-8 h-8 rounded-xl border border-border bg-bg flex items-center justify-center text-text-3 hover:border-blue/50 pointer-events-none">
-                          <Palette className="w-4 h-4" />
+                        <div className="w-11 h-11 rounded-xl border border-border bg-bg flex items-center justify-center text-text-3 hover:border-blue/50 pointer-events-none">
+                          <Palette className="w-4 h-4" aria-hidden="true" />
                         </div>
                       </div>
                     </div>
@@ -413,17 +426,18 @@ export default function AspectRatioConverterClient() {
 
               {/* Output Format Selector */}
               <div className="space-y-4">
-                <label className="text-xs font-bold uppercase tracking-widest text-text-3 flex items-center gap-2">
-                  <FileType className="w-4 h-4 text-blue" />
+                <span className="text-xs font-bold uppercase tracking-widest text-text-3 flex items-center gap-2">
+                  <FileType className="w-4 h-4 text-blue" aria-hidden="true" />
                   Output Format
-                </label>
+                </span>
 
                 <div className="grid grid-cols-3 gap-3">
                   {FORMAT_OPTIONS.map((f) => (
                     <button
+                      type="button"
                       key={f.value}
                       onClick={() => setFormat(f.value)}
-                      className={`py-3 px-4 rounded-xl border font-bold text-sm transition-all ${
+                      className={`min-h-11 py-3 px-4 rounded-xl border font-bold text-sm transition-all focus-visible:ring-2 focus-visible:ring-border-focus outline-none ${
                         format === f.value
                           ? "bg-blue text-white border-blue shadow-sm"
                           : "bg-bg border-border text-text-3 hover:border-blue/50"
@@ -440,28 +454,30 @@ export default function AspectRatioConverterClient() {
               {/* Action Buttons */}
               <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
                 <button
+                  type="button"
                   onClick={handleDownload}
                   disabled={!resultUrl || isProcessing}
-                  className="w-full sm:flex-1 py-4 px-6 bg-blue text-white font-bold rounded-xl shadow-lg shadow-blue/20 hover:bg-blue/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all text-base"
+                  className="w-full sm:flex-1 min-h-11 py-4 px-6 bg-blue text-white font-bold rounded-xl shadow-lg shadow-blue/20 hover:bg-blue/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all text-base focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                 >
                   {isProcessing ? (
                     <>
-                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                       Processing...
                     </>
                   ) : (
                     <>
-                      <Download className="w-5 h-5" />
+                      <Download className="w-5 h-5" aria-hidden="true" />
                       Download Converted Image
                     </>
                   )}
                 </button>
 
                 <button
+                  type="button"
                   onClick={handleReset}
-                  className="w-full sm:w-auto py-4 px-6 bg-bg border border-border text-text-3 font-semibold rounded-xl hover:bg-surface hover:text-text flex items-center justify-center gap-2 transition-all text-base"
+                  className="w-full sm:w-auto min-h-11 py-4 px-6 bg-bg border border-border text-text-3 font-semibold rounded-xl hover:bg-surface hover:text-text flex items-center justify-center gap-2 transition-all text-base focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                 >
-                  <RotateCcw className="w-5 h-5" />
+                  <RotateCcw className="w-5 h-5" aria-hidden="true" />
                   Change Image
                 </button>
               </div>
@@ -484,7 +500,7 @@ export default function AspectRatioConverterClient() {
 
               {/* Dimension Comparison Banner */}
               {origDimensions && (
-                <div className="grid grid-cols-2 gap-3 p-3 bg-bg border border-border rounded-xl text-xs mt-4">
+                <div aria-live="polite" className="grid grid-cols-2 gap-3 p-3 bg-bg border border-border rounded-xl text-xs mt-4 tabular-nums">
                   <div>
                     <span className="text-text-muted font-medium block">Original Size</span>
                     <span className="font-bold text-text text-sm">

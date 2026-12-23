@@ -2,101 +2,76 @@ import { ToolContent } from '../../registry/types';
 
 export const editMetadata: ToolContent = {
   detailedDescription: `
-# KaruviLab Elite Learning Hub: Image Metadata & EXIF Forensics
+# KaruviLab Elite Learning Hub: PDF Metadata & Document Information Dictionary
 
-Welcome to the engineering guide to digital forensics. This handbook reveals the invisible data silently attached to every photograph you take, and how it is used for both utility and surveillance.
-
----
-
-## 1. Prerequisites: What is EXIF?
-
-When you take a photo with a smartphone, the resulting JPEG file is not just a grid of colored pixels. The camera embeds a hidden database of text into the file header. This is called **EXIF** (Exchangeable Image File Format).
-
-**What does it store?**
-- **Hardware:** Exact phone model (e.g., iPhone 15 Pro), lens type, serial number.
-- **Exposure:** Shutter speed, aperture, ISO, flash status.
-- **Location:** Exact GPS coordinates (Latitude, Longitude, Altitude) of where you were standing when you pressed the shutter.
-- **Timestamp:** The exact millisecond the photo was taken.
+Every PDF carries an internal **Document Information Dictionary** (the \`/Info\` dictionary) alongside optional XMP metadata streams. These hidden fields identify the document to operating systems, search engines, and PDF readers without changing any visible text on the pages.
 
 ---
 
-## 2. The Architecture: Inside the JPEG
+## 1. Standard PDF Metadata Fields
 
-A JPEG file is divided into Segments called "Markers".
-1. **SOI (Start of Image):** \`FF D8\`
-2. **APP0 (Application 0):** JFIF data (standard image header).
-3. **APP1 (Application 1):** The EXIF data block. This is where the secrets live.
-4. **SOS (Start of Scan):** The actual compressed pixel data.
-5. **EOI (End of Image):** \`FF D9\`
+This tool reads and updates the six core Document Information Dictionary fields supported by the PDF specification (ISO 32000-1):
 
-EXIF data is stored in **IFDs** (Image File Directories). 
-When you edit metadata using KaruviLab, the engine parses the APP1 hex block, locates the specific IFD Tag (e.g., Tag \`0x8825\` for GPS Info), and rewrites the byte values before saving the file.
-
----
-
-## 3. Threat Model & Privacy Disasters
-
-| Threat | Defended By | Explanation |
-|--------|-------------|-------------|
-| **Physical Stalking (Doxxing)** | 🚨 Vulnerable | If you post a photo of your new dog to an obscure forum, anyone can download the image, read the APP1 block, and extract the exact GPS coordinates of your living room. |
-| **Corporate Espionage** | 🚨 Vulnerable | A leaked photo of an unreleased prototype might contain EXIF data revealing the exact employee whose phone took the picture, including the date and office location. |
-| **Social Media Sanitization** | ✅ Platform Scrubbing | Major platforms like Facebook, Instagram, and Twitter automatically strip EXIF data when you upload a photo to protect your privacy. However, uploading to personal blogs, email, or obscure messaging boards often leaves the data intact. |
+- **Title (\`/Title\`):** The human-readable document title shown in browser tabs and PDF viewer title bars.
+- **Author (\`/Author\`):** The person or organization credited with writing the document.
+- **Subject (\`/Subject\`):** A short summary of the document's topic.
+- **Keywords (\`/Keywords\`):** Comma-separated search terms indexed by desktop search and document management systems.
+- **Creator (\`/Creator\`):** The originating application that created the source document (for example, LibreOffice Writer or LaTeX).
+- **Producer (\`/Producer\`):** The software library that converted or serialized the file into PDF format.
 
 ---
 
-## 4. Production Workflows
+## 2. Privacy & Forensics Considerations
 
-Why do we need EXIF if it's a privacy risk?
-- **Digital Asset Management (DAM):** Photographers dump 5,000 photos from a wedding into Lightroom. The software instantly organizes them chronologically and by camera lens using EXIF data.
-- **Police Forensics:** When law enforcement seizes a hard drive, they extract the EXIF serial numbers from illegal photos to prove a specific physical camera was used to take them.
-
----
-
-## 5. Browser Internals: Local Extraction
-
-Extracting EXIF data natively in JavaScript requires careful ArrayBuffer manipulation. 
-Instead of loading a massive 20MB RAW image entirely into RAM, the KaruviLab engine reads just the first 128KB of the file. It scans for the \`FF E1\` (APP1) marker, extracts the IFD tags using a DataView, and then stops reading. This makes metadata extraction instantaneous, even on massive files.
+| Risk | Explanation |
+|------|-------------|
+| **Unintended Author Leakage** | Exporting a PDF from an office suite often embeds your OS username, full name, or internal template name in \`/Author\` and \`/Creator\`. |
+| **Stale File Titles** | Renaming \`draft-v3.pdf\` to \`final-proposal.pdf\` does not change the internal \`/Title\`, so viewers may still display the old draft title in the window bar. |
+| **Local Browser Editing** | KaruviLab reads and rewrites the PDF dictionary inside a browser Web Worker—your confidential files are never uploaded to external servers. |
 
 ---
 
-## 6. Standards & References
-- **JEITA CP-3451:** The official EXIF specification standardizing the IFD tag numbers (e.g., Tag 271 = Equipment Make).
-- **IPTC & XMP:** Additional metadata standards embedded in modern files (often found in APP13) used by Adobe and news agencies to embed copyright and captions.
-
----
-
-## 7. Interactive Quiz
-
-**Beginner:**
-1. Does my phone record where a photo was taken? *(Answer: Yes, unless you specifically turn off Location Services for the camera app, it silently embeds your exact GPS coordinates into the image file).*
-
-**Intermediate:**
-2. If I crop a photo, does it delete the EXIF location? *(Answer: No! Cropping only modifies the pixels. The hidden text database in the file header remains perfectly intact).*
-
-**Advanced:**
-3. How do websites like Facebook protect you from EXIF doxxing? *(Answer: Their backend servers run an image processing pipeline (like ImageMagick) that automatically strips the APP1 EXIF block from the JPEG header before serving the image to the public).*
-
----
-
+## 3. Standards & References
+- **ISO 32000-1 (Section 14.3.3):** Document Information Dictionary — Defines \`Title\`, \`Author\`, \`Subject\`, \`Keywords\`, \`Creator\`, and \`Producer\`.
 `,
   howTo: [
-    "**Step 1:** Select an image (JPEG/TIFF) from your device.",
-    "**Step 2:** The tool instantly parses the APP1 marker locally in your browser and displays a table of all hidden EXIF tags.",
-    "**Step 3:** To alter the forensic trail, edit specific fields (like Author, Copyright, or Camera Model).",
-    "**Step 4:** Click Save to rewrite the binary header and download the modified file."
+    "**Step 1:** Drop or select a PDF document from your device.",
+    "**Step 2:** Review the existing Title, Author, Subject, Keywords, Creator, and Producer properties parsed locally.",
+    "**Step 3:** Edit or clear any fields as needed (enter Keywords as comma-separated terms).",
+    "**Step 4:** Click 'Update Metadata' to rewrite the PDF dictionary in a Web Worker and download the updated file."
   ],
   faq: [
     {
-      question: "Are my photos uploaded to analyze the data?",
-      answer: "No. KaruviLab parses the binary headers entirely in your local browser memory. Your sensitive GPS coordinates never leave your device."
+      question: "Are my PDFs uploaded to analyze or edit metadata?",
+      answer: "No. KaruviLab parses and updates the Document Information Dictionary locally inside your browser Web Worker with zero server uploads."
     },
     {
-      question: "Why does my PNG file have no EXIF data?",
-      answer: "While it is technically possible, the EXIF standard was originally designed for JPEG and TIFF files from digital cameras. PNGs are usually generated by computers (screenshots, UI graphics) and rarely contain EXIF blocks."
+      question: "Does editing the Title change text on the cover page?",
+      answer: "No. PDF metadata lives in the internal Document Information Dictionary rather than the visual page content stream, so page layouts remain untouched."
+    },
+    {
+      question: "How should I format multiple Keywords?",
+      answer: "Separate keywords with commas (for example: finance, quarterly report, 2026). The tool splits and trims them into the PDF keywords list."
+    },
+    {
+      question: "Why does my browser tab show the wrong title for a PDF?",
+      answer: "Browsers and PDF readers display the internal /Title metadata field rather than the filename. Updating Title fixes what viewers display."
+    },
+    {
+      question: "Does this tool work offline?",
+      answer: "Yes. Once loaded, reading and updating PDF metadata runs completely offline in your browser."
     }
   ],
-  useCases: [],
-  examples: [],
+  useCases: [
+    "Updating the internal PDF Title so browser tabs and search results display the right name",
+    "Replacing personal or contractor usernames in Author and Creator fields before publishing",
+    "Adding structured Subject and Keywords metadata for internal document archives"
+  ],
+  examples: [
+    { label: "Fix Browser Tab Title", input: "Title: 'Microsoft Word - Draft1.docx'", output: "Title: 'Q4 Engineering Architecture Brief'", description: "Sets a clean document title without re-exporting from the source editor." },
+    { label: "Anonymize Creator Metadata", input: "Author: 'jdoe_laptop', Creator: 'Word 2019'", output: "Author: 'KaruviLab Publishing', Creator: ''", description: "Removes personal workstation names before public distribution." },
+    { label: "Add Search Keywords", input: "Keywords: (empty)", output: "Keywords: 'invoice, tax, 2026, vendor'", description: "Improves desktop and archive searchability with comma-separated keywords." }
+  ],
   commonErrors: [],
-  alternatives: ["Remove Metadata", "Image to Base64"]
+  alternatives: ["Remove Metadata", "Compress PDF"]
 };

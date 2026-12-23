@@ -2,108 +2,71 @@ import { ToolContent } from '../../registry/types';
 
 export const sqlFormatter: ToolContent = {
   detailedDescription: `
-# KaruviLab Elite Learning Hub: SQL Architecture & Injection (SQLi)
+<p>The <strong>SQL Formatter</strong> cleans up compact, single-line, or ORM-generated SQL queries into readable, structured clause blocks locally inside your browser. It formats standard queries with configurable <strong>2-space</strong> or <strong>4-space</strong> indentation and lets you standardize keywords cleanly to uppercase or lowercase.</p>
 
-Welcome to the engineering guide to SQL (Structured Query Language). This handbook explains how databases parse your queries, and exposes the most famous and devastating vulnerability in internet history.
+<h3>Safe Token Handling &amp; Security Best Practices</h3>
+<p>Modern database engines strip whitespace and parse queries into an Abstract Syntax Tree before execution, meaning formatting preserves semantics while dramatically improving human code review clarity. KaruviLab's formatter protects string literals (<code>'...'</code>), quoted identifiers, and SQL comments from unintended keyword rewriting while breaking cleanly across major clauses including <code>SELECT</code>, <code>FROM</code>, <code>LEFT JOIN</code>, <code>INNER JOIN</code>, <code>WHERE</code>, <code>GROUP BY</code>, <code>ORDER BY</code>, and <code>UNION ALL</code>.</p>
 
----
-
-## 1. Prerequisites: The Abstract Syntax Tree (AST)
-
-When you write a massive 500-line SQL query containing \`SELECT\`, \`JOIN\`, and \`GROUP BY\`, the database doesn't just read it like a book. 
-
-Before execution, the database engine (like Postgres or MySQL) sends your string to a **Parser**. The parser breaks your string into tokens and builds an **Abstract Syntax Tree (AST)**. 
-The database uses this tree to mathematically calculate the most efficient way to fetch your data (the Query Execution Plan).
-
-When you use KaruviLab's SQL Formatter, we execute the exact same parsing logic. We don't just use Regex to add newlines; we build a virtual AST to ensure that nested \`SUBQUERIES\` are perfectly indented relative to their parent \`JOIN\` conditions.
-
----
-
-## 2. Threat Model: The SQL Injection (SQLi) Catastrophe
-
-Because SQL is executed as a dynamic string, it is vulnerable to the most infamous hack in computer science: **SQL Injection**.
-
-### The Naive Developer (Vulnerable)
-A junior developer writes backend code that takes user input directly and glues it into the SQL string:
-\`\`\`javascript
-const query = "SELECT * FROM users WHERE email = '" + userInput + "'";
-db.execute(query);
-\`\`\`
-
-### The Attack ("Little Bobby Tables")
-A hacker goes to your login form. Instead of typing an email, they type:
-\`' OR 1=1; DROP TABLE users; --\`
-
-The resulting string sent to the database becomes:
-\`SELECT * FROM users WHERE email = '' OR 1=1; DROP TABLE users; --'\`
-
-**What happens?**
-1. The \`OR 1=1\` statement is mathematically true, so the database bypasses the email check and logs the hacker in as the first user (usually the Admin).
-2. The \`;\` ends the first query.
-3. The database immediately executes the second query: \`DROP TABLE users\`, permanently deleting your entire database.
-4. The \`--\` comments out the rest of the original string to prevent syntax errors.
-
----
-
-## 3. The Ultimate Defense: Parameterized Queries
-
-How do professional engineers prevent SQL Injection? They **never** glue strings together. 
-They use **Parameterized Queries** (Prepared Statements).
-
-\`\`\`javascript
-// The Professional Approach
-const query = "SELECT * FROM users WHERE email = ?";
-db.execute(query, [userInput]);
-\`\`\`
-
-**Why is this secure?**
-When you use a prepared statement, the backend sends the SQL command to the database *first*, and the user's input *second*. 
-The database compiles the AST using only the strict SQL command. When the user's input arrives, the database treats it strictly as a literal String value, not as executable code. Even if the user types \`DROP TABLE\`, the database just searches for an email address literally named "DROP TABLE".
-
----
-
-## 4. Engineering Challenge: Dialects
-
-Formatting SQL is complicated because SQL is not a single language. 
-PostgreSQL, MySQL, SQLite, and Microsoft T-SQL all have unique proprietary syntax, functions, and quoting rules (e.g., MySQL uses backticks \` \` \` for columns, Postgres uses double quotes \`"\`). A professional formatter must support dialect-specific lexers to avoid breaking the query.
-
----
-
-## 5. Production Workflows
-
-- **Code Reviews / PRs:** Senior engineers refuse to review 200-character, single-line unformatted SQL strings. Formatting queries cleanly into logical blocks (\`SELECT\` at the top, \`WHERE\` filters indented) is a strict requirement for maintainable codebases.
-- **ORM Debugging:** Frameworks like Prisma, Hibernate, or Django auto-generate massive, highly unreadable SQL queries behind the scenes. Developers copy the raw output from their terminal into a formatter to understand exactly what the ORM is doing.
-
----
-
-## 6. Interactive Quiz
-
-**Beginner:**
-1. Does the database care if my query is formatted nicely? *(Answer: No. The database strips all whitespace when it compiles the AST. Formatting is strictly for human readability and code maintenance).*
-
-**Intermediate:**
-2. What is a SQL Injection attack? *(Answer: It is an attack where a hacker submits malicious SQL code into an input field (like a login box). If the backend naively glues the input into the query string, the database executes the hacker's commands).*
-
-**Advanced:**
-3. How do Parameterized Queries prevent SQL Injection? *(Answer: They separate the SQL logic from the user data. The database compiles the execution tree first, ensuring that any subsequent user data is treated strictly as a literal string value, not executable syntax).*
-
----
-
+<p>When embedding formatted SQL into backend codebases, remember to bind untrusted user input exclusively through <strong>parameterized queries</strong> (prepared statements) rather than string concatenation to eliminate SQL Injection (SQLi) vulnerabilities.</p>
 `,
   howTo: [
-    "**Step 1:** Paste your messy, unformatted, or ORM-generated SQL query.",
-    "**Step 2:** Select the specific Database Dialect (PostgreSQL, MySQL, standard SQL) to ensure accurate keyword highlighting.",
-    "**Step 3:** Click Format.",
-    "**Step 4:** The tool parses the query and returns a perfectly indented, uppercase-keyword standardized SQL block ready for your codebase."
+    "Paste a raw SQL query (such as logs from Prisma, Hibernate, Django ORM, or minified SQL) into Raw SQL Query.",
+    "Toggle Uppercase SQL Keywords on or off depending on your team's style guide.",
+    "Select 2 Spaces or 4 Spaces in the Indent dropdown.",
+    "Click Format SQL Query to generate clean indented clauses ready to copy into code reviews or migrations.",
+  ],
+  examples: [
+    {
+      label: "Format Multi-Join Analytics Query",
+      input: "select u.id, count(o.id) from users u left join orders o on u.id = o.user_id where u.status = 'active' group by u.id",
+      output: "Readable multi-line SQL keeping LEFT JOIN intact on one clause line and preserving 'active'",
+      description: "Prevents multi-word JOIN clauses from breaking across separate lines.",
+    },
+    {
+      label: "Lowercase Modern SQL Style",
+      input: "SELECT id, email FROM accounts WHERE role = 'select from admin'",
+      output: "Lowercase keywords while keeping the string literal 'select from admin' untouched",
+      description: "Matches dbt / Snowflake lowercase conventions cleanly.",
+    },
+    {
+      label: "Clean Up ORM Console Logs",
+      input: "Compact single-line query with UNION ALL across two result sets",
+      output: "UNION ALL aligned cleanly at top level with 4-space continuation indentation",
+      description: "Speeds up debugging complex UNION queries during incidents.",
+    },
   ],
   faq: [
     {
-      question: "Will formatting change the logic of my query?",
-      answer: "No. The formatter only injects whitespace and standardizes the casing of reserved keywords (like SELECT or WHERE). The actual mathematical logic and table names are untouched."
-    }
+      question: "Are my database schemas, queries, or table names uploaded anywhere?",
+      answer: "No. Tokenization and clause formatting execute 100% inside your browser without transmitting SQL strings externally.",
+    },
+    {
+      question: "Does formatting a SQL query change how it executes on Postgres or MySQL?",
+      answer: "No. Formatting adjusts whitespace and unquoted SQL keyword casing cleanly while keeping string literals and quoted identifiers intact.",
+    },
+    {
+      question: "Why does parameterized SQL still matter even for clean queries?",
+      answer: "Readable SQL does not prevent injection. Always pass user input as bound parameters rather than interpolating strings into SQL statements.",
+    },
+    {
+      question: "Does it split LEFT JOIN or UNION ALL awkwardly onto two lines?",
+      answer: "No. Compound SQL clauses like LEFT JOIN, INNER JOIN, RIGHT JOIN, GROUP BY, ORDER BY, and UNION ALL are matched before single keywords.",
+    },
+    {
+      question: "What maximum query size is supported?",
+      answer: "Inputs up to 5MB are supported safely in browser memory.",
+    },
   ],
-  useCases: [],
-  examples: [],
-  commonErrors: [],
-  alternatives: ["JSON Formatter", "XML Formatter"]
+  useCases: [
+    "Reading compact ORM queries copied out of debug logs during latency investigations.",
+    "Standardizing pull-request SQL migrations cleanly into consistent team casing and indentation.",
+    "Inspecting complex multi-join analytics queries offline.",
+  ],
+  commonErrors: [
+    {
+      error: "Unclosed String Quotes in Raw Snippet",
+      fix: "Check copied ORM logs for truncated single quotes (') before formatting cleanly.",
+    },
+  ],
+  alternatives: ["JSON Formatter", "XML Formatter", "YAML to JSON Converter"],
 };

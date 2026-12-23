@@ -112,17 +112,19 @@ export const InvoiceSummarySection = ({
        </div>
 
        <div className="flex gap-2">
-          <button 
+          <button
+            type="button"
             onClick={handlePrint}
-            className="flex-1 flex items-center justify-center gap-2 py-3 bg-surface border border-border text-text-2 rounded-2xl font-black uppercase tracking-widest text-xs hover:border-blue hover:text-blue transition-all active:scale-95"
+            className="flex-1 min-h-11 flex items-center justify-center gap-2 py-3 bg-surface border border-border text-text-2 rounded-2xl font-black uppercase tracking-widest text-xs hover:border-blue hover:text-blue transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             aria-label="Print Invoice"
           >
             <Printer className="w-3.5 h-3.5" /> Print
           </button>
-          <button 
+          <button
+            type="button"
             onClick={generatePDF}
             disabled={isGenerating}
-            className="flex-[2] flex items-center justify-center gap-3 py-4 bg-blue text-white rounded-2xl font-black uppercase tracking-widest shadow-md shadow-blue/10 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50 disabled:active:scale-100"
+            className="flex-[2] min-h-11 flex items-center justify-center gap-3 py-4 bg-blue text-white rounded-2xl font-black uppercase tracking-widest shadow-md shadow-blue/10 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50 disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             aria-label="Download PDF Invoice"
           >
             <Download className="w-4 h-4" /> {isGenerating ? "Generating..." : "Download PDF"}

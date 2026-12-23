@@ -29,13 +29,13 @@ export default function Page() {
         
         <LearningSection type="api" title="Parsing Intent with Regex">
           <p>A regular expression (Regex) is a sequence of characters that specifies a search pattern in text. This tool runs your input against a mathematical pattern that looks roughly like this:</p>
-          <pre className="bg-surface-2 p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>/^([\d\.]+)\s*([a-zA-Z]+)\s*(?:to|in)\s*([a-zA-Z]+)$/</code></pre>
-          <p className="mt-4">This formula breaks down the sentence into strict capture groups:</p>
+          <pre className="bg-elevated border border-border p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>/^(-?\d+(?:\.\d+)?)\s*([a-zA-Z°\/\s]+?)\s+(?:to|in|into)\s+([a-zA-Z°\/\s]+)$/i</code></pre>
+          <p className="mt-4">This pattern breaks down the query into capture groups:</p>
           <ul className="list-disc pl-5 mt-2 space-y-2">
-            <li><code>([\d\.]+)</code>: Capture any numbers or decimals at the start (e.g., "5").</li>
-            <li><code>([a-zA-Z]+)</code>: Capture the letters immediately following the number (e.g., "kg").</li>
-            <li><code>(?:to|in)</code>: Match but ignore the joining words "to" or "in".</li>
-            <li><code>([a-zA-Z]+)</code>: Capture the final set of letters (e.g., "lbs").</li>
+            <li><code>(-?\d+(?:\.\d+)?)</code>: Capture positive, negative, or decimal numbers at the start (e.g., "5").</li>
+            <li><code>([a-zA-Z°\/\s]+?)</code>: Capture unit names or symbols with or without spaces (e.g., "kg", "km/h", or "miles per hour").</li>
+            <li><code>(?:to|in|into)</code>: Match the joining word non-capturingly.</li>
+            <li><code>([a-zA-Z°\/\s]+)</code>: Capture the target unit (e.g., "lbs").</li>
           </ul>
         </LearningSection>
 

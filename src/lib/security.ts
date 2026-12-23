@@ -108,11 +108,22 @@ export function parseMathNotation(text: string): string {
   if (!text) return text;
 
   const cleanLatex = (math: string): string => {
-    return math
+    let cleaned = math
       .replace(/\\mathcal\{([A-Za-z]+)\}/g, '$1')
       .replace(/\\text\{([^}]+)\}/g, '$1')
       .replace(/\\mathrm\{([^}]+)\}/g, '$1')
-      .replace(/\\mathbf\{([^}]+)\}/g, '$1')
+      .replace(/\\mathbf\{([^}]+)\}/g, '$1');
+
+    // Replace nested/simple \frac{a}{b} iteratively with (a)/(b)
+    for (let i = 0; i < 4; i++) {
+      const next = cleaned.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '($1) / ($2)');
+      if (next === cleaned) break;
+      cleaned = next;
+    }
+
+    return cleaned
+      .replace(/\\sqrt\{([^{}]+)\}/g, '√($1)')
+      .replace(/\^\{([^{}]+)\}/g, '^($1)')
       .replace(/\\le\b|\\leq\b/g, '≤')
       .replace(/\\ge\b|\\geq\b/g, '≥')
       .replace(/\\neq\b/g, '≠')

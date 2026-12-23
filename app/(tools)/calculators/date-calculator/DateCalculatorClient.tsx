@@ -177,11 +177,11 @@ export default function DateCalculatorClient() {
                     <button
                       type="button"
                       onClick={swapDates}
-                      className="p-2 rounded-xl bg-surface-2 border border-border text-text-muted hover:text-blue hover:border-blue/30 transition-all cursor-pointer"
+                      className="min-h-11 min-w-11 flex items-center justify-center p-2 rounded-xl bg-elevated border border-border text-text-muted hover:text-blue hover:border-blue/30 transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       title="Swap Start and End Dates"
                       aria-label="Swap Start and End Dates"
                     >
-                      <ArrowRightLeft className="w-4 h-4" />
+                      <ArrowRightLeft className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
 
@@ -196,22 +196,23 @@ export default function DateCalculatorClient() {
                   />
                 </div>
 
-                <div className="p-3.5 bg-surface-2/40 border border-border/80 rounded-xl flex items-center justify-between gap-3">
+                <div className="p-3.5 bg-elevated/40 border border-border/80 rounded-xl flex items-center justify-between gap-3">
                   <div className="space-y-0.5 min-w-0">
                     <label htmlFor="include-end-day-toggle" className="text-xs font-semibold text-text cursor-pointer">
                       Include End Day in Calculation
                     </label>
-                    <p className="text-[11px] text-text-muted">Adds 1 additional day (+1) to the interval</p>
+                    <p className="text-xs text-text-muted">Adds 1 additional day (+1) to the interval</p>
                   </div>
                   <button
                     id="include-end-day-toggle"
                     type="button"
                     onClick={toggleIncludeEnd}
+                    aria-pressed={includeEndDay}
                     className={cn(
-                      "px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex-shrink-0",
+                      "min-h-11 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex-shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                       includeEndDay
                         ? "bg-blue text-white shadow-sm"
-                        : "bg-surface-2 text-text-muted hover:text-text border border-border"
+                        : "bg-elevated text-text-muted hover:text-text border border-border"
                     )}
                   >
                     {includeEndDay ? "Included (+1)" : "Standard"}
@@ -231,25 +232,26 @@ export default function DateCalculatorClient() {
                 />
 
                 <div className="space-y-3">
-                  <label className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
-                    <Plus className="w-3.5 h-3.5 text-blue" /> Operation
-                  </label>
+                  <span className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
+                    <Plus className="w-3.5 h-3.5 text-blue" aria-hidden="true" /> Operation
+                  </span>
                   <div className="grid grid-cols-2 gap-2" role="group" aria-label="Operation selection">
                     {(['add', 'subtract'] as const).map((op) => (
                       <button
                         key={op}
                         type="button"
                         onClick={() => setOperation(op)}
+                        aria-pressed={operation === op}
                         name="op"
                         data-input-field="operation"
                         className={cn(
-                          "flex items-center justify-center gap-2 py-2.5 sm:py-3 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all cursor-pointer",
+                          "min-h-11 flex items-center justify-center gap-2 py-2.5 sm:py-3 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                           operation === op
                             ? "bg-blue border-blue text-white shadow-sm shadow-blue/20"
-                            : "bg-surface-2 border-border text-text-muted hover:text-text hover:border-blue/30"
+                            : "bg-elevated border-border text-text-muted hover:text-text hover:border-blue/30"
                         )}
                       >
-                        {op === 'add' ? <Plus className="w-4 h-4" /> : <Minus className="w-4 h-4" />}
+                        {op === 'add' ? <Plus className="w-4 h-4" aria-hidden="true" /> : <Minus className="w-4 h-4" aria-hidden="true" />}
                         {op}
                       </button>
                     ))}
@@ -269,16 +271,16 @@ export default function DateCalculatorClient() {
                     step="1"
                     value={amountStr}
                     onChange={(e) => setAmountStr(e.target.value)}
-                    className="w-full bg-surface border border-border rounded-xl px-3.5 py-2.5 text-text font-semibold focus:outline-none focus:border-blue text-sm"
+                    className="w-full min-h-11 bg-surface border border-border rounded-xl px-3.5 py-2.5 text-text font-semibold outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus:border-border-focus text-sm tabular-nums"
                     placeholder="Enter quantity"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
-                    <Hash className="w-3.5 h-3.5 text-blue" /> Time Unit
-                  </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-1.5 bg-surface-2/40 border border-border/80 rounded-xl" role="group" aria-label="Time unit selection">
+                  <span className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
+                    <Hash className="w-3.5 h-3.5 text-blue" aria-hidden="true" /> Time Unit
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-1.5 bg-elevated/40 border border-border/80 rounded-xl" role="group" aria-label="Time unit selection">
                     {[
                       { id: 'days', label: 'Days' },
                       { id: 'businessDays', label: 'Work Days' },
@@ -290,10 +292,11 @@ export default function DateCalculatorClient() {
                         key={u.id}
                         type="button"
                         onClick={() => setUnit(u.id as DateMathUnit)}
+                        aria-pressed={unit === u.id}
                         name="unit"
                         data-input-field="unit"
                         className={cn(
-                          "py-2 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer text-center truncate",
+                          "min-h-11 py-2 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer text-center truncate outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                           unit === u.id
                             ? "bg-surface text-blue shadow-sm border border-blue/20"
                             : "text-text-muted hover:text-text"
@@ -311,7 +314,7 @@ export default function DateCalculatorClient() {
         output={
           mode === 'diff' ? (
             diffResponse.success ? (
-              <div className="space-y-5 sm:space-y-6 min-w-0 w-full">
+              <div className="space-y-5 sm:space-y-6 min-w-0 w-full" aria-live="polite">
                 {/* Machine-readable outputs for automation / agents */}
                 <div className="sr-only" aria-hidden="true">
                   <output data-result-field="years">{diffResponse.data.years}</output>
@@ -329,10 +332,10 @@ export default function DateCalculatorClient() {
                     <button
                       type="button"
                       onClick={resetAll}
-                      className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap"
+                      className="min-h-11 flex items-center justify-center gap-1.5 bg-elevated border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       title="Reset to defaults"
                     >
-                      <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" aria-hidden="true" />
                       <span>Reset</span>
                     </button>
                     <ShareButton
@@ -350,7 +353,7 @@ export default function DateCalculatorClient() {
                     value={`${diffResponse.data.years} Years, ${diffResponse.data.months} Months, ${diffResponse.data.days} Days`}
                     accent
                     className="bg-primary/5 border-primary/20 shadow-sm w-full min-w-0"
-                    valueClassName="text-lg xs:text-xl sm:text-2xl text-blue leading-tight"
+                    valueClassName="text-lg xs:text-xl sm:text-2xl text-blue leading-tight tabular-nums"
                     sub={
                       diffResponse.data.isSameDay
                         ? 'Both dates are identical'
@@ -401,15 +404,15 @@ export default function DateCalculatorClient() {
                 </div>
 
                 {/* Copy Summary Banner */}
-                <div className="bg-surface-2/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div className="bg-elevated/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
                   <div className="space-y-0.5 min-w-0">
-                    <p className="text-xs font-semibold text-text">
+                    <p className="text-xs font-semibold text-text tabular-nums">
                       {diffResponse.data.isSameDay
                         ? '0 days interval'
-                        : `${diffResponse.data.totalDays.toLocaleString()} days between ${diffResponse.data.startDateFormatted} and ${diffResponse.data.endDateFormatted}`}
+                        : `${diffResponse.data.totalDays.toLocaleString()} ${diffResponse.data.totalDays === 1 ? 'day' : 'days'} between ${diffResponse.data.startDateFormatted} and ${diffResponse.data.endDateFormatted}`}
                     </p>
-                    <p className="text-[11px] text-text-muted">
-                      {diffResponse.data.businessDays.toLocaleString()} working days • {diffResponse.data.weekendDays.toLocaleString()} weekend days
+                    <p className="text-xs text-text-muted tabular-nums">
+                      {diffResponse.data.businessDays.toLocaleString()} working {diffResponse.data.businessDays === 1 ? 'day' : 'days'} • {diffResponse.data.weekendDays.toLocaleString()} weekend {diffResponse.data.weekendDays === 1 ? 'day' : 'days'}
                     </p>
                   </div>
                   <CopyButton text={diffSummary} label="Copy Summary" className="bg-surface border border-border" />
@@ -421,12 +424,12 @@ export default function DateCalculatorClient() {
                 aria-live="assertive"
                 data-error-code={diffResponse.error.code}
                 data-error-message={diffResponse.error.message}
-                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full"
               >
                 <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                  <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-1 min-w-0 flex-1">
-                    <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                    <h3 className="font-bold text-sm sm:text-base text-error">
                       Invalid Date Range
                     </h3>
                     <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -439,7 +442,7 @@ export default function DateCalculatorClient() {
                   <button
                     type="button"
                     onClick={resetAll}
-                    className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                    className="min-h-11 px-3.5 py-2 rounded-xl text-xs font-semibold bg-elevated border border-border text-text hover:text-blue transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     Reset to Default Dates
                   </button>
@@ -448,7 +451,7 @@ export default function DateCalculatorClient() {
             )
           ) : (
             offsetResponse.success ? (
-              <div className="space-y-5 sm:space-y-6 min-w-0 w-full">
+              <div className="space-y-5 sm:space-y-6 min-w-0 w-full" aria-live="polite">
                 {/* Machine-readable outputs for automation / agents */}
                 <div className="sr-only" aria-hidden="true">
                   <output data-result-field="resulting-date">{offsetResponse.data.resultingDate}</output>
@@ -463,10 +466,10 @@ export default function DateCalculatorClient() {
                     <button
                       type="button"
                       onClick={resetAll}
-                      className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap"
+                      className="min-h-11 flex items-center justify-center gap-1.5 bg-elevated border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       title="Reset to defaults"
                     >
-                      <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" aria-hidden="true" />
                       <span>Reset</span>
                     </button>
                     <ShareButton
@@ -478,9 +481,9 @@ export default function DateCalculatorClient() {
                 </div>
 
                 {/* Main Hero Result Card */}
-                <div className="p-6 sm:p-8 bg-surface-2/40 rounded-3xl border border-border flex flex-col items-center justify-center text-center shadow-sm">
+                <div className="p-6 sm:p-8 bg-elevated/40 rounded-3xl border border-border flex flex-col items-center justify-center text-center shadow-sm">
                   <span className="text-xs font-bold uppercase tracking-widest text-text-muted mb-2 flex items-center gap-1.5">
-                    <Calendar className="w-4 h-4 text-blue" />
+                    <Calendar className="w-4 h-4 text-blue" aria-hidden="true" />
                     {operation === 'add' ? 'Date in the Future' : 'Date in the Past'}
                   </span>
                   <div
@@ -494,8 +497,8 @@ export default function DateCalculatorClient() {
                   </p>
                   <p className="text-xs text-text-muted max-w-sm leading-relaxed">
                     {operation === 'add' ? 'Adding' : 'Subtracting'}{' '}
-                    <strong className="text-blue font-bold">
-                      {amountStr} {unit === 'businessDays' ? 'business days' : unit}
+                    <strong className="text-blue font-bold tabular-nums">
+                      {amountStr} {unit === 'businessDays' ? (Number(amountStr) === 1 ? 'business day' : 'business days') : unit}
                     </strong>{' '}
                     {operation === 'add' ? 'to' : 'from'} {baseDate}
                   </p>
@@ -511,7 +514,7 @@ export default function DateCalculatorClient() {
                   />
                   <MetricCard
                     label="Calendar Days Shifted"
-                    value={`${Math.abs(offsetResponse.data.totalDaysAdded).toLocaleString()} days`}
+                    value={`${Math.abs(offsetResponse.data.totalDaysAdded).toLocaleString()} ${Math.abs(offsetResponse.data.totalDaysAdded) === 1 ? 'day' : 'days'}`}
                     sub={offsetResponse.data.totalDaysAdded >= 0 ? 'Forward' : 'Backward'}
                     dataResultField="days-shifted"
                   />
@@ -528,12 +531,12 @@ export default function DateCalculatorClient() {
                 aria-live="assertive"
                 data-error-code={offsetResponse.error.code}
                 data-error-message={offsetResponse.error.message}
-                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+                className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full"
               >
                 <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                  <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-1 min-w-0 flex-1">
-                    <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                    <h3 className="font-bold text-sm sm:text-base text-error">
                       Invalid Date Calculation
                     </h3>
                     <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -546,7 +549,7 @@ export default function DateCalculatorClient() {
                   <button
                     type="button"
                     onClick={resetAll}
-                    className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                    className="min-h-11 px-3.5 py-2 rounded-xl text-xs font-semibold bg-elevated border border-border text-text hover:text-blue transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     Reset to Default
                   </button>

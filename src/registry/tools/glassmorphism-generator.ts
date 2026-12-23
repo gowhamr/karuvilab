@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const glassmorphismGenerator: ToolEntry = {
   "id": "glassmorphism-generator",
   "name": "Glassmorphism Generator",
-  "desc": "Generate CSS code for modern frosted-glass card designs.",
+  "desc": "Design frosted-glass UI cards with live blur, transparency, border, radius, shadow, and color controls, then export CSS or Tailwind classes locally.",
   "href": "/developer-tools/glassmorphism-generator/",
   "category": "developer",
   "subCategory": "Generators",

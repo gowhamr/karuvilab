@@ -147,14 +147,14 @@ export function DrawingModal({ open, onOpenChange, onSave }: DrawingModalProps) 
   };
 
   const colors = [
-    '#ffffff', // White
-    '#94A3B8', // Slate 400
-    '#F87171', // Red 400
-    '#FBBF24', // Amber 400
-    '#34D399', // Emerald 400
-    '#60A5FA', // Blue 400
-    '#A78BFA', // Violet 400
-    '#F472B6', // Pink 400
+    { hex: '#ffffff', label: 'White' },
+    { hex: '#94A3B8', label: 'Slate' },
+    { hex: '#F87171', label: 'Red' },
+    { hex: '#FBBF24', label: 'Amber' },
+    { hex: '#34D399', label: 'Emerald' },
+    { hex: '#60A5FA', label: 'Blue' },
+    { hex: '#A78BFA', label: 'Violet' },
+    { hex: '#F472B6', label: 'Pink' },
   ];
 
   return (
@@ -179,29 +179,39 @@ export function DrawingModal({ open, onOpenChange, onSave }: DrawingModalProps) 
               >
                 <div className="flex items-center justify-between p-4 border-b border-border bg-bg/30">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-lg font-bold">Sketch</h3>
+                    <Dialog.Title className="text-lg font-bold text-text">Sketch</Dialog.Title>
                   </div>
                   
                   <div className="flex items-center gap-2">
                     <button 
+                      type="button"
                       onClick={() => setPaths(paths.slice(0, -1))}
                       disabled={paths.length === 0}
-                      className="p-2 rounded-lg hover:bg-bg/50 disabled:opacity-50 text-text transition-colors"
+                      className="min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg hover:bg-bg/50 disabled:opacity-50 text-text transition-colors"
                       title="Undo"
+                      aria-label="Undo last stroke"
                     >
-                      <Undo size={18} />
+                      <Undo size={18} aria-hidden="true" />
                     </button>
                     <button 
+                      type="button"
                       onClick={() => setPaths([])}
                       disabled={paths.length === 0}
-                      className="p-2 rounded-lg hover:bg-error/20 text-error disabled:opacity-50 transition-colors"
+                      className="min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg hover:bg-error/20 text-error disabled:opacity-50 transition-colors"
                       title="Clear All"
+                      aria-label="Clear sketch canvas"
                     >
-                      <Trash2 size={18} />
+                      <Trash2 size={18} aria-hidden="true" />
                     </button>
-                    <button onClick={() => onOpenChange(false)} className="p-2 rounded-lg hover:bg-bg/50 text-text-muted transition-colors ml-2">
-                      <X size={20} />
-                    </button>
+                    <Dialog.Close asChild>
+                      <button
+                        type="button"
+                        aria-label="Close sketch modal"
+                        className="min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg hover:bg-bg/50 text-text-3 transition-colors ml-2"
+                      >
+                        <X size={20} aria-hidden="true" />
+                      </button>
+                    </Dialog.Close>
                   </div>
                 </div>
 
@@ -225,33 +235,45 @@ export function DrawingModal({ open, onOpenChange, onSave }: DrawingModalProps) 
                   <div className="flex items-center gap-2 md:gap-4">
                     <div className="flex items-center gap-1 bg-surface border border-border rounded-xl p-1">
                       <button
+                        type="button"
                         onClick={() => setIsEraser(false)}
-                        className={cn("p-2 rounded-lg transition-colors", !isEraser ? "bg-blue/20 text-blue" : "text-text-muted hover:text-text")}
+                        aria-label="Pen tool"
+                        aria-pressed={!isEraser}
+                        className={cn("min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg transition-colors", !isEraser ? "bg-primary/20 text-primary" : "text-text-3 hover:text-text")}
                         title="Pen"
                       >
-                        <Pen size={18} />
+                        <Pen size={18} aria-hidden="true" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => setIsEraser(true)}
-                        className={cn("p-2 rounded-lg transition-colors", isEraser ? "bg-blue/20 text-blue" : "text-text-muted hover:text-text")}
+                        aria-label="Eraser tool"
+                        aria-pressed={isEraser}
+                        className={cn("min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg transition-colors", isEraser ? "bg-primary/20 text-primary" : "text-text-3 hover:text-text")}
                         title="Eraser"
                       >
-                        <Eraser size={18} />
+                        <Eraser size={18} aria-hidden="true" />
                       </button>
                     </div>
 
                     {!isEraser && (
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         {colors.map(c => (
                           <button
-                            key={c}
-                            onClick={() => setColor(c)}
+                            type="button"
+                            key={c.hex}
+                            aria-label={`Select ${c.label} pen color`}
+                            aria-pressed={color === c.hex}
+                            onClick={() => setColor(c.hex)}
                             className={cn(
-                              "w-6 h-6 rounded-full transition-transform",
-                              color === c ? "scale-110 ring-2 ring-white/50" : "hover:scale-110"
+                              "min-w-11 min-h-11 flex items-center justify-center rounded-full transition-transform",
+                              color === c.hex ? "scale-110 ring-2 ring-primary" : "hover:scale-110"
                             )}
-                            style={{ backgroundColor: c }}
-                          />
+                          >
+                            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                              <circle cx="12" cy="12" r="10" fill={c.hex} stroke="currentColor" strokeOpacity="0.25" strokeWidth="1" />
+                            </svg>
+                          </button>
                         ))}
                       </div>
                     )}
@@ -259,19 +281,24 @@ export function DrawingModal({ open, onOpenChange, onSave }: DrawingModalProps) 
                   
                   <div className="flex items-center gap-4 w-full md:w-auto mt-2 md:mt-0">
                     {!isEraser && (
-                      <input 
-                        type="range" 
-                        min="1" 
-                        max="20" 
-                        value={width} 
-                        onChange={(e) => setWidth(parseInt(e.target.value))}
-                        className="w-24 md:w-32 accent-blue"
-                      />
+                      <label className="flex items-center gap-2 text-xs font-bold text-text-3">
+                        <span className="sr-only">Stroke width</span>
+                        <input 
+                          type="range" 
+                          aria-label="Stroke width"
+                          min="1" 
+                          max="20" 
+                          value={width} 
+                          onChange={(e) => setWidth(parseInt(e.target.value, 10))}
+                          className="w-24 md:w-32 accent-primary"
+                        />
+                      </label>
                     )}
                     
                     <button 
+                      type="button"
                       onClick={handleSave}
-                      className="ml-auto flex items-center gap-2 px-6 py-2 bg-blue text-white rounded-xl font-bold text-sm hover:bg-blue/90 transition-colors"
+                      className="ml-auto min-h-11 flex items-center gap-2 px-6 py-2 bg-primary text-light-text rounded-xl font-bold text-sm hover:bg-primary-hover transition-colors"
                     >
                       <Save size={16} />
                       Insert

@@ -16,7 +16,7 @@ export default function VideoTrimPage() {
   return (
     <ToolShell
       title="Video Trimmer"
-      description="Cut and trim MP4, WebM, or MOV videos locally in your browser. Fast, private, and zero quality loss."
+      description="Trim video clips locally in your browser via private real-time MediaRecorder stream export with zero server uploads."
       category={cat}
       toolId={toolId}
     >
@@ -37,9 +37,9 @@ export default function VideoTrimPage() {
           <p className="mt-2">Instead of storing a full image, they only store the <em>mathematical differences</em> from the previous or next I-Frame. If the camera is still and a person is talking, the P-Frame only records the movement of their mouth, while the background data is completely omitted to save space.</p>
         </LearningSection>
 
-        <LearningSection type="security" title="The Trimming Problem">
-          <p>If you try to cut a video exactly at a P-Frame using a lossless cutter (without re-encoding), the video player will crash or show a severely glitched, grey screen. This happens because that frame doesn't contain a full image—it relies on the data from the I-Frame that you just chopped off.</p>
-          <p className="mt-2">This is why "lossless" cutting tools will sometimes snap your trim markers slightly forward or backward: they <strong>must</strong> snap to the nearest I-Frame to ensure the resulting file starts with a complete image.</p>
+        <LearningSection type="security" title="How Browser Capture Differs from Remuxing">
+          <p>Desktop cutters can copy compressed streams straight on an I-Frame boundary (fast lossless remuxing), which is why native remuxers snap cuts to keyframes.</p>
+          <p className="mt-2">Inside a sandboxed browser without heavy native binaries, this tool uses <code>captureStream()</code> and <code>MediaRecorder</code> to record the exact start-to-end playback range you choose locally into a portable WebM (or browser-supported) clip—avoiding keyframe snapping while trading real-time playback speed for 100% zero-upload privacy.</p>
         </LearningSection>
 
         <LearningSection type="general" title="Check Your Knowledge" fullWidth>

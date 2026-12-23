@@ -16,7 +16,7 @@ export default function VideoMetadataViewerPage() {
   return (
     <ToolShell
       title="Video Metadata Viewer"
-      description="Inspect video resolution, codec, bitrate, and duration instantly without uploading. 100% private and local."
+      description="Inspect video resolution, duration, file size, container MIME type, and average bitrate locally inside your browser."
       category={cat}
       toolId={toolId}
     >
@@ -42,9 +42,9 @@ export default function VideoMetadataViewerPage() {
           </ul>
         </LearningSection>
 
-        <LearningSection type="security" title="Why Playback Fails">
-          <p>If a browser can read an MP4 container, but the video inside is encoded with H.265, the browser may play the audio but show a black screen because it lacks the license or hardware to decode the H.265 video stream.</p>
-          <p className="mt-2">This tool uses a WASM build of FFprobe to parse the container headers locally and instantly tell you exactly which codec is inside, helping you debug playback issues.</p>
+        <LearningSection type="security" title="What Browser APIs Reveal Safely">
+          <p>When a browser opens an MP4 container encoded with HEVC on a device lacking hardware decode support, playback may emit audio only or trigger an error.</p>
+          <p className="mt-2">To stay fast, lightweight, and 100% offline with zero large binary downloads, this tool inspects local container properties directly via the native HTML5 <code>&lt;video&gt;</code> metadata API—reporting exact width, height, duration, aspect ratio, MIME type, and computed average bitrate without transmitting a single frame.</p>
         </LearningSection>
 
         <LearningSection type="general" title="Check Your Knowledge" fullWidth>

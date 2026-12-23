@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const fakeDataGenerator: ToolEntry = {
   "id": "fake-data-generator",
   "name": "Fake Data Generator",
-  "desc": "Generate realistic fake data for testing",
+  "desc": "Generate up to 2,000 mock records with names, emails, IPs, and financial fields, then export as JSON, CSV, or SQL locally in your browser.",
   "href": "/developer-tools/fake-data-generator/",
   "category": "developer",
   "subCategory": "Generators",

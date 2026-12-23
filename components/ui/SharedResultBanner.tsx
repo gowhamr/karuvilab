@@ -66,11 +66,12 @@ export function SharedResultBanner({ hasParams, toolName }: SharedResultBannerPr
             </p>
           </div>
           <button
+            type="button"
             onClick={handleDismiss}
             aria-label="Dismiss shared result banner"
-            className="shrink-0 p-1 rounded-lg text-blue/60 hover:text-blue hover:bg-blue/10 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue"
+            className="shrink-0 min-w-11 min-h-11 flex items-center justify-center rounded-lg text-blue/70 hover:text-blue hover:bg-blue/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </m.div>
       )}

@@ -30,9 +30,9 @@ export default function BmiCalculatorPage() {
         
         <LearningSection type="api" title="The Mathematics">
           <p>The calculation is surprisingly simple. It does not measure body fat directly. Instead, it measures total mass relative to height:</p>
-          <pre className="bg-surface-2 p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>BMI = Weight (kg) / [Height (m)]²</code></pre>
+          <pre className="bg-elevated p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>BMI = Weight (kg) / [Height (m)]²</code></pre>
           <p className="mt-2">If you use Imperial units (pounds and inches), the formula requires a scaling conversion factor of 703:</p>
-          <pre className="bg-surface-2 p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>BMI = (Weight (lbs) / [Height (inches)]²) × 703</code></pre>
+          <pre className="bg-elevated p-4 rounded-xl text-sm overflow-x-auto mt-2"><code>BMI = (Weight (lbs) / [Height (inches)]²) × 703</code></pre>
         </LearningSection>
 
         <LearningSection type="failures" title="Limitations & Bias">

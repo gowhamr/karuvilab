@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const compoundInterest: ToolEntry = {
   "id": "compound-interest",
   "name": "Compound Interest Calculator",
-  "desc": "Calculate exponential compound interest, recurring monthly contributions, APY yields, and inflation-adjusted future value",
+  "desc": "Calculate compound interest, recurring monthly contributions, effective APY yields, and inflation-adjusted future value—runs offline locally.",
   "href": "/calculators/compound-interest/",
   "category": "calculators",
   "subCategory": "Finance & Investment",

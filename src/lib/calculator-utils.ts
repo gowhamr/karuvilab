@@ -50,15 +50,21 @@ export function getInitialStateFromUrl<T extends Record<string, any>>(defaults: 
 }
 
 export function exportToCSV(filename: string, headers: string[], rows: any[][]) {
+  const escapeCsvCell = (val: unknown) => {
+    const str = String(val ?? '');
+    const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
   const csvContent = [
-    headers.join(','),
-    ...rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+    headers.map(escapeCsvCell).join(','),
+    ...rows.map(row => row.map(escapeCsvCell).join(','))
   ].join('\n');
   
+  const safeFilename = (filename || 'export.csv').replace(/[^a-zA-Z0-9._-]/g, '_');
   const url = `data:text/csv;charset=utf-8,${encodeURIComponent(csvContent)}`;
   const link = document.createElement("a");
   link.setAttribute("href", url);
-  link.setAttribute("download", filename);
+  link.setAttribute("download", safeFilename);
   link.style.visibility = 'hidden';
   document.body.appendChild(link);
   link.click();

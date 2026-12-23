@@ -2,23 +2,26 @@ import { ToolEntry } from '../types';
 
 export const rsaEncryptDecrypt: ToolEntry = {
   "id": "rsa-encrypt-decrypt",
-  "name": "Rsa Encrypt Decrypt",
-  "desc": "Encrypt or decrypt payloads using secure RSA key pairs.",
+  "name": "RSA Encrypt & Decrypt",
+  "desc": "Encrypt plaintext with an SPKI RSA public key or decrypt Base64 ciphertext with a PKCS#8 private key locally via Web Crypto OAEP.",
   "href": "/security-tools/rsa-encrypt-decrypt/",
   "category": "security",
+  "subCategory": "Asymmetric Cryptography",
   "icon": null,
   "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "difficulty": "intermediate",
+  "status": "stable",
   "keywords": [
-    "rsa encrypt decrypt",
+    "rsa encrypt",
+    "rsa decrypt",
+    "rsa oaep",
+    "public key encryption",
     "security"
   ],
   "input": null,
   "output": null,
-  "related": [],
-  "subCategory": null,
+  "related": ["rsa-key-generator", "rsa-sign-verify", "aes-encrypt-decrypt"],
   "requiresNetwork": false
 };

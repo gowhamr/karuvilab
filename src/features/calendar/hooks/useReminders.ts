@@ -11,34 +11,34 @@ export function useReminders() {
   useEffect(() => {
     if (typeof window === "undefined" || !("Notification" in window)) return;
 
-    if (Notification.permission === "default") {
-      Notification.requestPermission();
-    }
-
     const checkReminders = () => {
       if (Notification.permission !== "granted") return;
 
       const now = new Date();
       
       events.forEach(event => {
-        if (!event.reminderMinutes || notifiedRef.current.has(event.id)) return;
+        if (!event.reminderMinutes) return;
+
+        const occurrenceKey = `${event.id}:${event.startDate}`;
+        if (notifiedRef.current.has(occurrenceKey)) return;
         
         const start = parseISO(event.startDate);
         if (!isFuture(start)) return;
 
         const diff = differenceInMinutes(start, now);
         
-        if (diff <= event.reminderMinutes && diff > 0) {
+        if (diff <= event.reminderMinutes && diff >= 0) {
           new Notification(`Reminder: ${event.title}`, {
             body: `Starting in ${diff} minutes${event.location ? ` at ${event.location}` : ''}`,
             icon: '/favicon.ico'
           });
-          notifiedRef.current.add(event.id);
+          notifiedRef.current.add(occurrenceKey);
         }
       });
     };
 
+    checkReminders();
     const interval = setInterval(checkReminders, 30000); // Check every 30s
     return () => clearInterval(interval);
-  }, [events, notifiedRef]);
+  }, [events]);
 }

@@ -203,12 +203,12 @@ export function MarkdownVisualEditor({
       onMouseLeave={() => setHoveredLabel(null)}
       onFocus={() => setHoveredLabel(label)}
       onBlur={() => setHoveredLabel(null)}
-      className={`group relative min-h-11 min-w-11 p-2 rounded-xl border transition-all duration-150 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-blue active:scale-95 flex items-center justify-center shrink-0 ${
+      className={`group relative min-h-11 min-w-11 p-2 rounded-xl border transition-all duration-150 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-95 flex items-center justify-center shrink-0 ${
         danger
-          ? "bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white hover:border-red-500 shadow-xs"
+          ? "bg-error/10 border-error/30 text-error hover:bg-error hover:text-light-text hover:border-error shadow-xs"
           : isActive
-          ? "bg-blue text-white border-blue shadow-xs"
-          : "bg-surface border-border text-text-3 hover:border-blue/50 hover:text-blue hover:bg-blue/5"
+          ? "bg-primary text-light-text border-primary shadow-xs"
+          : "bg-surface border-border text-text-3 hover:border-primary/50 hover:text-primary hover:bg-primary/5"
       } ${disabled ? "opacity-40 cursor-not-allowed pointer-events-none" : ""}`}
     >
       {children}
@@ -417,11 +417,11 @@ export function MarkdownVisualEditor({
             <button
               type="button"
               onClick={() => deleteRow(editor)}
-              className="min-h-11 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface border border-border text-text-muted hover:border-red-500 hover:text-red-400 transition-all active:scale-95 text-xs font-semibold cursor-pointer"
+              className="min-h-11 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface border border-border text-text-3 hover:border-error hover:text-error transition-all active:scale-95 text-xs font-semibold cursor-pointer"
               title="Delete Current Row"
               aria-label="Delete Current Row"
             >
-              <Rows2 className="w-3.5 h-3.5 text-red-400" />
+              <Rows2 className="w-3.5 h-3.5 text-error" />
               <Minus className="w-3 h-3" />
               <span className="hidden sm:inline">Row</span>
             </button>
@@ -432,11 +432,11 @@ export function MarkdownVisualEditor({
             <button
               type="button"
               onClick={() => addColumn(editor, 'right')}
-              className="min-h-11 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface border border-border text-text hover:border-blue hover:text-blue transition-all active:scale-95 text-xs font-semibold cursor-pointer"
+              className="min-h-11 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface border border-border text-text hover:border-primary hover:text-primary transition-all active:scale-95 text-xs font-semibold cursor-pointer"
               title="Add Column Right"
               aria-label="Add Column Right"
             >
-              <Columns2 className="w-3.5 h-3.5 text-blue" />
+              <Columns2 className="w-3.5 h-3.5 text-primary" />
               <Plus className="w-3 h-3" />
               <ArrowRight className="w-3 h-3" />
               <span className="hidden sm:inline">Col Right</span>
@@ -445,11 +445,11 @@ export function MarkdownVisualEditor({
             <button
               type="button"
               onClick={() => addColumn(editor, 'left')}
-              className="min-h-11 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface border border-border text-text hover:border-blue hover:text-blue transition-all active:scale-95 text-xs font-semibold cursor-pointer"
+              className="min-h-11 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface border border-border text-text hover:border-primary hover:text-primary transition-all active:scale-95 text-xs font-semibold cursor-pointer"
               title="Add Column Left"
               aria-label="Add Column Left"
             >
-              <Columns2 className="w-3.5 h-3.5 text-blue" />
+              <Columns2 className="w-3.5 h-3.5 text-primary" />
               <Plus className="w-3 h-3" />
               <ArrowLeft className="w-3 h-3" />
               <span className="hidden sm:inline">Col Left</span>
@@ -458,11 +458,11 @@ export function MarkdownVisualEditor({
             <button
               type="button"
               onClick={() => deleteColumn(editor)}
-              className="min-h-11 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface border border-border text-text-muted hover:border-red-500 hover:text-red-400 transition-all active:scale-95 text-xs font-semibold cursor-pointer"
+              className="min-h-11 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface border border-border text-text-3 hover:border-error hover:text-error transition-all active:scale-95 text-xs font-semibold cursor-pointer"
               title="Delete Current Column"
               aria-label="Delete Current Column"
             >
-              <Columns2 className="w-3.5 h-3.5 text-red-400" />
+              <Columns2 className="w-3.5 h-3.5 text-error" />
               <Minus className="w-3 h-3" />
               <span className="hidden sm:inline">Col</span>
             </button>
@@ -476,7 +476,7 @@ export function MarkdownVisualEditor({
                 deleteTable(editor);
                 setInTable(false);
               }}
-              className="min-h-11 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500 hover:text-white transition-all active:scale-95 text-xs font-semibold cursor-pointer"
+              className="min-h-11 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-error/10 border border-error/20 text-error hover:bg-error hover:text-light-text transition-all active:scale-95 text-xs font-semibold cursor-pointer"
               title="Delete Entire Table"
               aria-label="Delete Entire Table"
             >
@@ -494,23 +494,26 @@ export function MarkdownVisualEditor({
 
       {/* Accessible Link Dialog */}
       {linkModalOpen && (
-        <div 
-          className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-modal"
-          onClick={() => setLinkModalOpen(false)}
+        <div
+          className="fixed inset-0 bg-bg/75 backdrop-blur-xs flex items-center justify-center p-4 z-modal"
           role="dialog"
           aria-modal="true"
           aria-label="Link editor dialog"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setLinkModalOpen(false);
+          }}
         >
-          <div 
-            className="bg-surface border border-border rounded-2xl p-5 shadow-2xl max-w-md w-full space-y-4 animate-in fade-in zoom-in-95 duration-150"
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") setLinkModalOpen(false);
-            }}
-          >
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Close link editor dialog"
+            className="absolute inset-0 w-full h-full cursor-default"
+            onClick={() => setLinkModalOpen(false)}
+          />
+          <div className="relative bg-surface border border-border rounded-2xl p-5 shadow-2xl max-w-md w-full space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="p-2 rounded-xl bg-blue/10 text-blue">
+                <div className="p-2 rounded-xl bg-primary/10 text-primary">
                   <LinkIcon className="w-4 h-4" />
                 </div>
                 <h3 className="text-sm font-bold text-text">
@@ -520,7 +523,7 @@ export function MarkdownVisualEditor({
               <button
                 type="button"
                 onClick={() => setLinkModalOpen(false)}
-                className="min-h-11 min-w-11 flex items-center justify-center p-1.5 rounded-lg text-text-muted hover:text-text hover:bg-surface-2 transition-colors cursor-pointer"
+                className="min-h-11 min-w-11 flex items-center justify-center p-1.5 rounded-lg text-text-3 hover:text-text hover:bg-hover transition-colors cursor-pointer"
                 aria-label="Close dialog"
               >
                 <X className="w-4 h-4" />
@@ -529,7 +532,7 @@ export function MarkdownVisualEditor({
 
             <form onSubmit={handleSaveLink} className="space-y-4">
               <div>
-                <label htmlFor="markdown-link-url-input" className="block text-xs font-semibold text-text-muted mb-1.5">
+                <label htmlFor="markdown-link-url-input" className="block text-xs font-semibold text-text-3 mb-1.5">
                   Destination URL
                 </label>
                 <input
@@ -539,7 +542,7 @@ export function MarkdownVisualEditor({
                   value={linkUrl}
                   onChange={(e) => setLinkUrl(e.target.value)}
                   placeholder="https://example.com"
-                  className="w-full px-3.5 py-2.5 bg-surface-2 border border-border rounded-xl text-text placeholder:text-text-muted/50 text-sm focus:outline-none focus:border-blue focus:ring-1 focus:ring-blue transition-all"
+                  className="w-full px-3.5 py-2.5 bg-elevated border border-border rounded-xl text-text placeholder:text-text-4 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
                 />
               </div>
 
@@ -548,7 +551,7 @@ export function MarkdownVisualEditor({
                   <button
                     type="button"
                     onClick={handleRemoveLink}
-                    className="min-h-11 px-3.5 py-2 text-xs font-semibold text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-xl transition-colors cursor-pointer mr-auto"
+                    className="min-h-11 px-3.5 py-2 text-xs font-semibold text-error hover:bg-error/10 rounded-xl transition-colors cursor-pointer mr-auto"
                   >
                     Remove Link
                   </button>
@@ -556,13 +559,13 @@ export function MarkdownVisualEditor({
                 <button
                   type="button"
                   onClick={() => setLinkModalOpen(false)}
-                  className="min-h-11 px-3.5 py-2 text-xs font-semibold text-text-muted hover:text-text hover:bg-surface-2 rounded-xl transition-colors cursor-pointer"
+                  className="min-h-11 px-3.5 py-2 text-xs font-semibold text-text-3 hover:text-text hover:bg-hover rounded-xl transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="min-h-11 px-4 py-2 text-xs font-bold text-white bg-blue hover:bg-blue-600 rounded-xl transition-all shadow-md shadow-blue/20 active:scale-95 cursor-pointer"
+                  className="min-h-11 px-4 py-2 text-xs font-bold text-light-text bg-primary hover:bg-primary-hover rounded-xl transition-all shadow-md active:scale-95 cursor-pointer"
                 >
                   Apply
                 </button>

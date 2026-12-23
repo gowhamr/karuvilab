@@ -32,8 +32,9 @@ import {
   HardDrive, AlertCircle, ToggleLeft, ToggleRight,
   Palette, Zap, Trash2, Image as ImageIcon2, RefreshCw,
   Pipette, Copy, Check, RotateCw, FlipHorizontal, FlipVertical,
-  Paintbrush, Sliders, ImagePlus
+  Paintbrush, Sliders, ImagePlus, BookOpen
 } from "lucide-react";
+import { logger } from "@/src/lib/logger";
 import { cn } from "@/src/lib/utils";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 
@@ -239,7 +240,7 @@ export default function ToolClient() {
       const url = createUrl(compositeBlob);
       setResultDisplayUrl(url);
     } catch (err) {
-      console.error('Failed to composite background:', err);
+      logger.error("Failed to composite background", { toolId: "bg-remover", error: err });
     }
   }, [file, customBgImage, backdropType, replacementSolidColor, selectedStudioPresetId, blurRadius, transforms, exportSettings, resultDisplayUrl, createUrl, revokeUrl]);
 
@@ -259,11 +260,11 @@ export default function ToolClient() {
     const result = await safeImageProcess(async () => {
       const buffer = await file.arrayBuffer();
       const resultBytes = await workerManager.removeBackground(buffer, bgColor, tolerance);
-      const blob = new Blob([resultBytes as any], { type: 'image/png' });
+      const blob = new Blob([resultBytes as unknown as BlobPart], { type: 'image/png' });
       return blob;
     }, 'bg-remover');
 
-    if (result.success && result.data) {
+    if (result.success) {
       const transparentBlob = result.data;
       if (resultTransparentUrl) revokeUrl(resultTransparentUrl);
       const tUrl = createUrl(transparentBlob);
@@ -328,10 +329,11 @@ export default function ToolClient() {
 
       const modelName = selectedModelId === 'u2netp-mobile' ? 'U²-NetP (4.4MB)' : 'RMBG 2.0 HD';
       toast(`Background removed using ${modelName} in ${inferenceTimeMs}ms`, 'success');
-    } catch (err: any) {
-      if (err.name !== 'AbortError') {
-        console.error('Background removal failed:', err);
-        setAiError(err.message || 'Background removal failed');
+    } catch (err: unknown) {
+      const errorObj = err instanceof Error ? err : new Error(String(err));
+      if (errorObj.name !== 'AbortError') {
+        logger.error("Background removal failed", { toolId: "bg-remover", error: err });
+        setAiError(formatError(err));
       }
     } finally {
       setIsProcessing(false);
@@ -340,8 +342,10 @@ export default function ToolClient() {
   }, [file, originalUrl, selectedModelId, resultTransparentUrl, createUrl, revokeUrl, updateCompositedResult, toast]);
 
   // Re-render transparent canvas when AI mask fine-tuning sliders change
-  const applyControlChanges = useCallback(async () => {
+  const applyControlChanges = useCallback(async (invertOverride?: boolean) => {
     if (!imageRef.current || !rawOutputTensorRef.current) return;
+
+    const effectiveInvert = typeof invertOverride === "boolean" ? invertOverride : invert;
 
     try {
       const modelWidth = selectedModelId === 'u2netp-mobile' ? 320 : 1024;
@@ -354,7 +358,7 @@ export default function ToolClient() {
         originalImage: imageRef.current,
         threshold,
         feather,
-        invert
+        invert: effectiveInvert
       });
 
       transparentCutoutCanvasRef.current = transparentCanvas;
@@ -380,7 +384,7 @@ export default function ToolClient() {
 
       await updateCompositedResult(transparentCanvas);
     } catch (err) {
-      console.error('Failed to update canvas controls:', err);
+      logger.error("Failed to update canvas controls", { toolId: "bg-remover", error: err });
     }
   }, [selectedModelId, threshold, feather, invert, resultTransparentUrl, createUrl, revokeUrl, updateCompositedResult]);
 
@@ -490,11 +494,12 @@ export default function ToolClient() {
 
           <div className="flex items-center gap-2 self-start sm:self-auto">
             <button
+              type="button"
               onClick={() => setIsBatchModalOpen(true)}
-              className="px-3 py-1.5 rounded-xl border border-blue/30 bg-blue/10 hover:bg-blue/20 text-blue text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+              className="min-h-11 px-3.5 py-2 rounded-xl border border-blue/30 bg-blue/10 hover:bg-blue/20 text-blue text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
               title="Open Batch Background Remover"
             >
-              <Layers className="w-3.5 h-3.5" />
+              <Layers className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Batch Mode</span>
             </button>
 
@@ -505,12 +510,13 @@ export default function ToolClient() {
                   sizeMB={selectedModelId === 'u2netp-mobile' ? U2NETP_MODEL_MANIFEST.sizeMB : RMBG_MODEL_MANIFEST.sizeMB} 
                 />
                 <button
+                  type="button"
                   onClick={() => setIsManagerOpen(true)}
-                  className="p-1.5 hover:bg-surface-elevated rounded-xl border border-border text-text-muted hover:text-text transition-colors cursor-pointer"
+                  className="min-h-11 min-w-11 flex items-center justify-center hover:bg-surface-elevated rounded-xl border border-border text-text-muted hover:text-text transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                   title="Open AI Model Manager"
                   aria-label="Open AI Model Manager"
                 >
-                  <HardDrive className="w-4 h-4" />
+                  <HardDrive className="w-4 h-4" aria-hidden="true" />
                 </button>
               </>
             )}
@@ -521,36 +527,38 @@ export default function ToolClient() {
         {/* Tab Switcher */}
         <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/60">
           <button
+            type="button"
             onClick={() => {
               setActiveTab('canvas');
               setResultTransparentUrl(null);
               setResultDisplayUrl(null);
             }}
             className={cn(
-              "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer",
+              "flex items-center gap-2 min-h-11 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none",
               activeTab === 'canvas'
                 ? "bg-blue text-white shadow-md shadow-blue/20"
                 : "bg-surface-elevated text-text-muted border border-border hover:text-text"
             )}
           >
-            <Zap className="w-3.5 h-3.5" />
+            <Zap className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Canvas Removal (Instant • Solid/Studio BG)</span>
           </button>
 
           <button
+            type="button"
             onClick={() => {
               setActiveTab('ai');
               setResultTransparentUrl(null);
               setResultDisplayUrl(null);
             }}
             className={cn(
-              "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer",
+              "flex items-center gap-2 min-h-11 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none",
               activeTab === 'ai'
                 ? "bg-blue text-white shadow-md shadow-blue/20"
                 : "bg-surface-elevated text-text-muted border border-border hover:text-text"
             )}
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             <span>AI Neural Removal (U²-NetP • 4.4MB Offline / RMBG 2.0)</span>
           </button>
         </div>
@@ -564,10 +572,11 @@ export default function ToolClient() {
               <span className="text-sm font-bold text-text-2">Input Image</span>
               {file && (
                 <button 
+                  type="button"
                   onClick={handleReset}
-                  className="text-xs font-bold text-red-600 dark:text-red-400 hover:text-red-300 flex items-center gap-1 transition-colors cursor-pointer"
+                  className="text-xs font-bold text-error hover:opacity-80 flex items-center gap-1 transition-opacity cursor-pointer min-h-11 px-2 rounded-lg focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                 >
-                  <Trash2 className="w-3.5 h-3.5" /> Clear Image
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> Clear Image
                 </button>
               )}
             </div>
@@ -584,16 +593,17 @@ export default function ToolClient() {
               <div className="p-4 bg-surface-elevated border border-border rounded-2xl flex items-center justify-between">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-blue/10 flex items-center justify-center text-blue shrink-0">
-                    <ImageIcon2 className="w-5 h-5" />
+                    <ImageIcon2 className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-text truncate" title={file.name}>{file.name}</p>
-                    <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted">{(file.size / 1024).toFixed(1)} KB</p>
+                    <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-muted tabular-nums">{(file.size / 1024).toFixed(1)} KB</p>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={handleReset}
-                  className="px-3 py-1.5 bg-surface border border-border text-text-muted text-xs font-bold rounded-lg hover:bg-surface-elevated transition-colors shrink-0 ml-2 cursor-pointer"
+                  className="min-h-11 px-3.5 py-2 bg-surface border border-border text-text-muted text-xs font-bold rounded-lg hover:bg-surface-elevated transition-colors shrink-0 ml-2 cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                 >
                   Change
                 </button>
@@ -622,16 +632,16 @@ export default function ToolClient() {
 
             {/* Error notifications with recovery buttons */}
             {(canvasError || aiError) && (
-              <div className="p-3.5 bg-red-500/10 text-red-600 dark:text-red-400 text-xs rounded-xl border border-red-500/20 flex flex-col gap-2.5">
+              <div role="alert" className="p-3.5 bg-error/10 text-error text-xs rounded-xl border border-error/20 flex flex-col gap-2.5">
                 <div className="flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-1">
                     <p className="font-bold">Removal Error</p>
                     <p>{canvasError || aiError}</p>
                   </div>
                 </div>
                 {aiError && (
-                  <div className="flex flex-wrap gap-2 pt-1 border-t border-red-500/20">
+                  <div className="flex flex-wrap gap-2 pt-1 border-t border-error/20">
                     {selectedModelId !== 'u2netp-mobile' && (
                       <button
                         type="button"
@@ -639,7 +649,7 @@ export default function ToolClient() {
                           setSelectedModelId('u2netp-mobile');
                           setAiError(null);
                         }}
-                        className="px-2.5 py-1 bg-surface border border-border rounded-lg text-text hover:text-white font-bold text-[11px] transition-colors cursor-pointer"
+                        className="min-h-11 px-3 py-1.5 bg-surface border border-border rounded-lg text-text hover:text-blue font-bold text-xs transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                       >
                         ⚡ Switch to U²-NetP (4.4 MB)
                       </button>
@@ -650,7 +660,7 @@ export default function ToolClient() {
                         setActiveTab('canvas');
                         setAiError(null);
                       }}
-                      className="px-2.5 py-1 bg-surface border border-border rounded-lg text-text hover:text-white font-bold text-[11px] transition-colors cursor-pointer"
+                      className="min-h-11 px-3 py-1.5 bg-surface border border-border rounded-lg text-text hover:text-blue font-bold text-xs transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                     >
                       🎨 Switch to Instant Canvas Mode
                     </button>
@@ -664,15 +674,15 @@ export default function ToolClient() {
               <div className="space-y-5">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label className="text-sm font-bold text-text-2">Background Color to Remove</label>
+                    <label htmlFor="bg-color-hex" className="text-sm font-bold text-text-2">Background Color to Remove</label>
                     <button
                       type="button"
                       onClick={handleAutoDetectColor}
                       disabled={!file}
-                      className="text-xs font-bold text-blue hover:text-blue-hover flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      className="text-xs font-bold text-blue hover:opacity-80 flex items-center gap-1 cursor-pointer disabled:opacity-50 min-h-11 px-2 rounded-lg focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                       title="Sample the 4 corners of the image to auto-detect background color"
                     >
-                      <Pipette className="w-3.5 h-3.5" />
+                      <Pipette className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Auto-Detect BG</span>
                     </button>
                   </div>
@@ -681,10 +691,11 @@ export default function ToolClient() {
                       type="color" 
                       value={bgColor} 
                       onChange={e => setBgColor(e.target.value)} 
-                      className="w-12 h-12 rounded-xl border border-border cursor-pointer shrink-0 p-1 bg-bg" 
+                      className="w-12 h-12 rounded-xl border border-border cursor-pointer shrink-0 p-1 bg-bg focus-visible:ring-2 focus-visible:ring-border-focus outline-none" 
                       aria-label="Pick background color to remove"
                     />
                     <ToolInput
+                      id="bg-color-hex"
                       value={bgColor}
                       onChange={setBgColor}
                       mono
@@ -707,18 +718,19 @@ export default function ToolClient() {
                 </div>
 
                 <button
+                  type="button"
                   onClick={removeBackgroundCanvas}
                   disabled={!file || canvasProcessing}
-                  className="w-full py-3.5 bg-blue text-white font-bold rounded-xl hover:scale-101 active:scale-98 transition-all disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-blue/20 flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-11 py-3.5 bg-blue text-white font-bold rounded-xl hover:scale-101 active:scale-98 transition-all disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-blue/20 flex items-center justify-center gap-2 cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                 >
                   {canvasProcessing ? (
                     <>
-                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
                       <span>Processing Canvas...</span>
                     </>
                   ) : (
                     <>
-                      <Zap className="w-4 h-4" />
+                      <Zap className="w-4 h-4" aria-hidden="true" />
                       <span>Remove Background (Instant Canvas)</span>
                     </>
                   )}
@@ -735,16 +747,17 @@ export default function ToolClient() {
                 />
 
                 <div className="bg-surface-elevated border border-border rounded-2xl p-4 flex flex-col gap-2">
-                  <span className="text-sm font-bold text-text">AI Segmentation Model</span>
+                  <label htmlFor="ai-model-select" className="text-sm font-bold text-text">AI Segmentation Model</label>
                   <select
+                    id="ai-model-select"
                     value={selectedModelId}
                     onChange={(e) => setSelectedModelId(e.target.value)}
-                    className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-sm text-text focus:outline-none focus:border-blue cursor-pointer"
+                    className="w-full min-h-11 bg-surface border border-border rounded-xl px-3 py-2 text-sm text-text focus-visible:ring-2 focus-visible:ring-border-focus outline-none cursor-pointer"
                   >
                     <option value="u2netp-mobile">U²-NetP Ultra-Fast Mobile (4.4 MB • Built-in Offline Fast)</option>
                     <option value="background-removal-rmbg">RMBG 2.0 / BiRefNet (168 MB • High Quality HD)</option>
                   </select>
-                  <p className="text-[11px] text-text-muted">
+                  <p className="text-xs text-text-muted">
                     {selectedModelId === 'u2netp-mobile' 
                       ? '✓ Lightweight offline model (4.4MB), optimized for mobile & desktop with instant loading.'
                       : '✓ Deep learning high-resolution segmentation model, streams via open AI CDN.'}
@@ -752,18 +765,19 @@ export default function ToolClient() {
                 </div>
 
                 <button
+                  type="button"
                   onClick={processBackgroundRemovalAi}
                   disabled={!file || isProcessing}
-                  className="w-full py-3.5 bg-blue text-white font-bold rounded-xl hover:scale-101 active:scale-98 transition-all disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-blue/20 flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-11 py-3.5 bg-blue text-white font-bold rounded-xl hover:scale-101 active:scale-98 transition-all disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-blue/20 flex items-center justify-center gap-2 cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                 >
                   {isProcessing ? (
                     <>
-                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
                       <span>Running AI Inference...</span>
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-4 h-4" />
+                      <Sparkles className="w-4 h-4" aria-hidden="true" />
                       <span>Remove Background (AI Model)</span>
                     </>
                   )}
@@ -777,7 +791,7 @@ export default function ToolClient() {
                       <div className="space-y-1">
                         <div className="flex items-center justify-between text-xs font-bold text-text-muted uppercase tracking-wider">
                           <span>Alpha Threshold</span>
-                          <span className="text-blue font-mono">{threshold.toFixed(2)}</span>
+                          <span className="text-blue font-mono tabular-nums">{threshold.toFixed(2)}</span>
                         </div>
                         <input
                           type="range"
@@ -786,8 +800,8 @@ export default function ToolClient() {
                           step="0.05"
                           value={threshold}
                           onChange={(e) => setThreshold(Number(e.target.value))}
-                          onMouseUp={applyControlChanges}
-                          onTouchEnd={applyControlChanges}
+                          onMouseUp={() => applyControlChanges()}
+                          onTouchEnd={() => applyControlChanges()}
                           className="w-full cursor-pointer accent-blue"
                           aria-label="Alpha Threshold"
                         />
@@ -796,7 +810,7 @@ export default function ToolClient() {
                       <div className="space-y-1">
                         <div className="flex items-center justify-between text-xs font-bold text-text-muted uppercase tracking-wider">
                           <span>Edge Feathering</span>
-                          <span className="text-blue font-mono">{feather}px</span>
+                          <span className="text-blue font-mono tabular-nums">{feather}px</span>
                         </div>
                         <input
                           type="range"
@@ -805,8 +819,8 @@ export default function ToolClient() {
                           step="1"
                           value={feather}
                           onChange={(e) => setFeather(Number(e.target.value))}
-                          onMouseUp={applyControlChanges}
-                          onTouchEnd={applyControlChanges}
+                          onMouseUp={() => applyControlChanges()}
+                          onTouchEnd={() => applyControlChanges()}
                           className="w-full cursor-pointer accent-blue"
                           aria-label="Edge Feathering"
                         />
@@ -815,13 +829,18 @@ export default function ToolClient() {
                       <div className="flex items-center justify-between pt-2 border-t border-border">
                         <span className="text-xs font-bold text-text-muted uppercase tracking-wider">Invert Mask</span>
                         <button
-                          onClick={() => { setInvert(!invert); setTimeout(applyControlChanges, 0); }}
+                          type="button"
+                          onClick={() => {
+                            const nextInvert = !invert;
+                            setInvert(nextInvert);
+                            void applyControlChanges(nextInvert);
+                          }}
                           className={cn(
-                            "p-1.5 rounded-xl border transition-colors flex items-center gap-1.5 text-xs font-bold font-mono cursor-pointer",
+                            "min-h-11 px-3 py-1.5 rounded-xl border transition-colors flex items-center gap-1.5 text-xs font-bold font-mono cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none",
                             invert ? "bg-blue/10 border-blue/30 text-blue" : "bg-surface-elevated border-border text-text-muted"
                           )}
                         >
-                          {invert ? <ToggleRight className="w-5 h-5 text-blue" /> : <ToggleLeft className="w-5 h-5" />}
+                          {invert ? <ToggleRight className="w-5 h-5 text-blue" aria-hidden="true" /> : <ToggleLeft className="w-5 h-5" aria-hidden="true" />}
                           <span>{invert ? 'Inverted' : 'Normal'}</span>
                         </button>
                       </div>
@@ -853,7 +872,7 @@ export default function ToolClient() {
               </div>
 
               {/* Backdrop Type Selector Tabs */}
-              <div className="grid grid-cols-5 gap-1 bg-surface-elevated p-1 rounded-xl border border-border text-[11px]">
+              <div className="grid grid-cols-5 gap-1 bg-surface-elevated p-1 rounded-xl border border-border text-xs">
                 <button
                   type="button"
                   onClick={() => setBackdropType('transparent')}
@@ -967,7 +986,7 @@ export default function ToolClient() {
                         className="w-full h-8 rounded-lg border border-border/50 shadow-inner" 
                         style={{ background: preset.cssPreview }}
                       />
-                      <span className="text-[11px] font-bold text-text truncate">{preset.name}</span>
+                      <span className="text-xs font-bold text-text truncate">{preset.name}</span>
                     </button>
                   ))}
                 </div>
@@ -978,7 +997,7 @@ export default function ToolClient() {
                 <div className="bg-surface-elevated/50 p-3.5 rounded-2xl border border-border/60 space-y-2">
                   <div className="flex justify-between text-xs font-bold text-text-muted">
                     <span>Bokeh Blur Intensity</span>
-                    <span className="font-mono text-blue">{blurRadius}px</span>
+                    <span className="font-mono text-blue tabular-nums">{blurRadius}px</span>
                   </div>
                   <input
                     type="range"
@@ -986,9 +1005,10 @@ export default function ToolClient() {
                     max="50"
                     value={blurRadius}
                     onChange={(e) => setBlurRadius(Number(e.target.value))}
+                    aria-label="Bokeh Blur Intensity"
                     className="w-full cursor-pointer accent-blue h-1.5 bg-border rounded-lg"
                   />
-                  <p className="text-[11px] text-text-muted">Applies soft DSLR-style background blur behind foreground subject.</p>
+                  <p className="text-xs text-text-muted">Applies soft DSLR-style background blur behind foreground subject.</p>
                 </div>
               )}
 
@@ -1055,15 +1075,15 @@ export default function ToolClient() {
 
               {/* Aspect Ratio Framing */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-text-muted">Aspect Ratio:</label>
-                <div className="grid grid-cols-3 gap-1 bg-surface-elevated p-1 rounded-xl border border-border text-[11px]">
+                <span className="text-xs font-bold text-text-muted block">Aspect Ratio:</span>
+                <div className="grid grid-cols-3 gap-1 bg-surface-elevated p-1 rounded-xl border border-border text-xs">
                   {ASPECT_RATIO_PRESETS.map((p) => (
                     <button
                       key={p.id}
                       type="button"
                       onClick={() => setTransforms(t => ({ ...t, aspectRatio: p.id }))}
                       className={cn(
-                        "py-1 px-1 rounded-lg font-bold transition-all cursor-pointer truncate",
+                        "py-1.5 px-1 rounded-lg font-bold transition-all cursor-pointer truncate focus-visible:ring-2 focus-visible:ring-border-focus outline-none",
                         transforms.aspectRatio === p.id ? "bg-blue text-white shadow-sm" : "text-text-muted hover:text-text"
                       )}
                     >
@@ -1077,7 +1097,7 @@ export default function ToolClient() {
               <div className="space-y-1 pt-1">
                 <div className="flex justify-between text-xs font-bold text-text-muted">
                   <span>Canvas Padding</span>
-                  <span className="font-mono text-blue">{transforms.padding}%</span>
+                  <span className="font-mono text-blue tabular-nums">{transforms.padding}%</span>
                 </div>
                 <input
                   type="range"
@@ -1085,6 +1105,7 @@ export default function ToolClient() {
                   max="40"
                   value={transforms.padding}
                   onChange={(e) => setTransforms(t => ({ ...t, padding: Number(e.target.value) }))}
+                  aria-label="Canvas Padding"
                   className="w-full cursor-pointer accent-blue h-1.5 bg-border rounded-lg"
                 />
               </div>
@@ -1098,43 +1119,48 @@ export default function ToolClient() {
               {resultDisplayUrl && (
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={handleCopyImage}
-                    className="p-1.5 rounded-xl border border-border bg-surface hover:bg-surface-elevated text-text text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-11 px-3 rounded-xl border border-border bg-surface hover:bg-surface-elevated text-text text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                     title="Copy cutout image to clipboard"
                   >
-                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
                     <span>{copied ? 'Copied' : 'Copy'}</span>
                   </button>
 
                   <button
+                    type="button"
                     onClick={handleDownloadTransparent}
-                    className="px-3 py-1.5 rounded-xl border border-border bg-surface hover:bg-surface-elevated text-text text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-11 px-3.5 rounded-xl border border-border bg-surface hover:bg-surface-elevated text-text text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                     title="Download cutout as transparent PNG"
                   >
-                    <Download className="w-3.5 h-3.5" />
+                    <Download className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>PNG</span>
                   </button>
 
                   {backdropType !== 'transparent' && (
                     <button
+                      type="button"
                       onClick={handleDownloadBackdrop}
-                      className="px-3.5 py-1.5 rounded-xl bg-blue hover:bg-blue-hover text-white text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-11 px-3.5 rounded-xl bg-blue hover:bg-blue-dark text-white text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
                       title="Download image with chosen solid/studio backdrop"
                     >
-                      <Download className="w-3.5 h-3.5" />
+                      <Download className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Download with BG</span>
                     </button>
                   )}
 
                   <button
+                    type="button"
                     onClick={() => setShowExportOptions(!showExportOptions)}
                     className={cn(
-                      "p-1.5 rounded-xl border transition-colors cursor-pointer",
+                      "min-h-11 min-w-11 flex items-center justify-center rounded-xl border transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none",
                       showExportOptions ? "border-blue bg-blue/10 text-blue" : "border-border bg-surface text-text-muted hover:text-text"
                     )}
                     title="Export format & quality settings"
+                    aria-label="Export format and quality settings"
                   >
-                    <Sliders className="w-3.5 h-3.5" />
+                    <Sliders className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 </div>
               )}
@@ -1142,9 +1168,9 @@ export default function ToolClient() {
 
             {/* Export Settings Panel */}
             {showExportOptions && resultDisplayUrl && (
-              <div className="p-3.5 bg-surface-elevated/70 border border-border rounded-2xl space-y-3 animate-in fade-in duration-150">
+              <div className="p-3.5 bg-surface-elevated/70 border border-border rounded-2xl space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-text">Export Format & Quality</span>
+                  <span className="text-xs font-bold text-text">Export Format &amp; Quality</span>
                   <div className="flex gap-1">
                     {(['png', 'webp', 'jpeg'] as const).map(fmt => (
                       <button
@@ -1152,7 +1178,7 @@ export default function ToolClient() {
                         type="button"
                         onClick={() => setExportSettings(s => ({ ...s, format: fmt }))}
                         className={cn(
-                          "px-2.5 py-1 rounded-lg text-xs font-bold uppercase transition-all cursor-pointer",
+                          "min-h-11 px-3 py-1 rounded-lg text-xs font-bold uppercase transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none",
                           exportSettings.format === fmt ? "bg-blue text-white shadow-sm" : "bg-surface text-text-muted hover:text-text"
                         )}
                       >
@@ -1166,7 +1192,7 @@ export default function ToolClient() {
                   <div className="space-y-1">
                     <div className="flex justify-between text-xs font-bold text-text-muted">
                       <span>Compression Quality</span>
-                      <span className="font-mono text-blue">{Math.round(exportSettings.quality * 100)}%</span>
+                      <span className="font-mono text-blue tabular-nums">{Math.round(exportSettings.quality * 100)}%</span>
                     </div>
                     <input
                       type="range"
@@ -1175,6 +1201,7 @@ export default function ToolClient() {
                       step="0.05"
                       value={exportSettings.quality}
                       onChange={(e) => setExportSettings(s => ({ ...s, quality: Number(e.target.value) }))}
+                      aria-label="Compression Quality"
                       className="w-full cursor-pointer accent-blue h-1.5 bg-border rounded-lg"
                     />
                   </div>
@@ -1196,16 +1223,17 @@ export default function ToolClient() {
               <div className="space-y-4 flex-1 flex flex-col">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <button
+                    type="button"
                     onClick={() => setShowCheckerboard(!showCheckerboard)}
                     className={cn(
-                      "px-2.5 py-1 rounded-lg text-tiny font-mono font-bold border transition-colors flex items-center gap-1 cursor-pointer",
+                      "min-h-11 px-3 py-1 rounded-lg text-tiny font-mono font-bold border transition-colors flex items-center gap-1 cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none",
                       showCheckerboard ? "bg-blue/10 border-blue/30 text-blue" : "bg-surface border-border text-text-muted"
                     )}
                   >
-                    <Layers className="w-3 h-3" />
+                    <Layers className="w-3 h-3" aria-hidden="true" />
                     <span>{showCheckerboard ? "Checkerboard Canvas" : "Clean Canvas"}</span>
                   </button>
-                  <span className="text-tiny font-mono text-text-muted">
+                  <span aria-live="polite" className="text-tiny font-mono text-text-muted">
                     {backdropType === 'transparent' ? 'Transparent PNG Output' : `Backdrop: ${backdropType}`}
                   </span>
                 </div>
@@ -1280,17 +1308,18 @@ export default function ToolClient() {
             </div>
 
             <div className="flex flex-wrap gap-2 border-b border-border/60 pb-3">
-              {[
+              {([
                 { id: 'canvas-mode', label: '1. Instant Canvas Math' },
                 { id: 'u2netp', label: '2. U²-NetP Mobile AI' },
                 { id: 'rmbg', label: '3. RMBG 2.0 Neural Net' },
                 { id: 'alpha', label: '4. Alpha Compositing' }
-              ].map(tab => (
+              ] as const).map(tab => (
                 <button
+                  type="button"
                   key={tab.id}
-                  onClick={() => setActiveElsTab(tab.id as any)}
+                  onClick={() => setActiveElsTab(tab.id)}
                   className={cn(
-                    "px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer",
+                    "min-h-11 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none",
                     activeElsTab === tab.id
                       ? "bg-blue text-white shadow-sm"
                       : "text-text-muted hover:bg-surface-elevated hover:text-text"
@@ -1347,8 +1376,8 @@ export default function ToolClient() {
             </div>
 
             <div className="flex items-center gap-2 text-tiny font-mono text-text-4 pt-2 border-t border-border/50">
-              <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span>100% Client-Side • Web Worker & ONNX Runtime Web • Zero Server Uploads</span>
+              <ShieldCheck className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
+              <span>100% Client-Side • Web Worker &amp; ONNX Runtime Web • Zero Server Uploads</span>
             </div>
           </div>
         }
@@ -1378,24 +1407,5 @@ export default function ToolClient() {
         initialFiles={file ? [file] : []}
       />
     </div>
-  );
-}
-
-function BookOpen(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
-    </svg>
   );
 }

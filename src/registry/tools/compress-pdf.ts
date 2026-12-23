@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const compressPdf: ToolEntry = {
   "id": "compress-pdf",
   "name": "Compress PDF",
-  "desc": "Reduce PDF file size",
+  "desc": "Reduce PDF file size locally in your browser with zero uploads, optimizing documents for email, portals, and offline workflows.",
   "href": "/pdf-tools/compress-pdf/",
   "category": "pdf",
   "subCategory": "Optimize & Format",

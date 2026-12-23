@@ -24,7 +24,7 @@ To build beautiful UIs, we don't want the *average* color. We want the **Dominan
 To extract dominant colors, engineers use a Machine Learning algorithm called **K-Means Clustering**.
 
 1. **Mapping:** Every pixel in the image is plotted as a 3D point in a 3D space, where the axes are Red, Green, and Blue (from 0 to 255).
-2. **Initialization:** The algorithm drops $K$ random "centroids" (anchors) into this 3D space. (If you want a 5-color palette, $K = 5$).
+2. **Initialization:** The algorithm drops <code>K</code> random "centroids" (anchors) into this 3D space. (If you want a 5-color palette, <code>K = 5</code>).
 3. **Clustering:** Every pixel assigns itself to the centroid it is closest to mathematically (Euclidean distance).
 4. **Recalculation:** The centroid moves to the exact center of its new cluster of pixels.
 5. **Iteration:** Steps 3 and 4 repeat until the centroids stop moving. 
@@ -80,7 +80,7 @@ Modern extraction engines instantly convert the palette into **HSL (Hue, Saturat
   howTo: [
     "**Step 1:** Upload any image file.",
     "**Step 2:** The internal K-Means Clustering engine will optimize and analyze the pixels locally.",
-    "**Step 3:** The tool generates a primary color palette (dominant colors) and provides HEX, RGB, and HSL values.",
+    "**Step 3:** The tool generates a primary color palette of dominant colors with copyable HEX values.",
     "**Step 4:** Click any color swatch to copy its code directly to your clipboard for use in CSS or design tools."
   ],
   faq: [

@@ -12,7 +12,7 @@
  * - worker-src 'self' blob:: Allow Web Workers hosted locally and running from blob URLs (used for background processor offloading).
  * - connect-src 'self': Restrict XHR/Fetch network connections to our origin only (enforcing local-first privacy).
  * - object-src 'none': Disable flash, java, and other plug-ins.
- * - frame-ancestors 'none': Prevent clickjacking by blocking iframe embedding of the site.
+ * - frame-ancestors 'self': Allow framing only from same origin (Workbench integration, P-20) while blocking third-party clickjacking.
  */
 export const CSP_DIRECTIVES = {
   "default-src": ["'self'"],
@@ -22,7 +22,7 @@ export const CSP_DIRECTIVES = {
   "worker-src": ["'self'", "blob:"],
   "connect-src": ["'self'"],
   "object-src": ["'none'"],
-  "frame-ancestors": ["'none'"],
+  "frame-ancestors": ["'self'"],
 };
 
 /**
@@ -32,6 +32,24 @@ export function generateCSPString(): string {
   return Object.entries(CSP_DIRECTIVES)
     .map(([directive, sources]) => `${directive} ${sources.join(" ")};`)
     .join(" ");
+}
+
+export const CAMERA_SCOPED_ROUTES: Record<string, { camera: boolean; microphone: boolean }> = {
+  "/pdf-tools/document-scanner": { camera: true, microphone: false },
+  "/utilities/barcode-scanner": { camera: true, microphone: false },
+  "/utilities/mic-camera-tester": { camera: true, microphone: true },
+};
+
+/**
+ * Generates a narrow Permissions-Policy header value for a given tool capability scope.
+ */
+export function getPermissionsPolicyForScope(scope: {
+  camera?: boolean;
+  microphone?: boolean;
+} = {}): string {
+  const cam = scope.camera ? "camera=(self)" : "camera=()";
+  const mic = scope.microphone ? "microphone=(self)" : "microphone=()";
+  return `${cam}, ${mic}, geolocation=()`;
 }
 
 /**
@@ -45,7 +63,7 @@ export function getNextSecurityHeaders(): { key: string; value: string }[] {
     },
     {
       key: "X-Frame-Options",
-      value: "DENY",
+      value: "SAMEORIGIN",
     },
     {
       key: "X-Content-Type-Options",
@@ -57,7 +75,7 @@ export function getNextSecurityHeaders(): { key: string; value: string }[] {
     },
     {
       key: "Permissions-Policy",
-      value: "camera=(), microphone=(), geolocation=()", // Locked down unless explicitly allowed by tool scope
+      value: getPermissionsPolicyForScope(), // Locked down globally unless explicitly scoped by route
     },
   ];
 }

@@ -65,6 +65,12 @@ export default function ImageSeoClient() {
   const addItems = useBatchStore(state => state.addItems);
   const [isProcessing, setIsProcessing] = useState(false);
 
+  useEffect(() => {
+    return () => {
+      if (preview) blobManager.revoke(preview);
+    };
+  }, [preview]);
+
   const handleBatchProcess = async () => {
     setIsProcessing(true);
     const items = useBatchStore.getState().items[toolId] || [];
@@ -123,6 +129,9 @@ export default function ImageSeoClient() {
     setCustomFilename(toSlug(context.trim()));
   };
 
+  const escapeHtmlAttr = (s: string) =>
+    s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
   const finalFilename = (customFilename || "image") + selectedExt;
 
   const downloadFile = (file: File, name: string) => {
@@ -133,7 +142,7 @@ export default function ImageSeoClient() {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    blobManager.revoke(url);
+    setTimeout(() => blobManager.revoke(url), 1000);
   };
 
   const tabsConfig = {
@@ -149,46 +158,51 @@ export default function ImageSeoClient() {
   const renderOptimizeInput = () => (
     <>
       <div className="flex items-center gap-3 mb-6">
-        <div className="w-10 h-10 rounded-xl bg-blue/10 flex items-center justify-center text-blue">
-          <FileImage className="w-5 h-5" />
+        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+          <FileImage className="w-5 h-5" aria-hidden="true" />
         </div>
         <div>
           <h2 className="font-black text-lg tracking-tight">Image Details</h2>
-          <p className="text-xs text-text-4 font-bold uppercase tracking-widest">Upload and Configure</p>
+          <p className="text-xs text-text-muted font-bold uppercase tracking-widest">Upload and Configure</p>
         </div>
       </div>
 
-      <div className="group relative p-8 bg-bg border-2 border-dashed border-border rounded-2xl text-center hover:border-blue transition-all overflow-hidden shadow-inner mb-6">
+      <div className="group relative p-8 bg-bg border-2 border-dashed border-border rounded-2xl text-center hover:border-primary transition-colors overflow-hidden shadow-inner mb-6">
         {preview ? (
           <div className="relative z-content">
-            <img src={preview} alt="Preview" className="mx-auto max-h-64 rounded-xl shadow-lg object-contain" />
-            <button 
-              onClick={() => { setPreview(null); setActiveFile(null); }}
-              className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity active:scale-90"
+            <img src={preview} alt="Uploaded preview" className="mx-auto max-h-64 rounded-xl shadow-lg object-contain" />
+            <button
+              type="button"
+              aria-label="Remove uploaded image"
+              onClick={() => {
+                blobManager.revoke(preview);
+                setPreview(null);
+                setActiveFile(null);
+              }}
+              className="absolute top-2 right-2 min-h-11 min-w-11 inline-flex items-center justify-center p-2 bg-error text-white rounded-full shadow-lg opacity-80 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus transition-opacity active:scale-90"
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         ) : (
-          <div className="py-12 space-y-4">
+          <label className="block py-12 space-y-4 cursor-pointer">
             <div className="w-20 h-20 bg-surface rounded-3xl mx-auto flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform">
-              <Upload className="w-8 h-8 text-text-4 group-hover:text-blue transition-colors" />
+              <Upload className="w-8 h-8 text-text-muted group-hover:text-primary transition-colors" aria-hidden="true" />
             </div>
             <div>
               <p className="font-black text-text">Drop your image here</p>
-              <p className="text-xs text-text-4 mt-1 uppercase tracking-widest font-bold">JPG, PNG, WebP, SVG (Max 50MB)</p>
+              <p className="text-xs text-text-muted mt-1 uppercase tracking-widest font-bold">JPG, PNG, WebP, SVG (Max 50MB)</p>
             </div>
-          </div>
+            <input type="file" accept="image/*" className="sr-only" onChange={handleFile} />
+          </label>
         )}
-        <label className="absolute inset-0 cursor-pointer">
-          <input type="file" accept="image/*" className="hidden" onChange={handleFile} />
-        </label>
       </div>
 
       <div className="space-y-2">
-        <label className="text-xs font-black text-text-4 uppercase tracking-widest-lg px-1">Describe Image Content</label>
+        <label htmlFor="image-seo-context" className="text-xs font-black text-text-muted uppercase tracking-widest-lg px-1">Describe Image Content</label>
         <textarea
-          className="w-full px-4 py-4 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all resize-none text-sm font-medium"
+          id="image-seo-context"
+          className="w-full px-4 py-4 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-border-focus outline-none transition-colors resize-none text-sm font-medium"
           rows={3}
           value={context}
           onChange={e => setContext(e.target.value)}
@@ -201,16 +215,18 @@ export default function ImageSeoClient() {
   const renderOptimizeOptions = () => (
     <div className="space-y-4">
       <div className="space-y-2">
-        <label className="text-xs font-black text-text-4 uppercase tracking-widest-lg px-1">Custom Filename</label>
+        <label htmlFor="image-seo-filename" className="text-xs font-black text-text-muted uppercase tracking-widest-lg px-1">Custom Filename</label>
         <div className="flex gap-2">
           <input
+            id="image-seo-filename"
             type="text"
-            className="flex-1 px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none text-sm font-mono font-bold text-blue"
+            className="flex-1 min-h-11 px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-border-focus outline-none text-sm font-mono font-bold text-primary"
             value={customFilename}
             onChange={e => setCustomFilename(e.target.value)}
           />
           <select 
-            className="px-3 py-3 bg-bg border border-border rounded-xl outline-none text-xs font-bold"
+            aria-label="File extension"
+            className="min-h-11 px-3 py-3 bg-bg border border-border rounded-xl outline-none text-xs font-bold focus:ring-2 focus:ring-border-focus"
             value={selectedExt}
             onChange={e => setSelectedExt(e.target.value)}
           >
@@ -219,10 +235,11 @@ export default function ImageSeoClient() {
         </div>
       </div>
       <button 
+        type="button"
         onClick={generateSEO}
-        className="w-full py-4 bg-blue text-white font-black text-xs uppercase tracking-widest-lg rounded-xl hover:shadow-xl hover:shadow-blue/30 active:scale-98 transition-all flex items-center justify-center gap-3"
+        className="w-full min-h-11 py-4 bg-primary text-primary-foreground font-black text-xs uppercase tracking-widest-lg rounded-xl hover:opacity-95 active:scale-98 transition-transform flex items-center justify-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
       >
-        <Zap className="w-4 h-4 fill-current" />
+        <Zap className="w-4 h-4 fill-current" aria-hidden="true" />
         Generate SEO Plan
       </button>
     </div>
@@ -231,17 +248,17 @@ export default function ImageSeoClient() {
   const renderOptimizeOutput = () => (
     <div className="flex flex-col h-full">
       <div className="flex items-center gap-3 mb-8">
-        <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center text-green-500">
-          <Sparkles className="w-5 h-5" />
+        <div className="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center text-success">
+          <Sparkles className="w-5 h-5" aria-hidden="true" />
         </div>
         <div>
           <h2 className="font-black text-lg tracking-tight">SEO Optimized Result</h2>
-          <p className="text-xs text-text-4 font-bold uppercase tracking-widest">Ready for Indexing</p>
+          <p className="text-xs text-text-muted font-bold uppercase tracking-widest">Ready for Indexing</p>
         </div>
       </div>
 
       {generatedAlt || activeFile ? (
-        <div className="space-y-8 flex-1 flex flex-col">
+        <div className="space-y-8 flex-1 flex flex-col" aria-live="polite">
           <ToolResultArea
             label="Primary Alt Text"
             value={generatedAlt || "Waiting for generation..."}
@@ -250,25 +267,26 @@ export default function ImageSeoClient() {
           <ToolResultArea
             label="HTML Implementation"
             language="html"
-            value={`<img src="${finalFilename}" alt="${generatedAlt}" />`}
+            value={`<img src="${escapeHtmlAttr(finalFilename)}" alt="${escapeHtmlAttr(generatedAlt)}" />`}
           />
 
           <div className="pt-4 border-t border-border mt-auto">
             {activeFile && (
               <button 
+                type="button"
                 onClick={() => downloadFile(activeFile, finalFilename)}
-                className="w-full py-5 bg-green-600 text-white font-black text-sm uppercase tracking-widest-lg rounded-2xl hover:shadow-2xl hover:shadow-green-500/30 active:scale-98 transition-all flex items-center justify-center gap-3"
+                className="w-full min-h-11 py-5 bg-success text-white font-black text-sm uppercase tracking-widest-lg rounded-2xl hover:opacity-95 active:scale-98 transition-transform flex items-center justify-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
-                <Download className="w-5 h-5" />
+                <Download className="w-5 h-5" aria-hidden="true" />
                 Download with SEO Name
               </button>
             )}
           </div>
         </div>
       ) : (
-        <div className="flex-1 flex flex-col items-center justify-center text-center space-y-4 opacity-30 min-h-[300px]">
+        <div className="flex-1 flex flex-col items-center justify-center text-center space-y-4 text-text-muted min-h-[300px]">
           <div className="w-16 h-16 bg-bg rounded-2xl flex items-center justify-center">
-            <Search className="w-8 h-8" />
+            <Search className="w-8 h-8" aria-hidden="true" />
           </div>
           <p className="text-sm font-bold uppercase tracking-widest">Waiting for configuration</p>
         </div>
@@ -280,21 +298,21 @@ export default function ImageSeoClient() {
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-500">
-            <Layers className="w-6 h-6" />
+          <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
+            <Layers className="w-6 h-6" aria-hidden="true" />
           </div>
           <div>
             <h2 className="font-black text-2xl tracking-tight">Batch SEO Renamer</h2>
-            <p className="text-xs text-text-4 font-bold uppercase tracking-widest">Process folders at once</p>
+            <p className="text-xs text-text-muted font-bold uppercase tracking-widest">Process folders at once</p>
           </div>
         </div>
         
-        <label className="relative group overflow-hidden rounded-2xl cursor-pointer">
-           <span className="px-8 py-4 bg-blue text-white font-black text-xs uppercase tracking-widest-lg flex items-center gap-3 hover:shadow-xl transition-all">
-              <Upload className="w-4 h-4" />
+        <label className="relative group overflow-hidden rounded-2xl cursor-pointer focus-within:ring-2 focus-within:ring-border-focus">
+           <span className="min-h-11 px-8 py-4 bg-primary text-primary-foreground font-black text-xs uppercase tracking-widest-lg flex items-center gap-3 hover:opacity-95 transition-opacity">
+              <Upload className="w-4 h-4" aria-hidden="true" />
               Select Multiple Files
            </span>
-           <input type="file" multiple accept="image/*" onChange={handleBatchFiles} className="absolute inset-0 opacity-0 cursor-pointer" />
+           <input type="file" multiple accept="image/*" onChange={handleBatchFiles} className="sr-only" />
         </label>
       </div>
 
@@ -328,43 +346,52 @@ export default function ImageSeoClient() {
 
 
 
-  const renderAnalyzerContent = () => (
-    <div className="max-w-2xl mx-auto space-y-8 text-center py-12">
-      <div className="w-20 h-20 bg-blue/10 text-blue rounded-3xl mx-auto flex items-center justify-center shadow-inner">
-         <Search className="w-10 h-10" />
-      </div>
-      <div className="space-y-3">
-         <h2 className="text-3xl font-black tracking-tighter">Content SEO Analyzer</h2>
-         <p className="text-text-4 text-sm font-medium leading-relaxed">
-            Analyze your image alt text and filenames for search engine best practices. 
-            Checks for keyword stuffing, length, and character accessibility.
-         </p>
-      </div>
-      
-      <div className="space-y-8">
-        <textarea 
-          className="w-full p-6 bg-bg border border-border rounded-3xl focus:border-blue outline-none transition-all font-medium text-lg min-h-40 shadow-inner"
-          placeholder="Paste your image description or alt text here..."
-          value={analyzeText}
-          onChange={e => setAnalyzeText(e.target.value)}
-        />
+  const renderAnalyzerContent = () => {
+    const trimmed = analyzeText.trim();
+    const charLen = trimmed.length;
+    const words = trimmed ? trimmed.split(/\s+/).filter(Boolean).length : 0;
+    const healthLabel = charLen === 0 ? "Empty" : charLen >= 10 && charLen <= 125 ? "Optimal" : charLen < 10 ? "Too Short" : "Too Long";
+    const healthColor = charLen === 0 ? "text-text-muted" : charLen >= 10 && charLen <= 125 ? "text-success" : "text-warning";
+    const lengthBand = charLen === 0 ? "—" : charLen <= 125 ? "Concise (<=125)" : "Truncated (>125)";
+
+    return (
+      <div className="max-w-2xl mx-auto space-y-8 text-center py-12">
+        <div className="w-20 h-20 bg-primary/10 text-primary rounded-3xl mx-auto flex items-center justify-center shadow-inner">
+           <Search className="w-10 h-10" aria-hidden="true" />
+        </div>
+        <div className="space-y-3">
+           <h2 className="text-3xl font-black tracking-tighter">Content SEO Analyzer</h2>
+           <p className="text-text-muted text-sm font-medium leading-relaxed">
+              Analyze your image alt text and descriptions for search engine and screen-reader best practices.
+           </p>
+        </div>
         
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-           {[
-             { label: "Word Count", value: analyzeText.split(/\s+/).filter(Boolean).length },
-             { label: "Characters", value: analyzeText.length },
-             { label: "SEO Health", value: analyzeText.length > 5 && analyzeText.length < 125 ? "Good" : "Check", color: analyzeText.length > 5 && analyzeText.length < 125 ? "text-green-500" : "text-amber-500" },
-             { label: "Complexity", value: "Low" }
-           ].map((stat, i) => (
-             <div key={i} className="p-4 bg-bg border border-border rounded-2xl text-center">
-                <p className="text-xs font-black text-text-4 uppercase tracking-widest mb-1">{stat.label}</p>
-                <p className={cn("text-lg font-black tracking-tight", stat.color || "text-text")}>{stat.value}</p>
-             </div>
-           ))}
+        <div className="space-y-8">
+          <textarea 
+            aria-label="Image description or alt text to analyze"
+            className="w-full p-6 bg-bg border border-border rounded-3xl focus:border-primary outline-none transition-colors font-medium text-lg min-h-40 shadow-inner"
+            placeholder="Paste your image description or alt text here..."
+            value={analyzeText}
+            onChange={e => setAnalyzeText(e.target.value)}
+          />
+          
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4" aria-live="polite">
+             {[
+               { label: "Word Count", value: words },
+               { label: "Characters", value: analyzeText.length },
+               { label: "SEO Health", value: healthLabel, color: healthColor },
+               { label: "Length Fit", value: lengthBand }
+             ].map((stat, i) => (
+               <div key={i} className="p-4 bg-bg border border-border rounded-2xl text-center">
+                  <p className="text-xs font-black text-text-muted uppercase tracking-widest mb-1">{stat.label}</p>
+                  <p className={cn("text-lg font-black tracking-tight tabular-nums", stat.color || "text-text")}>{stat.value}</p>
+               </div>
+             ))}
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   const renderInfoPanel = () => (
     <div className="space-y-8">
@@ -393,8 +420,8 @@ export default function ImageSeoClient() {
              SEO isn't just about names. Large images slow down your site. Use our local Bulk Image Resizer to optimize load times.
            </p>
         </div>
-        <Link href="/image/image-resizer" className="group px-8 py-4 bg-surface border border-border rounded-2xl font-black text-xs uppercase tracking-widest hover:border-blue/30 transition-all shadow-sm flex items-center gap-3">
-           Image Resizer <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+        <Link href="/image-tools/image-resizer/" className="group min-h-11 px-8 py-4 bg-surface border border-border rounded-2xl font-black text-xs uppercase tracking-widest hover:border-primary/30 transition-colors shadow-sm flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus">
+           Image Resizer <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
         </Link>
       </div>
     </div>

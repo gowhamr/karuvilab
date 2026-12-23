@@ -9,11 +9,12 @@ import { workerManager } from "@/src/workers/manager";
 import { safeImageProcess } from "@/src/features/image-compressor/utils/safe-process";
 import { DropZone } from "@/components/ui/DropZone";
 import { ImageConverterControls } from "@/src/features/image-converter/components/ImageConverterControls";
-import { ImageFormat, ConversionPreset, IMAGE_FORMATS, PRESETS } from "@/src/features/image-converter/types";
+import { ImageFormat, ConversionPreset, IMAGE_FORMATS } from "@/src/features/image-converter/types";
 import { createBatchZip } from "@/src/features/image-converter/utils/zip-utils";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 import { m, AnimatePresence } from "framer-motion";
-import { FileDown, ImageIcon, Sparkles, AlertCircle, Loader2 } from "lucide-react";
+import { FileDown, ImageIcon, Sparkles, Loader2 } from "lucide-react";
+import { logger } from "@/src/lib/logger";
 
 const toolId = "image-converter";
 
@@ -64,7 +65,7 @@ export default function ImageConverterClient() {
       };
     }, toolId);
 
-    if (result.success && result.data) {
+    if (result.success) {
       return result.data;
     } else {
       throw new Error(result.error || "Conversion failed");
@@ -115,9 +116,9 @@ export default function ImageConverterClient() {
       a.download = `karuvilab-images-${Date.now()}.zip`;
       a.click();
       toast("ZIP archive downloaded successfully!");
-    } catch (err: any) {
-      console.error("ZIP creation failed:", err);
-      toast("Failed to create ZIP archive: " + err.message, "error");
+    } catch (err: unknown) {
+      logger.error("ZIP creation failed", { toolId: "image-converter", error: err });
+      toast("Failed to create ZIP archive: " + (err instanceof Error ? err.message : "Unknown error"), "error");
     } finally {
       setIsZipping(false);
     }
@@ -188,7 +189,7 @@ export default function ImageConverterClient() {
               accept="image/*"
               multiple
               title="Add images"
-              description="JPG, PNG, WebP, BMP supported"
+              description="JPG, PNG, WebP, AVIF, BMP supported"
               className="border-dashed border-2 hover:border-blue/50 transition-colors"
             />
           </div>
@@ -283,15 +284,15 @@ export default function ImageConverterClient() {
 }
 
 function ThumbnailPreview({ file }: { file: File }) {
-  const { createUrl } = useObjectUrlManager();
+  const { createUrl, revokeUrl } = useObjectUrlManager();
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     const objectUrl = createUrl(file);
     setUrl(objectUrl);
-    // useObjectUrlManager handles revocation on unmount automatically
-  }, [file, createUrl]);
+    return () => revokeUrl(objectUrl);
+  }, [file, createUrl, revokeUrl]);
 
   if (error || !url) return <ImageIcon className="w-6 h-6 text-text-muted" />;
 

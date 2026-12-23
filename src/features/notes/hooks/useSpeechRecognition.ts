@@ -1,9 +1,45 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { logger } from '@/src/lib/logger';
+
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+}
+
+interface SpeechRecognitionResultLike {
+  isFinal: boolean;
+  [index: number]: SpeechRecognitionAlternativeLike;
+}
+
+interface SpeechRecognitionEventLike {
+  resultIndex: number;
+  results: ArrayLike<SpeechRecognitionResultLike>;
+}
+
+interface SpeechRecognitionErrorEventLike {
+  error: string;
+}
+
+interface SpeechRecognitionInstance {
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionInstance;
+
+interface WindowWithSpeechRecognition extends Window {
+  SpeechRecognition?: SpeechRecognitionConstructor;
+  webkitSpeechRecognition?: SpeechRecognitionConstructor;
+}
 
 export function useSpeechRecognition(onResult: (transcript: string) => void) {
   const [isListening, setIsListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [recognition, setRecognition] = useState<any>(null);
+  const [recognition, setRecognition] = useState<SpeechRecognitionInstance | null>(null);
 
   const onResultRef = useRef(onResult);
   useEffect(() => {
@@ -11,43 +47,53 @@ export function useSpeechRecognition(onResult: (transcript: string) => void) {
   }, [onResult]);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      if (SpeechRecognition) {
-        const recognitionInstance = new SpeechRecognition();
-        recognitionInstance.continuous = true;
-        recognitionInstance.interimResults = true;
-        
-        recognitionInstance.onresult = (event: any) => {
-          let finalTranscript = '';
-          for (let i = event.resultIndex; i < event.results.length; ++i) {
-            if (event.results[i].isFinal) {
-              finalTranscript += event.results[i][0].transcript + ' ';
-            }
+    if (typeof window === 'undefined') return;
+    const win = window as WindowWithSpeechRecognition;
+    const SpeechRecognition = win.SpeechRecognition || win.webkitSpeechRecognition;
+
+    if (SpeechRecognition) {
+      const recognitionInstance = new SpeechRecognition();
+      recognitionInstance.continuous = true;
+      recognitionInstance.interimResults = true;
+
+      recognitionInstance.onresult = (event) => {
+        let finalTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          const result = event.results[i];
+          if (result && result.isFinal && result[0]) {
+            finalTranscript += result[0].transcript + ' ';
           }
-          if (finalTranscript) {
-            onResultRef.current(finalTranscript);
-          }
-        };
+        }
+        if (finalTranscript) {
+          onResultRef.current(finalTranscript);
+        }
+      };
 
-        recognitionInstance.onerror = (event: any) => {
-          console.error("Speech recognition error", event.error);
-          setError(event.error);
-          setIsListening(false);
-        };
+      recognitionInstance.onerror = (event) => {
+        logger.error("Speech recognition error", { error: event.error });
+        setError(event.error);
+        setIsListening(false);
+      };
 
-        recognitionInstance.onend = () => {
-          setIsListening(false);
-        };
+      recognitionInstance.onend = () => {
+        setIsListening(false);
+      };
 
-        Promise.resolve().then(() => {
-          setRecognition(recognitionInstance);
-        });
-      } else {
-        Promise.resolve().then(() => {
-          setError('Speech recognition not supported in this browser.');
-        });
-      }
+      Promise.resolve().then(() => {
+        setRecognition(recognitionInstance);
+      });
+
+      return () => {
+        try {
+          recognitionInstance.stop();
+        } catch {
+          // Ignore stop errors on unmount when already idle
+        }
+      };
+    } else {
+      Promise.resolve().then(() => {
+        setError('Speech recognition not supported in this browser.');
+      });
     }
   }, []);
 
@@ -62,7 +108,7 @@ export function useSpeechRecognition(onResult: (transcript: string) => void) {
         recognition.start();
         setIsListening(true);
       } catch (err) {
-        console.error(err);
+        logger.error("Failed to start speech recognition", { error: String(err) });
       }
     }
   }, [recognition, isListening]);

@@ -3,7 +3,7 @@ import { CATEGORIES } from "@/src/tool-registry";
 import { ToolShell } from "@/components/ui/ToolShell";
 import { LearningHub, LearningSection } from "@/src/components/els/LearningHub";
 import { QuizWidget } from "@/src/components/els/QuizWidget";
-import WifiQrCodeClient from "./WifiQrCodeClient";
+import WifiQrCodeClientWrapper from "./WifiQrCodeClientWrapper";
 
 import { generateToolMetadata } from "@/src/lib/seo";
 
@@ -20,7 +20,7 @@ export default function WifiQrCodePage() {
       category={category}
       toolId={toolId}
     >
-      <WifiQrCodeClient />
+      <WifiQrCodeClientWrapper />
 
       <LearningHub title="Understanding Wi-Fi QR Codes">
         

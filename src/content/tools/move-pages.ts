@@ -9,10 +9,10 @@ Drag and drop to move pages around in your PDF document..
 In line with KaruviLab's strict privacy policy, all processing happens locally on your device. Your data is never uploaded to external servers, ensuring maximum security and speed.
 `,
   howTo: [
-    "**Step 1:** Select or upload your input data.",
-    "**Step 2:** Adjust the available settings to your preference.",
-    "**Step 3:** The tool will process your data instantly.",
-    "**Step 4:** Copy or download the results securely to your device."
+    "**Step 1:** Drop or select a PDF file from your device.",
+    "**Step 2:** Drag and drop page thumbnails to move pages into their new positions (or rotate/delete pages as needed).",
+    "**Step 3:** Click 'Move PDF Pages' to rebuild the PDF page order locally in a Web Worker.",
+    "**Step 4:** Download the reordered PDF to your device."
   ],
   faq: [
     {

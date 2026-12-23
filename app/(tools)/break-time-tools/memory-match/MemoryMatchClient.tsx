@@ -166,64 +166,52 @@ export default function MemoryMatchClient() {
 
     startTimer();
 
-    setFlippedIds(prev => {
-      const next = [...prev, cardId];
+    const next = [...flippedIds, cardId];
 
-      if (next.length === 2) {
-        lockRef.current = true;
-        setIsLocked(true);
-        const [a, b] = next.map(id => cards.find(c => c.id === id)!);
-        const isMatched = a?.pairId === b?.pairId;
+    // Flip clicked card(s) immediately
+    setCards(prev =>
+      prev.map(c => c.id === cardId ? { ...c, flipped: true } : c)
+    );
 
-        flipTimeoutRef.current = setTimeout(() => {
-          setCards(prevCards => {
-            const updated = prevCards.map(c => {
-              if (next.includes(c.id)) {
-                return { ...c, flipped: isMatched, matched: isMatched };
-              }
-              return c;
-            });
-            const allMatched = updated.every(c => c.matched);
-            if (allMatched) {
-              const finalMoves = moves + 1;
-              setGameWon(true);
-              setBestScores(scores => {
-                const currentBest = scores[difficulty];
-                if (finalMoves < currentBest) {
-                  const updatedScores = { ...scores, [difficulty]: finalMoves };
-                  if (bestLoaded) {
-                    idbStorage.setItem(getBestScoreKey(difficulty), String(finalMoves)).catch(e =>
-                      logger.error("[MemoryMatch] Failed to save best score", { error: e })
-                    );
-                  }
-                  return updatedScores;
-                }
-                return scores;
-              });
-            }
-            return updated;
-          });
-          setMoves(m => m + 1);
-          setFlippedIds([]);
-          lockRef.current = false;
-          setIsLocked(false);
-          flipTimeoutRef.current = null;
-        }, 600);
+    if (next.length === 2) {
+      lockRef.current = true;
+      setIsLocked(true);
+      const [a, b] = next.map(id => cards.find(c => c.id === id));
+      const isMatched = Boolean(a && b && a.pairId === b.pairId);
+      const willWin = isMatched && cards.every(c => c.matched || next.includes(c.id));
+      const finalMoves = moves + 1;
 
-        // Flip both cards face-up temporarily
-        setCards(prev =>
-          prev.map(c => next.includes(c.id) ? { ...c, flipped: true } : c)
+      setFlippedIds([]);
+
+      flipTimeoutRef.current = setTimeout(() => {
+        setCards(prevCards =>
+          prevCards.map(c =>
+            next.includes(c.id) ? { ...c, flipped: isMatched, matched: isMatched } : c
+          )
         );
-        return [];
-      }
+        setMoves(finalMoves);
 
-      // First card flip
-      setCards(prev =>
-        prev.map(c => c.id === cardId ? { ...c, flipped: true } : c)
-      );
-      return next;
-    });
-  }, [cards, gameWon, moves, startTimer, difficulty, bestLoaded]);
+        if (willWin) {
+          setGameWon(true);
+          if (finalMoves < bestScores[difficulty]) {
+            setBestScores(scores => ({ ...scores, [difficulty]: finalMoves }));
+            if (bestLoaded) {
+              idbStorage.setItem(getBestScoreKey(difficulty), String(finalMoves)).catch(e =>
+                logger.error("[MemoryMatch] Failed to save best score", { error: String(e) })
+              );
+            }
+          }
+        }
+
+        lockRef.current = false;
+        setIsLocked(false);
+        flipTimeoutRef.current = null;
+      }, 600);
+      return;
+    }
+
+    setFlippedIds(next);
+  }, [cards, flippedIds, gameWon, moves, startTimer, bestScores, difficulty, bestLoaded]);
 
   const matchedCount = cards.filter(c => c.matched).length / 2;
   const config = DIFFICULTIES[difficulty];
@@ -277,22 +265,19 @@ export default function MemoryMatchClient() {
     output={
       <div className="space-y-6 relative">
       <div
-        className={`grid gap-3`}
-        style={{
-          gridTemplateColumns: `repeat(${config.cols}, minmax(0, 1fr))`
-        }}
+        className="grid grid-cols-4 gap-3"
         role="list"
         aria-label="Memory match cards"
       >
         {cards.map(card => (
-          <m.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+          <m.button type="button" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
             key={card.id}
             onClick={() => handleCardClick(card.id)}
             disabled={card.matched || card.flipped || isLocked || gameWon}
             aria-label={card.flipped || card.matched ? `Card: ${card.emoji}` : "Face-down card"}
             aria-pressed={card.flipped || card.matched}
             className={`
-              aspect-square rounded-2xl border-2 flex items-center justify-center text-3xl transition-all
+              aspect-square min-h-11 rounded-2xl border-2 flex items-center justify-center text-3xl transition-all
               focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary 
               ${card.matched ? "border-primary bg-primary/10 cursor-default" : "border-border bg-surface cursor-pointer hover:border-primary/50"}
               ${!card.flipped && !card.matched ? "hover:bg-primary/5" : ""}
@@ -301,8 +286,7 @@ export default function MemoryMatchClient() {
             <m.div
               animate={{ rotateY: card.flipped || card.matched ? 0 : 180 }}
               transition={{ duration: 0.25 }}
-              style={{ backfaceVisibility: "hidden" }}
-              className="flex items-center justify-center"
+              className="flex items-center justify-center [backface-visibility:hidden]"
             >
               {card.flipped || card.matched ? (
                 <m.span
@@ -325,9 +309,9 @@ export default function MemoryMatchClient() {
         <p className="text-sm text-text-muted font-bold">
           Best ({difficulty}): {currentBest === EMPTY_BEST ? "–" : `${currentBest} moves`}
         </p>
-        <m.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+        <m.button type="button" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
           onClick={() => resetGame()}
-          className="flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary "
+          className="flex items-center gap-2 min-h-11 px-5 py-2.5 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           aria-label="Start a new game"
         >
           <RotateCcw className="w-4 h-4" aria-hidden="true" /> New Game
@@ -351,9 +335,9 @@ export default function MemoryMatchClient() {
               {moves} moves · {formatTime(elapsed)}
               {currentBest === moves ? " · 🏆 New best!" : ""}
             </p>
-            <m.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+            <m.button type="button" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
               onClick={() => resetGame()}
-              className="px-6 py-2.5 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="min-h-11 px-6 py-2.5 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Play Again
             </m.button>

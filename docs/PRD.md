@@ -1,6 +1,6 @@
 # KaruviLab Product Requirements Document (PRD)
 
-The tools index now aggregates to 193 tools.
+> **Verified Counts (2026-12-22):** `216` tool definitions in `src/registry/tools/*.ts` (`216` compiled entries in `src/registry/core-registry.ts`, including 1 uncommitted addition `document-scanner.ts`) across `226` `app/(tools)/**/page.tsx` routes (`216` registry tool pages + `9` category hubs + `1` alternate `/text/grammar-checker/` route). Historical snapshots prior to expansion listed `193` tools.
 
 ## Executive Summary
 KaruviLab is the world's fastest, most private browser-native productivity platform.

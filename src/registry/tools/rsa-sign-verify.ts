@@ -2,23 +2,26 @@ import { ToolEntry } from '../types';
 
 export const rsaSignVerify: ToolEntry = {
   "id": "rsa-sign-verify",
-  "name": "Rsa Sign Verify",
-  "desc": "Sign messages or verify signatures using RSA keys.",
+  "name": "RSA Sign & Verify",
+  "desc": "Sign messages with a PKCS#8 private key or verify Base64 RSA signatures with an SPKI public key using SHA-256 or SHA-512.",
   "href": "/security-tools/rsa-sign-verify/",
   "category": "security",
+  "subCategory": "Asymmetric Cryptography",
   "icon": null,
   "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "difficulty": "intermediate",
+  "status": "stable",
   "keywords": [
-    "rsa sign verify",
+    "rsa sign",
+    "rsa verify",
+    "digital signature",
+    "pkcs8 spki",
     "security"
   ],
   "input": null,
   "output": null,
-  "related": [],
-  "subCategory": null,
+  "related": ["rsa-key-generator", "rsa-encrypt-decrypt", "pem-viewer"],
   "requiresNetwork": false
 };

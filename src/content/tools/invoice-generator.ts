@@ -1,43 +1,56 @@
 import { ToolContent } from '../../registry/types';
 
 export const invoiceGenerator: ToolContent = {
-  detailedDescription: "Create professional, branded invoices instantly with KaruviLab's Invoice Generator. Our tool offers multiple professional templates, logo customization, and automated tax calculations—all while keeping your business data 100% private. Since it runs entirely in your browser, your sensitive client information never touches our servers.",
+  detailedDescription: "Create professional, branded invoices directly in your browser with KaruviLab's Invoice Generator. Choose from Classic, Modern, Professional, or Minimal layouts, upload your logo, add itemized quantities and prices, apply percentage discounts and GST/tax rates, and export print-ready PDF invoices or use browser print formatting. Every calculation, auto-saved local draft, and PDF generation pass runs client-side with zero server uploads.",
   howTo: [
-    "Step 1: Choose a visual style (Modern, Professional, or Classic) and upload your company logo.",
-    "Step 2: Enter your business details (From) and your client's information (Bill To).",
-    "Step 3: Add line items for services or products, specifying quantity and unit price.",
-    "Step 4: Set the GST/Tax rate and any applicable discounts.",
-    "Step 5: Review the totals, add professional terms or notes, and click 'Download PDF' to save your invoice locally."
+    "Choose one of four visual styles (Classic, Modern, Professional, or Minimal), set your currency symbol, and optionally upload a PNG or JPG logo.",
+    "Enter your business sender details (From) and your client's billing information (Bill To).",
+    "Add line items for products or services with description, quantity, and unit price.",
+    "Configure percentage discount, GST/tax rate, invoice dates, payment status, notes, and terms, then print or click Download PDF."
   ],
   faq: [
     {
       question: "Is my business data secure?",
-      answer: "Yes, 100%. All calculations and PDF generation happen locally in your browser. No business data, client details, or logos are ever uploaded to KaruviLab servers."
+      answer: "Yes. All calculations, local draft auto-saves, and PDF generation happen inside your browser. No business data, client details, or logos are uploaded to a server."
     },
     {
       question: "Can I add my company logo?",
-      answer: "Yes! You can upload your logo in PNG or JPG format. It will be embedded directly into the generated PDF locally."
+      answer: "Yes. You can upload a PNG or JPG logo, which is embedded directly into the generated PDF locally."
     },
     {
-      question: "What templates are available?",
-      answer: "We offer three professional styles: 'Modern' (minimalist and bold), 'Professional' (structured and formal), and 'Classic' (traditional and clean)."
+      question: "What invoice templates are available?",
+      answer: "Four visual styles are supported: Classic, Modern, Professional, and Minimal."
     },
     {
-      question: "Does it support international currencies?",
-      answer: "Absolutely. You can customize the currency symbol (e.g., ₹, $, €, £) to suit your global billing requirements."
+      question: "Can I customize currency, tax, and discounts?",
+      answer: "Yes. You can type a custom currency symbol, apply an overall percentage discount before tax, and set any GST or tax rate percentage."
+    },
+    {
+      question: "Are my invoice drafts saved between sessions?",
+      answer: "Draft fields are saved locally in your browser via auto-save (oversized logos over 500 KB are excluded from draft persistence) and never leave your device."
     }
   ],
   useCases: [
-    "Freelancers creating professional billing for international clients",
-    "Small business owners generating quick, tax-compliant invoices",
+    "Freelancers creating professional billing for domestic and international clients",
+    "Small business owners generating quick, itemized invoices with tax and discounts",
     "Agencies looking for a private, no-signup invoice creation workspace",
-    "Consultants needing a simple way to track billable hours and expenses"
+    "Consultants needing printable and PDF-downloadable invoices without sharing client records"
   ],
   examples: [
     {
       label: "Modern Service Invoice",
       input: "Logo + Consulting Line Item + 18% GST",
-      output: "Minimalist PDF with bold blue accents and total breakdown."
+      output: "Modern layout PDF with header banner, party columns, and itemized tax breakdown."
+    },
+    {
+      label: "Discounted Retainer Billing",
+      input: "2 Line Items + 10% Discount + 18% GST",
+      output: "Discount applied to subtotal before tax, reflected in both preview summary and PDF."
+    },
+    {
+      label: "Minimalist Paid Receipt",
+      input: "Minimal template + Status: Paid + Due Date",
+      output: "Clean header layout marked as PAID for completed client billing."
     }
   ]
 };

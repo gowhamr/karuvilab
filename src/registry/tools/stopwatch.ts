@@ -3,22 +3,27 @@ import { ToolEntry } from '../types';
 export const stopwatch: ToolEntry = {
   "id": "stopwatch",
   "name": "Stopwatch",
-  "desc": "Track elapsed time with lap support for productivity logging.",
+  "desc": "Measure monotonic elapsed time with lap splits, pace analytics, countdown starts, HIIT intervals, and a reaction benchmark offline.",
   "href": "/productivity/stopwatch/",
   "category": "productivity",
-  "icon": null,
-  "color": null,
-  "featured": false,
-  "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
+  "subCategory": "Time Management",
   "keywords": [
     "stopwatch",
+    "lap timer",
+    "split timer",
+    "interval timer",
+    "hiit timer",
+    "reaction time test",
     "productivity"
   ],
-  "input": null,
-  "output": null,
-  "related": [],
-  "subCategory": null,
+  "input": "none",
+  "output": "text",
+  "related": [
+    "countdown-timer",
+    "pomodoro-timer",
+    "reaction-time",
+    "world-clock"
+  ],
   "requiresNetwork": false
 };

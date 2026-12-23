@@ -32,25 +32,31 @@ export default function JWTDecoderClient() {
       if (!p1) throw new Error("Missing payload");
       
       const headerRaw = b64urlDecode(p0);
-      let header;
+      let header: unknown;
       try {
         header = JSON.parse(headerRaw);
       } catch {
         throw new Error("Header contains invalid JSON.");
       }
+      if (typeof header !== "object" || header === null || Array.isArray(header)) {
+        throw new Error("Header must be a JSON object.");
+      }
 
       const payloadRaw = b64urlDecode(p1);
-      let payload;
+      let payload: unknown;
       try {
         payload = JSON.parse(payloadRaw);
       } catch {
         throw new Error("Payload contains invalid JSON.");
       }
+      if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+        throw new Error("Payload must be a JSON object.");
+      }
 
       return {
         raw,
-        header,
-        payload,
+        header: header as Record<string, unknown>,
+        payload: payload as Record<string, unknown>,
         sig: p2,
         parts: { p0, p1, p2 },
         sizes: {
@@ -71,6 +77,7 @@ export default function JWTDecoderClient() {
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
       toast("File is too large. Maximum size is 5MB.", "error");
@@ -114,6 +121,7 @@ export default function JWTDecoderClient() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
+                type="button"
                 aria-label="Paste JWT from clipboard"
                 onClick={async () => {
                   try {
@@ -121,14 +129,15 @@ export default function JWTDecoderClient() {
                     if (text) setToken(text);
                   } catch {}
                 }}
-                className="text-xs font-bold text-blue hover:underline flex items-center gap-1 min-h-[44px] md:min-h-9 px-3 rounded-lg hover:bg-blue/5"
+                className="text-xs font-bold text-blue hover:underline flex items-center gap-1 min-h-11 px-3 rounded-lg hover:bg-blue/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
               >
                 Paste Clipboard
               </button>
               <button
+                type="button"
                 aria-label="Upload .jwt file"
                 onClick={() => fileInputRef.current?.click()}
-                className="text-xs font-bold text-text-muted hover:text-text flex items-center gap-1 min-h-[44px] md:min-h-9 px-3 rounded-lg border border-border hover:bg-bg"
+                className="text-xs font-bold text-text-muted hover:text-text flex items-center gap-1 min-h-11 px-3 rounded-lg border border-border hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                 Upload .jwt
@@ -161,18 +170,19 @@ export default function JWTDecoderClient() {
               <div className="flex items-center gap-2 text-xs">
                 <span className="font-bold text-text-muted">Algorithm:</span>
                 <span className="font-mono font-bold px-2 py-0.5 rounded-md bg-blue/10 text-blue border border-blue/20">
-                  {(decoded as DecodedJWT).header.alg || "unknown"}
+                  {typeof (decoded as DecodedJWT).header.alg === "string" ? String((decoded as DecodedJWT).header.alg) : "unknown"}
                 </span>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
+                  type="button"
                   aria-label="Download payload as JSON file"
                   onClick={() => {
                     const blob = new Blob([JSON.stringify((decoded as DecodedJWT).payload, null, 2)], { type: "application/json" });
                     blobManager.download(blob, `jwt-payload-${Date.now()}.json`);
                   }}
-                  className="text-xs font-bold text-text hover:text-blue flex items-center gap-1 min-h-[44px] md:min-h-9 px-3 rounded-lg border border-border hover:bg-bg"
+                  className="text-xs font-bold text-text hover:text-blue flex items-center gap-1 min-h-11 px-3 rounded-lg border border-border hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" aria-hidden="true" /> Pretty JSON
                 </button>
@@ -185,8 +195,8 @@ export default function JWTDecoderClient() {
       output={
         <div aria-live="polite" className="space-y-6">
           {decoded && "error" in decoded && (
-            <div role="alert" className="bg-rose-500/10 border border-rose-500/20 rounded-2xl p-4 text-xs font-medium text-rose-600 dark:text-rose-400 flex items-center gap-3">
-              <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0" aria-hidden="true" />
+            <div role="alert" className="bg-error/10 border border-error/20 rounded-2xl p-4 text-xs font-medium text-error flex items-center gap-3">
+              <AlertTriangle className="w-5 h-5 text-error shrink-0" aria-hidden="true" />
               <div>
                 <p className="font-bold">Invalid JWT</p>
                 <p className="mt-0.5">{decoded.error}</p>

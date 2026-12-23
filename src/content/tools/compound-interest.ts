@@ -4,15 +4,15 @@ export const compoundInterest: ToolContent = {
   detailedDescription: `
 <p>The KaruviLab Compound Interest Calculator is a high-precision, client-side wealth modeling engine designed to calculate exponential investment growth, effective annual yields, and inflation-adjusted future purchasing power. Operating 100% locally in your browser with zero telemetry and zero server round-trips, it provides full mathematical transparency with annual breakdowns, periodic contribution simulation, and shareable financial parameter contracts.</p>
 
-<p>Unlike simple interest (which earns returns strictly on the original principal), compound interest calculates interest on both the initial principal and the accumulated interest from preceding periods ($A = P(1 + r/n)^{nt}$). Over multi-year time horizons, this exponential feedback loop generates wealth disproportionately faster—a phenomenon often described as the single most powerful force in personal finance.</p>
+<p>Unlike simple interest (which earns returns strictly on the original principal), compound interest calculates interest on both the initial principal and the accumulated interest from preceding periods (<code>A = P(1 + r/n)<sup>nt</sup></code>). Over multi-year time horizons, this exponential feedback loop generates wealth disproportionately faster—a phenomenon often described as the single most powerful force in personal finance.</p>
 
 <p>KaruviLab's calculation engine incorporates essential financial dimensions:</p>
 <ul>
-  <li><strong>Compounding Frequencies:</strong> Compare Annual ($n=1$), Semi-Annual ($n=2$), Quarterly ($n=4$), Monthly ($n=12$), and Daily ($n=365$) compounding intervals.</li>
+  <li><strong>Compounding Frequencies:</strong> Compare Annual (<code>n=1</code>), Semi-Annual (<code>n=2</code>), Quarterly (<code>n=4</code>), Monthly (<code>n=12</code>), and Daily (<code>n=365</code>) compounding intervals.</li>
   <li><strong>Recurring Periodic Contributions (SIP):</strong> Model regular monthly deposits alongside your initial principal to simulate Systematic Investment Plans and employer 401(k)/PF matches.</li>
-  <li><strong>Effective Annual Rate (EAR / APY):</strong> Derives the true annual yield ($EAR = (1 + r/n)^n - 1$) to compare financial instruments across different compounding structures.</li>
+  <li><strong>Effective Annual Rate (EAR / APY):</strong> Derives the true annual yield (<code>EAR = (1 + r/n)<sup>n</sup> − 1</code>) to compare financial instruments across different compounding structures.</li>
   <li><strong>Inflation-Adjusted Real Value:</strong> Discounts nominal future wealth by expected inflation rates to calculate real future purchasing power.</li>
-  <li><strong>Rule of 72 Doubling Time:</strong> Estimates how many years it will take your investment to double at your designated rate ($\approx 72 / r$).</li>
+  <li><strong>Rule of 72 Doubling Time:</strong> Estimates how many years it will take your investment to double at your designated rate (<code>≈ 72 / r</code>).</li>
 </ul>
 
 <p>All computations execute deterministically in your browser memory. Your portfolio numbers, salary contributions, and savings balances are never collected, logged, or transmitted across the network.</p>

@@ -2,23 +2,26 @@ import { ToolEntry } from '../types';
 
 export const tdsCalculator: ToolEntry = {
   "id": "tds-calculator",
-  "name": "Tds Calculator",
-  "desc": "Calculate Tax Deducted at Source (TDS) percentages.",
+  "name": "TDS Calculator",
+  "desc": "Calculate TDS deductions across Indian Income Tax sections (194A–194Q) with threshold limits and Sec 206AA PAN rules privately in your browser.",
   "href": "/calculators/tds-calculator/",
   "category": "calculators",
+  "subCategory": "Tax & Payroll",
   "icon": null,
   "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "difficulty": "beginner",
+  "status": "stable",
   "keywords": [
     "tds calculator",
+    "section 194j",
+    "section 194q",
+    "income tax tds",
     "calculators"
   ],
   "input": null,
   "output": null,
-  "related": [],
-  "subCategory": null,
+  "related": ["salary-calculator", "gst-calculator", "percentage-calculator"],
   "requiresNetwork": false
 };

@@ -1,6 +1,5 @@
 import { articles } from "@/src/content/blog/articles";
 import { notFound } from "next/navigation";
-import { StructuredData } from "@/src/lib/seo";
 import { sanitizeHtml } from "@/src/lib/security";
 import { getArticleMetadata } from "@/src/content/blog/utils";
 import Link from "next/link";
@@ -27,7 +26,7 @@ export async function generateMetadata({ params }: BlogArticleProps) {
   const meta = getArticleMetadata(slug, article);
 
   return {
-    title: `${meta.title} | KaruviLab Blog`,
+    title: meta.title,
     description: meta.description,
     alternates: {
       canonical: `https://karuvilab.com/blog/${slug}/`,
@@ -35,8 +34,23 @@ export async function generateMetadata({ params }: BlogArticleProps) {
     openGraph: {
       title: meta.title,
       description: meta.description,
+      url: `https://karuvilab.com/blog/${slug}/`,
       type: 'article',
       publishedTime: meta.isoDate,
+      images: [
+        {
+          url: "https://karuvilab.com/og-image.webp",
+          width: 1200,
+          height: 630,
+          alt: meta.title,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: meta.title,
+      description: meta.description,
+      images: ["https://karuvilab.com/og-image.webp"],
     },
   };
 }
@@ -53,11 +67,19 @@ export default async function BlogArticlePage({ params }: BlogArticleProps) {
 
   return (
     <>
-      <StructuredData 
-        isHead 
-        content={{ 
-          detailedDescription: meta.description
-        }} 
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://karuvilab.com/" },
+              { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://karuvilab.com/blog/" },
+              { "@type": "ListItem", "position": 3, "name": meta.title, "item": `https://karuvilab.com/blog/${slug}/` }
+            ]
+          })
+        }}
       />
       <script
         type="application/ld+json"
@@ -68,6 +90,7 @@ export default async function BlogArticlePage({ params }: BlogArticleProps) {
             "headline": meta.title,
             "description": meta.description,
             "datePublished": meta.isoDate,
+            "image": "https://karuvilab.com/og-image.webp",
             "author": {
               "@type": "Organization",
               "name": "KaruviLab"

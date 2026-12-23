@@ -31,28 +31,35 @@ export default function BmiCalculatorClient() {
       weight: '70',
       feet: '5',
       inches: '7',
-      // Legacy fallback support
-      h: '170',
-      w: '70',
-      hft: '5',
-      hin: '7',
+    },
+    aliases: {
+      h: 'height',
+      w: 'weight',
+      hft: 'feet',
+      hin: 'inches',
     },
     debounceMs: 350,
   });
 
+  const parseFinite = (raw: unknown, fallback: number): number => {
+    if (raw === undefined || raw === null || raw === '') return fallback;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? parsed : fallback;
+  };
+
   const unit = ((state.unit as string) === 'imperial' ? 'imperial' : 'metric') as UnitSystem;
-  const heightCm = parseFloat((state.height as string) || (state.h as string) || '170') || 170;
-  const heightFt = parseFloat((state.feet as string) || (state.hft as string) || '5') || 5;
-  const heightIn = parseFloat((state.inches as string) || (state.hin as string) || '7') || 7;
-  const weight = parseFloat((state.weight as string) || (state.w as string) || (unit === 'metric' ? '70' : '154')) || (unit === 'metric' ? 70 : 154);
+  const heightCm = parseFinite(state.height, 170);
+  const heightFt = parseFinite(state.feet, 5);
+  const heightIn = parseFinite(state.inches, 7);
+  const weight = parseFinite(state.weight, unit === 'metric' ? 70 : 154);
 
   const [isQrOpen, setIsQrOpen] = useState(false);
 
   const setUnit = useCallback((u: UnitSystem) => setState({ unit: u }), [setState]);
-  const setHeightCm = useCallback((h: number) => setState({ height: String(h), h: String(h) }), [setState]);
-  const setHeightFt = useCallback((feet: number) => setState({ feet: String(feet), hft: String(feet) }), [setState]);
-  const setHeightIn = useCallback((inches: number) => setState({ inches: String(inches), hin: String(inches) }), [setState]);
-  const setWeight = useCallback((w: number) => setState({ weight: String(w), w: String(w) }), [setState]);
+  const setHeightCm = useCallback((h: number) => setState({ height: String(h) }), [setState]);
+  const setHeightFt = useCallback((feet: number) => setState({ feet: String(feet) }), [setState]);
+  const setHeightIn = useCallback((inches: number) => setState({ inches: String(inches) }), [setState]);
+  const setWeight = useCallback((w: number) => setState({ weight: String(w) }), [setState]);
 
   const handleUnitSwitch = (newUnit: UnitSystem) => {
     if (newUnit === unit) return;
@@ -63,9 +70,6 @@ export default function BmiCalculatorClient() {
         feet: String(Math.floor(totalInches / 12)),
         inches: String(Math.round(totalInches % 12)),
         weight: String(Math.round(kgToLbs(weight))),
-        hft: String(Math.floor(totalInches / 12)),
-        hin: String(Math.round(totalInches % 12)),
-        w: String(Math.round(kgToLbs(weight))),
       });
     } else {
       const hCm = feetInchesToCm(heightFt, heightIn);
@@ -73,8 +77,6 @@ export default function BmiCalculatorClient() {
         unit: newUnit,
         height: String(Math.round(hCm)),
         weight: String(Math.round(lbsToKg(weight))),
-        h: String(Math.round(hCm)),
-        w: String(Math.round(lbsToKg(weight))),
       });
     }
   };
@@ -86,10 +88,6 @@ export default function BmiCalculatorClient() {
       weight: '70',
       feet: '5',
       inches: '7',
-      h: '170',
-      w: '70',
-      hft: '5',
-      hin: '7',
     });
   };
 
@@ -142,11 +140,14 @@ export default function BmiCalculatorClient() {
             {/* Height Section */}
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold uppercase tracking-wider text-blue flex items-center gap-1.5">
-                  <User className="w-4 h-4" />
+                <label
+                  htmlFor={unit === 'metric' ? 'bmi-height-cm' : 'bmi-height-ft'}
+                  className="text-xs font-bold uppercase tracking-wider text-blue flex items-center gap-1.5"
+                >
+                  <User className="w-4 h-4" aria-hidden="true" />
                   Height
                 </label>
-                <span className="text-xs font-bold text-text-muted">
+                <span className="text-xs font-bold text-text-muted tabular-nums">
                   {unit === 'metric' ? `${heightCm} cm` : `${heightFt} ft ${heightIn} in`}
                 </span>
               </div>
@@ -161,19 +162,20 @@ export default function BmiCalculatorClient() {
                       type="number"
                       min="50"
                       max="300"
-                      value={heightCm || ''}
-                      onChange={(e) => setHeightCm(Number(e.target.value))}
-                      className="bg-surface border border-border rounded-xl px-4 py-3 text-text font-mono text-lg text-center focus:outline-none focus:border-blue shadow-sm w-full"
+                      value={state.height === '' ? '' : heightCm}
+                      onChange={(e) => setState({ height: e.target.value })}
+                      className="bg-surface border border-border rounded-xl px-4 py-3 text-text font-mono text-lg text-center tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus:border-border-focus shadow-sm w-full min-h-11"
                     />
                     <span className="text-text-muted font-bold text-sm">cm</span>
                   </div>
                   <input
                     type="range"
+                    aria-label="Height in centimeters"
                     min="50"
                     max="250"
-                    value={heightCm}
+                    value={Math.min(Math.max(heightCm, 50), 250)}
                     onChange={(e) => setHeightCm(Number(e.target.value))}
-                    className="w-full h-1.5 bg-border rounded-full appearance-none cursor-pointer accent-blue transition-all"
+                    className="w-full h-1.5 bg-border rounded-full appearance-none cursor-pointer accent-blue outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   />
                 </div>
               ) : (
@@ -184,12 +186,13 @@ export default function BmiCalculatorClient() {
                         id="bmi-height-ft"
                         name="feet"
                         data-input-field="feet"
+                        aria-label="Height in feet"
                         type="number"
                         min="1"
                         max="9"
-                        value={heightFt || ''}
-                        onChange={(e) => setHeightFt(Number(e.target.value))}
-                        className="bg-surface border border-border rounded-xl px-3 py-3 text-text font-mono text-lg text-center focus:outline-none focus:border-blue shadow-sm w-full"
+                        value={state.feet === '' ? '' : heightFt}
+                        onChange={(e) => setState({ feet: e.target.value })}
+                        className="bg-surface border border-border rounded-xl px-3 py-3 text-text font-mono text-lg text-center tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus:border-border-focus shadow-sm w-full min-h-11"
                       />
                       <span className="text-text-muted font-bold text-sm">ft</span>
                     </div>
@@ -198,27 +201,28 @@ export default function BmiCalculatorClient() {
                         id="bmi-height-in"
                         name="inches"
                         data-input-field="inches"
+                        aria-label="Height in inches"
                         type="number"
                         min="0"
                         max="11"
-                        value={heightIn || ''}
-                        onChange={(e) => setHeightIn(Number(e.target.value))}
-                        className="bg-surface border border-border rounded-xl px-3 py-3 text-text font-mono text-lg text-center focus:outline-none focus:border-blue shadow-sm w-full"
+                        value={state.inches === '' ? '' : heightIn}
+                        onChange={(e) => setState({ inches: e.target.value })}
+                        className="bg-surface border border-border rounded-xl px-3 py-3 text-text font-mono text-lg text-center tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus:border-border-focus shadow-sm w-full min-h-11"
                       />
                       <span className="text-text-muted font-bold text-sm">in</span>
                     </div>
                   </div>
                   <input
                     type="range"
+                    aria-label="Total height in inches"
                     min="48"
                     max="96"
-                    value={heightFt * 12 + heightIn}
+                    value={Math.min(Math.max(heightFt * 12 + heightIn, 48), 96)}
                     onChange={(e) => {
                       const val = Number(e.target.value);
-                      setHeightFt(Math.floor(val / 12));
-                      setHeightIn(val % 12);
+                      setState({ feet: String(Math.floor(val / 12)), inches: String(val % 12) });
                     }}
-                    className="w-full h-1.5 bg-border rounded-full appearance-none cursor-pointer accent-blue transition-all"
+                    className="w-full h-1.5 bg-border rounded-full appearance-none cursor-pointer accent-blue outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   />
                 </div>
               )}
@@ -227,11 +231,11 @@ export default function BmiCalculatorClient() {
             {/* Weight Section */}
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold uppercase tracking-wider text-blue flex items-center gap-1.5">
-                  <Scale className="w-4 h-4" />
+                <label htmlFor="bmi-weight" className="text-xs font-bold uppercase tracking-wider text-blue flex items-center gap-1.5">
+                  <Scale className="w-4 h-4" aria-hidden="true" />
                   Weight
                 </label>
-                <span className="text-xs font-bold text-text-muted">
+                <span className="text-xs font-bold text-text-muted tabular-nums">
                   {weight} {unit === 'metric' ? 'kg' : 'lbs'}
                 </span>
               </div>
@@ -245,19 +249,20 @@ export default function BmiCalculatorClient() {
                     type="number"
                     min="10"
                     max="600"
-                    value={weight || ''}
-                    onChange={(e) => setWeight(Number(e.target.value))}
-                    className="bg-surface border border-border rounded-xl px-4 py-3 text-text font-mono text-lg text-center focus:outline-none focus:border-blue shadow-sm w-full"
+                    value={state.weight === '' ? '' : weight}
+                    onChange={(e) => setState({ weight: e.target.value })}
+                    className="bg-surface border border-border rounded-xl px-4 py-3 text-text font-mono text-lg text-center tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus:border-border-focus shadow-sm w-full min-h-11"
                   />
                   <span className="text-text-muted font-bold text-sm">{unit === 'metric' ? 'kg' : 'lbs'}</span>
                 </div>
                 <input
                   type="range"
+                  aria-label={`Weight in ${unit === 'metric' ? 'kilograms' : 'pounds'}`}
                   min={unit === 'metric' ? 20 : 44}
                   max={unit === 'metric' ? 250 : 550}
-                  value={weight}
+                  value={Math.min(Math.max(weight, unit === 'metric' ? 20 : 44), unit === 'metric' ? 250 : 550)}
                   onChange={(e) => setWeight(Number(e.target.value))}
-                  className="w-full h-1.5 bg-border rounded-full appearance-none cursor-pointer accent-blue transition-all"
+                  className="w-full h-1.5 bg-border rounded-full appearance-none cursor-pointer accent-blue outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 />
               </div>
             </div>
@@ -268,6 +273,7 @@ export default function BmiCalculatorClient() {
             <m.div
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
+              aria-live="polite"
               className="space-y-6 sm:space-y-8 h-full flex flex-col min-w-0 w-full"
             >
               {/* Machine-readable outputs for automation / agents */}
@@ -288,10 +294,10 @@ export default function BmiCalculatorClient() {
                   <button
                     type="button"
                     onClick={resetAll}
-                    className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap"
+                    className="min-h-11 flex items-center justify-center gap-1.5 bg-elevated border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     title="Reset to defaults"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                    <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" aria-hidden="true" />
                     <span>Reset</span>
                   </button>
                   <ShareButton
@@ -303,7 +309,7 @@ export default function BmiCalculatorClient() {
               </div>
 
               {/* Visual Gauge */}
-              <div className="flex flex-col items-center justify-center relative overflow-hidden rounded-3xl bg-surface-2/30 border border-border/70 py-6 sm:py-8 shadow-xs">
+              <div className="flex flex-col items-center justify-center relative overflow-hidden rounded-3xl bg-elevated/30 border border-border/70 py-6 sm:py-8 shadow-xs">
                 <BmiGauge bmi={bmiResponse.data.bmi} threshold={bmiResponse.data.threshold} />
                 <p className="text-xs sm:text-sm text-text-muted font-medium text-center max-w-md mt-4 px-4">
                   {bmiResponse.data.threshold.advice}
@@ -361,27 +367,27 @@ export default function BmiCalculatorClient() {
               {/* Asian Population Threshold Notice */}
               {bmiResponse.data.asianDiffers && (
                 <div
-                  className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 sm:p-5 flex gap-3.5 items-start"
+                  className="bg-warning/10 border border-warning/30 rounded-2xl p-4 sm:p-5 flex gap-3.5 items-start"
                 >
-                  <Info className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
+                  <Info className="w-5 h-5 text-warning flex-shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-1 min-w-0 flex-1">
-                    <p className="text-amber-500 text-xs font-black uppercase tracking-wider">
+                    <p className="text-warning text-xs font-black uppercase tracking-wider">
                       Asian Demographic Risk Context
                     </p>
                     <p className="text-text-muted text-xs leading-relaxed">
-                      WHO guidelines recommend adjusted thresholds for South Asian and East Asian populations. By these criteria, your BMI of <strong>{bmiResponse.data.bmi}</strong> falls in the <strong className="text-text underline decoration-amber-500/50">{bmiResponse.data.asianCategory}</strong> category (overweight cutoff: ≥23.0, obesity: ≥27.5).
+                      WHO guidelines recommend adjusted thresholds for South Asian and East Asian populations. By these criteria, your BMI of <strong className="tabular-nums">{bmiResponse.data.bmi}</strong> falls in the <strong className="text-text underline decoration-warning/50">{bmiResponse.data.asianCategory}</strong> category (overweight cutoff: ≥23.0, obesity: ≥27.5).
                     </p>
                   </div>
                 </div>
               )}
 
               {/* Copy Summary Banner */}
-              <div className="bg-surface-2/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              <div className="bg-elevated/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
                 <div className="space-y-0.5 min-w-0">
-                  <p className="text-xs font-semibold text-text">
+                  <p className="text-xs font-semibold text-text tabular-nums">
                     BMI: {bmiResponse.data.formattedBmi} ({bmiResponse.data.category})
                   </p>
-                  <p className="text-[11px] text-text-muted">
+                  <p className="text-xs text-text-muted tabular-nums">
                     {bmiResponse.data.formattedHealthyRange} • {bmiResponse.data.weightAdjustmentText}
                   </p>
                 </div>
@@ -394,12 +400,12 @@ export default function BmiCalculatorClient() {
               aria-live="assertive"
               data-error-code={bmiResponse.error.code}
               data-error-message={bmiResponse.error.message}
-              className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+              className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full"
             >
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1 min-w-0 flex-1">
-                  <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                  <h3 className="font-bold text-sm sm:text-base text-error">
                     Measurement Error
                   </h3>
                   <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -412,7 +418,7 @@ export default function BmiCalculatorClient() {
                 <button
                   type="button"
                   onClick={resetAll}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                  className="min-h-11 px-3.5 py-2 rounded-xl text-xs font-semibold bg-elevated border border-border text-text hover:text-blue transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
                   Reset Measurements
                 </button>
@@ -429,7 +435,7 @@ export default function BmiCalculatorClient() {
               <div className="overflow-x-auto w-full max-w-full min-w-0">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-surface-2/50 border-b border-border text-[11px] font-bold uppercase tracking-wider text-text-muted">
+                    <tr className="bg-elevated/50 border-b border-border text-xs font-bold uppercase tracking-wider text-text-muted">
                       <th className="px-4 py-3">Category</th>
                       <th className="px-4 py-3">WHO BMI</th>
                       <th className="px-4 py-3">Asian Cutoff</th>

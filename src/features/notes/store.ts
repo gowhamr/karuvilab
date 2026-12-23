@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { Note, Folder, NoteView, NoteFilter, NoteSortOption, NoteSortOrder } from './types';
 import { saveNote, getNotes, deleteNote, saveFolder, getFolders, deleteFolder } from '@/src/lib/db';
+import { logger } from '@/src/lib/logger';
 
 interface NotesState {
   notes: Note[];
@@ -21,6 +22,10 @@ interface NotesState {
 
   fetchNotes: () => Promise<void>;
   addNote: (note: Omit<Note, 'createdAt' | 'updatedAt'>) => Promise<void>;
+  importNotesBatch: (
+    notesData: Omit<Note, 'createdAt' | 'updatedAt'>[],
+    foldersData?: Omit<Folder, 'createdAt' | 'updatedAt'>[]
+  ) => Promise<void>;
   updateNote: (note: Note) => Promise<void>;
   removeNote: (id: string) => Promise<void>;
   togglePin: (id: string) => Promise<void>;
@@ -70,7 +75,7 @@ export const useNotesStore = create<NotesState>((set, get) => ({
       const [notes, folders] = await Promise.all([getNotes(), getFolders()]);
       set({ notes: notes as Note[], folders: folders as Folder[] });
     } catch (error) {
-      console.error('Failed to fetch notes/folders:', error);
+      logger.error('Failed to fetch notes/folders:', { error: String(error) });
     } finally {
       set({ isLoading: false });
     }
@@ -85,6 +90,30 @@ export const useNotesStore = create<NotesState>((set, get) => ({
     };
     await saveNote(newNote);
     set(state => ({ notes: [newNote, ...state.notes] }));
+  },
+
+  importNotesBatch: async (notesData, foldersData = []) => {
+    const now = Date.now();
+    const createdFolders: Folder[] = foldersData.map((folder, index) => ({
+      ...folder,
+      createdAt: now + index,
+      updatedAt: now + index,
+    }));
+    const createdNotes: Note[] = notesData.map((note, index) => ({
+      ...note,
+      createdAt: now + index,
+      updatedAt: now + index,
+    }));
+
+    await Promise.all([
+      ...createdFolders.map((folder) => saveFolder(folder)),
+      ...createdNotes.map((note) => saveNote(note)),
+    ]);
+
+    set(state => ({
+      folders: [...state.folders, ...createdFolders],
+      notes: [...createdNotes, ...state.notes],
+    }));
   },
 
   updateNote: async (note) => {
@@ -120,8 +149,8 @@ export const useNotesStore = create<NotesState>((set, get) => ({
           };
           await saveNote(noteForDB);
         } catch (err) {
-          console.error("Failed to encrypt note for saving:", err);
-          return;
+          logger.error("Failed to encrypt note for saving:", { error: String(err) });
+          throw err instanceof Error ? err : new Error("Failed to encrypt note");
         }
       } else {
         // If we don't have the password, save the placeholder record without modifying encryptedData
@@ -351,6 +380,7 @@ export const useNotesStore = create<NotesState>((set, get) => ({
         };
         delete decryptedNote.encryptedData;
       } catch (err) {
+        logger.error("Decryption failed:", { error: String(err) });
         throw new Error("Incorrect password");
       }
     }
@@ -390,7 +420,7 @@ export const useNotesStore = create<NotesState>((set, get) => ({
       }));
       return true;
     } catch (err) {
-      console.error("Unlock failed:", err);
+      logger.error("Unlock failed:", { error: String(err) });
       return false;
     }
   },

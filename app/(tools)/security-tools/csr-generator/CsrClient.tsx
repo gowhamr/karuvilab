@@ -39,9 +39,9 @@ function derEncode(tag: number, value: Uint8Array): Uint8Array {
   return result;
 }
 
-function makeRDN(oid: Uint8Array, valueStr: string): Uint8Array {
+function makeRDN(oid: Uint8Array, valueStr: string, tag: number = 0x0C): Uint8Array {
   const valueBytes = new TextEncoder().encode(valueStr);
-  const valEncoded = derEncode(0x13, valueBytes); // PrintableString
+  const valEncoded = derEncode(tag, valueBytes); // UTF8String (0x0C) or PrintableString (0x13)
   const oidEncoded = derEncode(0x06, oid); // OID
   const seq = derEncode(0x30, concat(oidEncoded, valEncoded));
   return derEncode(0x31, seq); // SET (0x31)
@@ -80,6 +80,11 @@ export default function CsrClient() {
       setError("Common Name (CN) is required");
       return;
     }
+    const cleanCountry = country.trim().toUpperCase();
+    if (cleanCountry && !/^[A-Z]{2}$/.test(cleanCountry)) {
+      setError("Country Code (C) must be a 2-letter ISO code (e.g. US, IN, GB)");
+      return;
+    }
     setIsGenerating(true);
     setError(null);
 
@@ -116,9 +121,9 @@ export default function CsrClient() {
         rdns.push(makeRDN(new Uint8Array([0x55, 0x04, 0x0B]), unit.trim()));
       }
       
-      // Country (2.5.4.6)
-      if (country.trim()) {
-        rdns.push(makeRDN(new Uint8Array([0x55, 0x04, 0x06]), country.trim().toUpperCase()));
+      // Country (2.5.4.6) must be PrintableString (0x13)
+      if (cleanCountry) {
+        rdns.push(makeRDN(new Uint8Array([0x55, 0x04, 0x06]), cleanCountry, 0x13));
       }
 
       const subject = derEncode(0x30, concat(...rdns));
@@ -209,8 +214,8 @@ export default function CsrClient() {
           <select
             id="csr-keysize-select"
             value={keySize}
-            onChange={(e) => setKeySize(Number(e.target.value) as any)}
-            className="w-full sm:w-64 px-4 py-3 bg-bg border border-divider rounded-input outline-none transition-all text-text-primary focus:ring-4 focus:ring-inset focus:ring-primary/10 focus:border-primary"
+            onChange={(e) => setKeySize(Number(e.target.value) as 2048 | 4096)}
+            className="w-full sm:w-64 min-h-11 px-4 py-3 bg-bg border border-divider rounded-input outline-none transition-all text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus focus:border-primary"
           >
             <option value={2048}>2048-bit RSA (Standard)</option>
             <option value={4096}>4096-bit RSA (High Security)</option>
@@ -220,18 +225,19 @@ export default function CsrClient() {
 
       <button
         id="csr-generate-btn"
+        type="button"
         onClick={handleGenerate}
         disabled={isGenerating}
-        className="w-full py-3 rounded-xl bg-primary text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 transition"
+        className="w-full min-h-11 py-3 rounded-xl bg-primary text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 transition focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
       >
-        <RefreshCw className={`w-5 h-5 ${isGenerating ? 'animate-spin' : ''}`} />
+        <RefreshCw className={`w-5 h-5 ${isGenerating ? 'animate-spin' : ''}`} aria-hidden="true" />
         {isGenerating ? 'Generating CSR & Private Key...' : 'Generate CSR & Private Key'}
       </button>
 
       {error && (
-        <div className="p-4 rounded-xl bg-danger/10 border border-danger/20 text-danger text-sm font-medium flex items-center gap-2">
-          <AlertCircle className="w-5 h-5" />
-          {error}
+        <div role="alert" className="p-4 rounded-xl bg-error/10 border border-error/20 text-error text-sm font-medium flex items-center gap-2">
+          <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
         </div>
       )}
     </div>

@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const boxShadowGenerator: ToolEntry = {
   "id": "box-shadow-generator",
   "name": "Box Shadow Generator",
-  "desc": "Design CSS box shadows visually and copy clean CSS snippets for layouts.",
+  "desc": "Design multi-layer CSS box shadows visually with live preview, presets, inset controls, and instant CSS or Tailwind snippet export.",
   "href": "/developer-tools/box-shadow-generator/",
   "category": "developer",
   "subCategory": "Generators",

@@ -5,9 +5,9 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { StructuredData } from "@/src/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Break Time — Brain-Training Games & Focus Breaks | KV",
+  title: "Break Time — Brain-Training Games & Focus Breaks",
   description:
-    "Five-minute brain breaks: Tic-Tac-Toe, 2048, Memory Match and more. 100% offline, no sign-in, no ads — built for productive people.",
+    "Five-minute brain breaks including Tic-Tac-Toe, 2048, Memory Match, Sudoku, Minesweeper, and Snake. Offline-ready browser games with zero ads or accounts.",
   keywords: ["break time", "games", "brain training", "tic tac toe", "2048", "memory match", "offline games"],
   alternates: {
     canonical: "/break-time-tools/",

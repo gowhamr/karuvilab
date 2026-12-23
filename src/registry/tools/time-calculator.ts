@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const timeCalculator: ToolEntry = {
   "id": "time-calculator",
   "name": "Time Calculator",
-  "desc": "Calculate time intervals, sum durations, or add/subtract time with midnight rollover precision",
+  "desc": "Calculate elapsed intervals, sum timesheet durations, and add or subtract hours with overnight rollover and decimal hours offline.",
   "href": "/calculators/time-calculator/",
   "category": "calculators",
   "subCategory": "Date & Time",

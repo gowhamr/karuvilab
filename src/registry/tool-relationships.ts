@@ -181,7 +181,11 @@ export const toolRelationships: Record<string, ToolRelationship> = {
     workflow_examples: []
   },
   'image-to-pdf': {
-    related: ["compress-pdf","merge-pdf","extract-images"],
+    related: ["document-scanner","compress-pdf","merge-pdf","extract-images"],
+    workflow_examples: []
+  },
+  'document-scanner': {
+    related: ["image-to-pdf","compress-pdf","merge-pdf","rotate-pdf"],
     workflow_examples: []
   },
   'html-viewer': {

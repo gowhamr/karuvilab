@@ -1,10 +1,9 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { parseBinaryInput, parseASN1, decodeOID, KNOWN_OIDS } from "@/src/lib/security/asn1";
+import { parseBinaryInput, parseASN1, decodeOID, KNOWN_OIDS, bytesToHex } from "@/src/lib/security/asn1";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { ShieldAlert, Eye, AlertCircle, CheckCircle2 } from "lucide-react";
-import { workerManager } from "@/src/workers/manager";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 import { ToolInput } from "@/components/ui/ToolInput";
 
@@ -16,30 +15,37 @@ export default function PrivateKeyClient() {
   const handleCheck = useCallback(async () => {
     setError(null);
     setInfo(null);
-    if (!pemInput.trim()) {
+    const trimmed = pemInput.trim();
+    if (!trimmed) {
       setError("Please paste a Private Key PEM or Base64 string");
       return;
     }
 
     try {
-      const bytes = parseBinaryInput(pemInput);
+      const bytes = parseBinaryInput(trimmed);
       const tree = parseASN1(bytes);
+
+      // Require top-level ASN.1 SEQUENCE (tag 16) with INTEGER version (tag 2)
+      if (tree.tag !== 16 || !tree.isConstructed || tree.children.length < 2 || tree.children[0]?.tag !== 2) {
+        throw new Error("Input is not a valid PKCS#8 or PKCS#1 ASN.1 DER private key.");
+      }
 
       let format = "PKCS#8";
       let algoOid = "";
 
-      if (pemInput.includes("RSA PRIVATE KEY") || pemInput.includes("EC PRIVATE KEY")) {
+      if (trimmed.includes("RSA PRIVATE KEY") || trimmed.includes("EC PRIVATE KEY")) {
         format = "PKCS#1 / SSLeay";
-      }
-
-      if (tree.children[1]?.children[0]?.value) {
+      } else if (tree.children[1]?.tag === 16 && tree.children[1]?.children[0]?.value) {
         algoOid = decodeOID(tree.children[1].children[0].value);
+      } else if (!trimmed.includes("PRIVATE KEY")) {
+        throw new Error("Unrecognized key structure: missing PKCS#8 AlgorithmIdentifier.");
       }
 
       const algoName = KNOWN_OIDS[algoOid] ?? (algoOid ? `OID (${algoOid})` : "RSA/ECDSA Private Key");
       const sizeBits = bytes.length * 8;
 
-      const fpHex = await workerManager.run('generateFileHash', [bytes.buffer as ArrayBuffer, 'SHA-256', 'hex']);
+      const digestBuffer = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes).buffer);
+      const fpHex = bytesToHex(new Uint8Array(digestBuffer), "");
       const formattedFp = fpHex.match(/.{1,2}/g)?.join(":").toUpperCase() || fpHex;
 
       setInfo({
@@ -57,8 +63,8 @@ export default function PrivateKeyClient() {
     <ToolWorkspace
       layout="split"
       infoPanel={
-        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-medium flex items-center gap-2">
-          <ShieldAlert className="w-5 h-5 flex-shrink-0" />
+        <div className="p-4 rounded-xl bg-warning/10 border border-warning/20 text-warning text-xs font-medium flex items-center gap-2">
+          <ShieldAlert className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
           <span>Your private key is parsed 100% locally in memory and is NEVER transmitted or stored anywhere.</span>
         </div>
       }
@@ -75,35 +81,36 @@ export default function PrivateKeyClient() {
           />
           <button
             id="private-key-check-btn"
+            type="button"
             onClick={handleCheck}
-            className="w-full py-3 rounded-xl bg-amber-600 text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 transition"
+            className="w-full min-h-11 py-3 rounded-xl bg-warning text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
-            <Eye className="w-5 h-5" />
+            <Eye className="w-5 h-5" aria-hidden="true" />
             Validate Private Key
           </button>
         </div>
       }
       output={
-        <div className="flex flex-col h-full space-y-4">
+        <div className="flex flex-col h-full space-y-4" aria-live="polite">
           <div className="text-sm font-bold text-text-2">
             Validation Result
           </div>
 
           {error && (
-            <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-sm font-medium flex items-center gap-2">
-              <AlertCircle className="w-5 h-5" />
-              {error}
+            <div role="alert" className="p-4 rounded-xl bg-error/10 border border-error/20 text-error text-sm font-medium flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
             </div>
           )}
 
           {info && (
-            <div className="p-5 rounded-xl bg-surface-2 border border-border space-y-4 flex-1">
+            <div className="p-5 rounded-xl bg-surface-elevated border border-border space-y-4 flex-1">
               <div className="flex items-center justify-between border-b border-border pb-3">
-                <h3 className="font-bold text-base text-amber-600 dark:text-amber-400 flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                <h3 className="font-bold text-base text-warning flex items-center gap-2">
+                  <CheckCircle2 className="w-5 h-5 text-success" aria-hidden="true" />
                   Private Key Validated ({info.format})
                 </h3>
-                <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold border border-emerald-500/20">
+                <span className="text-xs px-2.5 py-1 rounded-full bg-success/10 text-success font-semibold border border-success/20">
                   Valid Structure
                 </span>
               </div>
@@ -115,7 +122,7 @@ export default function PrivateKeyClient() {
                 </div>
                 <div>
                   <span className="text-text-muted block font-sans text-xs">DER Length:</span>
-                  <span className="text-amber-700 dark:text-amber-300">{info.sizeBits / 8} Bytes ({info.sizeBits} bits)</span>
+                  <span className="text-warning tabular-nums">{info.sizeBits / 8} Bytes ({info.sizeBits} bits)</span>
                 </div>
               </div>
 
@@ -124,7 +131,7 @@ export default function PrivateKeyClient() {
                   <span className="text-xs font-semibold text-text-muted">Key Digest SHA-256 Fingerprint:</span>
                   <CopyButton text={info.fp} />
                 </div>
-                <p className="font-mono text-xs text-amber-700 dark:text-amber-300 break-all">{info.fp}</p>
+                <p className="font-mono text-xs text-warning break-all">{info.fp}</p>
               </div>
             </div>
           )}

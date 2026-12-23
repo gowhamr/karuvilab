@@ -1,4 +1,4 @@
-import { WorkerAPI, ProgressCallback, EmiInputs, EmiResult } from "./types";
+import { WorkerAPI, ProgressCallback, EmiInputs, EmiResult, ImageToPdfOptions, PdfImageInput, PdfPageSize, QuadCorners, ScanProcessOptions } from "./types";
 import { workerOrchestrator } from "../engine/workers/WorkerOrchestrator";
 
 class WorkerManager {
@@ -155,13 +155,37 @@ class WorkerManager {
   }
 
   async convertImagesToPdf(
-    images: Array<{ buffer: ArrayBuffer, mime: string }>,
-    pageSize: "a4" | "letter" | "fit",
+    images: PdfImageInput[],
+    pageSize: PdfPageSize,
     onProgress?: ProgressCallback,
-    abortSignal?: AbortSignal
+    abortSignal?: AbortSignal,
+    options?: ImageToPdfOptions
   ): Promise<Uint8Array> {
     const buffers = images.map(i => i.buffer);
-    return workerOrchestrator.dispatch("convertImagesToPdf", [images, pageSize], buffers, onProgress, abortSignal, true, 2);
+    const args = options ? [images, pageSize, options] : [images, pageSize];
+    return workerOrchestrator.dispatch("convertImagesToPdf", args, buffers, onProgress, abortSignal, true, 2);
+  }
+
+  async detectScanCorners(
+    buffer: ArrayBuffer,
+    mime: string,
+    onProgress?: ProgressCallback,
+    abortSignal?: AbortSignal
+  ): Promise<QuadCorners> {
+    return workerOrchestrator.dispatch("detectScanCorners", [buffer, mime], [buffer], onProgress, abortSignal, true, 1);
+  }
+
+  async processScannedDocument(
+    buffer: ArrayBuffer,
+    mime: string,
+    options: ScanProcessOptions,
+    onProgress?: ProgressCallback,
+    abortSignal?: AbortSignal
+  ): Promise<{
+    pages: Array<{ buffer: ArrayBuffer; mime: string; width: number; height: number }>;
+    appliedDeskewDeg: number;
+  }> {
+    return workerOrchestrator.dispatch("processScannedDocument", [buffer, mime, options], [buffer], onProgress, abortSignal, true, 1);
   }
 
   async convertAudio(
@@ -378,8 +402,8 @@ class WorkerManager {
     tone: string,
     onProgress?: ProgressCallback,
     abortSignal?: AbortSignal
-  ): Promise<any> {
-    return workerOrchestrator.dispatch("checkGrammar", [text, ignoredWords, tone], undefined, onProgress, abortSignal);
+  ): ReturnType<WorkerAPI['checkGrammar']> {
+    return workerOrchestrator.dispatch("checkGrammar", [text, ignoredWords, tone], undefined, onProgress, abortSignal) as ReturnType<WorkerAPI['checkGrammar']>;
   }
 
   async applyImageFilter(file: ArrayBuffer, mimeType: string, filter: string, intensity: number, onProgress?: ProgressCallback, abortSignal?: AbortSignal): Promise<ArrayBuffer> {

@@ -53,17 +53,26 @@ Phone check: +1 555-555-5555 should not be masked.`);
   const [firstDigits, setFirstDigits] = useState(6);
   const [lastDigits, setLastDigits] = useState(4);
 
-  const maskedOutput = useMemo(() => {
+  const clampDigitCount = (raw: string, max: number) => {
+    const parsed = parseInt(raw, 10);
+    if (Number.isNaN(parsed)) return 0;
+    return Math.max(0, Math.min(max, parsed));
+  };
+
+  const { maskedOutput, maskedCount } = useMemo(() => {
     // Matches 13-19 digit candidate sequences separated by any spaces/hyphens
     // Lookaround ensures we don't grab a substring of a longer number.
     const candidateRegex = /(?<!\d)\d(?:[\s-]*\d){12,18}(?!\d)/g;
-    return inputText.replace(candidateRegex, (match) => {
+    let count = 0;
+    const output = inputText.replace(candidateRegex, (match) => {
       const cleanDigits = match.replace(/[\s-]/g, "");
       if (luhnCheck(cleanDigits)) {
+        count++;
         return maskPan(match, firstDigits, lastDigits, "*");
       }
       return match;
     });
+    return { maskedOutput: output, maskedCount: count };
   }, [inputText, firstDigits, lastDigits]);
 
   return (
@@ -71,6 +80,7 @@ Phone check: +1 555-555-5555 should not be masked.`);
       layout="split"
       input={
         <ToolInput
+          id="card-masker-input"
           label="Raw Text / Logs containing Card Numbers"
           value={inputText}
           onChange={setInputText}
@@ -90,8 +100,8 @@ Phone check: +1 555-555-5555 should not be masked.`);
                 min={0}
                 max={8}
                 value={firstDigits}
-                onChange={(e) => setFirstDigits(Number(e.target.value))}
-                className="w-16 px-2 py-1 bg-bg border border-border rounded outline-none focus:border-primary text-sm font-mono"
+                onChange={(e) => setFirstDigits(clampDigitCount(e.target.value, 8))}
+                className="w-16 min-h-11 px-2 py-1 bg-bg border border-border rounded-lg outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-border-focus text-sm font-mono tabular-nums"
               />
             </div>
 
@@ -103,13 +113,14 @@ Phone check: +1 555-555-5555 should not be masked.`);
                 min={0}
                 max={6}
                 value={lastDigits}
-                onChange={(e) => setLastDigits(Number(e.target.value))}
-                className="w-16 px-2 py-1 bg-bg border border-border rounded outline-none focus:border-primary text-sm font-mono"
+                onChange={(e) => setLastDigits(clampDigitCount(e.target.value, 6))}
+                className="w-16 min-h-11 px-2 py-1 bg-bg border border-border rounded-lg outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-border-focus text-sm font-mono tabular-nums"
               />
             </div>
           </div>
-          <span className="text-xs font-mono font-bold text-emerald-500 flex items-center gap-1">
-            <Lock className="w-3.5 h-3.5" /> PCI-DSS Compliant Masking
+          <span aria-live="polite" className="text-xs font-mono font-bold text-success flex items-center gap-1.5 tabular-nums">
+            <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+            {maskedCount} {maskedCount === 1 ? "card" : "cards"} masked (PCI-DSS)
           </span>
         </div>
       }
@@ -118,7 +129,7 @@ Phone check: +1 555-555-5555 should not be masked.`);
           label="Masked & Sanitized Output"
           value={maskedOutput}
           onClear={() => setInputText('')}
-          contentClassName="text-emerald-500"
+          contentClassName="text-success"
         />
       }
     />

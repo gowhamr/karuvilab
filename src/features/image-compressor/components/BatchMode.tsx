@@ -56,8 +56,8 @@ export const BatchMode: React.FC = () => {
         />
 
         {showLargeBatchWarning && (
-          <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center gap-3 text-amber-600">
-            <AlertTriangle size={18} />
+          <div role="status" className="p-4 bg-warning/10 border border-warning/20 rounded-2xl flex items-center gap-3 text-warning">
+            <AlertTriangle size={18} aria-hidden="true" />
             <p className="text-xs font-bold uppercase tracking-widest">Large batch detected. Mobile devices may throttle processing.</p>
           </div>
         )}
@@ -77,18 +77,19 @@ export const BatchMode: React.FC = () => {
 
             <div className="grid grid-cols-1 gap-3">
               <button
+                type="button"
                 onClick={compressAll}
                 disabled={items.length === 0 || isProcessing}
-                className="w-full py-4 bg-blue text-white font-black uppercase tracking-widest rounded-2xl hover:scale-102 active:scale-98 transition-all shadow-lg shadow-blue/20 disabled:opacity-50 disabled:scale-100 flex items-center justify-center gap-2"
+                className="w-full min-h-11 py-4 bg-primary text-primary-foreground font-black uppercase tracking-widest rounded-2xl hover:scale-102 active:scale-98 transition-transform shadow-lg disabled:opacity-50 disabled:scale-100 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                aria-label="Compress all images">
                 {isProcessing && zipProgress === 0 ? (
                   <>
-                    <Loader2 className="animate-spin" size={18} />
+                    <Loader2 className="animate-spin" size={18} aria-hidden="true" />
                     Processing...
                   </>
                 ) : (
                   <>
-                    <Zap size={18} />
+                    <Zap size={18} aria-hidden="true" />
                     Compress All
                   </>
                 )}
@@ -96,26 +97,28 @@ export const BatchMode: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <button
+                  type="button"
                   onClick={downloadBatch}
                   disabled={!items.some(i => i.status === 'completed') || isProcessing}
-                  className="py-3 bg-surface border border-border text-text-2 font-bold text-xs uppercase tracking-widest rounded-xl hover:border-blue hover:text-blue transition-all disabled:opacity-50 flex items-center justify-center gap-2 relative overflow-hidden"
+                  className="min-h-11 py-3 bg-surface border border-border text-text-2 font-bold text-xs uppercase tracking-widest rounded-xl hover:border-primary hover:text-primary transition-colors disabled:opacity-50 flex items-center justify-center gap-2 relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
                   {zipProgress > 0 && (
                     <div 
-                      className="absolute inset-0 bg-blue/10 transition-all duration-300" 
-                      style={{ width: `${zipProgress}%` }}
+                      className="absolute inset-0 bg-primary/10 origin-left transition-transform duration-300" 
+                      style={{ transform: `scaleX(${Math.max(0, Math.min(1, zipProgress / 100))})` }}
                     />
                   )}
-                  <Download size={14} className="relative z-content" />
-                  <span className="relative z-content">{zipProgress > 0 ? `${zipProgress}%` : 'ZIP All'}</span>
+                  <Download size={14} className="relative z-content" aria-hidden="true" />
+                  <span className="relative z-content tabular-nums">{zipProgress > 0 ? `${zipProgress}%` : 'ZIP All'}</span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={clearFiles}
                   disabled={items.length === 0 || isProcessing}
-                  className="py-3 bg-surface border border-border text-red-500 font-bold text-xs uppercase tracking-widest rounded-xl hover:border-red-500 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="min-h-11 py-3 bg-surface border border-border text-error font-bold text-xs uppercase tracking-widest rounded-xl hover:border-error transition-colors disabled:opacity-50 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
-                  <Trash2 size={14} />
+                  <Trash2 size={14} aria-hidden="true" />
                   Clear
                 </button>
               </div>

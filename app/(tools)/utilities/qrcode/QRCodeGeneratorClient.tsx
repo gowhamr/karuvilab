@@ -178,9 +178,10 @@ export default function QRCodeGeneratorClient() {
       a.download = `qrcode-${Date.now()}.png`;
       a.click();
     } catch {
-      // silently fail
+      setQrError("Failed to download QR code PNG.");
+    } finally {
+      setDownloading(false);
     }
-    setDownloading(false);
   };
 
   return (
@@ -199,12 +200,12 @@ export default function QRCodeGeneratorClient() {
         input={
           <div className="space-y-4">
             {template === "text" && (
-              <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="space-y-2">
                 <label htmlFor="qr-input" className="text-sm font-bold text-text-2">URL or Text</label>
                 <textarea
                   id="qr-input"
                   rows={3}
-                  className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all resize-none"
+                  className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all resize-none"
                   placeholder="https://example.com or any text…"
                   value={input}
                   onChange={e => setInput(e.target.value)}
@@ -213,13 +214,13 @@ export default function QRCodeGeneratorClient() {
             )}
 
             {template === "upi" && (
-              <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="space-y-4">
                 <div className="space-y-2">
-                  <label htmlFor="qr-upi" className="text-sm font-bold text-text-2">UPI ID (VPA) <span className="text-red-500">*</span></label>
+                  <label htmlFor="qr-upi" className="text-sm font-bold text-text-2">UPI ID (VPA) <span className="text-error">*</span></label>
                   <input
                     id="qr-upi"
                     type="text"
-                    className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all"
+                    className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all"
                     placeholder="merchant@upi"
                     value={upiId}
                     onChange={e => setUpiId(e.target.value)}
@@ -227,7 +228,7 @@ export default function QRCodeGeneratorClient() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label htmlFor="qr-payee" className="text-sm font-bold text-text-2">Payee Name <span className="text-text-muted font-normal text-xs ml-1">(Optional)</span></label>
+                    <label htmlFor="qr-payee" className="text-sm font-bold text-text-2">Payee Name <span className="text-text-3 font-normal text-xs ml-1">(Optional)</span></label>
                     <input
                       id="qr-payee"
                       type="text"
@@ -254,12 +255,13 @@ export default function QRCodeGeneratorClient() {
             )}
 
             {template === "wifi" && (
-              <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-bold text-text-2">Network Name (SSID) <span className="text-red-500">*</span></label>
+                  <label htmlFor="qr-wifi-ssid" className="text-sm font-bold text-text-2">Network Name (SSID) <span className="text-error">*</span></label>
                   <input
+                    id="qr-wifi-ssid"
                     type="text"
-                    className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all"
+                    className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all"
                     placeholder="My WiFi Network"
                     value={wifiSsid}
                     onChange={e => setWifiSsid(e.target.value)}
@@ -267,19 +269,21 @@ export default function QRCodeGeneratorClient() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-text-2">Password</label>
+                    <label htmlFor="qr-wifi-password" className="text-sm font-bold text-text-2">Password</label>
                     <input
+                      id="qr-wifi-password"
                       type="text"
-                      className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all"
+                      className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all"
                       placeholder="Network password"
                       value={wifiPassword}
                       onChange={e => setWifiPassword(e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-text-2">Encryption</label>
+                    <label htmlFor="qr-wifi-encryption" className="text-sm font-bold text-text-2">Encryption</label>
                     <select
-                      className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all appearance-none"
+                      id="qr-wifi-encryption"
+                      className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all appearance-none"
                       value={wifiEncryption}
                       onChange={e => setWifiEncryption(e.target.value)}
                     >
@@ -289,34 +293,42 @@ export default function QRCodeGeneratorClient() {
                     </select>
                   </div>
                 </div>
-                <label className="flex items-center gap-3 cursor-pointer group">
-                  <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${wifiHidden ? 'bg-blue border-blue text-white' : 'border-border bg-bg group-hover:border-blue'}`}>
-                    {wifiHidden && <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>}
+                <label htmlFor="qr-wifi-hidden" className="flex items-center gap-3 cursor-pointer group min-h-11">
+                  <input
+                    id="qr-wifi-hidden"
+                    type="checkbox"
+                    className="sr-only peer"
+                    checked={wifiHidden}
+                    onChange={e => setWifiHidden(e.target.checked)}
+                  />
+                  <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-primary ${wifiHidden ? 'bg-primary border-primary text-light-text' : 'border-border bg-bg group-hover:border-primary'}`}>
+                    {wifiHidden && <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>}
                   </div>
                   <span className="text-sm font-bold text-text-2">Hidden Network</span>
-                  <input type="checkbox" className="hidden" checked={wifiHidden} onChange={e => setWifiHidden(e.target.checked)} />
                 </label>
               </div>
             )}
 
             {template === "vcard" && (
-              <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-text-2">First Name <span className="text-red-500">*</span></label>
+                    <label htmlFor="qr-vcard-first" className="text-sm font-bold text-text-2">First Name <span className="text-error">*</span></label>
                     <input
+                      id="qr-vcard-first"
                       type="text"
-                      className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all"
+                      className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all"
                       placeholder="Jane"
                       value={vcardFirstName}
                       onChange={e => setVcardFirstName(e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-text-2">Last Name <span className="text-text-muted font-normal text-xs ml-1">(Optional)</span></label>
+                    <label htmlFor="qr-vcard-last" className="text-sm font-bold text-text-2">Last Name <span className="text-text-3 font-normal text-xs ml-1">(Optional)</span></label>
                     <input
+                      id="qr-vcard-last"
                       type="text"
-                      className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all"
+                      className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all"
                       placeholder="Doe"
                       value={vcardLastName}
                       onChange={e => setVcardLastName(e.target.value)}
@@ -325,20 +337,22 @@ export default function QRCodeGeneratorClient() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-text-2">Phone <span className="text-text-muted font-normal text-xs ml-1">(Optional)</span></label>
+                    <label htmlFor="qr-vcard-phone" className="text-sm font-bold text-text-2">Phone <span className="text-text-3 font-normal text-xs ml-1">(Optional)</span></label>
                     <input
+                      id="qr-vcard-phone"
                       type="tel"
-                      className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all"
+                      className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all"
                       placeholder="+1 (555) 000-0000"
                       value={vcardPhone}
                       onChange={e => setVcardPhone(e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-text-2">Email <span className="text-text-muted font-normal text-xs ml-1">(Optional)</span></label>
+                    <label htmlFor="qr-vcard-email" className="text-sm font-bold text-text-2">Email <span className="text-text-3 font-normal text-xs ml-1">(Optional)</span></label>
                     <input
+                      id="qr-vcard-email"
                       type="email"
-                      className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all"
+                      className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all"
                       placeholder="jane@example.com"
                       value={vcardEmail}
                       onChange={e => setVcardEmail(e.target.value)}
@@ -347,20 +361,22 @@ export default function QRCodeGeneratorClient() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-text-2">Company <span className="text-text-muted font-normal text-xs ml-1">(Optional)</span></label>
+                    <label htmlFor="qr-vcard-company" className="text-sm font-bold text-text-2">Company <span className="text-text-3 font-normal text-xs ml-1">(Optional)</span></label>
                     <input
+                      id="qr-vcard-company"
                       type="text"
-                      className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all"
+                      className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all"
                       placeholder="Acme Corp"
                       value={vcardCompany}
                       onChange={e => setVcardCompany(e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-text-2">Website <span className="text-text-muted font-normal text-xs ml-1">(Optional)</span></label>
+                    <label htmlFor="qr-vcard-website" className="text-sm font-bold text-text-2">Website <span className="text-text-3 font-normal text-xs ml-1">(Optional)</span></label>
                     <input
+                      id="qr-vcard-website"
                       type="url"
-                      className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-blue outline-none transition-all"
+                      className="w-full px-4 py-3 bg-bg border border-border rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all"
                       placeholder="https://acme.com"
                       value={vcardWebsite}
                       onChange={e => setVcardWebsite(e.target.value)}
@@ -402,9 +418,9 @@ export default function QRCodeGeneratorClient() {
         }
         output={
           <div className="flex flex-col items-center gap-6 justify-center h-full">
-            <div className="bg-white border border-border rounded-2xl p-6 min-w-64 min-h-64 flex items-center justify-center shadow-inner relative overflow-hidden">
+            <div className="bg-light-bg border border-border rounded-2xl p-6 min-w-64 min-h-64 flex items-center justify-center shadow-inner relative overflow-hidden">
               {!getFinalString() ? (
-                <span className="text-sm font-medium text-text-muted/60 text-center px-4 relative z-content">
+                <span className="text-sm font-medium text-light-text-muted text-center px-4 relative z-content">
                   Enter data above<br/>to generate QR code
                 </span>
               ) : qrError ? (
@@ -417,19 +433,19 @@ export default function QRCodeGeneratorClient() {
                   alt="QR Code"
                   width={size}
                   height={size}
-                  className="max-w-full h-auto bg-white"
-                  style={{ padding: '8px' }}
+                  className="max-w-full h-auto bg-light-bg p-2"
                 />
               ) : null}
             </div>
             <button
+              type="button"
               onClick={handleDownload}
               disabled={downloading || !qrBlobUrl}
-              className="w-full max-w-xs py-4 bg-brand-primary text-white font-bold rounded-xl hover:scale-102 active:scale-98 transition-all disabled:opacity-50 disabled:hover:scale-100 shadow-xl shadow-brand-primary/20"
+              className="w-full max-w-xs min-h-11 py-4 bg-brand-primary text-light-text font-bold rounded-xl hover:scale-102 active:scale-98 transition-all disabled:opacity-50 disabled:hover:scale-100 shadow-xl"
             >
               {downloading ? "Downloading…" : "Download PNG"}
             </button>
-            <p className="text-xs text-text-muted text-center font-medium">
+            <p className="text-xs text-text-3 text-center font-medium">
               Zero-Upload: QR codes are generated instantly in your browser.
             </p>
           </div>

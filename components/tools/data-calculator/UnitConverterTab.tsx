@@ -63,7 +63,7 @@ export function UnitConverterTab() {
                 id="data-from-unit"
                 value={fromUnit}
                 onChange={(e) => setFromUnit(e.target.value)}
-                className="flex-1 px-4 py-3 bg-bg border border-border rounded-2xl focus:ring-2 focus:ring-blue outline-none transition-all text-sm font-bold"
+                className="flex-1 min-h-11 px-4 py-3 bg-bg border border-border rounded-2xl focus-visible:ring-2 focus-visible:ring-border-focus outline-none transition-all text-sm font-bold"
               >
                 {DATA_UNITS.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -72,10 +72,12 @@ export function UnitConverterTab() {
                 ))}
               </select>
               <input
+                id="data-from-value"
                 type="number"
+                aria-label="Data value to convert"
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
-                className="w-32 md:w-40 px-4 py-3 bg-bg border border-border rounded-2xl focus:ring-2 focus:ring-blue outline-none transition-all font-black text-lg"
+                className="w-32 md:w-40 min-h-11 px-4 py-3 bg-bg border border-border rounded-2xl focus-visible:ring-2 focus-visible:ring-border-focus outline-none transition-all font-black text-lg tabular-nums"
                 placeholder="Value"
               />
             </div>
@@ -88,7 +90,7 @@ export function UnitConverterTab() {
                 id="data-to-unit"
                 value={toUnit}
                 onChange={(e) => setToUnit(e.target.value)}
-                className="flex-1 px-4 py-3 bg-bg border border-border rounded-2xl focus:ring-2 focus:ring-blue outline-none transition-all text-sm font-bold"
+                className="flex-1 min-h-11 px-4 py-3 bg-bg border border-border rounded-2xl focus-visible:ring-2 focus-visible:ring-border-focus outline-none transition-all text-sm font-bold"
               >
                 {DATA_UNITS.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -96,7 +98,10 @@ export function UnitConverterTab() {
                   </option>
                 ))}
               </select>
-              <div className="w-32 md:w-40 px-4 py-3 bg-blue/5 border border-blue/20 rounded-2xl font-black text-lg text-blue truncate">
+              <div
+                aria-live="polite"
+                className="w-32 md:w-40 min-h-11 flex items-center px-4 py-3 bg-blue/5 border border-blue/20 rounded-2xl font-black text-lg text-blue truncate tabular-nums"
+              >
                 {fmtNum(result)}
               </div>
             </div>
@@ -105,16 +110,18 @@ export function UnitConverterTab() {
 
         <div className="flex justify-between items-center gap-4">
           <button
+            type="button"
             onClick={handleSwap}
-            className="flex items-center gap-2 px-6 py-3 rounded-2xl border border-border hover:border-blue hover:text-blue transition-all text-tiny font-bold uppercase tracking-widest-sm bg-surface shadow-sm active:scale-95"
+            className="min-h-11 flex items-center gap-2 px-6 py-3 rounded-2xl border border-border hover:border-blue hover:text-blue transition-all text-tiny font-bold uppercase tracking-widest-sm bg-surface shadow-sm active:scale-95 outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
           >
-            <ArrowUpDown className="w-4 h-4" />
+            <ArrowUpDown className="w-4 h-4" aria-hidden="true" />
             Swap Units
           </button>
           
           <button
+            type="button"
             onClick={handleConvert}
-            className="px-8 py-3 bg-blue text-white rounded-2xl text-tiny font-bold uppercase tracking-widest-sm shadow-md shadow-blue/10 hover:bg-blue-600 transition-all active:scale-95"
+            className="min-h-11 px-8 py-3 bg-blue text-white rounded-2xl text-tiny font-bold uppercase tracking-widest-sm shadow-md shadow-blue/10 hover:bg-primary-hover transition-all active:scale-95 outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
           >
             Save to History
           </button>
@@ -157,14 +164,15 @@ export function UnitConverterTab() {
         <div className="space-y-4">
           <div className="flex items-center justify-between px-2">
             <div className="flex items-center gap-2 text-text-3">
-              <HistoryIcon className="w-4 h-4" />
+              <HistoryIcon className="w-4 h-4" aria-hidden="true" />
               <h3 className="text-sm font-black uppercase tracking-widest">Recent Conversions</h3>
             </div>
             <button
+              type="button"
               onClick={clearHistory}
-              className="text-tiny font-bold uppercase tracking-widest-sm text-error hover:underline flex items-center gap-1"
+              className="min-h-11 px-2 text-tiny font-bold uppercase tracking-widest-sm text-error hover:underline flex items-center gap-1 outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-lg cursor-pointer"
             >
-              <Trash2 className="w-3 h-3" />
+              <Trash2 className="w-3 h-3" aria-hidden="true" />
               Clear
             </button>
           </div>
@@ -172,10 +180,10 @@ export function UnitConverterTab() {
             {history.map((h) => (
               <div key={h.id} className="p-4 bg-surface border border-border rounded-2xl flex flex-col gap-1 shadow-sm">
                 <div className="flex justify-between items-center text-tiny font-bold uppercase tracking-widest-sm text-text-4">
-                  <span>{new Date(h.timestamp).toLocaleTimeString()}</span>
+                  <span className="tabular-nums">{new Date(h.timestamp).toLocaleTimeString()}</span>
                   <span className="text-blue">{h.fromUnit} → {h.toUnit}</span>
                 </div>
-                <div className="font-bold text-text flex items-baseline gap-2">
+                <div className="font-bold text-text flex items-baseline gap-2 tabular-nums">
                   <span className="text-sm">{h.value}</span>
                   <span className="text-xs text-text-3">to</span>
                   <span className="text-sm text-blue">{fmtNum(h.result)}</span>

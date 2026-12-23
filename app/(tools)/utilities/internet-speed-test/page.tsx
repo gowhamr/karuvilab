@@ -15,7 +15,7 @@ export default function InternetSpeedTestPage() {
   return (
     <ToolShell
       title="Internet Speed Test"
-      description="Professional-grade internet diagnostic tool. High-precision measurement of bandwidth, latency, and connection stability."
+      description="Measure live download speed, upload throughput, ping latency, and jitter directly from your browser to Cloudflare speed test endpoints."
       category={cat}
       toolId={toolId}
     >

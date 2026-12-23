@@ -5,6 +5,8 @@ import { m, AnimatePresence } from 'framer-motion';
 import { Share2, Copy, Check, MessageCircle, QrCode, X, ChevronDown, Lock } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { logger } from '@/src/lib/logger';
+import { copyToClipboard } from '@/src/lib/clipboard';
+import { ClipboardFallbackModal } from './ClipboardFallbackModal';
 
 interface ShareButtonProps {
   url: string;
@@ -24,6 +26,7 @@ const SPRING = { type: 'spring' as const, stiffness: 300, damping: 30 };
 export function ShareButton({ url, title = 'Check out this result on KaruviLab', className, onQrClick }: ShareButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [fallbackOpen, setFallbackOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [alignLeft, setAlignLeft] = useState(false);
@@ -42,12 +45,13 @@ export function ShareButton({ url, title = 'Check out this result on KaruviLab',
   const hasNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   const handleCopy = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(url);
+    const ok = await copyToClipboard(url);
+    if (ok) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      logger.error('ShareButton: clipboard write failed', { action: 'copy', error: err });
+    } else {
+      logger.warn('ShareButton: clipboard write failed, opening fallback modal', { action: 'copy' });
+      setFallbackOpen(true);
     }
     setIsOpen(false);
   }, [url]);
@@ -109,19 +113,20 @@ export function ShareButton({ url, title = 'Check out this result on KaruviLab',
     <div className={cn('relative inline-block', className)}>
       <button
         ref={buttonRef}
+        type="button"
         onClick={() => setIsOpen(v => !v)}
         aria-label="Share this result"
         aria-expanded={isOpen}
         aria-haspopup="true"
         className={cn(
-          'flex items-center gap-2 px-4 py-2.5 rounded-xl text-tiny font-bold uppercase tracking-widest-sm',
-          'bg-blue text-white shadow-md shadow-blue/10 hover:bg-blue/90 active:scale-95',
-          'transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue'
+          'min-h-11 min-w-11 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider cursor-pointer',
+          'bg-blue text-white hover:bg-blue/90 active:scale-98',
+          'transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus'
         )}
       >
-        {copied ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
-        Share
-        <ChevronDown className={cn('w-3 h-3 transition-transform duration-200', isOpen && 'rotate-180')} />
+        {copied ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <Share2 className="w-3.5 h-3.5" aria-hidden="true" />}
+        <span>Share</span>
+        <ChevronDown className={cn('w-3 h-3 transition-transform duration-200', isOpen && 'rotate-180')} aria-hidden="true" />
       </button>
 
       <AnimatePresence>
@@ -142,12 +147,13 @@ export function ShareButton({ url, title = 'Check out this result on KaruviLab',
           >
             {/* Copy link */}
             <button
+              type="button"
               role="menuitem"
               onClick={handleCopy}
-              className="w-full flex items-center gap-3 px-4 py-3.5 text-sm font-bold text-text hover:bg-bg transition-colors"
-             aria-label="Check">
-              {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4 text-text-4" />}
-              {copied ? 'Copied!' : 'Copy Link'}
+              className="w-full min-h-11 flex items-center gap-3 px-4 py-3 text-sm font-bold text-text hover:bg-bg transition-colors cursor-pointer"
+            >
+              {copied ? <Check className="w-4 h-4 text-success" aria-hidden="true" /> : <Copy className="w-4 h-4 text-text-4" aria-hidden="true" />}
+              <span>{copied ? 'Copied!' : 'Copy Link'}</span>
             </button>
 
             {/* Native Share (mobile) */}
@@ -212,6 +218,12 @@ export function ShareButton({ url, title = 'Check out this result on KaruviLab',
           </m.div>
         )}
       </AnimatePresence>
+      <ClipboardFallbackModal
+        isOpen={fallbackOpen}
+        text={url}
+        title="Copy Share Link"
+        onClose={() => setFallbackOpen(false)}
+      />
     </div>
   );
 }

@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback } from "react";
 import { loadAny, encodeIco } from "@/src/format-utils";
 import { useObjectUrlManager, useAsyncSafeState } from "@/src/lib/hooks";
 import { DropZone } from "@/components/ui/DropZone";
-import { PrivacyBadge } from "@/components/system/PrivacyBadge";
 import { formatError } from "@/src/lib/formatError";
 import { m, AnimatePresence } from "framer-motion";
 import {
@@ -236,37 +235,40 @@ export default function IcoGeneratorClient() {
             {/* Header with Change File */}
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2">
-                <Layers className="w-4 h-4 text-blue-500" />
+                <Layers className="w-4 h-4 text-blue" aria-hidden="true" />
                 <span className="font-semibold text-sm">Icon Settings</span>
               </div>
               <button
+                type="button"
                 onClick={handleReset}
-                className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface border border-border"
+                className="text-xs font-medium text-text-muted hover:text-text transition-colors flex items-center gap-1.5 px-3 min-h-11 rounded-lg bg-surface border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 Change Image
               </button>
             </div>
 
             {/* Size Selector */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <Maximize2 className="w-3.5 h-3.5 text-blue-500" />
+              <p className="text-xs font-semibold text-text-muted uppercase tracking-wider flex items-center gap-1.5">
+                <Maximize2 className="w-3.5 h-3.5 text-blue" aria-hidden="true" />
                 Icon Size
-              </label>
+              </p>
               <div className="grid grid-cols-3 gap-2">
                 {ICO_SIZES.map((option) => (
                   <button
                     key={option.size}
+                    type="button"
                     onClick={() => setSelectedSize(option.size)}
-                    className={`p-2.5 rounded-xl border text-left transition-all ${
+                    aria-pressed={selectedSize === option.size}
+                    className={`p-2.5 min-h-11 rounded-xl border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                       selectedSize === option.size
-                        ? "bg-blue-500/10 border-blue-500 text-blue-600 dark:text-blue-400 font-semibold shadow-sm"
-                        : "bg-surface border-border hover:border-blue-500/50 text-foreground"
+                        ? "bg-blue/10 border-blue text-blue font-semibold shadow-sm"
+                        : "bg-surface border-border hover:border-blue/50 text-text"
                     }`}
                   >
-                    <div className="text-sm font-bold">{option.label}</div>
-                    <div className="text-[10px] text-muted-foreground truncate">{option.desc}</div>
+                    <div className="text-sm font-bold tabular-nums">{option.label}</div>
+                    <div className="text-xs text-text-muted truncate">{option.desc}</div>
                   </button>
                 ))}
               </div>
@@ -274,55 +276,60 @@ export default function IcoGeneratorClient() {
 
             {/* Fit Mode Selector */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <Scaling className="w-3.5 h-3.5 text-blue-500" />
+              <p className="text-xs font-semibold text-text-muted uppercase tracking-wider flex items-center gap-1.5">
+                <Scaling className="w-3.5 h-3.5 text-blue" aria-hidden="true" />
                 Scaling / Fit Mode
-              </label>
+              </p>
               <div className="grid grid-cols-3 gap-2">
                 {FIT_MODES.map((item) => (
                   <button
                     key={item.mode}
+                    type="button"
                     onClick={() => setFitMode(item.mode)}
-                    className={`p-2 rounded-xl border text-center transition-all ${
+                    aria-pressed={fitMode === item.mode}
+                    className={`p-2 min-h-11 rounded-xl border text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                       fitMode === item.mode
-                        ? "bg-blue-500/10 border-blue-500 text-blue-600 dark:text-blue-400 font-semibold shadow-sm"
-                        : "bg-surface border-border hover:border-blue-500/50 text-foreground"
+                        ? "bg-blue/10 border-blue text-blue font-semibold shadow-sm"
+                        : "bg-surface border-border hover:border-blue/50 text-text"
                     }`}
                   >
                     <div className="text-xs font-medium">{item.label}</div>
                   </button>
                 ))}
               </div>
-              <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-                <Info className="w-3 h-3 text-muted-foreground" />
+              <p className="text-xs text-text-muted flex items-center gap-1">
+                <Info className="w-3.5 h-3.5 text-text-muted shrink-0" aria-hidden="true" />
                 {FIT_MODES.find((m) => m.mode === fitMode)?.desc}
               </p>
             </div>
 
             {/* Background Color Option */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <Palette className="w-3.5 h-3.5 text-blue-500" />
+              <p className="text-xs font-semibold text-text-muted uppercase tracking-wider flex items-center gap-1.5">
+                <Palette className="w-3.5 h-3.5 text-blue" aria-hidden="true" />
                 Background Fill
-              </label>
+              </p>
               <div className="flex flex-wrap gap-2">
                 {COLOR_PRESETS.map((preset) => (
                   <button
                     key={preset.value}
+                    type="button"
                     onClick={() => setBgColor(preset.value)}
-                    className={`px-3 py-1.5 text-xs rounded-lg border transition-all flex items-center gap-1.5 ${
+                    aria-pressed={bgColor === preset.value}
+                    className={`px-3 min-h-11 text-xs rounded-lg border transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                       bgColor === preset.value
-                        ? "bg-blue-500/10 border-blue-500 text-blue-600 dark:text-blue-400 font-semibold"
-                        : "bg-surface border-border hover:border-blue-500/40 text-foreground"
+                        ? "bg-blue/10 border-blue text-blue font-semibold"
+                        : "bg-surface border-border hover:border-blue/40 text-text"
                     }`}
                   >
                     {preset.value !== "transparent" ? (
                       <span
                         className="w-3 h-3 rounded-full border border-border inline-block"
                         style={{ backgroundColor: preset.value }}
+                        aria-hidden="true"
                       />
                     ) : (
-                      <span className="w-3 h-3 rounded-full border border-border inline-block bg-[linear-gradient(45deg,#ccc_25%,transparent_25%),linear-gradient(-45deg,#ccc_25%,transparent_25%),linear-gradient(45deg,transparent_75%,#ccc_75%),linear-gradient(-45deg,transparent_75%,#ccc_75%)] bg-[length:6px_6px]" />
+                      <span aria-hidden="true" className="w-3 h-3 rounded-full border border-border inline-block bg-[linear-gradient(45deg,#ccc_25%,transparent_25%),linear-gradient(-45deg,#ccc_25%,transparent_25%),linear-gradient(45deg,transparent_75%,#ccc_75%),linear-gradient(-45deg,transparent_75%,#ccc_75%)] bg-[length:6px_6px]" />
                     )}
                     {preset.label}
                   </button>
@@ -343,28 +350,29 @@ export default function IcoGeneratorClient() {
             <AnimatePresence>
               {error && (
                 <m.div
+                  role="alert"
                   initial={{ opacity: 0, y: -5 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -5 }}
-                  className="p-3.5 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm flex items-center gap-2"
+                  className="p-3.5 rounded-xl bg-error/10 border border-error/20 text-error text-sm flex items-center gap-2"
                 >
-                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{error}</span>
                 </m.div>
               )}
             </AnimatePresence>
 
             {/* Preview Card */}
-            <div className="flex-1 flex flex-col justify-between space-y-6">
+            <div className="flex-1 flex flex-col justify-between space-y-6" aria-live="polite">
               <div>
                 <div className="flex items-center justify-between pb-3 border-b border-border">
                   <span className="font-semibold text-sm flex items-center gap-2">
-                    <ImageIcon className="w-4 h-4 text-blue-500" />
-                    Preview & Output
+                    <ImageIcon className="w-4 h-4 text-blue" aria-hidden="true" />
+                    Preview &amp; Output
                   </span>
                   {resultBlob && (
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
-                      <Check className="w-3 h-3" /> Ready
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success font-medium flex items-center gap-1">
+                      <Check className="w-3 h-3" aria-hidden="true" /> Ready
                     </span>
                   )}
                 </div>
@@ -372,7 +380,7 @@ export default function IcoGeneratorClient() {
                 <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Original Image Info */}
                   <div className="p-4 rounded-xl bg-surface border border-border space-y-3">
-                    <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    <div className="text-xs font-semibold text-text-muted uppercase tracking-wider">
                       Original Image
                     </div>
                     {originalUrl && (
@@ -384,8 +392,8 @@ export default function IcoGeneratorClient() {
                         />
                       </div>
                     )}
-                    <div className="text-xs space-y-1 text-muted-foreground">
-                      <div className="font-medium text-foreground truncate">{file.name}</div>
+                    <div className="text-xs space-y-1 text-text-muted tabular-nums">
+                      <div className="font-medium text-text truncate">{file.name}</div>
                       <div>Size: {formatBytes(file.size)}</div>
                       {origDimensions && (
                         <div>
@@ -398,13 +406,13 @@ export default function IcoGeneratorClient() {
                   {/* Generated ICO Preview */}
                   <div className="p-4 rounded-xl bg-surface border border-border space-y-3 flex flex-col justify-between">
                     <div>
-                      <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                      <div className="text-xs font-semibold text-text-muted uppercase tracking-wider tabular-nums">
                         Generated ICO ({selectedSize}×{selectedSize})
                       </div>
                       <div className="mt-3 w-full h-32 rounded-lg border border-border/60 bg-[linear-gradient(45deg,#f0f0f0_25%,transparent_25%),linear-gradient(-45deg,#f0f0f0_25%,transparent_25%),linear-gradient(45deg,transparent_75%,#f0f0f0_75%),linear-gradient(-45deg,transparent_75%,#f0f0f0_75%)] dark:bg-[linear-gradient(45deg,#222_25%,transparent_25%),linear-gradient(-45deg,#222_25%,transparent_25%),linear-gradient(45deg,transparent_75%,#222_75%),linear-gradient(-45deg,transparent_75%,#222_75%)] bg-[length:12px_12px] flex items-center justify-center p-2 relative overflow-hidden">
                         {isGenerating ? (
-                          <div className="flex flex-col items-center gap-2 text-muted-foreground text-xs">
-                            <Loader2 className="w-5 h-5 animate-spin text-blue-500" />
+                          <div className="flex flex-col items-center gap-2 text-text-muted text-xs">
+                            <Loader2 className="w-5 h-5 animate-spin text-blue" aria-hidden="true" />
                             <span>Encoding ICO...</span>
                           </div>
                         ) : resultUrl ? (
@@ -418,13 +426,13 @@ export default function IcoGeneratorClient() {
                             />
                           </div>
                         ) : (
-                          <span className="text-xs text-muted-foreground">No preview available</span>
+                          <span className="text-xs text-text-muted">No preview available</span>
                         )}
                       </div>
                     </div>
 
-                    <div className="text-xs space-y-1 text-muted-foreground">
-                      <div className="font-medium text-foreground">
+                    <div className="text-xs space-y-1 text-text-muted tabular-nums">
+                      <div className="font-medium text-text">
                         Format: ICO (Windows Icon)
                       </div>
                       <div>Dimensions: {selectedSize} × {selectedSize} px</div>
@@ -436,18 +444,19 @@ export default function IcoGeneratorClient() {
 
               {/* Download Button */}
               <button
+                type="button"
                 onClick={handleDownload}
                 disabled={!resultUrl || isGenerating}
-                className="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm"
+                className="w-full min-h-11 py-3 px-4 rounded-xl bg-blue hover:bg-blue-dark disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
                 {isGenerating ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                     Generating ICO...
                   </>
                 ) : (
                   <>
-                    <Download className="w-4 h-4" />
+                    <Download className="w-4 h-4" aria-hidden="true" />
                     Download {selectedSize}×{selectedSize} .ico
                   </>
                 )}

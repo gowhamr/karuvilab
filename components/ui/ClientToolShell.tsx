@@ -18,12 +18,14 @@ import { ProgressProvider } from '@/src/contexts/ProgressContext';
 import { useWorkflowIntegration } from '@/src/lib/workflow-hook';
 
 import { useIntelligenceStore } from '@/src/store/useIntelligenceStore';
+import { useSessionStore } from '@/src/store/useSessionStore';
 
 import { ToolCard } from '@/components/ToolCard';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { toast } from 'sonner';
 import { sanitizeHtml } from '@/src/lib/security';
+import { copyToClipboard } from '@/src/lib/clipboard';
 
 function stripHtmlAndTruncate(html: string | undefined, maxLength: number = 80): string {
   if (!html) return '';
@@ -207,6 +209,12 @@ export function ClientToolShell({ title, description, category, children, toolId
     return related.map(t => t.id);
   }, [related]);
 
+  const handleRetryTool = useCallback(() => {
+    if (finalToolId) {
+      useSessionStore.getState().clearState(finalToolId);
+    }
+  }, [finalToolId]);
+
   const handleShare = useCallback(async () => {
     try {
       if (navigator.share) {
@@ -218,8 +226,12 @@ export function ClientToolShell({ title, description, category, children, toolId
         throw new Error("Share API not available");
       }
     } catch {
-      await navigator.clipboard.writeText(window.location.href);
-      toast.success("Link copied to clipboard");
+      const ok = await copyToClipboard(window.location.href);
+      if (ok) {
+        toast.success("Link copied to clipboard");
+      } else {
+        toast.error("Copy link from your browser address bar");
+      }
     }
   }, [title]);
 
@@ -361,7 +373,7 @@ export function ClientToolShell({ title, description, category, children, toolId
         {activeTab === 'tool' ? (
           <div role="tabpanel" id="tabpanel-tool" aria-labelledby="tab-tool">
             <section className="mb-12" aria-live="polite" aria-atomic="false">
-              <ErrorBoundary>
+              <ErrorBoundary onRetry={handleRetryTool}>
                 <FocusModeWrapper toolId={finalToolId} toolName={title}>
                   <ProgressProvider>
                     <ProgressOverlay />

@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const cagrCalculator: ToolEntry = {
   "id": "cagr-calculator",
   "name": "CAGR Calculator",
-  "desc": "Compound Annual Growth Rate",
+  "desc": "Calculate Compound Annual Growth Rate (CAGR) and absolute return from initial value, final value, and duration in years—offline with shareable links.",
   "href": "/calculators/cagr-calculator/",
   "category": "calculators",
   "subCategory": "Financial",

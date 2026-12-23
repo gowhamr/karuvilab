@@ -1,11 +1,5 @@
-import type { Metadata } from "next";
+import type { ReactNode } from 'react';
 
-export const metadata: Metadata = {
-  title: "PDF to Word Converter | KV",
-  description: "Extract text content from PDF files and convert to editable Word-compatible format.",
-  keywords: ["pdf to word", "pdf to docx", "convert pdf word", "pdf text extractor", "pdf converter"],
-};
-
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default function PdfToWordLayout({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }

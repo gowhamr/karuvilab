@@ -85,6 +85,7 @@ export default function CanvasResizeClient() {
   const resultUrlRef = useRef<string | null>(null);
 
   const handleFileSelect = (selectedFile: File) => {
+    imageRef.current = null;
     if (originalUrl) revokeUrl(originalUrl);
     if (resultUrlRef.current) {
       revokeUrl(resultUrlRef.current);
@@ -248,11 +249,12 @@ export default function CanvasResizeClient() {
         <PrivacyBadge message="Canvas resizing is processed 100% locally in your browser." />
         {file && (
           <button
+            type="button"
             onClick={resetAll}
-            className="inline-flex items-center gap-2 text-xs font-bold text-text-3 hover:text-text bg-bg border border-border px-3 py-2 rounded-xl transition-all hover:scale-102"
+            className="inline-flex items-center gap-2 text-xs font-bold text-text-3 hover:text-text bg-bg border border-border px-3 min-h-11 rounded-xl transition-all hover:scale-102 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset & New File</span>
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Reset &amp; New File</span>
           </button>
         )}
       </div>
@@ -274,12 +276,12 @@ export default function CanvasResizeClient() {
             <div className="space-y-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Maximize2 className="w-5 h-5 text-blue" />
+                  <Maximize2 className="w-5 h-5 text-blue" aria-hidden="true" />
                   <h2 className="text-sm font-bold uppercase tracking-widest text-text">
                     Canvas Dimensions
                   </h2>
                 </div>
-                <span className="text-xs font-semibold text-text-muted">
+                <span className="text-xs font-semibold text-text-muted tabular-nums">
                   Original: {origW} × {origH} px
                 </span>
               </div>
@@ -303,7 +305,7 @@ export default function CanvasResizeClient() {
 
               {/* Dimension Change Badges */}
               {origW > 0 && targetW > 0 && targetH > 0 && (
-                <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                <div className="flex flex-wrap items-center gap-2 pt-1 text-xs tabular-nums">
                   <span className="px-2.5 py-1 bg-bg border border-border rounded-lg text-text-3 font-mono font-medium">
                     Width: {deltaW >= 0 ? `+${deltaW}` : deltaW} px
                   </span>
@@ -315,43 +317,49 @@ export default function CanvasResizeClient() {
 
               {/* Quick Presets */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-text-3 uppercase tracking-wider">
+                <p className="text-xs font-bold text-text-3 uppercase tracking-wider">
                   Quick Dimensions
-                </label>
+                </p>
                 <div className="flex flex-wrap gap-2">
                   <button
+                    type="button"
                     onClick={() => handleQuickPreset("reset")}
-                    className="px-3 py-1.5 bg-bg border border-border rounded-xl text-xs font-semibold text-text-3 hover:text-text transition-all"
+                    className="px-3 min-h-11 bg-bg border border-border rounded-xl text-xs font-semibold text-text-3 hover:text-text transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     Original (100%)
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleQuickPreset("pad50")}
-                    className="px-3 py-1.5 bg-bg border border-border rounded-xl text-xs font-semibold text-text-3 hover:text-text transition-all"
+                    className="px-3 min-h-11 bg-bg border border-border rounded-xl text-xs font-semibold text-text-3 hover:text-text transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     +50px Margin
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleQuickPreset("pad100")}
-                    className="px-3 py-1.5 bg-bg border border-border rounded-xl text-xs font-semibold text-text-3 hover:text-text transition-all"
+                    className="px-3 min-h-11 bg-bg border border-border rounded-xl text-xs font-semibold text-text-3 hover:text-text transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     +100px Margin
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleQuickPreset("scale15")}
-                    className="px-3 py-1.5 bg-bg border border-border rounded-xl text-xs font-semibold text-text-3 hover:text-text transition-all"
+                    className="px-3 min-h-11 bg-bg border border-border rounded-xl text-xs font-semibold text-text-3 hover:text-text transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     1.5× Canvas
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleQuickPreset("scale20")}
-                    className="px-3 py-1.5 bg-bg border border-border rounded-xl text-xs font-semibold text-text-3 hover:text-text transition-all"
+                    className="px-3 min-h-11 bg-bg border border-border rounded-xl text-xs font-semibold text-text-3 hover:text-text transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     2× Canvas
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleQuickPreset("square")}
-                    className="px-3 py-1.5 bg-bg border border-border rounded-xl text-xs font-semibold text-text-3 hover:text-text transition-all"
+                    className="px-3 min-h-11 bg-bg border border-border rounded-xl text-xs font-semibold text-text-3 hover:text-text transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
                     Square Max
                   </button>
@@ -387,14 +395,15 @@ export default function CanvasResizeClient() {
                     onClick={() => setAnchor(item.id)}
                     title={item.label}
                     aria-label={item.label}
+                    aria-pressed={anchor === item.id}
                     className={cn(
-                      "flex flex-col items-center justify-center h-14 rounded-xl font-bold transition-all text-xs gap-1",
+                      "flex flex-col items-center justify-center h-14 rounded-xl font-bold transition-all text-xs gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                       anchor === item.id
                         ? "bg-blue text-white shadow-md shadow-blue/20 scale-105"
                         : "bg-surface text-text-3 hover:text-text hover:bg-surface/80 border border-border/40"
                     )}
                   >
-                    {item.icon}
+                    <span aria-hidden="true">{item.icon}</span>
                   </button>
                 ))}
               </div>
@@ -424,14 +433,16 @@ export default function CanvasResizeClient() {
                       type="color"
                       value={bgColor === "transparent" ? "#ffffff" : bgColor}
                       onChange={(e) => setBgColor(e.target.value)}
-                      className="w-10 h-10 rounded-xl border border-border cursor-pointer p-1 bg-bg"
+                      aria-label="Pick canvas background color"
+                      className="w-11 h-11 rounded-xl border border-border cursor-pointer p-1 bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     />
                     <input
                       type="text"
                       value={bgColor}
                       onChange={(e) => setBgColor(e.target.value)}
                       placeholder="#ffffff or transparent"
-                      className="w-full px-3 py-2 bg-bg border border-border rounded-xl text-sm font-mono text-text outline-none focus:border-blue"
+                      aria-label="Canvas background color hex or transparent"
+                      className="w-full min-h-11 px-3 py-2 bg-bg border border-border rounded-xl text-sm font-mono text-text outline-none focus:border-blue focus-visible:ring-2 focus-visible:ring-border-focus"
                     />
                   </div>
                 </div>
@@ -441,9 +452,11 @@ export default function CanvasResizeClient() {
                   {COLOR_PRESETS.map((preset) => (
                     <button
                       key={preset.value}
+                      type="button"
                       onClick={() => setBgColor(preset.value)}
+                      aria-pressed={bgColor === preset.value}
                       className={cn(
-                        "flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all",
+                        "flex items-center gap-2 px-3 min-h-11 rounded-xl text-xs font-medium border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                         bgColor === preset.value
                           ? "border-blue bg-blue/10 text-blue font-bold"
                           : "border-border bg-bg text-text-3 hover:text-text"
@@ -484,16 +497,18 @@ export default function CanvasResizeClient() {
                   {FORMAT_OPTIONS.map((f) => (
                     <button
                       key={f.id}
+                      type="button"
                       onClick={() => setFormat(f.id)}
+                      aria-pressed={format === f.id}
                       className={cn(
-                        "flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-xs uppercase tracking-wider transition-all border",
+                        "flex items-center justify-center gap-2 min-h-11 px-4 rounded-xl font-bold text-xs uppercase tracking-wider transition-all border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                         format === f.id
                           ? "bg-blue text-white border-blue shadow-sm"
                           : "bg-bg text-text-3 border-border hover:text-text"
                       )}
                     >
                       <span>{f.label}</span>
-                      {format === f.id && <Check className="w-3.5 h-3.5" />}
+                      {format === f.id && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
                     </button>
                   ))}
                 </div>
@@ -519,8 +534,8 @@ export default function CanvasResizeClient() {
               </div>
 
               {error && (
-                <div className="flex items-center gap-2 text-xs font-bold text-red-500 bg-red-500/10 p-3 rounded-xl border border-red-500/20">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
+                <div role="alert" className="flex items-center gap-2 text-xs font-bold text-error bg-error/10 p-3 rounded-xl border border-error/20">
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{error}</span>
                 </div>
               )}
@@ -561,7 +576,7 @@ export default function CanvasResizeClient() {
 
               {/* Output Info Pill */}
               {targetW > 0 && targetH > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-bg border border-border rounded-xl text-xs">
+                <div aria-live="polite" className="flex flex-wrap items-center justify-between gap-2 p-3 bg-bg border border-border rounded-xl text-xs tabular-nums">
                   <div className="flex items-center gap-2 font-bold text-text">
                     <span>Target Canvas:</span>
                     <span className="font-mono text-blue">
@@ -580,28 +595,31 @@ export default function CanvasResizeClient() {
               {/* Action Buttons */}
               <div className="space-y-3">
                 <button
+                  type="button"
                   onClick={downloadImage}
                   disabled={!resultUrl || isProcessing}
-                  className="w-full py-4 bg-blue text-white font-bold rounded-xl hover:scale-[1.01] active:scale-[0.99] transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-md shadow-blue/20"
+                  className="w-full min-h-11 py-4 bg-blue text-white font-bold rounded-xl hover:scale-[1.01] active:scale-[0.99] transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-md shadow-blue/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
-                  <Download className="w-5 h-5" />
+                  <Download className="w-5 h-5" aria-hidden="true" />
                   <span>Download Resized Canvas</span>
                 </button>
 
                 <div className="grid grid-cols-2 gap-3">
                   <button
+                    type="button"
                     onClick={processCanvasResize}
                     disabled={isProcessing}
-                    className="py-3 bg-bg border border-border text-text-3 hover:text-text font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2"
+                    className="min-h-11 py-3 bg-bg border border-border text-text-3 hover:text-text font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
-                    <RefreshCw className={cn("w-4 h-4", isProcessing && "animate-spin")} />
+                    <RefreshCw className={cn("w-4 h-4", isProcessing && "animate-spin")} aria-hidden="true" />
                     <span>Re-process Canvas</span>
                   </button>
                   <button
+                    type="button"
                     onClick={resetAll}
-                    className="py-3 bg-bg border border-border text-text-3 hover:text-text font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2"
+                    className="min-h-11 py-3 bg-bg border border-border text-text-3 hover:text-text font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
-                    <RotateCcw className="w-4 h-4" />
+                    <RotateCcw className="w-4 h-4" aria-hidden="true" />
                     <span>Select New Image</span>
                   </button>
                 </div>

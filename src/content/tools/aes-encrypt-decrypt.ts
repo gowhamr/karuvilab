@@ -10,9 +10,9 @@ In line with KaruviLab's core philosophy, **all encryption happens locally on yo
 ### Supported Modes & Key Derivation
 - **AES-GCM (Galois/Counter Mode):** The modern, authenticated standard. It not only encrypts the data but also verifies its integrity, ensuring the ciphertext hasn't been tampered with. **(Highly Recommended)**
 - **AES-CBC (Cipher Block Chaining):** A legacy block cipher mode that requires an exact Initialization Vector (IV). It does not natively provide integrity validation like GCM does, but remains widely used for compatibility.
-- **PBKDF2 Key Derivation:** If you use a passphrase, we securely derive a high-entropy 256-bit AES key using PBKDF2 with a random salt and 100,000 iterations, providing strong resistance against brute-force attacks.
+- **PBKDF2 Key Derivation:** If you use a passphrase, we securely derive a high-entropy AES key using PBKDF2 with a random salt and 600,000 iterations (SHA-256), providing strong resistance against brute-force attacks.
 
-By keeping all cryptographic operations strictly within your browser, KaruviLab ensures that your text and files **never leave your device**.
+By keeping all cryptographic operations strictly within your browser, KaruviLab ensures that your text and keys **never leave your device**.
 `,
   howTo: [
     "**Step 1:** Select the operation mode: **Encrypt** or **Decrypt**.",

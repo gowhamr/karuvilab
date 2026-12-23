@@ -70,7 +70,7 @@ export default function ToolClient() {
                   value={title}
                   onChange={e => setTitle(e.target.value)}
                   placeholder="My Awesome Project"
-                  className="w-full h-11 px-3 bg-bg border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-blue transition-all"
+                  className="w-full h-11 px-3 bg-bg border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-border-focus transition-all"
                 />
               </div>
               <div>
@@ -81,7 +81,7 @@ export default function ToolClient() {
                   onChange={e => setDescription(e.target.value)}
                   placeholder="A brief overview of the project..."
                   rows={3}
-                  className="w-full p-3 bg-bg border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-blue transition-all resize-none"
+                  className="w-full p-3 bg-bg border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-border-focus transition-all resize-none"
                 />
               </div>
             </div>
@@ -96,7 +96,7 @@ export default function ToolClient() {
                 onChange={e => setInstructions(e.target.value)}
                 placeholder="E.g., You are navigating the documentation for MyProject. Always check the API section before answering..."
                 rows={5}
-                className="w-full p-3 bg-bg border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-blue transition-all resize-none"
+                className="w-full p-3 bg-bg border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-border-focus transition-all resize-none"
               />
             </div>
           </div>
@@ -106,8 +106,8 @@ export default function ToolClient() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-text">Important URLs</h2>
-            <Button variant="secondary" size="sm" onClick={addLink} className="flex items-center gap-1">
-              <Plus className="w-4 h-4" /> Add Link
+            <Button type="button" variant="secondary" size="sm" onClick={addLink} className="flex items-center gap-1 min-h-11">
+              <Plus className="w-4 h-4" aria-hidden="true" /> Add Link
             </Button>
           </div>
           
@@ -117,7 +117,7 @@ export default function ToolClient() {
             </div>
           ) : (
             <div className="space-y-3">
-              {links.map((link) => (
+              {links.map((link, idx) => (
                 <div key={link.id} className="flex gap-2 items-start bg-bg p-3 rounded-lg border border-border">
                   <div className="flex-1 space-y-2">
                     <input
@@ -125,32 +125,34 @@ export default function ToolClient() {
                       value={link.url}
                       onChange={e => updateLink(link.id, 'url', e.target.value)}
                       placeholder="https://example.com/api"
-                      aria-label="Link URL"
-                      className="w-full h-9 px-3 bg-surface border border-border rounded-md text-sm text-text focus:outline-none focus:ring-2 focus:ring-blue"
+                      aria-label={`Link ${idx + 1} URL`}
+                      className="w-full h-11 px-3 bg-surface border border-border rounded-md text-sm text-text focus:outline-none focus:ring-2 focus:ring-border-focus"
                     />
                     <input
                       type="text"
                       value={link.title}
                       onChange={e => updateLink(link.id, 'title', e.target.value)}
                       placeholder="Link Title (e.g. API Docs)"
-                      aria-label="Link Title"
-                      className="w-full h-9 px-3 bg-surface border border-border rounded-md text-sm text-text focus:outline-none focus:ring-2 focus:ring-blue"
+                      aria-label={`Link ${idx + 1} Title`}
+                      className="w-full h-11 px-3 bg-surface border border-border rounded-md text-sm text-text focus:outline-none focus:ring-2 focus:ring-border-focus"
                     />
                     <input
                       type="text"
                       value={link.notes}
                       onChange={e => updateLink(link.id, 'notes', e.target.value)}
                       placeholder="Optional notes about this link..."
-                      aria-label="Link Notes"
-                      className="w-full h-9 px-3 bg-surface border border-border rounded-md text-sm text-text focus:outline-none focus:ring-2 focus:ring-blue"
+                      aria-label={`Link ${idx + 1} Notes`}
+                      className="w-full h-11 px-3 bg-surface border border-border rounded-md text-sm text-text focus:outline-none focus:ring-2 focus:ring-border-focus"
                     />
                   </div>
                   <button
+                    type="button"
                     onClick={() => removeLink(link.id)}
-                    className="p-2 text-text-muted hover:text-error hover:bg-error/10 rounded-md transition-colors"
+                    aria-label={`Remove link ${idx + 1}`}
+                    className="p-2 min-w-11 min-h-11 flex items-center justify-center text-text-muted hover:text-error hover:bg-error/10 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     title="Remove Link"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
               ))}

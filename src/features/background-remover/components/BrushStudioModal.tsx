@@ -173,22 +173,22 @@ export function BrushStudioModal({
               type="button"
               onClick={() => setBrushSettings(s => ({ ...s, mode: 'eraser' }))}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer",
-                brushSettings.mode === 'eraser' ? "bg-red-500 text-white shadow-sm" : "text-text-muted hover:text-text"
+                "flex items-center gap-1.5 min-h-11 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none",
+                brushSettings.mode === 'eraser' ? "bg-error text-white shadow-sm" : "text-text-muted hover:text-text"
               )}
             >
-              <Eraser className="w-3.5 h-3.5" />
+              <Eraser className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Eraser (E)</span>
             </button>
             <button
               type="button"
               onClick={() => setBrushSettings(s => ({ ...s, mode: 'restore' }))}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer",
+                "flex items-center gap-1.5 min-h-11 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none",
                 brushSettings.mode === 'restore' ? "bg-blue text-white shadow-sm" : "text-text-muted hover:text-text"
               )}
             >
-              <Paintbrush className="w-3.5 h-3.5" />
+              <Paintbrush className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Restore (R)</span>
             </button>
           </div>
@@ -201,19 +201,21 @@ export function BrushStudioModal({
               type="button"
               onClick={handleUndo}
               disabled={!canUndo}
-              className="p-2 rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-40 transition-colors cursor-pointer"
+              aria-label="Undo (Ctrl+Z)"
+              className="min-h-11 min-w-11 flex items-center justify-center rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-40 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
               title="Undo (Ctrl+Z)"
             >
-              <Undo className="w-4 h-4" />
+              <Undo className="w-4 h-4" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={handleRedo}
               disabled={!canRedo}
-              className="p-2 rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-40 transition-colors cursor-pointer"
+              aria-label="Redo (Ctrl+Y)"
+              className="min-h-11 min-w-11 flex items-center justify-center rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-40 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
               title="Redo (Ctrl+Y)"
             >
-              <Redo className="w-4 h-4" />
+              <Redo className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -225,10 +227,10 @@ export function BrushStudioModal({
             onMouseDown={() => setShowOriginalOverlay(true)}
             onMouseUp={() => setShowOriginalOverlay(false)}
             onMouseLeave={() => setShowOriginalOverlay(false)}
-            className="px-2.5 py-1.5 rounded-lg border border-border text-xs font-bold text-text-muted hover:text-text flex items-center gap-1 cursor-pointer"
+            className="min-h-11 px-3 py-1.5 rounded-lg border border-border text-xs font-bold text-text-muted hover:text-text flex items-center gap-1 cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
             title="Hold to peek at original image"
           >
-            <Eye className="w-3.5 h-3.5" />
+            <Eye className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Peek Original</span>
           </button>
 
@@ -236,27 +238,30 @@ export function BrushStudioModal({
             <button
               type="button"
               onClick={() => setZoom(z => Math.max(0.5, z - 0.25))}
-              className="p-1.5 rounded-lg text-text-muted hover:text-text transition-colors cursor-pointer"
+              aria-label="Zoom out"
+              className="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-text-muted hover:text-text transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
               title="Zoom out"
             >
-              <ZoomOut className="w-3.5 h-3.5" />
+              <ZoomOut className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
-            <span className="text-[11px] font-mono font-bold text-text px-1.5">{Math.round(zoom * 100)}%</span>
+            <span className="text-xs font-mono font-bold text-text px-1.5 tabular-nums">{Math.round(zoom * 100)}%</span>
             <button
               type="button"
               onClick={() => setZoom(z => Math.min(3.0, z + 0.25))}
-              className="p-1.5 rounded-lg text-text-muted hover:text-text transition-colors cursor-pointer"
+              aria-label="Zoom in"
+              className="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-text-muted hover:text-text transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
               title="Zoom in"
             >
-              <ZoomIn className="w-3.5 h-3.5" />
+              <ZoomIn className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => setZoom(1.0)}
-              className="p-1.5 rounded-lg text-text-muted hover:text-text transition-colors cursor-pointer"
+              aria-label="Reset Zoom"
+              className="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-text-muted hover:text-text transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
               title="Reset Zoom"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
 
@@ -265,9 +270,10 @@ export function BrushStudioModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-text-muted hover:text-text transition-colors cursor-pointer"
+            aria-label="Close Brush Studio"
+            className="min-h-11 min-w-11 flex items-center justify-center rounded-xl text-text-muted hover:text-text transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -304,9 +310,9 @@ export function BrushStudioModal({
         {/* Brush Sliders */}
         <div className="flex flex-wrap items-center gap-6 w-full sm:w-auto">
           <div className="space-y-1 min-w-[120px]">
-            <div className="flex justify-between text-[11px] font-bold text-text-muted uppercase">
+            <div className="flex justify-between text-xs font-bold text-text-muted uppercase">
               <span>Size ([ / ])</span>
-              <span className="font-mono text-blue">{brushSettings.size}px</span>
+              <span className="font-mono text-blue tabular-nums">{brushSettings.size}px</span>
             </div>
             <input
               type="range"
@@ -314,14 +320,15 @@ export function BrushStudioModal({
               max="100"
               value={brushSettings.size}
               onChange={(e) => setBrushSettings(s => ({ ...s, size: Number(e.target.value) }))}
+              aria-label="Brush size"
               className="w-full cursor-pointer accent-blue h-1.5 bg-border rounded-lg"
             />
           </div>
 
           <div className="space-y-1 min-w-[120px]">
-            <div className="flex justify-between text-[11px] font-bold text-text-muted uppercase">
+            <div className="flex justify-between text-xs font-bold text-text-muted uppercase">
               <span>Hardness</span>
-              <span className="font-mono text-blue">{brushSettings.hardness}%</span>
+              <span className="font-mono text-blue tabular-nums">{brushSettings.hardness}%</span>
             </div>
             <input
               type="range"
@@ -329,14 +336,15 @@ export function BrushStudioModal({
               max="100"
               value={brushSettings.hardness}
               onChange={(e) => setBrushSettings(s => ({ ...s, hardness: Number(e.target.value) }))}
+              aria-label="Brush hardness"
               className="w-full cursor-pointer accent-blue h-1.5 bg-border rounded-lg"
             />
           </div>
 
           <div className="space-y-1 min-w-[120px]">
-            <div className="flex justify-between text-[11px] font-bold text-text-muted uppercase">
+            <div className="flex justify-between text-xs font-bold text-text-muted uppercase">
               <span>Opacity</span>
-              <span className="font-mono text-blue">{Math.round(brushSettings.opacity * 100)}%</span>
+              <span className="font-mono text-blue tabular-nums">{Math.round(brushSettings.opacity * 100)}%</span>
             </div>
             <input
               type="range"
@@ -345,6 +353,7 @@ export function BrushStudioModal({
               step="0.05"
               value={brushSettings.opacity}
               onChange={(e) => setBrushSettings(s => ({ ...s, opacity: Number(e.target.value) }))}
+              aria-label="Brush opacity"
               className="w-full cursor-pointer accent-blue h-1.5 bg-border rounded-lg"
             />
           </div>
@@ -355,16 +364,16 @@ export function BrushStudioModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-border text-xs font-bold text-text-muted hover:text-text transition-colors cursor-pointer"
+            className="min-h-11 px-4 py-2 rounded-xl border border-border text-xs font-bold text-text-muted hover:text-text transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleApply}
-            className="px-5 py-2 rounded-xl bg-blue hover:bg-blue-hover text-white text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
+            className="min-h-11 px-5 py-2 rounded-xl bg-blue hover:bg-blue-dark text-white text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
           >
-            <Check className="w-4 h-4" />
+            <Check className="w-4 h-4" aria-hidden="true" />
             <span>Apply Touch-ups</span>
           </button>
         </div>

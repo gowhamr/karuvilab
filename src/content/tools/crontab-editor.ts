@@ -4,7 +4,7 @@ export const crontabEditor: ToolContent = {
   detailedDescription: `
 The **Crontab Editor** tool is a privacy-first utility designed to run entirely in your browser.
 
-Build crontab expressions visually and translate them to plain English..
+Build crontab expressions visually and translate them to plain English.
 
 In line with KaruviLab's strict privacy policy, all processing happens locally on your device. Your data is never uploaded to external servers, ensuring maximum security and speed.
 `,

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import { useEmiStore } from "@/src/features/emi-calculator/store";
 import { useSessionStore } from "@/src/store/useSessionStore";
 import { SessionRestoredBanner } from "@/components/ui/SessionRestoredBanner";
@@ -11,6 +12,12 @@ import { useUrlState } from "@/src/hooks/useUrlState";
 import {
   calculateDeterministicEmi,
   formatCurrency,
+  EMI_URL_DEFAULTS,
+  hasEmiUrlParams,
+  parseEmiQueryParams,
+  buildCanonicalEmiUrlPayload,
+  isValidSavedEmiState,
+  type EmiUrlPayload,
 } from "@/src/features/calculators/emi";
 import { EmiInputs } from "./EmiInputs";
 import { PrepaymentSection } from "./PrepaymentSection";
@@ -22,29 +29,21 @@ import { ExportButtons } from "./ExportButtons";
 import { SaveLoadScenarios } from "./SaveLoadScenarios";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { CalculatorActionBar } from "@/components/ui/CalculatorActionBar";
-import { Calculator, TrendingDown, Receipt, Calendar, Info, Sparkles, AlertCircle } from "lucide-react";
+import { Calculator, TrendingDown, Receipt, Calendar, Info, Sparkles, AlertCircle, ArrowRightLeft } from "lucide-react";
 import { EmiInputs as EmiInputsType, EmiResult } from "@/src/lib/emi-calculations";
 
 export default function EMICalculatorClient() {
-  const { state: urlState, setState: setUrlState, hasParams } = useUrlState({
-    defaults: {
-      amount: '5000000',
-      rate: '8.5',
-      tenure: '240',
-      floating: '0',
-      prep_recurring: '0',
-      prep_start: '1',
-      // Legacy params support
-      p: '5000000',
-      r: '8.5',
-      t: '240',
-      n: '240',
-    },
+  const searchParams = useSearchParams();
+  const { setState: setUrlState } = useUrlState({
+    defaults: { ...EMI_URL_DEFAULTS },
     debounceMs: 350,
   });
 
   const inputs = useEmiStore(state => state.inputs);
   const setInputs = useEmiStore(state => state.setInputs);
+  const resetInputs = useEmiStore(state => state.resetInputs);
+  const addToComparison = useEmiStore(state => state.addToComparison);
+  const comparisonCount = useEmiStore(state => state.comparisonList.length);
   const showPrepayment = useEmiStore(state => state.showPrepayment);
   const showMoratorium = useEmiStore(state => state.showMoratorium);
   const showFloatingRate = useEmiStore(state => state.showFloatingRate);
@@ -56,48 +55,52 @@ export default function EMICalculatorClient() {
   const [showRestoredBanner, setShowRestoredBanner] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
   const [isQrOpen, setIsQrOpen] = useState(false);
+  const [initialHasParams] = useState(() => hasEmiUrlParams(searchParams));
 
-  // Sync initial URL params to store if present
+  const hasInitializedFromUrlRef = useRef(false);
+  const hasCheckedSessionRef = useRef(false);
+  const lastSyncedUrlPayloadRef = useRef<EmiUrlPayload | null>(null);
+  const lastSavedJsonRef = useRef<string | null>(null);
+
+  // Sync initial URL params (canonical or legacy aliases) to store once on mount
   useEffect(() => {
-    const rawAmt = (urlState.amount as string) || (urlState.p as string);
-    const rawRate = (urlState.rate as string) || (urlState.r as string);
-    const rawTenure = (urlState.tenure as string) || (urlState.t as string) || (urlState.n as string);
-    const rawFloating = urlState.floating as string;
-    const rawPrepRec = urlState.prep_recurring as string;
-    const rawPrepStart = urlState.prep_start as string;
+    if (hasInitializedFromUrlRef.current) return;
+    hasInitializedFromUrlRef.current = true;
 
-    const updates: Partial<EmiInputsType> = {};
-    if (rawAmt && !isNaN(Number(rawAmt))) updates.loanAmount = Number(rawAmt);
-    if (rawRate && !isNaN(Number(rawRate))) updates.interestRate = Number(rawRate);
-    if (rawTenure && !isNaN(Number(rawTenure))) updates.tenureMonths = Number(rawTenure);
-    if (rawFloating && !isNaN(Number(rawFloating))) updates.floatingRateDelta = Number(rawFloating);
-    if (rawPrepRec && Number(rawPrepRec) > 0) {
-      updates.recurringPrepayment = {
-        amount: Number(rawPrepRec),
-        startMonth: Number(rawPrepStart) || 1,
-      };
-    }
-
+    const updates = parseEmiQueryParams(searchParams);
     if (Object.keys(updates).length > 0) {
       setInputs(updates);
+      if (updates.floatingRateDelta && !useEmiStore.getState().showFloatingRate) {
+        useEmiStore.getState().toggleSection('floatingRate');
+      }
+      if (updates.recurringPrepayment && !useEmiStore.getState().showPrepayment) {
+        useEmiStore.getState().toggleSection('prepayment');
+      }
     }
-  }, [urlState.amount, urlState.p, urlState.rate, urlState.r, urlState.tenure, urlState.t, urlState.n, urlState.floating, urlState.prep_recurring, urlState.prep_start, setInputs]);
+  }, [searchParams, setInputs]);
 
-  // Sync store changes back to URL
+  // Sync valid store changes back to canonical URL keys only (no legacy alias duplication)
   useEffect(() => {
-    setUrlState({
-      amount: String(inputs.loanAmount || 5000000),
-      rate: String(inputs.interestRate || 8.5),
-      tenure: String(inputs.tenureMonths || 240),
-      floating: String(inputs.floatingRateDelta || 0),
-      prep_recurring: String(inputs.recurringPrepayment?.amount || 0),
-      prep_start: String(inputs.recurringPrepayment?.startMonth || 1),
-      p: String(inputs.loanAmount || 5000000),
-      r: String(inputs.interestRate || 8.5),
-      t: String(inputs.tenureMonths || 240),
-      n: String(inputs.tenureMonths || 240),
-    });
-  }, [inputs.loanAmount, inputs.interestRate, inputs.tenureMonths, inputs.floatingRateDelta, inputs.recurringPrepayment, setUrlState]);
+    if (!hasInitializedFromUrlRef.current) return;
+    if (!isValidSavedEmiState(inputs)) return;
+
+    const payload = buildCanonicalEmiUrlPayload(inputs);
+    const prev = lastSyncedUrlPayloadRef.current;
+    if (
+      prev &&
+      prev.amount === payload.amount &&
+      prev.rate === payload.rate &&
+      prev.tenure === payload.tenure &&
+      prev.floating === payload.floating &&
+      prev.prep_recurring === payload.prep_recurring &&
+      prev.prep_start === payload.prep_start
+    ) {
+      return;
+    }
+
+    lastSyncedUrlPayloadRef.current = payload;
+    setUrlState(payload);
+  }, [inputs, setUrlState]);
 
   // Handle Hydration
   useEffect(() => {
@@ -112,24 +115,30 @@ export default function EMICalculatorClient() {
     return unsub;
   }, []);
 
-  // Load state only after hydration if no URL params were present
+  // Load state only once after hydration if no initial URL params were present
   useEffect(() => {
-    if (!isHydrated || hasParams) return;
-    const savedState = loadState<EmiInputsType>('emi-calculator');
+    if (!isHydrated || initialHasParams || hasCheckedSessionRef.current) return;
+    hasCheckedSessionRef.current = true;
+
+    const savedState = loadState<unknown>('emi-calculator');
     if (savedState) {
-      Promise.resolve().then(() => {
-        setInputs(savedState);
-        setShowRestoredBanner(true);
-      });
+      if (isValidSavedEmiState(savedState)) {
+        Promise.resolve().then(() => {
+          setInputs(savedState);
+          setShowRestoredBanner(true);
+        });
+      } else {
+        clearState('emi-calculator');
+      }
     }
-  }, [isHydrated, loadState, setInputs, hasParams]);
+  }, [isHydrated, initialHasParams, loadState, clearState, setInputs]);
 
   // Compute active inputs reflecting checkbox states
   const activeInputs = useMemo((): EmiInputsType => {
     return {
-      loanAmount: Number(inputs.loanAmount) || 0,
-      interestRate: Number(inputs.interestRate) || 0,
-      tenureMonths: Number(inputs.tenureMonths) || 12,
+      loanAmount: Number.isFinite(inputs.loanAmount) ? inputs.loanAmount : 0,
+      interestRate: Number.isFinite(inputs.interestRate) ? inputs.interestRate : 0,
+      tenureMonths: Number.isFinite(inputs.tenureMonths) ? inputs.tenureMonths : 12,
       prepayments: showPrepayment ? (inputs.prepayments || []) : [],
       recurringPrepayment: (showPrepayment && inputs.recurringPrepayment && inputs.recurringPrepayment.amount > 0)
         ? inputs.recurringPrepayment
@@ -137,7 +146,7 @@ export default function EMICalculatorClient() {
       moratorium: (showMoratorium && inputs.moratorium && inputs.moratorium.months > 0)
         ? inputs.moratorium
         : undefined,
-      floatingRateDelta: showFloatingRate ? (Number(inputs.floatingRateDelta) || 0) : 0,
+      floatingRateDelta: showFloatingRate ? (inputs.floatingRateDelta ?? 0) : 0,
     };
   }, [inputs, showPrepayment, showMoratorium, showFloatingRate]);
 
@@ -151,6 +160,20 @@ export default function EMICalculatorClient() {
       recurringPrepayment: activeInputs.recurringPrepayment,
       moratorium: activeInputs.moratorium,
       floatingRateDelta: activeInputs.floatingRateDelta,
+    });
+  }, [activeInputs]);
+
+  // Baseline calculation without floating-rate delta for stress-test comparison
+  const baselineEmiResponse = useMemo(() => {
+    if (!activeInputs.floatingRateDelta) return null;
+    return calculateDeterministicEmi({
+      loanAmount: activeInputs.loanAmount,
+      annualInterestRate: activeInputs.interestRate,
+      tenureMonths: activeInputs.tenureMonths,
+      prepayments: activeInputs.prepayments,
+      recurringPrepayment: activeInputs.recurringPrepayment,
+      moratorium: activeInputs.moratorium,
+      floatingRateDelta: 0,
     });
   }, [activeInputs]);
 
@@ -181,7 +204,10 @@ export default function EMICalculatorClient() {
   }, [emiResponse]);
 
   useEffect(() => {
-    if (!isHydrated) return;
+    if (!isHydrated || !isValidSavedEmiState(inputs)) return;
+    const serialized = JSON.stringify(inputs);
+    if (lastSavedJsonRef.current === serialized) return;
+    lastSavedJsonRef.current = serialized;
     saveState('emi-calculator', inputs);
   }, [inputs, saveState, isHydrated]);
 
@@ -229,22 +255,16 @@ export default function EMICalculatorClient() {
 
   const handleClearSession = () => {
     clearState('emi-calculator');
-    const defaultInputs: Partial<EmiInputsType> = { 
-      loanAmount: 5000000, 
-      interestRate: 8.5, 
-      tenureMonths: 240,
-      floatingRateDelta: 0,
-      moratorium: undefined,
-      recurringPrepayment: undefined,
-      prepayments: []
-    };
-    setInputs(defaultInputs);
+    resetInputs();
     setShowRestoredBanner(false);
   };
 
+  const floatingDelta = activeInputs.floatingRateDelta ?? 0;
+  const hasStressDelta = floatingDelta !== 0;
+
   return (
-    <div className="relative space-y-8 sm:space-y-12 min-w-0 w-full">
-      <SharedResultBanner hasParams={hasParams} toolName="EMI Calculator" />
+    <div className="relative space-y-8 sm:space-y-12 min-w-0 w-full pb-24">
+      <SharedResultBanner hasParams={initialHasParams} toolName="EMI Calculator" />
       <QRModal url={shareUrl} isOpen={isQrOpen} onClose={() => setIsQrOpen(false)} />
       
       <SessionRestoredBanner 
@@ -253,19 +273,11 @@ export default function EMICalculatorClient() {
         onDismiss={() => setShowRestoredBanner(false)}
       />
 
-      {/* Machine-readable outputs for AI and test automation */}
-      {emiResponse.success && (
+      {/* Machine-readable savings outputs when prepayments are active */}
+      {emiResponse.success && emiResponse.data.savings && (
         <div className="sr-only" aria-hidden="true">
-          <output data-result-field="monthly-emi">{emiResponse.data.monthlyEmi}</output>
-          <output data-result-field="total-interest">{emiResponse.data.totalInterest}</output>
-          <output data-result-field="total-payment">{emiResponse.data.totalPayment}</output>
-          <output data-result-field="effective-tenure">{emiResponse.data.effectiveTenureMonths}</output>
-          {emiResponse.data.savings && (
-            <>
-              <output data-result-field="interest-saved">{emiResponse.data.savings.interestSaved}</output>
-              <output data-result-field="months-saved">{emiResponse.data.savings.monthsSaved}</output>
-            </>
-          )}
+          <output data-result-field="interest-saved">{emiResponse.data.savings.interestSaved}</output>
+          <output data-result-field="months-saved">{emiResponse.data.savings.monthsSaved}</output>
         </div>
       )}
       
@@ -274,11 +286,11 @@ export default function EMICalculatorClient() {
         <form
           data-tool="emi-calculator"
           onSubmit={(e) => e.preventDefault()}
-          className="lg:col-span-2 space-y-6 sm:space-y-8 min-w-0 w-full"
+          className="calculator-inputs lg:col-span-2 space-y-6 sm:space-y-8 min-w-0 w-full no-print"
         >
           <div className="bg-surface border border-border rounded-2xl sm:rounded-4xl p-4 sm:p-8 shadow-sm min-w-0 w-full">
             <h2 className="text-sm font-bold uppercase tracking-wider text-blue mb-6 flex items-center gap-2.5">
-              <Calculator className="w-4 h-4" />
+              <Calculator className="w-4 h-4" aria-hidden="true" />
               Loan Configuration
             </h2>
             <EmiInputs />
@@ -289,7 +301,7 @@ export default function EMICalculatorClient() {
         </form>
 
         <div className="space-y-6 lg:sticky lg:top-8 min-w-0 w-full">
-          <div className="flex items-center justify-between gap-2 px-2 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-2 min-w-0 no-print">
             <h2 className="text-xs font-bold uppercase tracking-wider text-text-muted truncate">Loan Summary</h2>
             <ShareButton
               url={shareUrl}
@@ -307,18 +319,21 @@ export default function EMICalculatorClient() {
                   icon={Receipt}
                   accent
                   dataResultField="monthly-emi"
-                  trend={(activeInputs.floatingRateDelta !== undefined && activeInputs.floatingRateDelta !== 0) ? {
-                    value: `${activeInputs.floatingRateDelta > 0 ? '+' : ''}${activeInputs.floatingRateDelta}%`,
-                    isPositive: activeInputs.floatingRateDelta < 0,
-                    label: "Stress Test"
+                  trend={hasStressDelta ? {
+                    value: `${floatingDelta > 0 ? '+' : ''}${floatingDelta}%`,
+                    isPositive: floatingDelta < 0,
+                    label: `Stress Test (${floatingDelta > 0 ? '+' : ''}${floatingDelta}%)`
                   } : undefined}
+                  sub={hasStressDelta && baselineEmiResponse?.success
+                    ? `Base ${baselineEmiResponse.data.formattedMonthlyEmi}`
+                    : undefined}
                 />
 
                 <MetricCard
                   label="Total Interest"
                   value={emiResponse.data.formattedTotalInterest}
                   icon={TrendingDown}
-                  className="bg-surface-2/40"
+                  className="bg-elevated/40"
                   dataResultField="total-interest"
                 />
               </div>
@@ -331,40 +346,66 @@ export default function EMICalculatorClient() {
               />
 
               <div className="p-4 sm:p-6 bg-blue/5 border border-blue/10 rounded-2xl sm:rounded-4xl space-y-2 relative overflow-hidden min-w-0 w-full">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-blue">
-                    <Info className="w-4 h-4" />
+                    <Info className="w-4 h-4" aria-hidden="true" />
                     <span className="text-xs font-bold uppercase tracking-wider">Effective Tenure</span>
                   </div>
                   {emiResponse.data.savings && emiResponse.data.savings.monthsSaved > 0 && (
-                    <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                      <Sparkles className="w-3 h-3" />
+                    <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-success/10 border border-success/20 text-xs font-bold text-success">
+                      <Sparkles className="w-3 h-3" aria-hidden="true" />
                       <span>Early Payoff</span>
                     </div>
                   )}
                 </div>
 
-                <p className="text-2xl sm:text-3xl font-black text-text tabular-nums">
-                  {emiResponse.data.effectiveTenureMonths} <span className="text-sm text-text-muted font-bold">Months</span>
+                <output
+                  data-result-field="effective-tenure"
+                  aria-live="polite"
+                  aria-atomic="true"
+                  className="block text-2xl sm:text-3xl font-black text-text tabular-nums"
+                >
+                  {emiResponse.data.effectiveTenureMonths}{" "}
+                  <span className="text-sm text-text-muted font-bold">
+                    {emiResponse.data.effectiveTenureMonths === 1 ? "Month" : "Months"}
+                  </span>
                   <span className="text-sm font-semibold text-text-muted ml-2">
                     ({(emiResponse.data.effectiveTenureMonths / 12).toFixed(1)} Years)
                   </span>
-                </p>
+                </output>
                 <p className="text-xs text-text-muted font-medium leading-relaxed">
                   {emiResponse.data.savings && emiResponse.data.savings.monthsSaved > 0 
-                    ? `You will be completely debt-free ${(emiResponse.data.savings.monthsSaved / 12).toFixed(1)} years (${emiResponse.data.savings.monthsSaved} months) earlier!`
+                    ? `You will be completely debt-free ${(emiResponse.data.savings.monthsSaved / 12).toFixed(1)} years (${emiResponse.data.savings.monthsSaved} ${emiResponse.data.savings.monthsSaved === 1 ? 'month' : 'months'}) earlier!`
                     : (emiResponse.data.effectiveTenureMonths / 12 >= 1 
                         ? `${(emiResponse.data.effectiveTenureMonths / 12).toFixed(1)} years until debt-free.` 
                         : "Loan will be closed within a year.")}
                 </p>
               </div>
 
-              <CalculatorActionBar 
-                summary={summary}
-                toolId="emi-calculator"
-                historyLabel={`${formatCurrency(activeInputs.loanAmount)} @ ${activeInputs.interestRate}%`}
-                historyData={{ inputs: activeInputs, result }}
-              />
+              <div className="action-buttons no-print space-y-3">
+                <CalculatorActionBar 
+                  summary={summary}
+                  toolId="emi-calculator"
+                  historyLabel={`${formatCurrency(activeInputs.loanAmount)} @ ${activeInputs.interestRate}%`}
+                  historyData={{ inputs: activeInputs, result }}
+                />
+
+                <button
+                  type="button"
+                  onClick={addToComparison}
+                  disabled={comparisonCount >= 4}
+                  className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-border bg-elevated hover:bg-hover hover:border-blue text-xs font-bold uppercase tracking-wider text-text flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                >
+                  <ArrowRightLeft className="w-4 h-4 text-blue" aria-hidden="true" />
+                  <span>
+                    {comparisonCount >= 4
+                      ? "Comparison Full (4/4 Plans)"
+                      : comparisonCount > 0
+                        ? `Add Current Plan to Compare (${comparisonCount}/4)`
+                        : "Compare Current Loan Plan"}
+                  </span>
+                </button>
+              </div>
 
               <div className="no-print pt-2">
                  <SaveLoadScenarios />
@@ -376,12 +417,12 @@ export default function EMICalculatorClient() {
               aria-live="assertive"
               data-error-code={emiResponse.error.code}
               data-error-message={emiResponse.error.message}
-              className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+              className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full"
             >
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1 min-w-0 flex-1">
-                  <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                  <h3 className="font-bold text-sm sm:text-base text-error">
                     Calculation Error
                   </h3>
                   <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -394,7 +435,7 @@ export default function EMICalculatorClient() {
                 <button
                   type="button"
                   onClick={handleClearSession}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                  className="min-h-11 px-4 py-2 rounded-xl text-xs font-semibold bg-elevated border border-border text-text hover:text-blue transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
                   Reset Defaults
                 </button>
@@ -427,11 +468,11 @@ export default function EMICalculatorClient() {
         </div>
       )}
 
-      {/* Print-Only Header */}
-      <div className="hidden print-only py-10 border-b-2 border-border mb-10">
-         <h2 className="text-4xl font-black">KV EMI Report</h2>
-         <p className="text-text-muted mt-2 font-bold uppercase tracking-wider">
-           {new Date().toLocaleDateString()} · Advanced Loan Analysis
+      {/* Print-Only Summary & Header */}
+      <div className="hidden print-only py-8 border-b-2 border-border mb-8 space-y-2">
+         <h2 className="text-3xl font-black text-text">KaruviLab EMI Schedule Report</h2>
+         <p className="text-xs text-text-muted font-bold uppercase tracking-wider">
+           Principal: {formatCurrency(activeInputs.loanAmount)} · Rate: {activeInputs.interestRate}%{floatingDelta ? ` (${floatingDelta > 0 ? '+' : ''}${floatingDelta}% delta)` : ''} · Tenure: {activeInputs.tenureMonths} Months
          </p>
       </div>
     </div>

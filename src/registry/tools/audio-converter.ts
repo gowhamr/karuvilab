@@ -3,22 +3,21 @@ import { ToolEntry } from '../types';
 export const audioConverter: ToolEntry = {
   "id": "audio-converter",
   "name": "Audio Converter",
-  "desc": "Convert audio files between formats like MP3 and WAV locally for compatibility.",
+  "desc": "Convert audio files between MP3 and WAV formats directly in your browser using Web Audio decoding and local workers with zero server uploads.",
   "href": "/media-tools/audio-converter/",
   "category": "media",
-  "icon": null,
-  "color": null,
+  "subCategory": "Audio",
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "audio converter",
+    "mp3 to wav",
+    "wav to mp3",
     "media"
   ],
-  "input": null,
-  "output": null,
-  "related": [],
-  "subCategory": null,
+  "input": "any-file",
+  "output": "any-file",
+  "related": ["video-trim", "video-metadata-viewer", "gif-creator", "mic-camera-tester"],
   "requiresNetwork": false
 };

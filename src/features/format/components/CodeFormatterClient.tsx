@@ -17,6 +17,9 @@ export default function CodeFormatterClient() {
   const { output, error } = useMemo(() => {
     if (!input.trim()) return { output: "", error: "" };
     try {
+      if (lang === "json") {
+        JSON.parse(input);
+      }
       const formatted = beautify(input, lang);
       return { output: formatted, error: "" };
     } catch (e) {
@@ -39,15 +42,17 @@ export default function CodeFormatterClient() {
     <div className="w-full">
       <div className="space-y-6 w-full">
       <div className="bg-surface border border-border p-6 rounded-2xl shadow-sm space-y-5">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Select language">
           {LANGS.map(l => (
             <button
               key={l}
+              type="button"
+              aria-pressed={lang === l}
               onClick={() => {
                 setLang(l);
                 setInput("");
               }}
-              className={`px-5 py-2 rounded-xl text-sm font-bold uppercase transition-all ${lang === l ? "bg-blue text-white" : "bg-bg border border-border text-text-2 hover:border-blue"}`}
+              className={`min-h-11 px-5 py-2 rounded-xl text-sm font-bold uppercase transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer ${lang === l ? "bg-blue text-white" : "bg-bg border border-border text-text-2 hover:border-blue"}`}
             >
               {l}
             </button>
@@ -55,9 +60,10 @@ export default function CodeFormatterClient() {
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-bold text-text-2">Input</label>
+          <label htmlFor="code-formatter-input" className="text-sm font-bold text-text-2">Input</label>
           <textarea
-            className={`w-full px-4 py-3 bg-bg border border-border rounded-xl font-mono focus:ring-2 focus:ring-blue outline-none transition-all resize-none ${wordWrap ? 'whitespace-pre-wrap' : 'whitespace-pre overflow-x-auto'}`}
+            id="code-formatter-input"
+            className={`w-full px-4 py-3 bg-bg border border-border rounded-xl font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus transition-all resize-none ${wordWrap ? 'whitespace-pre-wrap' : 'whitespace-pre overflow-x-auto'}`}
             style={{ fontSize: `${fontSize}px` }}
             rows={12}
             placeholder={`Paste your ${lang.toUpperCase()} here…`}
@@ -69,12 +75,12 @@ export default function CodeFormatterClient() {
         </div>
 
         {error && (
-          <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-sm text-red-500">{error}</div>
+          <div role="alert" className="bg-error/10 border border-error/20 rounded-xl p-3 text-sm text-error">{error}</div>
         )}
       </div>
 
       {output && !error && (
-        <div className="space-y-4">
+        <div className="space-y-4" aria-live="polite">
           <div className="grid grid-cols-3 gap-3">
             {[
               { label: "Original", value: `${originalSize} B` },
@@ -83,22 +89,23 @@ export default function CodeFormatterClient() {
             ].map(({ label, value }) => (
               <div key={label} className="bg-surface border border-border p-4 rounded-xl text-center">
                 <div className="text-xs font-bold text-text-4 uppercase tracking-wider mb-1">{label}</div>
-                <div className="text-lg font-black text-text">{value}</div>
+                <div className="text-lg font-black text-text tabular-nums">{value}</div>
               </div>
             ))}
           </div>
 
           <div className="bg-surface border border-border p-5 rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-bold text-text-2">Formatted Output</label>
+              <label htmlFor="code-formatter-output" className="text-sm font-bold text-text-2">Formatted Output</label>
               <div className="flex gap-2">
                 <CopyButton text={output} />
               </div>
             </div>
 
             <textarea
+              id="code-formatter-output"
               readOnly
-              className={`w-full px-4 py-3 bg-bg border border-border rounded-xl font-mono text-text resize-none outline-none ${wordWrap ? 'whitespace-pre-wrap' : 'whitespace-pre overflow-x-auto'}`}
+              className={`w-full px-4 py-3 bg-bg border border-border rounded-xl font-mono text-text resize-none outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${wordWrap ? 'whitespace-pre-wrap' : 'whitespace-pre overflow-x-auto'}`}
               style={{ fontSize: `${fontSize}px` }}
               rows={14}
               value={output}

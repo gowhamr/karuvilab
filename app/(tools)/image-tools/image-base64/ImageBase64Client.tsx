@@ -10,24 +10,50 @@ function fmtSize(b: number) {
   return (b / 1048576).toFixed(2) + " MB";
 }
 
+function detectImageMimeAndExt(b64OrUri: string): { mime: string; ext: string } {
+  const mimeMatch = b64OrUri.match(/^data:(image\/[a-zA-Z0-9+.-]+);/i);
+  if (mimeMatch?.[1]) {
+    const mime = mimeMatch[1].toLowerCase();
+    const rawExt = mime.split('/')[1]?.replace('+xml', '') || 'png';
+    return { mime, ext: rawExt === 'jpeg' ? 'jpg' : rawExt };
+  }
+  const head = b64OrUri.slice(0, 12);
+  if (head.startsWith('iVBORw')) return { mime: 'image/png', ext: 'png' };
+  if (head.startsWith('/9j/')) return { mime: 'image/jpeg', ext: 'jpg' };
+  if (head.startsWith('R0lGOD')) return { mime: 'image/gif', ext: 'gif' };
+  if (head.startsWith('UklGR')) return { mime: 'image/webp', ext: 'webp' };
+  if (head.startsWith('PHN2Zw') || head.startsWith('PD94bW')) return { mime: 'image/svg+xml', ext: 'svg' };
+  return { mime: 'image/png', ext: 'png' };
+}
+
 export default function ImageBase64Client() {
   const [tab, setTab] = useState<"encode" | "decode">("encode");
   // encode
   const [dataUri, setDataUri] = useState("");
   const [mimeType, setMimeType] = useState("");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [encodeError, setEncodeError] = useState("");
   // decode
   const [decodeInput, setDecodeInput] = useState("");
   const [decodePreview, setDecodePreview] = useState<string | null>(null);
+  const [decodeExt, setDecodeExt] = useState("png");
   const [decodeError, setDecodeError] = useState("");
 
   const handleFile = (file: File) => {
+    setEncodeError("");
     const reader = new FileReader();
     reader.onload = ev => {
-      const result = ev.target?.result as string;
+      const result = ev.target?.result;
+      if (typeof result !== "string") {
+        setEncodeError("Failed to read file contents.");
+        return;
+      }
       setDataUri(result);
-      setMimeType(file.type);
+      setMimeType(file.type || "image/png");
       setPreviewUrl(result);
+    };
+    reader.onerror = () => {
+      setEncodeError("Failed to read the selected image file.");
     };
     reader.readAsDataURL(file);
   };
@@ -37,10 +63,18 @@ export default function ImageBase64Client() {
     setDecodePreview(null);
     const input = decodeInput.trim();
     if (!input) return;
-    const uri = input.startsWith("data:") ? input : `data:image/jpeg;base64,${input}`;
+    if (input.startsWith("data:") && !/^data:image\/[a-zA-Z0-9+.-]+;/i.test(input)) {
+      setDecodeError("Only image Data URIs (data:image/...) are supported.");
+      return;
+    }
+    const { mime, ext } = detectImageMimeAndExt(input);
+    const uri = input.startsWith("data:") ? input : `data:${mime};base64,${input}`;
     const img = new Image();
-    img.onload = () => setDecodePreview(uri);
-    img.onerror = () => setDecodeError("Invalid data URI or base64 string.");
+    img.onload = () => {
+      setDecodeExt(ext);
+      setDecodePreview(uri);
+    };
+    img.onerror = () => setDecodeError("Invalid image data URI or base64 string.");
     img.src = uri;
   };
 
@@ -58,29 +92,33 @@ export default function ImageBase64Client() {
   };
 
   const encodeInput = (
-    <label
-      className="bg-surface border-2 border-dashed border-border rounded-2xl p-10 text-center cursor-pointer hover:border-blue transition-colors flex flex-col items-center justify-center min-h-[200px] relative group"
-      onDragOver={e => e.preventDefault()}
-      onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) handleFile(f); }}
-    >
-      <input type="file" accept="image/*" className="sr-only" onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
-      {previewUrl ? (
-        <img src={previewUrl} alt="Preview" className="mx-auto max-h-48 rounded-xl object-contain" />
-      ) : (
-        <>
-          <div className="text-4xl mb-2">🖼️</div>
+    <div className="space-y-3">
+      <label
+        className="bg-surface border-2 border-dashed border-border rounded-2xl p-10 text-center cursor-pointer hover:border-blue transition-colors flex flex-col items-center justify-center min-h-[200px] relative group focus-within:ring-2 focus-within:ring-border-focus"
+        onDragOver={e => e.preventDefault()}
+        onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) handleFile(f); }}
+      >
+        <input type="file" accept="image/*" className="sr-only" onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
+        {previewUrl ? (
+          <img src={previewUrl} alt="Preview" className="mx-auto max-h-48 rounded-xl object-contain" />
+        ) : (
           <p className="font-semibold text-text-2">Drop image here</p>
-        </>
+        )}
+        <span className="block mt-3 text-sm font-medium text-blue group-hover:underline">
+          Select file
+        </span>
+      </label>
+      {encodeError && (
+        <p role="alert" className="text-xs font-semibold text-error">
+          {encodeError}
+        </p>
       )}
-      <span className="block mt-3 text-sm font-medium text-blue group-hover:underline">
-        Select file
-      </span>
-    </label>
+    </div>
   );
 
   const encodeOutput = dataUri ? (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between text-sm text-text-3 px-2">
+    <div className="space-y-4" aria-live="polite">
+      <div className="flex items-center justify-between text-sm text-text-3 px-2 tabular-nums">
         <span>MIME: <strong>{mimeType}</strong></span>
         <span>Data URI size: <strong>{fmtSize(dataUri.length)}</strong></span>
       </div>
@@ -110,8 +148,9 @@ export default function ImageBase64Client() {
         error={decodeError}
       />
       <button 
+        type="button"
         onClick={handleDecode} 
-        className="w-full py-4 bg-blue text-white font-bold rounded-xl hover:scale-102 active:scale-98 transition-all"
+        className="w-full min-h-11 py-3 bg-blue text-white font-bold rounded-xl active:scale-98 transition-transform cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
       >
         Decode
       </button>
@@ -119,13 +158,17 @@ export default function ImageBase64Client() {
   );
 
   const decodeOutput = decodePreview ? (
-    <div className="space-y-4 text-center">
+    <div className="space-y-4 text-center" aria-live="polite">
       <h2 className="font-bold text-sm text-text-2 uppercase tracking-wider text-left">Decoded Image</h2>
       <div className="bg-bg border border-border p-4 rounded-xl flex items-center justify-center min-h-[200px]">
         <img src={decodePreview} alt="Decoded" className="mx-auto max-h-64 rounded-xl object-contain" />
       </div>
-      <a href={decodePreview} download="decoded-image.jpg" className="inline-block w-full px-5 py-3 bg-surface border border-border font-bold rounded-xl text-sm hover:bg-border transition-colors">
-        Download Image
+      <a
+        href={decodePreview}
+        download={`decoded-image.${decodeExt}`}
+        className="inline-flex items-center justify-center w-full min-h-11 px-5 py-3 bg-surface border border-border font-bold rounded-xl text-sm hover:bg-elevated transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+      >
+        Download Image (.{decodeExt})
       </a>
     </div>
   ) : (

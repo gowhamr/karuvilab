@@ -14,8 +14,8 @@ export const metadata: Metadata = generateToolMetadata(toolId);
 export default function Page() {
   return (
     <ToolShell
-      title="SEO Title Tester & Pixel Width Counter"
-      description="Test SEO title length, character count, and Google SERP pixel width bounds."
+      title="SEO Title Tester"
+      description="Analyze SEO title tags with character count limits, SERP snippet preview, power words, and CTR scoring."
       category={cat}
       toolId={toolId}
     >
@@ -39,7 +39,7 @@ export default function Page() {
             <li><code>WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW</code> (40 characters) will be truncated because 40 'W's exceed 600 pixels.</li>
             <li><code>iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii</code> (60 characters) will not be truncated because it is only about 170 pixels wide.</li>
           </ul>
-          <p className="mt-2">This tool uses a hidden HTML5 Canvas to measure the exact pixel width of your string in the Arial font, simulating exactly how Google calculates the cutoff bound.</p>
+          <p className="mt-2">Because search engines vary column width between desktop and mobile displays, testing inside a constrained preview container and aiming for <strong>50–60 characters</strong> helps ensure primary keywords fit cleanly before truncation.</p>
         </LearningSection>
 
         <LearningSection type="general" title="Check Your Knowledge" fullWidth>
@@ -57,15 +57,15 @@ export default function Page() {
                 explanation: "In a proportional font like Arial, characters have different widths. A string with many wide characters will hit the 600-pixel limit much faster than a string with narrow characters."
               },
               {
-                question: "How does this tool accurately determine if your title will be truncated without asking Google?",
+                question: "How does this tester simulate desktop Google SERP truncation?",
                 options: [
                   "It uses a machine learning model trained on Google results.",
-                  "It just counts the characters and warns if it is over 60.",
-                  "It renders the text onto a hidden HTML Canvas using Arial 20px and measures the exact physical pixel width.",
-                  "It makes an API call to Google Search Console."
+                  "It renders a desktop preview inside a responsive SERP card while checking the 50–60 character sweet spot and scoring keywords, numbers, and power words.",
+                  "It queries an external search API on every keystroke.",
+                  "It replaces proportional fonts with fixed-width monospace."
                 ],
-                correctIndex: 2,
-                explanation: "The HTML Canvas API allows us to render text in memory and measure exactly how many pixels wide it is, perfectly simulating a browser rendering the Google SERP."
+                correctIndex: 1,
+                explanation: "Local container truncation plus length, keyword placement, and CTR rubric checks give fast instant guidance without transmitting draft titles over the network."
               }
             ]}
           />

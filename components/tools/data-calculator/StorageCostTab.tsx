@@ -38,7 +38,7 @@ export function StorageCostTab() {
         <div className="bg-surface border border-border p-8 rounded-4xl shadow-sm space-y-8">
           <div className="space-y-6">
             <h3 className="text-tiny font-bold uppercase tracking-widest-sm text-blue flex items-center gap-2">
-              <HardDrive className="w-4 h-4" />
+              <HardDrive className="w-4 h-4" aria-hidden="true" />
               Storage Volume
             </h3>
             
@@ -55,7 +55,7 @@ export function StorageCostTab() {
                   id="data-unit-select"
                   value={dataUnit}
                   onChange={(e) => setDataUnit(e.target.value)}
-                  className="w-full px-4 py-3 bg-bg border border-border rounded-2xl focus:ring-2 focus:ring-blue outline-none transition-all text-sm font-bold"
+                  className="w-full min-h-12 px-4 py-3 bg-bg border border-border rounded-2xl focus-visible:ring-2 focus-visible:ring-border-focus outline-none transition-all text-sm font-bold"
                 >
                   {DATA_UNITS.filter(u => u.factor >= 8 * 1e9).map((u) => (
                     <option key={u.id} value={u.id}>{u.label}</option>
@@ -67,7 +67,7 @@ export function StorageCostTab() {
 
           <div className="space-y-6">
             <h3 className="text-tiny font-bold uppercase tracking-widest-sm text-blue flex items-center gap-2">
-              <DollarSign className="w-4 h-4" />
+              <DollarSign className="w-4 h-4" aria-hidden="true" />
               Pricing Model
             </h3>
             
@@ -78,7 +78,7 @@ export function StorageCostTab() {
                   id="provider-preset-select"
                   value={provider}
                   onChange={(e) => handleProviderChange(e.target.value)}
-                  className="w-full px-4 py-3 bg-bg border border-border rounded-2xl focus:ring-2 focus:ring-blue outline-none transition-all text-sm font-bold"
+                  className="w-full min-h-12 px-4 py-3 bg-bg border border-border rounded-2xl focus-visible:ring-2 focus-visible:ring-border-focus outline-none transition-all text-sm font-bold"
                 >
                   {STORAGE_PROVIDERS.map((p) => (
                     <option key={p.id} value={p.id}>{p.label}</option>
@@ -97,7 +97,7 @@ export function StorageCostTab() {
 
           <div className="space-y-6 pt-4 border-t border-border/50">
             <h3 className="text-tiny font-bold uppercase tracking-widest-sm text-blue flex items-center gap-2">
-              <Calendar className="w-4 h-4" />
+              <Calendar className="w-4 h-4" aria-hidden="true" />
               Storage Duration
             </h3>
             <SliderField
@@ -113,31 +113,31 @@ export function StorageCostTab() {
           </div>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-6" aria-live="polite">
           <MetricCard
             label="Total Estimated Cost"
             value={`$${totalCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             icon={DollarSign}
             accent
-            sub={`$${(totalCost / durationMonths).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / month`}
+            sub={`$${(totalCost / (durationMonths || 1)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / month`}
           />
           
           <div className="p-8 bg-surface border border-border rounded-4xl space-y-6">
             <div className="flex items-center gap-2 text-blue">
-              <Info className="w-4 h-4" />
+              <Info className="w-4 h-4" aria-hidden="true" />
               <h4 className="text-tiny font-bold uppercase tracking-widest-sm">Cost Analysis</h4>
             </div>
             
             <div className="space-y-4">
               <div className="p-4 bg-bg rounded-2xl border border-border/50 space-y-2">
                 <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-4">Capacity</p>
-                <p className="text-sm font-bold text-text">{dataSize} {dataUnit}</p>
+                <p className="text-sm font-bold text-text tabular-nums">{dataSize} {dataUnit}</p>
               </div>
               
               <div className="p-4 bg-bg rounded-2xl border border-border/50 space-y-2">
                 <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-4">Monthly Rate</p>
-                <p className="text-sm font-bold text-text">
-                  ${(totalCost / durationMonths).toLocaleString(undefined, { minimumFractionDigits: 4 })} / month
+                <p className="text-sm font-bold text-text tabular-nums">
+                  ${(totalCost / (durationMonths || 1)).toLocaleString(undefined, { minimumFractionDigits: 4 })} / month
                 </p>
               </div>
               

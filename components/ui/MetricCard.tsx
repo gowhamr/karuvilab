@@ -81,7 +81,11 @@ export function MetricCard({ label, value, accent = false, sub, icon: Icon, clas
           "text-[10px] xs:text-[11px] sm:text-xs text-text-3 font-medium leading-normal break-words transition-all min-w-0",
           loading && "opacity-20"
         )}>
-          {loading ? "Calculating..." : (trend?.label ? `${trend.label}: ${sub || ""}` : sub)}
+          {loading
+            ? "Calculating..."
+            : (trend?.label
+                ? (sub ? `${trend.label}: ${sub}` : trend.label)
+                : sub)}
         </p>
       )}
     </m.div>

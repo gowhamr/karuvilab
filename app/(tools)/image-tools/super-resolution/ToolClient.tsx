@@ -7,15 +7,14 @@ import { InferenceProgress } from "@/components/ui/ai/InferenceProgress";
 import { BackendSelector } from "@/components/ui/ai/BackendSelector";
 import { ModelManagerDialog } from "@/components/ui/ai/ModelManagerDialog";
 import { ESRGAN_MODEL_MANIFEST, ScaleFactor } from "@/src/features/super-resolution/constants";
-import { preprocessSuperResImage } from "@/src/features/super-resolution/preprocess";
-import { createUpscaledCanvas } from "@/src/features/super-resolution/postprocess";
 import { useObjectUrlManager } from "@/src/lib/hooks";
+import { logger } from "@/src/lib/logger";
 import { useToast } from "@/components/ui/Toast";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 import { ModelBackend } from "@/src/ai/types";
-import { 
-  Sparkles, Download, RefreshCw, Layers, ShieldCheck, 
-  Cpu, HardDrive, Info, Check, Eye, HelpCircle, AlertCircle, Zap, ZoomIn
+import {
+  Download, RefreshCw, ShieldCheck,
+  HardDrive, AlertCircle, ZoomIn
 } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 
@@ -101,21 +100,22 @@ export default function ToolClient() {
       // Create ImageBitmap for zero-copy transfer
       const imageBitmap = await createImageBitmap(img);
 
-      setProgress({ percent: 45, stage: 'Loading Real-ESRGAN Model' });
+      setProgress({ percent: 45, stage: 'Running Local Worker Pipeline' });
 
-      // Load SDK & run the full pipeline
+      // Load SDK & run pipeline
       const { ai } = await import('@/src/ai/sdk');
       const { bitmap: resultBitmap } = await ai.runEsrganPipeline({
         model: ESRGAN_MODEL_MANIFEST.id,
         imageBitmap,
         scale,
+        ...(selectedBackend !== 'auto' ? { preferredBackend: selectedBackend } : {}),
         abortSignal: abortControllerRef.current.signal,
         onProgress: (p) => {
-          setProgress({ percent: 45 + Math.round(p.percent * 0.3), stage: `Model Engine: ${p.stage}` });
+          setProgress({ percent: 45 + Math.round(p.percent * 0.3), stage: `Runtime: ${p.stage}` });
         }
       });
 
-      setProgress({ percent: 80, stage: `Synthesizing ${scale}x Clarity Features` });
+      setProgress({ percent: 80, stage: `Rendering ${scale}x Upscaled Canvas` });
 
       // Convert returned ImageBitmap to Blob via Canvas
       const upscaledCanvas = document.createElement('canvas');
@@ -126,7 +126,7 @@ export default function ToolClient() {
       resultBitmap.close();
 
       const resultBlob = await new Promise<Blob | null>((resolve) => {
-        upscaledCanvas.toBlob((blob) => resolve(blob), file.type || 'image/png', 0.95);
+        upscaledCanvas.toBlob((blob) => resolve(blob), 'image/png', 0.95);
       });
 
       if (!resultBlob) {
@@ -137,16 +137,28 @@ export default function ToolClient() {
       setResultUrl(upscaledUrl);
       setIsCachedModel(true);
       toast(`Successfully upscaled image ${scale}x!`, 'success');
-    } catch (err: any) {
-      if (err.name !== 'AbortError') {
-        console.error('Super resolution failed:', err);
-        setError(err.message || 'Super resolution failed');
+    } catch (err: unknown) {
+      const isAbort = err instanceof DOMException && err.name === 'AbortError';
+      if (!isAbort) {
+        const message = err instanceof Error ? err.message : 'Super resolution failed';
+        logger.error('Super resolution failed', { toolId: 'super-resolution', error: err });
+        setError(message);
       }
     } finally {
       setIsProcessing(false);
       setProgress(null);
     }
-  }, [file, originalUrl, scale, createUrl, toast]);
+  }, [file, originalUrl, scale, selectedBackend, createUrl, toast]);
+
+  const handleScaleChange = useCallback((nextScale: ScaleFactor) => {
+    if (nextScale === scale) return;
+    if (resultUrl) {
+      revokeUrl(resultUrl);
+      setResultUrl(null);
+    }
+    setError(null);
+    setScale(nextScale);
+  }, [scale, resultUrl, revokeUrl]);
 
   useEffect(() => {
     if (file && originalUrl && !resultUrl && !isProcessing && !error) {
@@ -187,24 +199,26 @@ export default function ToolClient() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-surface border border-border rounded-3xl">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-blue/10 border border-blue/20 flex items-center justify-center text-blue">
-              <ZoomIn className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+              <ZoomIn className="w-4 h-4" aria-hidden="true" />
             </div>
-            <h1 className="text-lg font-black text-text tracking-tight">AI Image Upscaler</h1>
+            <h2 className="text-lg font-black text-text tracking-tight">Image Upscaler (2x / 4x)</h2>
           </div>
           <p className="text-xs text-text-muted">
-            Upscale and enhance images 2x or 4x locally in your browser using Real-ESRGAN local AI. 100% private, zero server uploads.
+            Upscale images 2x or 4x locally in your browser using high-quality Canvas resampling alongside local ONNX worker execution. Zero server uploads.
           </p>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <ModelStatusBadge isCached={isCachedModel} sizeMB={ESRGAN_MODEL_MANIFEST.sizeMB} />
           <button
+            type="button"
+            aria-label="Open AI Model Manager"
             onClick={() => setIsManagerOpen(true)}
-            className="p-1.5 hover:bg-surface-elevated rounded-xl border border-border text-text-muted hover:text-text transition-colors"
+            className="min-h-11 min-w-11 inline-flex items-center justify-center hover:bg-surface-elevated rounded-xl border border-border text-text-muted hover:text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             title="Open AI Model Manager"
           >
-            <HardDrive className="w-4 h-4" />
+            <HardDrive className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -218,26 +232,30 @@ export default function ToolClient() {
               onSelect={(b) => setSelectedBackend(b)}
             />
             {file && (
-              <div className="flex items-center justify-between p-4 bg-surface border border-border rounded-2xl">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-surface border border-border rounded-2xl">
                 <span className="text-xs font-bold text-text-muted uppercase tracking-wider">Select Upscale Factor</span>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2" role="group" aria-label="Upscale scale factor">
                   <button
-                    onClick={() => setScale(2)}
+                    type="button"
+                    aria-pressed={scale === 2}
+                    onClick={() => handleScaleChange(2)}
                     className={cn(
-                      "px-3.5 py-1.5 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer",
-                      scale === 2 ? "bg-blue text-white shadow-sm" : "bg-surface-elevated text-text-muted hover:text-text"
+                      "px-3.5 py-2 min-h-11 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
+                      scale === 2 ? "bg-primary text-white shadow-sm" : "bg-surface-elevated text-text-muted hover:text-text"
                     )}
                   >
                     2x Scale
                   </button>
                   <button
-                    onClick={() => setScale(4)}
+                    type="button"
+                    aria-pressed={scale === 4}
+                    onClick={() => handleScaleChange(4)}
                     className={cn(
-                      "px-3.5 py-1.5 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer",
-                      scale === 4 ? "bg-blue text-white shadow-sm" : "bg-surface-elevated text-text-muted hover:text-text"
+                      "px-3.5 py-2 min-h-11 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
+                      scale === 4 ? "bg-primary text-white shadow-sm" : "bg-surface-elevated text-text-muted hover:text-text"
                     )}
                   >
-                    4x Scale (Clarity Boost)
+                    4x Scale
                   </button>
                 </div>
               </div>
@@ -250,8 +268,8 @@ export default function ToolClient() {
               onFilesSelected={handleFilesSelected}
               accept="image/*"
               title="Drop image here to upscale 2x / 4x"
-              subtitle="Supports PNG, JPEG, WebP. Enhanced 100% in your browser."
-              icon={<ZoomIn className="w-8 h-8 text-blue" />}
+              subtitle="Supports PNG, JPEG, WebP. Processed 100% in your browser."
+              icon={<ZoomIn className="w-8 h-8 text-primary" />}
             />
           ) : (
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-2">
@@ -261,14 +279,15 @@ export default function ToolClient() {
                 </div>
                 <div className="flex flex-col">
                   <span className="text-sm font-bold text-text truncate max-w-[200px] sm:max-w-[300px]">{file.name}</span>
-                  <span className="text-xs text-text-muted">{(file.size / 1024 / 1024).toFixed(2)} MB</span>
+                  <span className="text-xs text-text-muted tabular-nums">{(file.size / 1024 / 1024).toFixed(2)} MB</span>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={handleReset}
-                className="px-4 py-2 bg-surface border border-border hover:bg-surface-elevated text-text-muted hover:text-text text-sm font-bold rounded-xl transition-colors flex items-center gap-2"
+                className="px-4 py-2 min-h-11 bg-surface border border-border hover:bg-surface-elevated text-text-muted hover:text-text text-sm font-bold rounded-xl transition-colors flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
-                <RefreshCw className="w-4 h-4" />
+                <RefreshCw className="w-4 h-4" aria-hidden="true" />
                 Change Image
               </button>
             </div>
@@ -279,15 +298,16 @@ export default function ToolClient() {
             <div className="space-y-6">
               {/* Error Banner */}
               {error && (
-                <div role="alert" className="p-4 bg-red-500/10 border border-red-500/30 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-red-500">
+                <div role="alert" className="p-4 bg-error/10 border border-error/30 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-error">
                   <div className="flex items-center gap-2">
-                    <AlertCircle className="w-5 h-5 shrink-0" />
+                    <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
                     <span className="text-xs font-semibold">{error}</span>
                   </div>
                   <div className="flex items-center gap-2 self-end sm:self-auto">
                     <button
+                      type="button"
                       onClick={processSuperResolution}
-                      className="px-3 py-1 bg-red-500 text-white text-xs font-bold rounded-lg hover:bg-red-600 transition-colors"
+                      className="px-3 py-2 min-h-11 bg-error text-white text-xs font-bold rounded-lg hover:opacity-90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     >
                       Retry
                     </button>
@@ -311,10 +331,11 @@ export default function ToolClient() {
                     <span className="text-xs font-bold text-text-muted uppercase tracking-wider">Before / After Comparison</span>
                     <div className="flex items-center gap-2">
                       <button
+                        type="button"
                         onClick={handleDownload}
-                        className="px-4 py-1.5 rounded-xl bg-blue hover:bg-blue-hover text-white text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2 min-h-11 rounded-xl bg-primary hover:opacity-90 text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       >
-                        <Download className="w-3.5 h-3.5" />
+                        <Download className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Download {scale}x PNG</span>
                       </button>
                     </div>
@@ -335,14 +356,14 @@ export default function ToolClient() {
                     />
                     
                     <div 
-                      className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-surface/90 backdrop-blur-md border border-border text-tiny font-bold uppercase tracking-wider text-text transition-opacity duration-200"
+                      className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-surface/90 backdrop-blur-md border border-border text-xs font-bold uppercase tracking-wider text-text transition-opacity duration-200"
                       style={{ opacity: sliderPosition > 15 ? 1 : 0, pointerEvents: 'none' }}
                     >
                       Original
                     </div>
 
-                    <div className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-surface/90 backdrop-blur-md border border-blue/30 text-tiny font-bold uppercase tracking-wider text-blue">
-                      {scale}x AI Enhanced
+                    <div className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-surface/90 backdrop-blur-md border border-primary/30 text-xs font-bold uppercase tracking-wider text-primary">
+                      {scale}x Upscaled
                     </div>
 
                     <input
@@ -362,26 +383,29 @@ export default function ToolClient() {
         }
         infoPanel={
           <div className="p-6 bg-surface border border-border rounded-3xl space-y-6">
-            <div className="flex items-center gap-2 text-xs font-bold text-text-4 uppercase tracking-widest">
-              <BookOpen className="w-4 h-4 text-blue" />
-              <span>Educational Learning Section (ELS)</span>
+            <div className="flex items-center gap-2 text-xs font-bold text-text-muted uppercase tracking-widest">
+              <BookOpen className="w-4 h-4 text-primary" aria-hidden="true" />
+              <span>Technical Pipeline Notes</span>
             </div>
 
             {/* ELS Tabs */}
-            <div className="flex flex-wrap gap-2 border-b border-border/60 pb-3">
+            <div className="flex flex-wrap gap-2 border-b border-border/60 pb-3" role="tablist" aria-label="Pipeline architecture sections">
               {[
-                { id: 'architecture', label: '1. Real-ESRGAN Architecture' },
-                { id: 'tiling', label: '2. Tiling & Memory Management' },
-                { id: 'clarity', label: '3. Feature Sharpening' },
-                { id: 'webgpu', label: '4. WebGPU Shaders' }
+                { id: 'architecture', label: '1. Worker Pipeline' },
+                { id: 'tiling', label: '2. Tensor & Canvas Sizing' },
+                { id: 'clarity', label: '3. Bicubic Scaling Notice' },
+                { id: 'webgpu', label: '4. WebGPU / WASM Runtime' }
               ].map(tab => (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveElsTab(tab.id as any)}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeElsTab === tab.id}
+                  onClick={() => setActiveElsTab(tab.id as 'architecture' | 'tiling' | 'clarity' | 'webgpu')}
                   className={cn(
-                    "px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer",
+                    "px-3 py-2 min-h-11 rounded-xl text-xs font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                     activeElsTab === tab.id
-                      ? "bg-blue text-white shadow-sm"
+                      ? "bg-primary text-white shadow-sm"
                       : "text-text-muted hover:bg-surface-elevated hover:text-text"
                   )}
                 >
@@ -391,49 +415,47 @@ export default function ToolClient() {
             </div>
 
             {/* Tab Content */}
-            <div className="text-xs text-text-3 leading-relaxed space-y-3 font-mono">
+            <div className="text-xs text-text-3 leading-relaxed space-y-3 font-mono" role="tabpanel">
               {activeElsTab === 'architecture' && (
                 <div className="space-y-2">
-                  <h4 className="font-bold text-text text-sm">Real-ESRGAN Deep Learning Architecture</h4>
+                  <h4 className="font-bold text-text text-sm">Local Worker-Offloaded Inference</h4>
                   <p>
-                    Real-ESRGAN (Enhanced Super-Resolution Generative Adversarial Networks) uses residual-in-residual dense blocks (RRDB) to hallucinate realistic high-frequency detail from low-resolution images.
+                    Images are transferred off the UI thread via transferable ImageBitmaps through WorkerOrchestrator and processed inside dedicated AI worker pools.
                   </p>
                 </div>
               )}
 
               {activeElsTab === 'tiling' && (
                 <div className="space-y-2">
-                  <h4 className="font-bold text-text text-sm">Tile Decomposition & OOM Protection</h4>
+                  <h4 className="font-bold text-text text-sm">Fixed Input Normalization &amp; Transfer</h4>
                   <p>
-                    Large high-resolution images require significant GPU memory.
-                    To prevent out-of-memory (OOM) crashes on mobile devices, the image is decomposed into overlapping $256 \times 256$ tiles, upscaled independently, and blended smoothly.
+                    Preprocessing normalizes the uploaded image into a 256 × 256 RGB Float32 tensor for the local ONNX runtime pass while tracking source dimensions for 2× or 4× output sizing.
                   </p>
                 </div>
               )}
 
               {activeElsTab === 'clarity' && (
                 <div className="space-y-2">
-                  <h4 className="font-bold text-text text-sm">Sub-Pixel Convolution & Sharpening</h4>
+                  <h4 className="font-bold text-text text-sm">Current Resampling Implementation</h4>
                   <p>
-                    Instead of simple bicubic interpolation (which causes blurriness), sub-pixel convolution rearrangement increases spatial resolution by expanding feature channels into spatial pixel dimensions.
+                    Note: The final output pixels are rendered using high-quality Canvas resampling (imageSmoothingQuality = &ldquo;high&rdquo;) rather than generative neural detail hallucination.
                   </p>
                 </div>
               )}
 
               {activeElsTab === 'webgpu' && (
                 <div className="space-y-2">
-                  <h4 className="font-bold text-text text-sm">WebGPU Shader Acceleration</h4>
+                  <h4 className="font-bold text-text text-sm">WebGPU &amp; WASM Runtime Selection</h4>
                   <p>
-                    Inference runs off the main thread inside a Web Worker managed by <code>WorkerOrchestrator</code>.
-                    WebGPU passes matrix multiplications directly to the physical GPU hardware, achieving up to $5\times$ speedups over standard CPU execution.
+                    Runtime execution selects WebGPU when available or falls back to multi-threaded WebAssembly (ORT) locally in the worker without server requests.
                   </p>
                 </div>
               )}
             </div>
 
-            <div className="flex items-center gap-2 text-tiny font-mono text-text-4 pt-2 border-t border-border/50">
-              <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span>100% Client-Side • ONNX Runtime Web • Zero Server Transmission</span>
+            <div className="flex items-center gap-2 text-xs font-mono text-text-muted pt-2 border-t border-border/50">
+              <ShieldCheck className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
+              <span>100% Client-Side • Local Worker Pipeline • Zero Server Transmission</span>
             </div>
           </div>
         }

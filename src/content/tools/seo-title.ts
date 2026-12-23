@@ -1,59 +1,69 @@
 import { ToolContent } from '../../registry/types';
 
 export const seoTitle: ToolContent = {
-  detailedDescription:
-    "Preview how your page title and meta description will appear in Google Search results with a pixel-accurate SERP snippet simulator. Get real-time character and pixel-width counters to stay within Google's display limits. Runs entirely in the browser.",
+  detailedDescription: `
+<p>The <strong>SEO Title Tester</strong> evaluates page <code>&lt;title&gt;</code> tags locally in your browser against length boundaries, keyword placement, numbers, emotional cues, and power words while rendering a clean desktop SERP snippet preview.</p>
+
+<p>Instead of transmitting unreleased headlines or editorial roadmaps to external audit portals, every score update and truncation preview renders immediately on your device with zero uploads.</p>
+`,
   howTo: [
-    "Type your page title in the title field.",
-    "Type your meta description in the description field.",
-    "The SERP preview updates in real time below.",
-    "Adjust the text until the preview shows no truncation.",
-    "Copy the title and description for use in your CMS.",
-  ],
-  faq: [
-    {
-      question: "What is the maximum title length?",
-      answer:
-        "Google displays titles up to approximately 600 pixels wide (~55–60 characters in a standard font). The tool shows a pixel-width indicator.",
-    },
-    {
-      question: "What is the ideal description length?",
-      answer:
-        "Descriptions should be 120–155 characters. Google may display up to 920 pixels of description (~155–160 characters) on desktop.",
-    },
-    {
-      question: "Does Google always use my title tag?",
-      answer:
-        "No. Google may rewrite your title based on the page content if it considers the tag misleading or too generic. Write accurate, descriptive titles.",
-    },
-    {
-      question: "Do special characters in titles cause issues?",
-      answer:
-        "Most characters are fine. Pipes (`|`), dashes (`–`), and colons (`:`) are commonly used as separators. Avoid ALL CAPS as Google may rewrite the title.",
-    },
-  ],
-  useCases: [
-    "Optimising a page title to fit within Google's display limit",
-    "Writing a compelling meta description to improve click-through rate",
-    "Reviewing titles across a site before a content audit",
-    "Training a content team on SERP best practices",
+    "Type or paste your draft headline into the Your Title field.",
+    "Watch the live character counter track the 50–60 character target range.",
+    "Inspect the Google Preview card to see how the headline wraps or truncates inside a desktop SERP container.",
+    "Review the 100-point SEO Score rubric and checklist notes to sharpen keyword placement and click appeal.",
   ],
   examples: [
     {
-      label: "Well-formed SERP title",
-      input: "Free JSON Formatter & Validator | KaruviLab",
-      output: "[SERP preview: full title visible, no truncation]",
+      label: "Balanced 56-Character Guide Title",
+      input: "10 Proven Ways to Speed Up Core Web Vitals – KV",
+      output: "High score with ideal 50–60 length, leading number, power word, and zero cutoff",
+      description: "Combines clear intent, numbers, and compact branding cleanly.",
     },
+    {
+      label: "Over-Length Title Truncated Past 60 Chars",
+      input: "The Complete Ultimate Beginner Engineering Handbook for Modern High-Performance Web Applications in 2026",
+      output: "Flagged over 60-character limit with truncation preview shown",
+      description: "Prompts trimming boilerplate before important keywords get clipped.",
+    },
+    {
+      label: "Too-Short Generic Label",
+      input: "Calculator",
+      output: "Low score warning that <40 characters misses search context and modifier keywords",
+      description: "Highlights under-utilized SERP space clearly.",
+    },
+  ],
+  faq: [
+    {
+      question: "What is the sweet spot for SEO title character count?",
+      answer: "Most desktop search results display roughly 50–60 characters cleanly (~600px wide), though wide uppercase glyphs clip sooner than lowercase letters.",
+    },
+    {
+      question: "How is the 0–100 SEO Score calculated?",
+      answer: "It scores length (25 pts), leading keyword placement (20 pts), power words (20 pts), emotional resonance (15 pts), and numbers (10 pts).",
+    },
+    {
+      question: "Does Google always display the exact <title> tag verbatim?",
+      answer: "No. Search engines may rewrite overly long, keyword-stuffed, or repetitive titles using H1 headings or anchor text.",
+    },
+    {
+      question: "Should brand suffixes be duplicated in title tags?",
+      answer: "No. Attach one concise brand suffix (e.g., '– Brand') cleanly so extra separator pipes don't push the main keyword off-screen.",
+    },
+    {
+      question: "Does SEO Title Tester upload my drafts?",
+      answer: "No. All string analysis and scoring execute 100% locally in your browser.",
+    },
+  ],
+  useCases: [
+    "Tightening blog post and tool headlines before publishing.",
+    "Checking landing page title tags for CTR balance without truncation.",
+    "Eliminating duplicate brand strings and vague generic titles during audits.",
   ],
   commonErrors: [
     {
-      error: "Title appears truncated in the preview",
-      fix: "Shorten the title or move the most important keyword earlier. Truncation happens at the pixel limit, not a fixed character count.",
-    },
-    {
-      error: "Description is being rewritten by Google",
-      fix: "Ensure the description accurately summarises the page content. Google rewrites descriptions it deems irrelevant to the search query.",
+      error: "Main Keyword Placed at the End",
+      fix: "Front-load the primary topic in the first 3–4 words so users and truncated snippets still show what the page solves.",
     },
   ],
-  alternatives: ["Portent SERP Preview Tool", "Moz Title Tag Preview", "Yoast SEO plugin"],
+  alternatives: ["Meta Tags Generator", "OG Preview", "Slug Generator", "SEO Tools"],
 };

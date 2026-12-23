@@ -2,111 +2,71 @@ import { ToolContent } from '../../registry/types';
 
 export const swiftMtMx: ToolContent = {
   detailedDescription: `
-# KaruviLab Elite Learning Hub: SWIFT Messaging (MT & MX)
+<p>The <strong>SWIFT MT &amp; MX Parser</strong> inspects international interbank messaging structures—covering both legacy <strong>SWIFT MT (FIN)</strong> blocks (such as MT103 credit transfers) and modern <strong>ISO 20022 MX</strong> XML payloads—locally inside your browser.</p>
 
-Welcome to the engineering guide to international money movement. This handbook explains the private language used by global banks to transfer trillions of dollars every day.
+<h3>From Legacy MT FIN Blocks to ISO 20022 MX XML</h3>
+<p>The SWIFT messaging network transmits authenticated ledger instructions between financial institutions rather than moving physical funds. Legacy FIN MT payloads wrap fields across numbered blocks (<code>{1:...}</code> Basic Header, <code>{2:...}</code> Application Header, <code>{3:...}</code> UETR/MUR user references, and <code>{4:...}</code> tagged payment fields such as <code>:32A:</code> value date/currency/amount, <code>:50K:</code> ordering customer, and <code>:59:</code> beneficiary). As global clearing systems migrate to ISO 20022 MX XML, structured tags like <code>&lt;MsgId&gt;</code>, <code>&lt;Dbtr&gt;</code>, <code>&lt;Cdtr&gt;</code>, and <code>&lt;IntrBkSttlmAmt&gt;</code> replace brittle positional substrings.</p>
 
----
-
-## 1. Prerequisites: The SWIFT Network Illusion
-
-**The biggest misconception in banking:** The SWIFT network does not move money.
-
-If you wire $100,000 from a bank in New York to a bank in London, physical money doesn't cross the ocean, and digital funds don't leave the SWIFT network. 
-SWIFT (Society for Worldwide Interbank Financial Telecommunication) is essentially a highly secure, private WhatsApp group for banks. It only sends **messages**. 
-
-The message says: *"Hey London Bank, I am debiting my ledger by $100k, please credit your ledger for John Doe by $100k."* The actual settlement of funds happens later through central bank accounts.
-
----
-
-## 2. Core Concepts: The Legacy MT (Message Type) Standard
-
-For 40 years, banks communicated using the **MT (Message Type)** standard. It is a rigid, text-based format designed in the 1970s when bandwidth was extremely expensive.
-
-### Anatomy of an MT Message
-A typical message (like an **MT103** - Single Customer Credit Transfer) is divided into Blocks:
-- **Block 1 (Basic Header):** Application ID, Service ID, Sender's BIC (Bank Identifier Code).
-- **Block 2 (Application Header):** Input/Output indicators, Message Type (e.g., 103), Priority.
-- **Block 3 (User Header):** Processing references.
-- **Block 4 (Text Block):** The actual payload, defined by numbered "Tags".
-  - \`:32A:\` Value Date, Currency, and Amount (e.g., \`230725USD100000,00\`)
-  - \`:50K:\` Ordering Customer (Sender details)
-  - \`:59:\` Beneficiary Customer (Receiver details)
-- **Block 5 (Trailer):** Checksums and authentication (MAC).
-
-**The Problem with MT:** It is terrible at handling complex data. If a sender has a long address, it gets truncated. Because of this, automated AML (Anti-Money Laundering) scanners often flag innocent transfers because the data is too messy to read accurately.
-
----
-
-## 3. The Future: The MX (ISO 20022) Migration
-
-To fix the limitations of the 1970s MT format, the global financial system is currently undergoing the largest migration in its history: moving to **MX (ISO 20022)**.
-
-### What is MX?
-MX abandons the rigid text blocks and replaces them with highly structured, strictly validated **XML** (eXtensible Markup Language).
-- Instead of stuffing a name and address into a generic \`:50K:\` tag, MX uses deeply nested XML nodes: \`<PstlAdr><StrtNm>Wall Street</StrtNm><BldgNb>100</BldgNb></PstlAdr>\`.
-
-**Why the world is migrating:**
-1. **Richer Data:** Massive capacity for invoice details and ultimate beneficiary tracking.
-2. **Better Compliance:** AML and KYC (Know Your Customer) AI systems can accurately scan specific XML nodes to catch terrorists and sanctions evaders, reducing false-positive frozen funds.
-3. **Straight-Through Processing (STP):** Computers can read XML flawlessly, meaning fewer human clerks are needed to manually fix broken wire transfers.
-
----
-
-## 4. Threat Model & Security Review
-
-| Threat | Defended By | Explanation |
-|--------|-------------|-------------|
-| **Man-in-the-Middle** | ✅ SWIFT Network | SWIFT operates over a private, highly encrypted IP network disconnected from the public internet. |
-| **Message Tampering** | ✅ Block 5 MAC | Every message is cryptographically hashed and signed. If a byte changes, the recipient rejects it. |
-| **Insider Heists** | 🚨 **Vulnerable** | The 2016 Bangladesh Bank heist ($81 million stolen) occurred because hackers compromised the bank's internal network, stole the SWIFT terminal credentials, and injected valid, authenticated MT messages. The network worked perfectly; the *endpoints* were compromised. |
-
----
-
-## 5. Browser Internals & Implementation
-
-Parsing MT messages is an exercise in complex Regex. KaruviLab reads the raw \`{1:...}{2:...}{4: ... }\` block structures, extracts the specific numeric Tags, and maps them to a human-readable JSON dictionary referencing the official SWIFT rulebook.
-
----
-
-## 6. Standards & References
-- **ISO 15022:** The standard dictating the legacy MT message structure.
-- **ISO 20022:** The modern XML-based standard replacing MT globally by 2025+.
-
----
-
-## 7. Interactive Quiz
-
-**Beginner:**
-1. Does the SWIFT network move actual money? *(Answer: No. It only transmits highly secure text messages instructing banks to update their internal ledgers).*
-
-**Intermediate:**
-2. What is an MT103? *(Answer: The specific Message Type code for a Single Customer Credit Transfer—the most common international wire transfer).*
-3. Why are banks globally migrating from MT to MX (ISO 20022)? *(Answer: MT is a rigid, legacy text format that truncates data. MX uses rich XML, allowing for automated compliance scanning and richer payment context).*
-
-**Advanced:**
-4. How did hackers steal $81 million from the Central Bank of Bangladesh if SWIFT cryptography wasn't broken? *(Answer: They bypassed the cryptography entirely by hacking the bank's internal Windows network, taking remote control of the SWIFT terminal, and legally authorizing the transfers as if they were bank employees).*
-
----
-
+<p>Because real bank wires carry strict compliance and confidentiality obligations (exemplified historically by endpoint credential compromises like the USD 81 million 2016 central-bank breach), testing redacted samples 100% locally in browser memory eliminates third-party logging exposure.</p>
 `,
   howTo: [
-    "**Step 1:** Paste your raw SWIFT MT message text (must contain the {1:...} header blocks).",
-    "**Step 2:** Click Parse.",
-    "**Step 3:** The tool will automatically identify the Message Type (e.g., MT103, MT202) and break down Block 4 into human-readable fields like Sender, Beneficiary, and Amount."
+    "Paste a SWIFT MTFIN block payload starting with {1:...} or an ISO 20022 MX XML message starting with <.",
+    "Let the parser auto-detect MT vs. MX XML automatically from the input structure.",
+    "Inspect the formatted JSON breakdown across Basic Header, Application Header, UETR Block 3, tagged Block 4 fields, or XML party nodes.",
+    "Copy the parsed JSON output directly for settlement debugging or integration test verification.",
+  ],
+  examples: [
+    {
+      label: "Decode MT103 Customer Credit Transfer",
+      input: "{1:F01BANKBEBBAXXX2222123456}{2:I100BANKBEBBXXXXN}{4:\\n:20:REF123456\\n:32A:260711USD15000,00\\n:50K:JOHN DOE\\n:59:JANE DOE\\n-}",
+      output: "JSON breakdown of Block 1 LT Address, Block 2 Direction/Type, and Block 4 tags (:20:, :32A:, :50K:, :59:)",
+      description: "Extracts value dates, currencies, amounts, and parties cleanly.",
+    },
+    {
+      label: "Extract UETR from SWIFT Block 3",
+      input: "MT103 payload containing {3:{121:eb6305c9-1f7f-49b0-9c4c-1234567890ab}}",
+      output: "Block 3 maps tag 121 cleanly to End-to-End Transaction ID (UETR)",
+      description: "Surfaces SWIFT gpi tracking identifiers instantly.",
+    },
+    {
+      label: "Parse ISO 20022 pacs.008 MX XML",
+      input: "<Document><FIToFICstmrCdtTrf><GrpHdr><MsgId>MSG-01</MsgId></GrpHdr>...</FIToFICstmrCdtTrf></Document>",
+      output: "Structured JSON identifying MX root node, Message ID, Debtor, Creditor, and Settlement Amount/Currency",
+      description: "Auto-switches to DOMParser XML inspection cleanly without manual mode toggling.",
+    },
   ],
   faq: [
     {
-      question: "Can I parse XML MX messages here?",
-      answer: "Currently, this tool specializes in parsing the legacy MT block format, which is notoriously difficult to read for humans."
+      question: "Does this parser support both legacy MT and ISO 20022 MX messages?",
+      answer: "Yes. Inputs starting with < are parsed as ISO 20022 MX XML via DOMParser, while braced {1:...} payloads are decoded as SWIFT FIN MT blocks.",
     },
     {
-      question: "Is it safe to paste real SWIFT logs here?",
-      answer: "Parsing happens locally in your browser, but for compliance reasons, you should redact real bank account numbers and customer names before pasting corporate logs into any web browser."
-    }
+      question: "Are my SWIFT payloads transmitted to any external server?",
+      answer: "No. Message decoding executes completely inside browser memory. Still redact live customer names and real IBANs before debugging in any browser.",
+    },
+    {
+      question: "What common Block 4 MT tags are labeled automatically?",
+      answer: "Common tags including :20: Reference, :21:, :25:, :30:, :32A: Date/Currency/Amount, :50A:/:50K: Ordering Customer, :59: Beneficiary, :70: Remittance Info, :71A: Charges, and :72: Sender/Receiver Info.",
+    },
+    {
+      question: "Why does MX XML use tags like <IntrBkSttlmAmt Ccy=\"USD\">?",
+      answer: "Explicit XML attributes and schema validation prevent fixed-width truncation errors common in legacy FIN text blocks.",
+    },
+    {
+      question: "Does this tool modify or validate digital MAC signatures?",
+      answer: "No. It inspects message structure and extracts human-readable fields without verifying live SWIFTnet Block 5 cryptographic keys.",
+    },
   ],
-  useCases: [],
-  examples: [],
-  commonErrors: [],
-  alternatives: ["ISO 8583 Message Parser"]
+  useCases: [
+    "Inspecting redacted payment gateway test fixtures during ISO 20022 migrations.",
+    "Checking UETR and MT tag mapping quickly without desktop banking terminals.",
+    "Verifying structured XML party and amount extraction during QA regression checks.",
+  ],
+  commonErrors: [
+    {
+      error: "Missing Closing '-}' Block 4 Marker",
+      fix: "Ensure MT Block 4 terminates cleanly with '-}' so multi-line Block 4 fields parse reliably.",
+    },
+  ],
+  alternatives: ["ISO 8583 Parser", "Track 2 Parser", "XML Formatter"],
 };

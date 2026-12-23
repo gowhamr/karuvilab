@@ -11,9 +11,10 @@ import { History, Maximize2, Minimize2 } from 'lucide-react';
 import { m, AnimatePresence } from 'framer-motion';
 
 export default function CalculatorClient() {
-  const { mode, setMode, toggleHistory, append, calculate, deleteLast, clear } = useCalculatorStore(
+  const { mode, historyOpen, setMode, toggleHistory, append, calculate, deleteLast, clear } = useCalculatorStore(
     useShallow(s => ({
       mode: s.mode,
+      historyOpen: s.historyOpen,
       setMode: s.setMode,
       toggleHistory: s.toggleHistory,
       append: s.append,
@@ -37,6 +38,15 @@ export default function CalculatorClient() {
   // Keyboard Shortcuts
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target as HTMLElement | null;
+    if (
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement ||
+      target?.isContentEditable
+    ) {
+      return;
+    }
     
     const key = e.key;
     if (/[0-9]/.test(key)) { append(key); e.preventDefault(); }
@@ -65,19 +75,24 @@ export default function CalculatorClient() {
         {/* Header Controls */}
         <div className="flex justify-between items-center px-2">
           <button 
+            type="button"
             onClick={toggleScientific}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface hover:bg-surface-2 border border-border text-xs font-semibold text-text-primary transition-colors"
+            aria-pressed={isScientific}
+            className="min-h-11 flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface hover:bg-elevated border border-border text-xs font-semibold text-text-primary transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
           >
-            {isScientific ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            {isScientific ? <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" /> : <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />}
             {isScientific ? 'Standard' : 'Scientific'}
           </button>
           
           <button
+            type="button"
             onClick={toggleHistory}
-            className="p-2 rounded-full bg-surface hover:bg-surface-2 border border-border text-text-primary transition-colors"
+            aria-label="Toggle calculation history"
+            aria-expanded={historyOpen}
+            className="min-h-11 min-w-11 flex items-center justify-center p-2 rounded-full bg-surface hover:bg-elevated border border-border text-text-primary transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
             title="History"
           >
-            <History className="w-4 h-4" />
+            <History className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 

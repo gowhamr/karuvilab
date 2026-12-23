@@ -2,7 +2,7 @@
 
 import React from "react";
 import { m } from "framer-motion";
-import { DataPoint, ChartType, PALETTES, TRANSITION, ChartOptions } from "./types";
+import { DataPoint, ChartType, PALETTES, ChartOptions } from "./types";
 
 interface ChartPreviewProps {
   data: DataPoint[];
@@ -18,10 +18,9 @@ export default function ChartPreview({ data, type, options, svgRef }: ChartPrevi
   const innerW = chartWidth - margin * 2;
   const innerH = chartHeight - margin * 2;
   
-  const maxVal = Math.max(...data.map(d => d.value), 1);
-  const total = data.reduce((sum, d) => sum + d.value, 0) || 1;
+  const maxVal = Math.max(...data.map(d => Math.max(0, d.value)), 1);
+  const total = data.reduce((sum, d) => sum + Math.max(0, d.value), 0) || 1;
 
-  // Helper for smooth lines (Cubic Bezier)
   const getPathData = (isArea: boolean, isSmooth: boolean) => {
     if (data.length === 0) return "";
     
@@ -29,7 +28,7 @@ export default function ChartPreview({ data, type, options, svgRef }: ChartPrevi
       const step = innerW / (data.length - 1 || 1);
       return {
         x: margin + i * step,
-        y: chartHeight - margin - (d.value / maxVal) * innerH
+        y: chartHeight - margin - (Math.max(0, d.value) / maxVal) * innerH
       };
     });
 
@@ -41,7 +40,6 @@ export default function ChartPreview({ data, type, options, svgRef }: ChartPrevi
       return path;
     }
 
-    // Simple Bezier Smoothing
     let path = `M ${points[0]!.x} ${points[0]!.y}`;
     for (let i = 0; i < points.length - 1; i++) {
       const p0 = points[i]!;
@@ -64,18 +62,19 @@ export default function ChartPreview({ data, type, options, svgRef }: ChartPrevi
       <svg 
         ref={svgRef}
         viewBox={`0 0 ${chartWidth} ${chartHeight}`} 
+        xmlns="http://www.w3.org/2000/svg"
         className="w-full h-full drop-shadow-2xl"
       >
         <defs>
           <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={PALETTES[options.activePalette]?.colors[0]} stopOpacity="0.4" />
-            <stop offset="100%" stopColor={PALETTES[options.activePalette]?.colors[0]} stopOpacity="0" />
+            <stop offset="0%" stopColor={PALETTES[options.activePalette]?.colors[0] || "#4F46E5"} stopOpacity="0.4" />
+            <stop offset="100%" stopColor={PALETTES[options.activePalette]?.colors[0] || "#4F46E5"} stopOpacity="0" />
           </linearGradient>
         </defs>
 
         {/* Grid Lines */}
         {options.showGrid && (type === "bar" || type === "line" || type === "area") && (
-          <g opacity="0.1">
+          <g opacity="0.2">
             {[0, 0.25, 0.5, 0.75, 1].map((p) => (
               <line 
                 key={p} 
@@ -83,28 +82,32 @@ export default function ChartPreview({ data, type, options, svgRef }: ChartPrevi
                 y1={margin + innerH * (1 - p)} 
                 x2={chartWidth - margin} 
                 y2={margin + innerH * (1 - p)} 
-                stroke="currentColor" 
+                stroke="#94A3B8" 
                 strokeWidth="1" 
               />
             ))}
           </g>
         )}
 
-        {/* Render Bar Chart */}
+        {/* Bar Chart */}
         {type === "bar" && data.map((d, i) => {
+          const safeVal = Math.max(0, d.value);
           const barW = (innerW / data.length) * 0.7;
           const spacing = (innerW / data.length) * 0.3;
-          const h = (d.value / maxVal) * innerH;
+          const h = (safeVal / maxVal) * innerH;
           const x = margin + i * (barW + spacing) + spacing / 2;
           const y = chartHeight - margin - h;
           
           return (
             <g key={d.id}>
               <m.rect
-                initial={{ height: 0, y: chartHeight - margin }}
-                animate={{ height: h, y }}
-                transition={TRANSITION}
+                initial={{ scaleY: 0 }}
+                animate={{ scaleY: 1 }}
+                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                style={{ transformOrigin: `${x + barW / 2}px ${chartHeight - margin}px` }}
                 x={x}
+                y={y}
+                height={h}
                 width={barW}
                 fill={d.color}
                 rx={8}
@@ -116,16 +119,20 @@ export default function ChartPreview({ data, type, options, svgRef }: ChartPrevi
                   x={x + barW / 2}
                   y={y - 15}
                   textAnchor="middle"
-                  className="text-sm font-black fill-text"
+                  fill="#64748B"
+                  fontSize="14"
+                  fontWeight="800"
                 >
-                  {d.value}
+                  {safeVal}
                 </m.text>
               )}
               <text
                 x={x + barW / 2}
                 y={chartHeight - margin + 30}
                 textAnchor="middle"
-                className="text-xs font-bold fill-text-4"
+                fill="#64748B"
+                fontSize="12"
+                fontWeight="700"
               >
                 {d.label}
               </text>
@@ -133,7 +140,7 @@ export default function ChartPreview({ data, type, options, svgRef }: ChartPrevi
           );
         })}
 
-        {/* Render Line/Area Chart */}
+        {/* Line / Area Chart */}
         {(type === "line" || type === "area") && (
           <g>
             {type === "area" && (
@@ -147,49 +154,79 @@ export default function ChartPreview({ data, type, options, svgRef }: ChartPrevi
             <m.path
               initial={{ pathLength: 0 }}
               animate={{ pathLength: 1 }}
-              transition={{ duration: 1.5 }}
+              transition={{ duration: 0.38 }}
               d={getPathData(false, options.smoothLines)}
               fill="none"
-              stroke={PALETTES[options.activePalette]?.colors[0]}
+              stroke={PALETTES[options.activePalette]?.colors[0] || "#4F46E5"}
               strokeWidth="4"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
             {data.map((d, i) => {
+              const safeVal = Math.max(0, d.value);
               const step = innerW / (data.length - 1 || 1);
               const x = margin + i * step;
-              const y = chartHeight - margin - (d.value / maxVal) * innerH;
+              const y = chartHeight - margin - (safeVal / maxVal) * innerH;
               return (
                 <g key={d.id}>
                   <m.circle
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
-                    transition={{ delay: i * 0.1 }}
+                    transition={{ delay: Math.min(0.3, i * 0.05) }}
                     cx={x}
                     cy={y}
                     r="6"
-                    fill="white"
+                    fill="#FFFFFF"
                     stroke={d.color}
                     strokeWidth="3"
                   />
                   {options.showValues && (
-                    <text x={x} y={y - 20} textAnchor="middle" className="text-sm font-black fill-text">{d.value}</text>
+                    <text x={x} y={y - 20} textAnchor="middle" fill="#64748B" fontSize="14" fontWeight="800">
+                      {safeVal}
+                    </text>
                   )}
-                  <text x={x} y={chartHeight - margin + 30} textAnchor="middle" className="text-xs font-bold fill-text-4">{d.label}</text>
+                  <text x={x} y={chartHeight - margin + 30} textAnchor="middle" fill="#64748B" fontSize="12" fontWeight="700">
+                    {d.label}
+                  </text>
                 </g>
               );
             })}
           </g>
         )}
 
-        {/* Render Pie/Doughnut */}
+        {/* Pie / Doughnut */}
         {(type === "pie" || type === "doughnut") && (
-          <g transform={`translate(${chartWidth/2}, ${chartHeight/2})`}>
+          <g transform={`translate(${chartWidth / 2}, ${chartHeight / 2})`}>
             {data.map((d, i) => {
-              const startAngle = data.slice(0, i).reduce((sum, p) => sum + (p.value/total) * 360, 0);
-              const angle = (d.value / total) * 360;
+              const safeVal = Math.max(0, d.value);
+              const startAngle = data.slice(0, i).reduce((sum, p) => sum + (Math.max(0, p.value) / total) * 360, 0);
+              const angle = (safeVal / total) * 360;
+              if (angle <= 0) return null;
+
               const innerR = type === "doughnut" ? 120 : 0;
               const outerR = 220;
+
+              if (angle >= 359.99) {
+                return (
+                  <g key={d.id}>
+                    <circle cx={0} cy={0} r={outerR} fill={d.color} />
+                    {innerR > 0 && <circle cx={0} cy={0} r={innerR} fill="#FFFFFF" />}
+                    {options.showValues && (
+                      <text
+                        x={0}
+                        y={innerR > 0 ? -(outerR + innerR) / 2 : 0}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fill="#FFFFFF"
+                        fontSize="14"
+                        fontWeight="800"
+                      >
+                        100%
+                      </text>
+                    )}
+                  </g>
+                );
+              }
               
               const x1 = Math.cos((startAngle - 90) * Math.PI / 180) * outerR;
               const y1 = Math.sin((startAngle - 90) * Math.PI / 180) * outerR;
@@ -217,20 +254,21 @@ export default function ChartPreview({ data, type, options, svgRef }: ChartPrevi
                   <m.path
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: i * 0.1 }}
+                    transition={{ delay: Math.min(0.3, i * 0.05) }}
                     d={pathData}
                     fill={d.color}
-                    stroke="white"
+                    stroke="#FFFFFF"
                     strokeWidth="2"
-                    whileHover={{ scale: 1.05 }}
                   />
                   {options.showValues && angle > 15 && (
                     <text
-                      transform={`translate(${Math.cos((startAngle + angle/2 - 90) * Math.PI / 180) * (outerR + innerR)/2}, ${Math.sin((startAngle + angle/2 - 90) * Math.PI / 180) * (outerR + innerR)/2})`}
+                      transform={`translate(${Math.cos((startAngle + angle / 2 - 90) * Math.PI / 180) * (outerR + innerR) / 2}, ${Math.sin((startAngle + angle / 2 - 90) * Math.PI / 180) * (outerR + innerR) / 2})`}
                       textAnchor="middle"
-                      className="text-xs font-black fill-white pointer-events-none"
+                      fill="#FFFFFF"
+                      fontSize="12"
+                      fontWeight="800"
                     >
-                      {Math.round((d.value/total)*100)}%
+                      {Math.round((safeVal / total) * 100)}%
                     </text>
                   )}
                 </g>

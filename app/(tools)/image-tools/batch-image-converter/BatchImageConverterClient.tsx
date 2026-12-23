@@ -69,7 +69,7 @@ export default function BatchImageConverterClient() {
       };
     }, toolId);
 
-    if (result.success && result.data) {
+    if (result.success) {
       return result.data;
     } else {
       throw new Error(result.error || "Conversion failed");
@@ -177,10 +177,10 @@ export default function BatchImageConverterClient() {
         optionsPanel={
           <div className="space-y-6">
             <div className="space-y-3">
-              <label className="text-xs font-bold uppercase tracking-widest text-text-3 block flex items-center gap-2">
-                <Layers className="w-4 h-4 text-blue" />
+              <span className="text-xs font-bold uppercase tracking-widest text-text-3 flex items-center gap-2">
+                <Layers className="w-4 h-4 text-blue" aria-hidden="true" />
                 Target Format
-              </label>
+              </span>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {FORMATS.map((fmt) => (
                   <button
@@ -188,7 +188,7 @@ export default function BatchImageConverterClient() {
                     type="button"
                     onClick={() => setTargetFormat(fmt.value)}
                     className={cn(
-                      "flex flex-col items-center justify-center p-3.5 rounded-xl font-bold transition-all border text-sm",
+                      "flex flex-col items-center justify-center min-h-11 p-3.5 rounded-xl font-bold transition-all border text-sm focus-visible:ring-2 focus-visible:ring-border-focus outline-none",
                       targetFormat === fmt.value
                         ? "bg-blue text-white border-blue shadow-md shadow-blue/20"
                         : "bg-bg border-border text-text-3 hover:border-blue/50 hover:text-text"
@@ -320,7 +320,7 @@ export default function BatchImageConverterClient() {
 }
 
 function ThumbnailPreview({ file }: { file: File }) {
-  const { createUrl } = useObjectUrlManager();
+  const { createUrl, revokeUrl } = useObjectUrlManager();
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<boolean>(false);
 
@@ -328,8 +328,10 @@ function ThumbnailPreview({ file }: { file: File }) {
     if (file && file.type.startsWith("image/")) {
       const objectUrl = createUrl(file);
       setUrl(objectUrl);
+      return () => revokeUrl(objectUrl);
     }
-  }, [file, createUrl]);
+    return undefined;
+  }, [file, createUrl, revokeUrl]);
 
   if (error || !url) return <ImageIcon className="w-6 h-6 text-text-muted" />;
 

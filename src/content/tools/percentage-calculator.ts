@@ -25,7 +25,7 @@ export const percentageCalculator: ToolContent = {
   faq: [
     {
       question: "How do I calculate the original price before a discount?",
-      answer: "Use the 'Reverse Percentage' mode, select 'Decrease (Discount)', and enter the final discounted price alongside the discount rate (e.g. $80 after 20% discount = $100 original price).",
+      answer: "Use the 'Reverse Percentage' mode, select 'Discount (-)', and enter the final discounted price alongside the discount rate (e.g., 80 after a 20% discount yields 100 original price).",
     },
     {
       question: "What is the difference between percentage change and percentage points?",
@@ -63,8 +63,8 @@ export const percentageCalculator: ToolContent = {
       description: "Percentage increase between two values."
     },
     {
-      input: "Final Value: $120 | Percentage: 20% Increase",
-      output: "Original Value: $100 (Formula: 120 / 1.2 = 100)",
+      input: "Final Value: 120 | Percentage: 20% Increase",
+      output: "Original Value: 100 (Formula: 120 / 1.2 = 100)",
       description: "Reverse percentage calculation to find pre-markup price."
     }
   ],

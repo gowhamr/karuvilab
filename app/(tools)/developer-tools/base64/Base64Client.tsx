@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo } from "react";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { ToolInput } from "@/components/ui/ToolInput";
@@ -9,7 +9,7 @@ import { b64EncodeUtf8, b64DecodeUtf8 } from "@/src/utils";
 import { DropZone } from "@/components/ui/DropZone";
 import { useObjectUrlManager } from "@/src/lib/hooks";
 import { base64ToBlob } from "@/src/lib/utils";
-import { FileText, Download, Loader2, AlertCircle, FileCode } from "lucide-react";
+import { Download, Loader2, AlertCircle, FileCode } from "lucide-react";
 
 function toBase64(text: string, urlSafe: boolean): string {
   try {
@@ -37,7 +37,7 @@ export default function Base64Client() {
   const [urlSafe, setUrlSafe] = useState(false);
 
   // File state
-  const { createUrl, revokeUrl } = useObjectUrlManager();
+  const { createUrl } = useObjectUrlManager();
   const [file, setFile] = useState<File | null>(null);
   const [fileResult, setFileResult] = useState<{ blob: Blob; name: string } | null>(null);
   const [fileError, setFileError] = useState("");
@@ -83,12 +83,12 @@ export default function Base64Client() {
       if (tab === "encode") {
         const buffer = await file.arrayBuffer();
         const bytes = new Uint8Array(buffer);
-        let binary = "";
-        const len = bytes.byteLength;
-        for (let i = 0; i < len; i++) {
-            binary += String.fromCharCode(bytes[i]!);
+        const chunks: string[] = [];
+        const CHUNK_SIZE = 0x8000;
+        for (let i = 0; i < bytes.byteLength; i += CHUNK_SIZE) {
+          chunks.push(String.fromCharCode(...bytes.subarray(i, i + CHUNK_SIZE)));
         }
-        let b64 = btoa(binary);
+        let b64 = btoa(chunks.join(""));
         if (urlSafe) {
           b64 = b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
         }
@@ -125,6 +125,7 @@ export default function Base64Client() {
         activeId: tab,
         onChange: (t) => { 
           setTab(t as "encode" | "decode"); 
+          setFile(null);
           setFileResult(null); 
           setFileError(""); 
           setInput(""); 
@@ -168,7 +169,7 @@ export default function Base64Client() {
             </span>
             <div className="space-y-0.5">
               <span className="text-sm font-medium text-text">URL-safe Base64</span>
-              <p className="text-[13px] text-text-muted">+→-, /→_, no padding</p>
+              <p className="text-xs text-text-muted">+→-, /→_, no padding</p>
             </div>
           </label>
         </div>
@@ -241,7 +242,7 @@ export default function Base64Client() {
           />
         ) : (
           fileResult ? (
-            <div className="flex flex-col h-full justify-center animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div aria-live="polite" className="flex flex-col h-full justify-center">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
                 <div className="flex items-center gap-4 w-full sm:w-auto min-w-0">
                   <div className="w-12 h-12 shrink-0 bg-success/10 rounded-xl flex items-center justify-center">
@@ -249,7 +250,7 @@ export default function Base64Client() {
                   </div>
                   <div className="min-w-0">
                     <h2 className="font-semibold text-text text-base truncate">Processing complete</h2>
-                    <p className="text-[13px] text-text-muted truncate">{fileResult.name}</p>
+                    <p className="text-xs text-text-muted truncate tabular-nums">{fileResult.name}</p>
                   </div>
                 </div>
                 <button

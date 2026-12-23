@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const colorPaletteExtractor: ToolEntry = {
   "id": "color-palette-extractor",
   "name": "Color Palette Extractor",
-  "desc": "Extract dominant color palettes from any image to design themes.",
+  "desc": "Extract 2 to 15 dominant HEX color swatches from any image locally in your browser using Web Worker K-means clustering, with one-click copy.",
   "href": "/image-tools/color-palette-extractor/",
   "category": "image",
   "icon": null,

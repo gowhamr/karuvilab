@@ -170,6 +170,7 @@ export function calculateDurationSum(input: TimeSumInput): TimeCalculatorRespons
   }
 
   let totalSecs = 0;
+  let validCount = 0;
   for (let i = 0; i < durations.length; i++) {
     const raw = durations[i];
     if (!raw || raw.trim() === '') continue;
@@ -184,6 +185,14 @@ export function calculateDurationSum(input: TimeSumInput): TimeCalculatorRespons
       };
     }
     totalSecs += s;
+    validCount++;
+  }
+
+  if (validCount === 0) {
+    return {
+      success: false,
+      error: { code: 'EMPTY_DURATION_LIST', message: 'At least one duration entry is required.' },
+    };
   }
 
   const hms = formatHMS(totalSecs);
@@ -199,7 +208,7 @@ export function calculateDurationSum(input: TimeSumInput): TimeCalculatorRespons
       totalSeconds: totalSecs,
       formattedDuration: hms.formattedDuration,
       formattedHHMMSS: hms.formattedHHMMSS,
-      itemCount: durations.length,
+      itemCount: validCount,
     },
   };
 }

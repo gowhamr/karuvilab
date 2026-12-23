@@ -4,6 +4,9 @@ import FavoritesClientWrapper from "./FavoritesClientWrapper";
 export const metadata: Metadata = {
   title: "Favorites – KV",
   description: "Your curated list of favorited tools in KaruviLab.",
+  alternates: {
+    canonical: "https://karuvilab.com/favorites/",
+  },
 };
 
 export default function FavoritesPage() {

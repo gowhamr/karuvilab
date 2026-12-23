@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useId } from "react";
 import { FlipDirection, OutputFormat } from "@/src/lib/canvas-image-engine";
 import { flipImage } from "@/src/lib/canvas-worker-client";
 import { useObjectUrlManager, useAsyncSafeState } from "@/src/lib/hooks";
@@ -36,6 +36,8 @@ const FORMAT_OPTIONS: { label: string; value: OutputFormat; ext: string }[] = [
 
 export default function ImageFlipClient() {
   const { createUrl, revokeUrl } = useObjectUrlManager();
+  const directionLabelId = useId();
+  const formatLabelId = useId();
   const [file, setFile] = useState<File | null>(null);
   const [originalUrl, setOriginalUrl] = useState<string | null>(null);
   const [flippedUrl, setFlippedUrl] = useState<string | null>(null);
@@ -138,7 +140,7 @@ export default function ImageFlipClient() {
     if (!flippedUrl || !file) return;
     const formatConfig = FORMAT_OPTIONS.find((f) => f.value === outputFormat) || FORMAT_OPTIONS[0];
     const baseName = file.name.replace(/\.[^.]+$/, "");
-    const downloadName = `${baseName}-flipped-${flipDirection}${formatConfig?.ext || '.png'}`;
+    const downloadName = `${baseName}-flipped-${flipDirection}.${formatConfig?.ext || 'png'}`;
 
     const a = document.createElement("a");
     a.href = flippedUrl;
@@ -162,7 +164,7 @@ export default function ImageFlipClient() {
         <span className="text-xs font-bold uppercase tracking-widest text-text-3">
           Original
         </span>
-        <span className="text-xs text-text-muted font-medium bg-bg px-2.5 py-1 rounded-full border border-border">
+        <span className="text-xs text-text-muted font-medium tabular-nums bg-bg px-2.5 py-1 rounded-full border border-border">
           {formatFileSize(originalSize)}
         </span>
       </div>
@@ -185,7 +187,7 @@ export default function ImageFlipClient() {
         accept="image/*"
         title="Drop image here or click to browse"
         description="Supports PNG, JPEG, WebP, GIF, SVG"
-        icon={<FlipHorizontal className="w-10 h-10 text-blue" />}
+        icon={<FlipHorizontal className="w-10 h-10 text-blue" aria-hidden="true" />}
         className="p-12 border-dashed border-2 border-border hover:border-blue/50 transition-colors"
       />
     </m.div>
@@ -195,25 +197,28 @@ export default function ImageFlipClient() {
     <div className="space-y-6">
       <div className="grid gap-6 sm:grid-cols-2">
         <div className="space-y-2">
-          <label className="text-xs font-bold uppercase tracking-widest text-text-3 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-blue" />
+          <span id={directionLabelId} className="text-xs font-bold uppercase tracking-widest text-text-3 flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-blue" aria-hidden="true" />
             Flip Direction
-          </label>
-          <div className="grid grid-cols-3 gap-2 bg-bg p-1 rounded-2xl border border-border">
+          </span>
+          <div role="group" aria-labelledby={directionLabelId} className="grid grid-cols-3 gap-2 bg-bg p-1 rounded-2xl border border-border">
             {DIRECTION_OPTIONS.map((opt) => {
               const IconComponent = opt.icon;
               return (
                 <button
                   key={opt.value}
+                  type="button"
+                  aria-label={opt.label}
+                  aria-pressed={flipDirection === opt.value}
                   onClick={() => handleDirectionChange(opt.value)}
                   disabled={isProcessing}
-                  className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                  className={`flex items-center justify-center gap-2 min-h-11 px-3 py-2.5 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                     flipDirection === opt.value
                       ? "bg-blue text-white shadow-sm"
                       : "text-text-3 hover:text-text hover:bg-surface"
                   }`}
                 >
-                  <IconComponent className="w-4 h-4 shrink-0" />
+                  <IconComponent className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span className="hidden sm:inline">{opt.label}</span>
                 </button>
               );
@@ -222,16 +227,18 @@ export default function ImageFlipClient() {
         </div>
 
         <div className="space-y-2">
-          <label className="text-xs font-bold uppercase tracking-widest text-text-3">
+          <span id={formatLabelId} className="text-xs font-bold uppercase tracking-widest text-text-3 block">
             Output Format
-          </label>
-          <div className="grid grid-cols-3 gap-2 bg-bg p-1 rounded-2xl border border-border">
+          </span>
+          <div role="group" aria-labelledby={formatLabelId} className="grid grid-cols-3 gap-2 bg-bg p-1 rounded-2xl border border-border">
             {FORMAT_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
+                type="button"
+                aria-pressed={outputFormat === opt.value}
                 onClick={() => handleFormatChange(opt.value)}
                 disabled={isProcessing}
-                className={`px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                className={`min-h-11 px-3 py-2.5 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                   outputFormat === opt.value
                     ? "bg-blue text-white shadow-sm"
                     : "text-text-3 hover:text-text hover:bg-surface"
@@ -246,10 +253,10 @@ export default function ImageFlipClient() {
 
       <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-border">
         <div className="text-xs text-text-muted font-medium flex items-center gap-2">
-          <FileImage className="w-4 h-4 text-text-3" />
+          <FileImage className="w-4 h-4 text-text-3" aria-hidden="true" />
           <span className="truncate max-w-[150px] sm:max-w-[200px]">{file?.name}</span>
           {dimensions && (
-            <span className="bg-bg px-2 py-0.5 rounded-md border border-border text-[11px] whitespace-nowrap">
+            <span className="bg-bg px-2 py-0.5 rounded-md border border-border text-xs tabular-nums whitespace-nowrap">
               {dimensions.width} &times; {dimensions.height} px
             </span>
           )}
@@ -257,26 +264,28 @@ export default function ImageFlipClient() {
 
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <button
+            type="button"
             onClick={handleReset}
-            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-3 bg-bg hover:bg-surface border border-border text-text-3 font-bold rounded-xl text-xs transition-all hover:text-text"
+            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 min-h-11 px-5 py-3 bg-bg hover:bg-surface border border-border text-text-3 font-bold rounded-xl text-xs transition-all hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
             Change File
           </button>
 
           <button
+            type="button"
             onClick={handleDownload}
             disabled={!flippedUrl || isProcessing}
-            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-6 py-3 bg-blue hover:bg-blue/90 text-white font-bold rounded-xl text-xs transition-all shadow-md shadow-blue/10 disabled:opacity-40 disabled:cursor-not-allowed hover:scale-102 active:scale-98"
+            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 min-h-11 px-6 py-3 bg-blue hover:bg-blue/90 text-white font-bold rounded-xl text-xs transition-all shadow-md shadow-blue/10 disabled:opacity-40 disabled:cursor-not-allowed hover:scale-102 active:scale-98 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
             {isProcessing ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                 Processing...
               </>
             ) : (
               <>
-                <Download className="w-4 h-4" />
+                <Download className="w-4 h-4" aria-hidden="true" />
                 Download
               </>
             )}
@@ -287,14 +296,14 @@ export default function ImageFlipClient() {
   ) : undefined;
 
   const outputContent = originalUrl ? (
-    <div className="space-y-4 flex flex-col h-full">
+    <div className="space-y-4 flex flex-col h-full" aria-live="polite">
       <div className="flex items-center justify-between">
         <span className="text-xs font-bold uppercase tracking-widest text-blue flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5" />
+          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
           Flipped Result ({flipDirection})
         </span>
         {flippedSize > 0 && (
-          <span className="text-xs text-text-muted font-medium bg-bg px-2.5 py-1 rounded-full border border-border">
+          <span className="text-xs text-text-muted font-medium tabular-nums bg-bg px-2.5 py-1 rounded-full border border-border">
             {formatFileSize(flippedSize)}
           </span>
         )}
@@ -302,7 +311,7 @@ export default function ImageFlipClient() {
       <div className="flex-1 min-h-[240px] flex items-center justify-center bg-bg/50 border border-border/50 rounded-2xl p-4 overflow-hidden relative">
         {isProcessing ? (
           <div className="flex flex-col items-center gap-3 text-text-muted text-xs font-medium py-12">
-            <Loader2 className="w-8 h-8 animate-spin text-blue" />
+            <Loader2 className="w-8 h-8 animate-spin text-blue" aria-hidden="true" />
             <span>Flipping image...</span>
           </div>
         ) : flippedUrl ? (
@@ -323,12 +332,13 @@ export default function ImageFlipClient() {
       <AnimatePresence>
         {errorMsg && (
           <m.div
+            role="alert"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             className="flex items-center gap-3 p-4 bg-error/10 border border-error/20 rounded-2xl text-error text-xs font-semibold max-w-2xl mx-auto"
           >
-            <AlertCircle className="w-5 h-5 shrink-0" />
+            <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>{errorMsg}</span>
           </m.div>
         )}

@@ -3,7 +3,7 @@ import { ToolEntry } from '../types';
 export const coreBankingParser: ToolEntry = {
   "id": "core-banking-parser",
   "name": "Core Banking Parser",
-  "desc": "Parse core banking trace logs into JSON",
+  "desc": "Parse ISO 8583 core banking trace logs, MTI headers, and primary or secondary bitmaps into structured JSON locally in your browser.",
   "href": "/developer-tools/core-banking-parser/",
   "category": "developer",
   "subCategory": "Banking Tools",
@@ -14,7 +14,8 @@ export const coreBankingParser: ToolEntry = {
   "status": "new",
   "lastAdded": new Date().toISOString().split('T')[0],
   "keywords": [
-    "finacle tools",
+    "core banking parser",
+    "iso 8583",
     "banking"
   ],
   "input": null,

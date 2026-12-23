@@ -140,13 +140,20 @@ export default function ColorMatchClient() {
       setTimeLeft((prev) => {
         if (prev <= 0.1) {
           if (timerRef.current) clearInterval(timerRef.current);
-          handleRoundEndRef.current(false, "timeout");
           return 0;
         }
         return Number((prev - 0.1).toFixed(1));
       });
     }, 100);
   }, []);
+
+  useEffect(() => {
+    if (gameState === "playing" && timeLeft === 0) {
+      Promise.resolve().then(() => {
+        handleRoundEndRef.current(false, "timeout");
+      });
+    }
+  }, [gameState, timeLeft]);
 
   const handleRoundEnd = useCallback((correct: boolean, reason: "incorrect" | "timeout" | null = null) => {
     if (timerRef.current) clearInterval(timerRef.current);
@@ -215,7 +222,7 @@ export default function ColorMatchClient() {
             <div key={label} className="rounded-2xl border border-divider bg-surface-elevated/40 p-3 flex flex-col items-center gap-1 select-none">
               {icon}
               <span className="text-xl font-black text-text">{val}</span>
-              <span className="text-[10px] font-bold text-text-muted uppercase tracking-widest text-center">{label}</span>
+              <span className="text-tiny font-bold text-text-3 uppercase tracking-widest text-center">{label}</span>
             </div>
           ))}
         </div>
@@ -275,31 +282,29 @@ export default function ColorMatchClient() {
 
               {/* Target Color Block */}
               <div className="flex flex-col items-center justify-center gap-2 p-6 rounded-3xl border border-divider bg-surface-elevated/40 select-none">
-                <div
-                  className="w-32 h-32 rounded-2xl shadow-inner border border-black/10"
-                  style={{ backgroundColor: toHSLString(targetColor) }}
-                />
-                <span className="text-xs font-black text-text-muted mt-2 tracking-widest uppercase">Target Color</span>
+                <svg viewBox="0 0 128 128" className="w-32 h-32 rounded-2xl shadow-inner border border-border/40" aria-hidden="true">
+                  <rect width="128" height="128" rx="16" fill={toHSLString(targetColor)} />
+                </svg>
+                <span className="text-xs font-black text-text-3 mt-2 tracking-widest uppercase">Target Color</span>
               </div>
 
               {/* Swatch Grid */}
               <div className="grid grid-cols-2 gap-4">
                 {swatches.map((swatch, idx) => (
-                  <m.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+                  <m.button type="button" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
                     key={swatch.id}
                     onClick={() => selectSwatch(swatch)}
                     className="p-3 rounded-2xl border-2 border-divider bg-surface-elevated/40 hover:border-primary/50 transition-all flex flex-col items-center gap-3 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     aria-label={`Color swatch option ${idx + 1}`}
                   >
-                    <div
-                      className="w-full aspect-[2/1] rounded-xl border border-black/5"
-                      style={{ backgroundColor: toHSLString(swatch.color) }}
-                    />
+                    <svg viewBox="0 0 200 100" preserveAspectRatio="none" className="w-full aspect-[2/1] rounded-xl border border-border/30" aria-hidden="true">
+                      <rect width="200" height="100" rx="12" fill={toHSLString(swatch.color)} />
+                    </svg>
                     <div className="flex items-center gap-1.5 justify-center">
-                      <kbd className="px-1.5 py-0.5 rounded bg-surface border border-divider text-[10px] font-mono font-bold text-text-muted">
+                      <kbd className="px-1.5 py-0.5 rounded bg-surface border border-divider text-tiny font-mono font-bold text-text-3">
                         {idx + 1}
                       </kbd>
-                      <span className="text-xs font-bold text-text-muted">Select</span>
+                      <span className="text-xs font-bold text-text-3">Select</span>
                     </div>
                   </m.button>
                 ))}

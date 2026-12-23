@@ -2,73 +2,89 @@ import { ToolContent } from '../../registry/types';
 
 export const minesweeper: ToolContent = {
   detailedDescription: `
-# KaruviLab Elite Learning Hub: Grid Algorithms & The Flood Fill Technique
+# Minesweeper: Safe First-Click Initialization & Flood-Fill Search
 
-Welcome to the engineering guide to Minesweeper. Beyond being a classic Windows game, it is a masterclass in 2D array traversal, state management, and recursive search algorithms.
-
----
-
-## 1. Prerequisites: The 2D Array
-
-The visual grid of Minesweeper (e.g., 10x10) is represented in memory as a **2D Array** (an array of arrays). 
-Each cell is an object containing crucial state flags:
-- \`isMine\`: Boolean (True if a bomb is here).
-- \`isRevealed\`: Boolean (True if the user clicked it).
-- \`isFlagged\`: Boolean (True if the user right-clicked to mark a bomb).
-- \`neighborMines\`: Integer (0 to 8, the number of bombs touching this cell).
+Minesweeper pairs clean deductive logic with two classic computer science algorithms: **Lazy Board Initialization** and **Flood Fill (Depth-First Search)**.
 
 ---
 
-## 2. Engineering Challenge: The "First Click" Guarantee
+## Safe First Click via Lazy Initialization
 
-Have you ever wondered why you almost never hit a bomb on your very first click in Windows Minesweeper?
-
-**The Trick:** The game board is *not* generated when the game starts!
-If the bombs were placed randomly at load time, the user would have a statistical chance of instantly losing on click #1. 
-
-Instead, the game utilizes **Lazy Initialization**. 
-1. The user clicks a random square (e.g., row 4, column 4).
-2. *Then*, the engine generates the board. It randomly places bombs in the array, but explicitly runs a check to ensure that no bomb is placed at (4,4) or its immediate 8 neighbors. 
-3. The game begins, guaranteeing the user a safe, satisfying opening area.
+If mines were scattered before your first click, opening a new board would occasionally end on move one through pure luck. Instead, this browser implementation delays mine placement until after your opening move:
+1. You click your first square at \`(row, col)\`.
+2. Only then does the generator place bombs across the grid while excluding \`(row, col)\` and all 8 surrounding neighbors.
+3. Every remaining square computes its adjacent mine count (\`0–8\`), ensuring a clean starting clearing.
 
 ---
 
-## 3. Mathematical Foundations: The Flood Fill Algorithm
+## Cascading Empty Zones with Flood Fill
 
-When you click an empty square (0 neighbor mines), a massive chunk of the board instantly opens up. How does the computer do this so fast?
+Clicking a square with zero adjacent mines opens entire safe islands at once via **Flood Fill**: each revealed \`0\` square recursively expands across its unrevealed neighbors until it meets numbered perimeter cells (\`neighborMines > 0\`).
 
-It uses a classic computer science algorithm called **Flood Fill** (the exact same algorithm the "Paint Bucket" tool uses in Photoshop).
-
-**The Depth-First Search (DFS) Implementation:**
-1. The user clicks a cell. If \`neighborMines == 0\`:
-2. The code marks the cell as \`isRevealed = true\`.
-3. The code runs a loop over all 8 adjacent neighbors.
-4. For each unrevealed neighbor, it recursively calls the *exact same function*. 
-5. The function spiders outward in milliseconds, instantly stopping the moment it hits a boundary (a cell with \`neighborMines > 0\`), creating the satisfying cascade effect.
-
----
-
-## 4. Production Workflows
-
-Why do software engineers study Minesweeper?
-- **UI State Management:** In React, if you naively trigger a state update every time a single cell in a 400-cell grid changes, the browser will freeze. Building Minesweeper forces engineers to learn batch rendering and optimized DOM updates.
-- **Pathfinding (AI):** The grid neighbor-checking math (checking rows -1 to +1, columns -1 to +1) is the exact foundational math used in AI pathfinding algorithms (like A* Search) for video games and autonomous robots mapping a room.
-
+Choose **Easy (9×9, 10 mines)**, **Medium (16×16, 40 mines)**, or **Hard (16×30, 99 mines)**—with mobile-friendly 44px touch targets, a Flag Mode toggle alongside right-click flagging, and IndexedDB best-time tracking.
 `,
   howTo: [
-    "**Step 1:** Select a difficulty level (Grid size and Mine count).",
-    "**Step 2:** Left-click to reveal a cell. The engine guarantees your first click is safe via Lazy Initialization.",
-    "**Step 3:** Right-click to flag a cell you suspect contains a mine.",
-    "**Step 4:** If you click an empty cell (0), observe the DFS Flood Fill algorithm instantly cascade open the surrounding safe zones."
+    "Choose Easy (9×9), Medium (16×16), or Hard (16×30) from the workspace tabs.",
+    "Click or tap any square to make a guaranteed-safe opening move and reveal surrounding numbers.",
+    "Right-click (or toggle Flag Mode on touch screens) to mark suspected mine locations before sweeping neighbors.",
+    "Reveal all non-mine cells cleanly to record a new best completion time in local storage."
+  ],
+  examples: [
+    {
+      label: "1-2 Edge Deduction Pattern",
+      input: "Three hidden squares border numbers [1, 2, 1] along a revealed wall",
+      output: "Outer squares under the two 1s contain mines; the center square is safe.",
+      description: "Satisfying both adjacent constraints proves which tiles must hold mines without guessing."
+    },
+    {
+      label: "Guaranteed-Safe 3×3 Opening",
+      input: "First click on cell (4, 4) in a 9×9 Easy game",
+      output: "Cell (4, 4) opens with 0 mines in its 3×3 neighborhood and triggers Flood Fill.",
+      description: "Lazy mine generation prevents unfair first-click losses."
+    },
+    {
+      label: "Mobile Touch Flagging",
+      input: "Enable Flag Mode toggle, tap suspect cell, then turn Flag Mode off",
+      output: "Taps place/remove flags cleanly without needing a desktop right-click.",
+      description: "Designed with 44×44px cells for thumb accuracy on mobile screens."
+    }
   ],
   faq: [
     {
-      question: "Is this a pure game?",
-      answer: "While fully playable, this version is built to demonstrate React concurrent rendering and efficient 2D array state updates in the browser."
+      question: "Can I lose on my very first click?",
+      answer: "No. Mines are placed lazily after your first click, and the clicked square plus its 8 immediate neighbors are guaranteed mine-free."
+    },
+    {
+      question: "How do I place flags on a phone or trackpad without right-click?",
+      answer: "Enable the Flag Mode button above the board so regular taps toggle mine flags instead of revealing squares."
+    },
+    {
+      question: "How many mines are on each difficulty?",
+      answer: "Easy has 10 mines on a 9×9 board, Medium has 40 mines on 16×16, and Hard has 99 mines on a 16×30 grid."
+    },
+    {
+      question: "Where are my fastest sweep times stored?",
+      answer: "Personal best times per difficulty are stored locally in your browser's IndexedDB with zero external analytics."
+    },
+    {
+      question: "Does Minesweeper work offline?",
+      answer: "Yes. Board generation, flood-fill expansion, timer ticks, and best scores execute 100% locally in the browser."
     }
   ],
-  useCases: [],
-  examples: [],
-  commonErrors: [],
-  alternatives: ["Sudoku", "2048"]
+  useCases: [
+    "Training pattern recognition and constraint elimination across standard 9×9 to 16×30 boards.",
+    "Testing Depth-First Search flood fill and grid neighbor indexing visually.",
+    "Playing ad-free Minesweeper offline with full touch support on mobile devices."
+  ],
+  commonErrors: [
+    {
+      error: "Tapping a cell accidentally triggers a flag instead of revealing it",
+      fix: "Check whether the Flag Mode toggle is currently active above the board and switch it back to Reveal."
+    },
+    {
+      error: "Board feels finished but win state has not triggered yet",
+      fix: "Verify every non-mine square is revealed—flagging all mines alone does not end the round if safe tiles remain covered."
+    }
+  ],
+  alternatives: ["Sudoku", "2048", "Memory Match"]
 };

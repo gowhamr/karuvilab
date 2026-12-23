@@ -3,22 +3,18 @@ import { ToolEntry } from '../types';
 export const sitemapGenerator: ToolEntry = {
   "id": "sitemap-generator",
   "name": "Sitemap Generator",
-  "desc": "Generate XML sitemaps to index website pages.",
+  "desc": "Build and export XML sitemaps locally with visual URL editing, bulk path import, lastmod dates, changefreq, priority controls, and CSV/JSON export.",
   "href": "/developer-tools/sitemap-generator/",
   "category": "developer",
   "subCategory": "SEO Tools",
-  "icon": null,
-  "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "sitemap generator",
+    "xml sitemap",
     "seo"
   ],
-  "input": null,
-  "output": null,
-  "related": [],
+  "related": ["robots-txt", "meta-tags", "slug-generator", "seo-tools"],
   "requiresNetwork": false
 };

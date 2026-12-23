@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { CalendarView, CalendarEvent, CalendarWorldEventsSettings } from './types';
 import { saveCalendarEvent, getCalendarEvents, deleteCalendarEvent } from '@/src/lib/db';
+import { logger } from '@/src/lib/logger';
 import { WorldEvent } from './world-events-db';
 
 interface CalendarState {
@@ -66,7 +67,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
       const events = await getCalendarEvents();
       set({ events: events as CalendarEvent[] });
     } catch (error) {
-      console.error('Failed to fetch calendar events:', error);
+      logger.error('Failed to fetch calendar events:', { error: String(error) });
     } finally {
       set({ isLoading: false });
     }

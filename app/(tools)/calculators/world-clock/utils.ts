@@ -4,108 +4,193 @@ export function getCachedFormatter(tz: string, options: Intl.DateTimeFormatOptio
   const key = `${tz}-${JSON.stringify(options)}`;
   let formatter = formatterCache.get(key);
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en-US", { ...options, timeZone: tz });
+    formatter = new Intl.DateTimeFormat('en-US', { ...options, timeZone: tz });
     formatterCache.set(key, formatter);
   }
   return formatter;
 }
 
-export function getTimeInZone(tz: string, now: Date, hourFormat: 12 | 24, localTz: string) {
+function getWallClockParts(tz: string, now: Date) {
+  const parts = getCachedFormatter(tz, {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    weekday: 'short',
+    hourCycle: 'h23',
+  }).formatToParts(now);
+
+  const getNum = (type: Intl.DateTimeFormatPartTypes) =>
+    parseInt(parts.find((p) => p.type === type)?.value ?? '0', 10);
+
+  const year = getNum('year');
+  const month = getNum('month');
+  const day = getNum('day');
+  const hours = getNum('hour') % 24;
+  const minutes = getNum('minute');
+  const seconds = getNum('second');
+  const weekday = parts.find((p) => p.type === 'weekday')?.value ?? '';
+
+  const dateParts = getCachedFormatter(tz, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  }).formatToParts(now);
+  const wday = dateParts.find((p) => p.type === 'weekday')?.value ?? weekday;
+  const monthName = dateParts.find((p) => p.type === 'month')?.value ?? '';
+  const dayStr = dateParts.find((p) => p.type === 'day')?.value ?? String(day);
+
+  const utcMs = Date.UTC(year, month - 1, day, hours, minutes, seconds);
+  const dayNumber = Math.floor(Date.UTC(year, month - 1, day) / 86400000);
+
+  return {
+    year,
+    month,
+    day,
+    hours,
+    minutes,
+    seconds,
+    weekday: wday,
+    date: `${wday}, ${monthName} ${dayStr}`,
+    utcMs,
+    dayNumber,
+  };
+}
+
+export function formatRelativeDiff(diffMinutes: number): string {
+  if (diffMinutes === 0) return 'Same time';
+  const direction = diffMinutes > 0 ? 'ahead' : 'behind';
+  const abs = Math.abs(diffMinutes);
+  const h = Math.floor(abs / 60);
+  const m = abs % 60;
+  if (h > 0 && m > 0) return `${h}h ${m}m ${direction}`;
+  if (h > 0) return `${h}h ${direction}`;
+  return `${m}m ${direction}`;
+}
+
+export interface ZoneTimeResult {
+  hours: number;
+  minutes: number;
+  seconds: number;
+  displayTime: string;
+  displaySeconds: string;
+  date: string;
+  offset: string;
+  offsetMinutes: number;
+  ampm: string;
+  relativeText: string;
+  relativeMinutes: number;
+  dayDiff: number;
+  dayLabel: string;
+  isNight: boolean;
+}
+
+export function getTimeInZone(
+  tz: string,
+  now: Date,
+  hourFormat: 12 | 24,
+  baseTz: string
+): ZoneTimeResult {
   try {
-    // ALWAYS use h23 (0-23) internally so we can accurately calculate AM/PM, Night/Day, and relative offsets without formatting bugs
-    const timeParts = getCachedFormatter(tz, {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hourCycle: "h23",
-    }).formatToParts(now);
-    
-    const dateParts = getCachedFormatter(tz, {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-    }).formatToParts(now);
+    const target = getWallClockParts(tz, now);
+    const utc = getWallClockParts('UTC', now);
+    const safeBaseTz = baseTz || 'UTC';
+    const base = getWallClockParts(safeBaseTz, now);
 
-    const h = parseInt(timeParts.find((p) => p.type === "hour")?.value ?? "0", 10);
-    const m = parseInt(timeParts.find((p) => p.type === "minute")?.value ?? "0", 10);
-    const s = parseInt(timeParts.find((p) => p.type === "second")?.value ?? "0", 10);
-    
-    const wday = dateParts.find((p) => p.type === "weekday")?.value ?? "";
-    const month = dateParts.find((p) => p.type === "month")?.value ?? "";
-    const day = dateParts.find((p) => p.type === "day")?.value ?? "";
+    const ampm = target.hours >= 12 ? 'PM' : 'AM';
+    const hour12 = target.hours % 12 === 0 ? 12 : target.hours % 12;
 
-    const ampm = h >= 12 ? "PM" : "AM";
-    const hour12 = h % 12 === 0 ? 12 : h % 12;
+    const offsetMinutes = Math.round((target.utcMs - utc.utcMs) / 60000);
+    const absOff = Math.abs(offsetMinutes);
+    const diffH = Math.floor(absOff / 60);
+    const diffM = absOff % 60;
+    const sign = offsetMinutes >= 0 ? '+' : '-';
+    const offset = `UTC${sign}${String(diffH).padStart(2, '0')}:${String(diffM).padStart(2, '0')}`;
 
-    const fullDateTimeOptions: Intl.DateTimeFormatOptions = { 
-      year: 'numeric', month: 'numeric', day: 'numeric', 
-      hour: 'numeric', minute: 'numeric', second: 'numeric', 
-      hour12: false 
-    };
-    
-    const nowLocal = new Date(getCachedFormatter(tz, fullDateTimeOptions).format(now));
-    const nowUtc = new Date(getCachedFormatter("UTC", fullDateTimeOptions).format(now));
-    const diffMs = nowLocal.getTime() - nowUtc.getTime();
-    
-    const diffH = Math.floor(Math.abs(diffMs) / 3600000);
-    const diffM = Math.floor((Math.abs(diffMs) % 3600000) / 60000);
-    const sign = diffMs >= 0 ? "+" : "-";
-    const offset = `UTC${sign}${String(diffH).padStart(2, "0")}:${String(diffM).padStart(2, "0")}`;
+    const relativeMinutes = Math.round((target.utcMs - base.utcMs) / 60000);
+    const relativeText = formatRelativeDiff(relativeMinutes);
 
-    // Relative to Local
-    const baseLocal = new Date(getCachedFormatter(localTz, fullDateTimeOptions).format(now)).getTime();
-    const relativeMs = nowLocal.getTime() - baseLocal;
-    const relDiffH = Math.round(relativeMs / 3600000);
-    let relativeText = "Same time";
-    if (relDiffH > 0) relativeText = `${relDiffH}h ahead`;
-    if (relDiffH < 0) relativeText = `${Math.abs(relDiffH)}h behind`;
+    const dayDiff = target.dayNumber - base.dayNumber;
+    let dayLabel = 'Today';
+    if (dayDiff === 1) dayLabel = 'Tomorrow';
+    else if (dayDiff === -1) dayLabel = 'Yesterday';
+    else if (dayDiff > 1) dayLabel = `+${dayDiff}d`;
+    else if (dayDiff < -1) dayLabel = `${dayDiff}d`;
 
-    const isNight = h >= 18 || h < 6;
+    const isNight = target.hours >= 18 || target.hours < 6;
 
     return {
-      hours: h,
-      minutes: m,
-      seconds: s,
-      displayTime: `${String(hourFormat === 12 ? hour12 : h).padStart(2, "0")}:${String(m).padStart(2, "0")}`,
-      displaySeconds: String(s).padStart(2, "0"),
-      date: `${wday}, ${month} ${day}`,
+      hours: target.hours,
+      minutes: target.minutes,
+      seconds: target.seconds,
+      displayTime: `${String(hourFormat === 12 ? hour12 : target.hours).padStart(2, '0')}:${String(target.minutes).padStart(2, '0')}`,
+      displaySeconds: String(target.seconds).padStart(2, '0'),
+      date: target.date,
       offset,
+      offsetMinutes,
       ampm,
       relativeText,
-      isNight
+      relativeMinutes,
+      dayDiff,
+      dayLabel,
+      isNight,
     };
   } catch {
-    return { hours: 0, minutes: 0, seconds: 0, displayTime: "--:--", displaySeconds: "--", date: "Invalid TZ", offset: "UTC+0", ampm: "AM", relativeText: "", isNight: false };
+    return {
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+      displayTime: '--:--',
+      displaySeconds: '--',
+      date: 'Invalid TZ',
+      offset: 'UTC+00:00',
+      offsetMinutes: 0,
+      ampm: 'AM',
+      relativeText: '',
+      relativeMinutes: 0,
+      dayDiff: 0,
+      dayLabel: '',
+      isNight: false,
+    };
   }
 }
 
 export function getBusinessStatus(tz: string, now: Date) {
   try {
-    const parts = getCachedFormatter(tz, { hour: "numeric", minute: "numeric", weekday: "short", hour12: false }).formatToParts(now);
-    const hour = parseInt(parts.find((p) => p.type === "hour")?.value ?? "0");
-    const minute = parseInt(parts.find((p) => p.type === "minute")?.value ?? "0");
-    const weekday = parts.find((p) => p.type === "weekday")?.value ?? "";
-    
-    const isWeekend = ["Sat", "Sun"].includes(weekday);
+    const parts = getCachedFormatter(tz, {
+      hour: 'numeric',
+      minute: 'numeric',
+      weekday: 'short',
+      hourCycle: 'h23',
+    }).formatToParts(now);
+    const hour = parseInt(parts.find((p) => p.type === 'hour')?.value ?? '0', 10) % 24;
+    const minute = parseInt(parts.find((p) => p.type === 'minute')?.value ?? '0', 10);
+    const weekday = parts.find((p) => p.type === 'weekday')?.value ?? '';
+
+    const isWeekend = weekday === 'Sat' || weekday === 'Sun';
     const isOpen = !isWeekend && hour >= 9 && hour < 18;
-    
-    let text = "";
+
+    let text = '';
     let progress = 0;
 
     if (isOpen) {
-      const minutesLeft = (18 * 60) - ((hour * 60) + minute);
+      const minutesLeft = 18 * 60 - (hour * 60 + minute);
       const totalBizMinutes = 9 * 60;
       progress = ((totalBizMinutes - minutesLeft) / totalBizMinutes) * 100;
-      
+
       const hLeft = Math.floor(minutesLeft / 60);
       const mLeft = minutesLeft % 60;
       text = hLeft > 0 ? `Closes in ${hLeft}h ${mLeft}m` : `Closes in ${mLeft}m`;
     } else {
       progress = 0;
-      if (isWeekend || hour >= 18) {
-        text = "Opens Mon 9 AM";
+      if (isWeekend || (weekday === 'Fri' && hour >= 18)) {
+        text = 'Opens Mon 9 AM';
+      } else if (hour >= 18) {
+        text = 'Opens tomorrow 9 AM';
       } else {
-        const minutesLeft = (9 * 60) - ((hour * 60) + minute);
+        const minutesLeft = 9 * 60 - (hour * 60 + minute);
         const hLeft = Math.floor(minutesLeft / 60);
         const mLeft = minutesLeft % 60;
         text = hLeft > 0 ? `Opens in ${hLeft}h ${mLeft}m` : `Opens in ${mLeft}m`;
@@ -114,6 +199,6 @@ export function getBusinessStatus(tz: string, now: Date) {
 
     return { isOpen, text, progress };
   } catch {
-    return { isOpen: false, text: "", progress: 0 };
+    return { isOpen: false, text: '', progress: 0 };
   }
 }

@@ -2,23 +2,19 @@ import { ToolEntry } from '../types';
 
 export const seoTitle: ToolEntry = {
   "id": "seo-title",
-  "name": "Seo Title",
-  "desc": "Optimize SEO title tags to maximize search engine click-through rates.",
+  "name": "SEO Title Tester",
+  "desc": "Analyze SEO title tags in your browser with character counts, SERP truncation checks, power-word scoring, and actionable CTR feedback.",
   "href": "/developer-tools/seo-title/",
   "category": "developer",
   "subCategory": "SEO Tools",
-  "icon": null,
-  "color": null,
   "featured": false,
   "popular": false,
-  "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "status": "stable",
   "keywords": [
     "seo title",
+    "title tag",
     "seo"
   ],
-  "input": null,
-  "output": null,
-  "related": [],
+  "related": ["meta-tags", "og-preview", "slug-generator", "seo-tools"],
   "requiresNetwork": false
 };

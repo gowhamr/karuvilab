@@ -1,8 +1,10 @@
 import { MetadataDocument } from '../features/metadata-viewer/types';
 import * as Comlink from "comlink";
 import { EmiInputs, EmiResult } from "../lib/emi-calculations";
+import type { ImageToPdfOptions, PdfImageInput, PdfPageSize } from "../lib/pdf-image-utils";
+import type { QuadCorners, ScanProcessOptions } from "../lib/document-scanner-utils";
 
-export type { EmiInputs, EmiResult };
+export type { EmiInputs, EmiResult, ImageToPdfOptions, PdfImageInput, PdfPageSize, QuadCorners, ScanProcessOptions };
 
 export type TaskProgress = {
   percent: number;
@@ -237,10 +239,27 @@ export interface WorkerAPI {
   ): Promise<{ data: Uint8Array; ext: string; count: number }>;
 
   convertImagesToPdf(
-    images: Array<{ buffer: ArrayBuffer, mime: string }>,
-    pageSize: "a4" | "letter" | "fit",
+    images: PdfImageInput[],
+    pageSize: PdfPageSize,
+    optionsOrProgress?: ImageToPdfOptions | ProgressCallback,
     onProgress?: ProgressCallback
   ): Promise<Uint8Array>;
+
+  detectScanCorners(
+    buffer: ArrayBuffer,
+    mime: string,
+    onProgress?: ProgressCallback
+  ): Promise<QuadCorners>;
+
+  processScannedDocument(
+    buffer: ArrayBuffer,
+    mime: string,
+    options: ScanProcessOptions,
+    onProgress?: ProgressCallback
+  ): Promise<{
+    pages: Array<{ buffer: ArrayBuffer; mime: string; width: number; height: number }>;
+    appliedDeskewDeg: number;
+  }>;
 
   convertAudio(
     file: ArrayBuffer,
@@ -522,8 +541,12 @@ export interface WorkerAPI {
       words: number;
       characters: number;
       sentences: number;
+      paragraphs: number;
       readabilityScore: number;
+      readabilityGrade: string;
       readingTimeMs: number;
+      avgSentenceLength: number;
+      uniqueWords: number;
     };
   }>;
   applyImageFilter(file: ArrayBuffer, mimeType: string, filter: string, intensity: number, onProgress?: ProgressCallback): Promise<ArrayBuffer>;

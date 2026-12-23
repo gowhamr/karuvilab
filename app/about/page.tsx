@@ -1,8 +1,11 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "About Us | KaruviLab",
+  title: "About Us",
   description: "Learn about the mission behind KaruviLab. Discover our commitment to privacy-first, local-first browser-native tools built for speed and security.",
+  alternates: {
+    canonical: "https://karuvilab.com/about/",
+  },
 };
 
 export default function AboutUs() {

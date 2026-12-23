@@ -50,8 +50,8 @@ function processXML(xml: string, options: XMLFormatOptions): XMLResult {
     if (errorNode) {
       result.error = { message: errorNode.textContent || 'Syntax Error' };
       // Try to extract line number from standard error formats
-      const lineMatch = errorNode.textContent?.match(/line\\s+(\\d+)/i);
-      const colMatch = errorNode.textContent?.match(/column\\s+(\\d+)/i);
+      const lineMatch = errorNode.textContent?.match(/line\s+(\d+)/i);
+      const colMatch = errorNode.textContent?.match(/column\s+(\d+)/i);
       if (lineMatch) result.error.line = parseInt(lineMatch[1] || '0', 10);
       if (colMatch) result.error.col = parseInt(colMatch[1] || '0', 10);
       return result;
@@ -91,29 +91,24 @@ function processXML(xml: string, options: XMLFormatOptions): XMLResult {
     const rawOutput = serializer.serializeToString(doc);
 
     if (options.mode === 'minify') {
-      // Very basic minify: remove newlines and spaces between tags
-      result.output = rawOutput.replace(/>\\s+</g, '><').trim();
+      result.output = rawOutput.replace(/>\s+</g, '><').trim();
     } else {
-      // Basic formatter (could be improved with a proper recursive serializer)
-      const indentStr = options.indent === 'tab' ? '\\t' : ' '.repeat(parseInt(options.indent));
+      const indentStr = options.indent === 'tab' ? '\t' : ' '.repeat(parseInt(options.indent, 10));
       let formatted = '';
       let indent = 0;
-      const arr = rawOutput.replace(/>\\s+</g, '><').split(/(?=<)|(?<=>)/);
+      const arr = rawOutput.replace(/>\s+</g, '><').split(/(?=<)|(?<=>)/);
       
       for (let i = 0; i < arr.length; i++) {
         const node = arr[i] || '';
         if (!node) continue;
 
         if (node.match(/^<\w[^>]*[^/]>.*<\/\w[^>]*>$/)) {
-          // Inline element <tag>content</tag>
           formatted += indentStr.repeat(indent) + node + '\n';
         } else if (node.match(/^<\/?/)) {
-          // Start or end tag
-          if (node.match(/^<\//)) indent--;
+          if (node.match(/^<\//)) indent = Math.max(0, indent - 1);
           formatted += indentStr.repeat(indent) + node + '\n';
           if (node.match(/^<[^/]/) && !node.match(/\/>$/) && !node.match(/^<\?/)) indent++;
         } else {
-          // Text node
           if (node.trim()) formatted += indentStr.repeat(indent) + node.trim() + '\n';
         }
       }
@@ -153,7 +148,7 @@ export default function XmlFormatterClient() {
     a.href = url;
     a.download = options.mode === 'minify' ? 'minified.xml' : 'formatted.xml';
     a.click();
-    blobManager.revoke(url);
+    setTimeout(() => blobManager.revoke(url), 1000);
   };
 
   useFocusModeIntegration({
@@ -179,14 +174,16 @@ export default function XmlFormatterClient() {
         options.mode === 'format' ? (
           <div className="flex items-center gap-4">
             <span className="text-sm font-bold text-text-2">Indentation</span>
-            <div className="flex gap-2">
+            <div className="flex gap-2" role="group" aria-label="XML indentation">
               {(['2', '4', 'tab'] as XMLIndent[]).map(ind => (
                 <button
                   key={ind}
+                  type="button"
+                  aria-pressed={options.indent === ind}
                   onClick={() => setOptions({ ...options, indent: ind })}
                   className={cn(
-                    "px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-colors border",
-                    options.indent === ind ? "bg-blue/10 border-blue/30 text-blue" : "bg-surface border-border text-text-muted hover:text-text"
+                    "min-h-11 px-3 py-2 rounded-lg text-xs font-bold uppercase transition-colors border",
+                    options.indent === ind ? "bg-primary/10 border-primary/30 text-primary" : "bg-surface border-border text-text-muted hover:text-text"
                   )}
                 >
                   {ind === 'tab' ? 'Tab' : `${ind} Spaces`}
@@ -197,16 +194,17 @@ export default function XmlFormatterClient() {
         ) : undefined
       }
       input={
-        <div className="space-y-3 flex flex-col h-full min-h-[300px]">
+        <div className="space-y-3 flex flex-col h-full min-h-72">
           <div className="flex justify-between items-center px-1">
-            <label className="text-sm font-bold text-text-2">Input XML</label>
+            <label htmlFor="xml-input-area" className="text-sm font-bold text-text-2">Input XML</label>
             {input && (
-              <button onClick={() => setInput('')} className="text-xs font-bold text-red-500 hover:underline">
+              <button type="button" onClick={() => setInput('')} className="min-h-11 px-2 text-xs font-bold text-error hover:underline">
                 Clear
               </button>
             )}
           </div>
           <textarea
+            id="xml-input-area"
             value={input}
             onChange={(e) => {
               if (e.target.value.length > 5 * 1024 * 1024) {
@@ -216,21 +214,27 @@ export default function XmlFormatterClient() {
               }
             }}
             placeholder="<root>\n  <item>Data</item>\n</root>"
-            className={`w-full flex-1 bg-bg border border-border rounded-xl p-4 font-mono text-text focus:ring-2 focus:ring-blue/20 outline-none transition-all resize-none ${wordWrap ? 'whitespace-pre-wrap' : 'whitespace-pre overflow-x-auto'}`}
+            className={`w-full flex-1 bg-bg border border-border rounded-xl p-4 font-mono text-text focus:ring-2 focus:ring-primary/20 outline-none transition-all resize-none ${wordWrap ? 'whitespace-pre-wrap' : 'whitespace-pre overflow-x-auto'}`}
             style={{ fontSize: `${fontSize}px` }}
             spellCheck="false"
           />
         </div>
       }
       output={
-        <div className="space-y-3 flex flex-col h-full min-h-[300px]">
-          <div className="flex justify-between items-center px-1 min-h-[24px]">
-            <label className="text-sm font-bold text-text-2">
+        <div className="space-y-3 flex flex-col h-full min-h-72">
+          <div className="flex justify-between items-center px-1 min-h-6">
+            <label htmlFor="xml-output-area" className="text-sm font-bold text-text-2">
               {options.mode === 'validate' ? 'Validation Result' : 'Output'}
             </label>
             {options.mode !== 'validate' && result.valid && (
               <div className="flex items-center gap-2">
-                <button onClick={handleDownload} className="min-w-11 min-h-11 flex items-center justify-center text-text-4 hover:text-blue transition-colors rounded-lg focus-visible:ring-2 focus-visible:ring-blue/20 outline-none" title="Download">
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  aria-label="Download XML output"
+                  className="min-w-11 min-h-11 flex items-center justify-center text-text-4 hover:text-primary transition-colors rounded-lg focus-visible:ring-2 focus-visible:ring-primary/20 outline-none"
+                  title="Download"
+                >
                   <Download className="w-4 h-4" />
                 </button>
                 <CopyButton text={result.output} />
@@ -241,23 +245,24 @@ export default function XmlFormatterClient() {
           <div className={cn(
             "w-full flex-1 rounded-xl overflow-hidden border flex flex-col",
             !input ? "bg-bg border-border text-text-muted items-center justify-center" :
-            result.valid ? "bg-mat-surface border-green-500/30 ring-1 ring-green-500/10" : "bg-error/5 border-error/30 items-center justify-center"
+            result.valid ? "bg-mat-surface border-success/30 ring-1 ring-success/10" : "bg-error/5 border-error/30 items-center justify-center"
           )}>
             {!input ? (
               <div className="font-mono text-sm">Awaiting input...</div>
             ) : result.valid ? (
               options.mode === 'validate' ? (
                 <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
-                  <div className="w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center text-green-500">
+                  <div className="w-16 h-16 bg-success/10 rounded-full flex items-center justify-center text-success">
                     <Check className="w-8 h-8" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-black uppercase tracking-widest text-green-500">Valid XML</h3>
+                    <h3 className="text-lg font-black uppercase tracking-widest text-success">Valid XML</h3>
                     <p className="text-sm font-medium text-text-3 mt-2">The document is well-formed and structurally sound.</p>
                   </div>
                 </div>
               ) : (
                 <textarea
+                  id="xml-output-area"
                   readOnly
                   value={result.output}
                   className={`w-full h-full bg-transparent p-4 font-mono text-text outline-none resize-none ${wordWrap ? 'whitespace-pre-wrap' : 'whitespace-pre overflow-x-auto'}`}
@@ -265,7 +270,7 @@ export default function XmlFormatterClient() {
                 />
               )
             ) : (
-              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
+              <div role="alert" className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
                 <AlertTriangle className="w-12 h-12 text-error" />
                 <div>
                   <h3 className="text-base font-black uppercase tracking-widest text-error">Parsing Error</h3>
@@ -303,7 +308,7 @@ export default function XmlFormatterClient() {
                   {(result.stats.size.output / 1024).toFixed(1)} <span className="text-sm font-bold text-text-muted">KB</span>
                 </span>
                 {options.mode === 'minify' && result.stats.size.original > 0 && (
-                  <span className="text-xs font-bold text-green-500">
+                  <span className="text-xs font-bold text-success">
                     -{((1 - result.stats.size.output / result.stats.size.original) * 100).toFixed(0)}%
                   </span>
                 )}

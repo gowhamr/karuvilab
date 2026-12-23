@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useObjectUrlManager, useAsyncSafeState } from "@/src/lib/hooks";
 import { DropZone } from "@/components/ui/DropZone";
 import { PrivacyBadge } from "@/components/system/PrivacyBadge";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 import { formatError } from "@/src/lib/formatError";
+import { logger } from "@/src/lib/logger";
 import { formatBytes } from "@/src/utils";
 import { loadAny, loadTiff, encodeTiff } from "@/src/format-utils";
 import { m } from "framer-motion";
@@ -81,7 +82,9 @@ function elementToCanvas(el: HTMLImageElement | HTMLCanvasElement): HTMLCanvasEl
 }
 
 export default function TiffConverterClient() {
-  const { createUrl } = useObjectUrlManager();
+  const { createUrl, revokeUrl } = useObjectUrlManager();
+  const inputPreviewUrlRef = useRef<string | null>(null);
+  const resultUrlRef = useRef<string | null>(null);
 
   const [file, setFile] = useState<File | null>(null);
   const [inputPreviewUrl, setInputPreviewUrl] = useState<string | null>(null);
@@ -110,7 +113,6 @@ export default function TiffConverterClient() {
 
         let blob: Blob;
         if (format === "image/tiff") {
-
           blob = await encodeTiff(canvas);
         } else {
           blob = await new Promise<Blob>((resolve, reject) => {
@@ -122,23 +124,38 @@ export default function TiffConverterClient() {
           });
         }
 
+        if (resultUrlRef.current) {
+          revokeUrl(resultUrlRef.current);
+        }
         const url = createUrl(blob);
+        resultUrlRef.current = url;
         setResultBlob(blob);
         setResultUrl(url);
-      } catch (err: any) {
-        console.error("TIFF conversion error:", err);
+      } catch (err: unknown) {
+        logger.error("TIFF conversion error", { toolId: "tiff-converter", error: err });
         setErrorMsg(formatError(err));
       } finally {
         setIsProcessing(false);
       }
     },
-    [createUrl, setIsProcessing]
+    [createUrl, revokeUrl, setIsProcessing]
   );
   const handleFileSelect = useCallback(
     async (files: File[]) => {
       if (!files || files.length === 0) return;
       const selectedFile = files[0];
       if (!selectedFile) return;
+
+      if (inputPreviewUrlRef.current) {
+        revokeUrl(inputPreviewUrlRef.current);
+        inputPreviewUrlRef.current = null;
+      }
+      if (resultUrlRef.current) {
+        revokeUrl(resultUrlRef.current);
+        resultUrlRef.current = null;
+        setResultUrl(null);
+        setResultBlob(null);
+      }
 
       try {
         setIsProcessing(true);
@@ -181,19 +198,20 @@ export default function TiffConverterClient() {
           previewUrl = createUrl(selectedFile);
         }
 
+        inputPreviewUrlRef.current = previewUrl;
         setSourceCanvas(canvas);
         setInputPreviewUrl(previewUrl);
         setOrigDimensions({ width: canvas.width, height: canvas.height });
 
         await convertCanvas(canvas, initialTarget, quality);
-      } catch (err: any) {
-        console.error("File processing error:", err);
+      } catch (err: unknown) {
+        logger.error("File processing error", { toolId: "tiff-converter", error: err });
         setErrorMsg(formatError(err));
       } finally {
         setIsProcessing(false);
       }
     },
-    [createUrl, convertCanvas, quality, setIsProcessing]
+    [createUrl, revokeUrl, convertCanvas, quality, setIsProcessing]
   );
 
   const handleFormatChange = (newFormat: TargetFormat) => {
@@ -211,6 +229,14 @@ export default function TiffConverterClient() {
   };
 
   const handleReset = () => {
+    if (inputPreviewUrlRef.current) {
+      revokeUrl(inputPreviewUrlRef.current);
+      inputPreviewUrlRef.current = null;
+    }
+    if (resultUrlRef.current) {
+      revokeUrl(resultUrlRef.current);
+      resultUrlRef.current = null;
+    }
     setFile(null);
     setInputPreviewUrl(null);
     setSourceCanvas(null);

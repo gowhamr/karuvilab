@@ -93,10 +93,6 @@ export function parseInputToUtcEpoch(rawInput: string, isIstInput = false): Pars
       return { success: false, epochMs: 0, precision: 'sec', error: 'Timestamp is out of supported date range' };
     }
 
-    if (isIstInput) {
-      // If user provided an IST epoch representation, convert to UTC epoch
-      return { success: true, epochMs: epochMs - IST_OFFSET_MS, precision: isMs ? 'ms' : 'sec' };
-    }
     return { success: true, epochMs, precision: isMs ? 'ms' : 'sec' };
   }
 
@@ -151,7 +147,8 @@ export function parseInputToUtcEpoch(rawInput: string, isIstInput = false): Pars
   // 3. General fallback parse
   const fallbackParsed = Date.parse(trimmed);
   if (!isNaN(fallbackParsed)) {
-    if (isIstInput) {
+    const hasExplicitTz = /(Z|[+-]\d{2}:?\d{2}|\b(?:GMT|UTC|IST)\b)$/i.test(trimmed);
+    if (isIstInput && !hasExplicitTz) {
       return { success: true, epochMs: fallbackParsed - IST_OFFSET_MS, precision: 'sec' };
     }
     return { success: true, epochMs: fallbackParsed, precision: 'sec' };

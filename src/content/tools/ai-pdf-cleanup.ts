@@ -2,29 +2,29 @@ import { ToolContent } from '../../registry/types';
 
 export const aiPdfCleanupContent: ToolContent = {
   detailedDescription: `
-<p>AI PDF Cleanup & Document Intelligence automatically cleans, deskews, denoises, and enhances scanned PDF documents in your browser. It restores faded text contrast, removes background shadows and punch holes, and generates searchable PDF documents with OCR text layer positioning.</p>
+<p>AI Document Intelligence &amp; PDF Cleanup enhances scanned document images directly in your browser using adaptive luminance thresholding to boost text contrast and whiten faded paper backgrounds.</p>
 
-<p>Scanned documents often suffer from rotation skew, gray background shadows, low contrast, and noise artifacts that make reading difficult and break text searchability. KaruviLab's Document Intelligence pipeline processes pages off the main thread in a Web Worker, performing computer vision transformations and local OCR text extraction.</p>
+<p>Scanned receipts, invoices, and photographed pages often suffer from uneven lighting and low-contrast gray backgrounds. This tool processes your image locally in the browser, computes an enhanced high-contrast version, and lets you inspect the result with an interactive before/after comparison slider before downloading a clean PNG.</p>
 
-<p>Because processing is 100% offline and client-side, confidential legal documents, medical records, and financial statements are cleaned safely with zero server transmission or data privacy risks.</p>
+<p>Because all pixel processing happens locally in your browser without server uploads, confidential records, receipts, and handwritten notes stay strictly on your device.</p>
 `,
   howTo: [
-    "<strong>Upload PDF:</strong> Select a scanned or degraded PDF file from your computer.",
-    "<strong>Select Enhancement Mode:</strong> Choose Auto-Deskew, Denoise Background, or High-Contrast Text.",
-    "<strong>Run Document Intelligence:</strong> Click 'Process & Clean PDF' to run page transformations.",
-    "<strong>Download Clean PDF:</strong> Preview the restored pages and download your searchable, high-contrast PDF."
+    "<strong>Upload Document Image:</strong> Select or drop a scanned PNG, JPEG, or WebP document image.",
+    "<strong>Adjust Enhancement Settings:</strong> Toggle Text Contrast Boost and choose your preferred execution backend.",
+    "<strong>Inspect Before &amp; After:</strong> Drag the split comparison slider across the preview to compare the original scan with the enhanced output.",
+    "<strong>Download Enhanced PNG:</strong> Click 'Download Enhanced Document' to save the cleaned image locally."
   ],
   faq: [
-    { question: "Does it make scanned PDFs searchable?", answer: "Yes! The tool extracts text positions via OCR and embeds a searchable text layer into the output PDF." },
-    { question: "Are confidential documents uploaded to any server?", answer: "No. The document processing pipeline runs 100% locally in your browser." },
-    { question: "What document issues does it fix?", answer: "Auto-deskew (rotation alignment), background shadow removal, contrast boost, and hole punch removal." },
-    { question: "Does it work with multi-page PDFs?", answer: "Yes. Multi-page PDFs are processed page-by-page off the main thread." },
-    { question: "What export formats are supported?", answer: "Cleaned PDF, Plain Text, and Markdown." }
+    { question: "Are confidential documents uploaded to any server?", answer: "No. All image enhancement and preview rendering happen 100% locally in your browser with zero server transmission." },
+    { question: "What file formats are supported?", answer: "You can upload scanned document images in PNG, JPEG, or WebP format and export the enhanced result as a high-quality PNG. For multi-page camera scanning and PDF export, use the Document & Book Scanner tool." },
+    { question: "How does Text Contrast Boost work?", answer: "It computes each pixel's average RGB luminance, pulls lighter paper background pixels toward pure white (255), and darkens ink pixels to sharpen readability." },
+    { question: "Can I compare the original and enhanced versions before downloading?", answer: "Yes. The interactive split-view comparison slider lets you scrub across the image to verify legibility before exporting." },
+    { question: "Does this tool work offline?", answer: "Yes. Once loaded, all enhancement controls and PNG export run locally without an internet connection." }
   ],
   examples: [
-    { label: "Scanned Receipt / Contract", input: "Crooked gray PDF scan", output: "Cleaned, Straight, High-Contrast PDF", description: "Deskewing crooked scans and removing gray background shadows." },
-    { label: "Book / Document Scan", input: "Faded text scan", output: "Searchable PDF with Text Layer", description: "Restoring faded text readability and enabling text search." },
-    { label: "Invoice Processing", input: "Low contrast PDF", output: "Sharp, Black & White PDF", description: "Binarizing background noise for crisp archival printing." }
+    { label: "Faded Receipt Scan", input: "Low-contrast gray receipt photo", output: "High-contrast white-background PNG", description: "Brightening washed-out paper backgrounds so thermal receipt text is easier to read." },
+    { label: "Photographed Contract Page", input: "Dimly lit document snapshot", output: "Crisp contrast-boosted PNG", description: "Separating dark ink strokes from uneven gray shading." },
+    { label: "Handwritten Study Notes", input: "Soft pencil or pen scan", output: "Sharpened black-and-white note image", description: "Improving readability for archival reference or printing." }
   ]
 };
 

@@ -35,28 +35,29 @@ export default function CompoundInterestClient() {
       freq: '1',
       monthly: '0',
       inflation: '0',
-      // Legacy params support
-      p: '100000',
-      r: '10',
-      t: '10',
-      n: '1',
+    },
+    aliases: {
+      p: 'principal',
+      r: 'rate',
+      t: 'years',
+      n: 'freq',
     },
     debounceMs: 350,
   });
 
-  const principal = parseFloat((state.principal as string) || (state.p as string) || '100000') || 100000;
-  const rate = parseFloat((state.rate as string) || (state.r as string) || '10') || 10;
-  const years = parseFloat((state.years as string) || (state.t as string) || '10') || 10;
-  const freq = (parseInt((state.freq as string) || (state.n as string) || '1', 10) || 1) as CompoundingFrequency;
+  const principal = parseFloat((state.principal as string) || '100000') || 100000;
+  const rate = parseFloat((state.rate as string) || '10') || 10;
+  const years = parseFloat((state.years as string) || '10') || 10;
+  const freq = (parseInt((state.freq as string) || '1', 10) || 1) as CompoundingFrequency;
   const monthly = parseFloat((state.monthly as string) || '0') || 0;
   const inflation = parseFloat((state.inflation as string) || '0') || 0;
 
   const [isQrOpen, setIsQrOpen] = useState(false);
 
-  const setPrincipal = useCallback((p: number) => setState({ principal: String(p), p: String(p) }), [setState]);
-  const setRate = useCallback((r: number) => setState({ rate: String(r), r: String(r) }), [setState]);
-  const setYears = useCallback((y: number) => setState({ years: String(y), t: String(y) }), [setState]);
-  const setFreq = useCallback((f: CompoundingFrequency) => setState({ freq: String(f), n: String(f) }), [setState]);
+  const setPrincipal = useCallback((p: number) => setState({ principal: String(p) }), [setState]);
+  const setRate = useCallback((r: number) => setState({ rate: String(r) }), [setState]);
+  const setYears = useCallback((y: number) => setState({ years: String(y) }), [setState]);
+  const setFreq = useCallback((f: CompoundingFrequency) => setState({ freq: String(f) }), [setState]);
   const setMonthly = useCallback((m: number) => setState({ monthly: String(m) }), [setState]);
   const setInflation = useCallback((inf: number) => setState({ inflation: String(inf) }), [setState]);
 
@@ -68,10 +69,6 @@ export default function CompoundInterestClient() {
       freq: '1',
       monthly: '0',
       inflation: '0',
-      p: '100000',
-      r: '10',
-      t: '10',
-      n: '1',
     });
   };
 
@@ -181,9 +178,9 @@ export default function CompoundInterestClient() {
             </div>
 
             <div className="space-y-2" data-input-field="compounding-frequency">
-              <label className="text-xs font-bold uppercase tracking-wider text-text-muted">
+              <span className="block text-xs font-bold uppercase tracking-wider text-text-muted">
                 Compounding Frequency
-              </label>
+              </span>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" role="group" aria-label="Compounding Frequency">
                 {FREQ_OPTIONS.map((opt) => (
                   <button
@@ -192,10 +189,10 @@ export default function CompoundInterestClient() {
                     onClick={() => setFreq(opt.value)}
                     aria-pressed={freq === opt.value}
                     className={cn(
-                      "py-2.5 px-3 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all cursor-pointer",
+                      "min-h-11 py-2.5 px-3 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                       freq === opt.value
                         ? "bg-blue text-white border-blue shadow-sm shadow-blue/20"
-                        : "bg-surface-2 border-border text-text-muted hover:text-text hover:border-blue/30"
+                        : "bg-elevated border-border text-text-muted hover:text-text hover:border-blue/30"
                     )}
                   >
                     {opt.label}
@@ -207,7 +204,7 @@ export default function CompoundInterestClient() {
         }
         output={
           ciResponse.success ? (
-            <div className="space-y-6 sm:space-y-8 min-w-0 w-full">
+            <div className="space-y-6 sm:space-y-8 min-w-0 w-full" aria-live="polite">
               {/* Machine-readable outputs for automation / agents */}
               <div className="sr-only" aria-hidden="true">
                 <output data-result-field="future-value">{ciResponse.data.futureValue}</output>
@@ -226,10 +223,10 @@ export default function CompoundInterestClient() {
                   <button
                     type="button"
                     onClick={resetAll}
-                    className="flex items-center justify-center gap-1.5 bg-surface-2 border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap"
+                    className="min-h-11 flex items-center justify-center gap-1.5 bg-elevated border border-border rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     title="Reset to defaults"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                    <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" aria-hidden="true" />
                     <span>Reset</span>
                   </button>
                   <ShareButton
@@ -247,8 +244,8 @@ export default function CompoundInterestClient() {
                   value={ciResponse.data.formattedFutureValue}
                   accent
                   className="bg-primary/5 border-primary/20 shadow-sm w-full min-w-0"
-                  valueClassName="text-2xl sm:text-4xl text-blue leading-tight font-bold font-mono"
-                  sub={`From ${ciResponse.data.formattedTotalInvested} total invested over ${years} years`}
+                  valueClassName="text-2xl sm:text-4xl text-blue leading-tight font-bold font-mono tabular-nums"
+                  sub={`From ${ciResponse.data.formattedTotalInvested} total invested over ${years} ${years === 1 ? 'year' : 'years'}`}
                   dataResultField="future-value"
                 />
               </div>
@@ -259,8 +256,8 @@ export default function CompoundInterestClient() {
                   label="Total Interest Earned"
                   value={ciResponse.data.formattedTotalInterest}
                   sub={`+${formatNumber((ciResponse.data.totalInterest / (ciResponse.data.totalInvested || 1)) * 100)}% on total invested`}
-                  className="bg-emerald-500/5 border-emerald-500/20"
-                  valueClassName="text-emerald-500 font-bold"
+                  className="bg-success/5 border-success/20"
+                  valueClassName="text-success font-bold tabular-nums"
                   dataResultField="total-interest"
                 />
                 <MetricCard
@@ -286,19 +283,19 @@ export default function CompoundInterestClient() {
                     label="Inflation-Adjusted Real Value"
                     value={formatCurrency(ciResponse.data.realFutureValue)}
                     sub={`Purchasing power at ${inflation}% inflation`}
-                    className="sm:col-span-2 bg-amber-500/5 border-amber-500/20"
+                    className="sm:col-span-2 bg-warning/5 border-warning/20"
                     dataResultField="real-future-value"
                   />
                 )}
               </div>
 
               {/* Summary Copy Banner */}
-              <div className="bg-surface-2/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              <div className="bg-elevated/40 border border-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
                 <div className="space-y-0.5 min-w-0">
-                  <p className="text-xs font-semibold text-text">
+                  <p className="text-xs font-semibold text-text tabular-nums">
                     Future Value: {ciResponse.data.formattedFutureValue}
                   </p>
-                  <p className="text-[11px] text-text-muted font-mono truncate">
+                  <p className="text-xs text-text-muted font-mono truncate">
                     {ciResponse.data.formula}
                   </p>
                 </div>
@@ -313,7 +310,7 @@ export default function CompoundInterestClient() {
                 <div className="bg-surface border border-border rounded-2xl overflow-hidden shadow-sm">
                   <div className="overflow-x-auto w-full max-w-full min-w-0 max-h-72">
                     <table className="w-full text-left border-collapse">
-                      <thead className="sticky top-0 bg-surface-2 border-b border-border text-[11px] font-bold uppercase tracking-wider text-text-muted">
+                      <thead className="sticky top-0 bg-elevated border-b border-border text-xs font-bold uppercase tracking-wider text-text-muted">
                         <tr>
                           <th className="px-4 py-3">Year</th>
                           <th className="px-4 py-3">Opening</th>
@@ -324,12 +321,12 @@ export default function CompoundInterestClient() {
                       </thead>
                       <tbody className="text-xs divide-y divide-border/60">
                         {ciResponse.data.projections.map((p) => (
-                          <tr key={p.year} className="hover:bg-surface-2/30 transition-colors">
-                            <td className="px-4 py-2.5 font-bold text-text">Yr {p.year}</td>
-                            <td className="px-4 py-2.5 font-mono text-text-muted">{formatCurrency(p.startingBalance)}</td>
-                            <td className="px-4 py-2.5 font-mono text-text-muted">{formatCurrency(p.contributions)}</td>
-                            <td className="px-4 py-2.5 font-mono text-emerald-500 font-medium">+{formatCurrency(p.interestEarned)}</td>
-                            <td className="px-4 py-2.5 font-mono font-bold text-text">{formatCurrency(p.endingBalance)}</td>
+                          <tr key={p.year} className="hover:bg-elevated/30 transition-colors">
+                            <td className="px-4 py-2.5 font-bold text-text tabular-nums">Yr {p.year}</td>
+                            <td className="px-4 py-2.5 font-mono text-text-muted tabular-nums">{formatCurrency(p.startingBalance)}</td>
+                            <td className="px-4 py-2.5 font-mono text-text-muted tabular-nums">{formatCurrency(p.contributions)}</td>
+                            <td className="px-4 py-2.5 font-mono text-success font-medium tabular-nums">+{formatCurrency(p.interestEarned)}</td>
+                            <td className="px-4 py-2.5 font-mono font-bold text-text tabular-nums">{formatCurrency(p.endingBalance)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -344,12 +341,12 @@ export default function CompoundInterestClient() {
               aria-live="assertive"
               data-error-code={ciResponse.error.code}
               data-error-message={ciResponse.error.message}
-              className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full animate-in fade-in duration-200"
+              className="p-5 sm:p-6 rounded-2xl bg-error/5 border border-error/20 space-y-4 text-text min-w-0 w-full"
             >
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                <AlertCircle className="w-5 h-5 text-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1 min-w-0 flex-1">
-                  <h3 className="font-bold text-sm sm:text-base text-red-600 dark:text-red-400">
+                  <h3 className="font-bold text-sm sm:text-base text-error">
                     Calculation Error
                   </h3>
                   <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
@@ -362,7 +359,7 @@ export default function CompoundInterestClient() {
                 <button
                   type="button"
                   onClick={resetAll}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-2 border border-border text-text hover:text-blue transition-colors cursor-pointer"
+                  className="min-h-11 px-3.5 py-2 rounded-xl text-xs font-semibold bg-elevated border border-border text-text hover:text-blue transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 >
                   Reset Defaults
                 </button>

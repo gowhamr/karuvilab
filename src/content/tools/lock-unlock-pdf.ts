@@ -62,12 +62,9 @@ Historically, PDFs used weak encryption. Modern editors must force the highest s
 
 ---
 
-## 5. Browser Internals: Unlocking a PDF
+## 5. Browser Engine Status (\`pdf-lib\`)
 
-How does KaruviLab unlock a PDF locally in your browser?
-
-1. **User Password Locked:** The \`pdf-lib\` engine prompts you for the password. It runs the password through the PDF's Key Derivation Function (KDF) to generate the AES key, then decrypts the underlying binary streams in your RAM.
-2. **Owner Password Locked:** If you just want to remove printing restrictions, the engine doesn't even need the Owner Password! Because the document is already decrypted to be viewed, the engine simply parses the PDF tree, deletes the \`/Encrypt\` dictionary object, and saves a brand new PDF. The restrictions are instantly gone.
+> **Current Engine Limitation:** This workspace currently uses \`pdf-lib\` v1.17.1, which does **not** natively implement PDF password encryption on save or password decryption on load. While the UI lets you inspect the workflow, true AES-256 locking and password-protected unlocking require a dedicated encryption library or WASM module (such as \`qpdf\`). Do not rely on \`pdf-lib\` output to protect confidential documents.
 
 ---
 
@@ -99,25 +96,23 @@ How does KaruviLab unlock a PDF locally in your browser?
 
 `,
   howTo: [
-    "**To Lock a PDF:**",
-    "1. Select a PDF from your device.",
-    "2. Enter a strong User Password to encrypt the document.",
-    "3. (Optional) Enter an Owner Password to restrict printing and editing.",
-    "4. Click 'Lock PDF' to generate the AES-encrypted file.",
-    "",
-    "**To Unlock a PDF:**",
-    "1. Select a locked PDF.",
-    "2. If it is encrypted with a User Password, you must provide it to decrypt the file.",
-    "3. Click 'Unlock PDF'. The tool will instantly strip all restrictions and save an unprotected copy."
+    "**Important:** Client-side PDF encryption and password decryption are not yet supported by the installed pdf-lib 1.17.1 engine.",
+    "1. Use the Lock / Unlock mode toggle to review the dual-password model (User vs. Owner passwords).",
+    "2. Select a local PDF file to inspect or attempt processing.",
+    "3. For true AES-256 PDF encryption today, use a dedicated local CLI or desktop tool such as qpdf."
   ],
   faq: [
     {
-      question: "Can this tool crack a forgotten password?",
+      question: "Can this tool currently encrypt or decrypt password-protected PDFs?",
+      answer: "No. The current pdf-lib 1.17.1 browser engine does not support writing PDF encryption dictionaries or decrypting user-password-protected PDFs. The UI explicitly blocks unencrypted downloads from being labeled as locked."
+    },
+    {
+      question: "Can any tool crack a forgotten User Password?",
       answer: "No. If a PDF is protected with a modern User Password (AES), it is mathematically impossible to open it without the correct password. We do not provide brute-forcing services."
     },
     {
-      question: "Are my passwords safe?",
-      answer: "Yes. KaruviLab handles the encryption and decryption strictly in your local browser's memory. Your passwords are never transmitted."
+      question: "Are my files or passwords uploaded anywhere?",
+      answer: "No. Everything runs locally in your browser's memory and nothing is transmitted to external servers."
     }
   ],
   useCases: [],

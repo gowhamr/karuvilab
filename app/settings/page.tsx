@@ -4,6 +4,9 @@ import SettingsClient from "./SettingsClient";
 export const metadata: Metadata = {
   title: "Settings – KV",
   description: "Enterprise-grade customization and preferences for KaruviLab.",
+  alternates: {
+    canonical: "https://karuvilab.com/settings/",
+  },
 };
 
 export default function SettingsPage() {

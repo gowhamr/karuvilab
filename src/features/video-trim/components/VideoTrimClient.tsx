@@ -1,26 +1,47 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { MediaStatusBadge } from "@/components/system/MediaStatusBadge";
 import { MediaErrorBanner } from "@/components/system/MediaErrorBanner";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { useObjectUrlManager } from "@/src/lib/hooks";
-import { Scissors, Play, Download, Timer, Box, Maximize } from "lucide-react";
+import { logger } from "@/src/lib/logger";
+import { Scissors, Play, Pause, Download, Timer, Box, Maximize } from "lucide-react";
 import * as Slider from "@radix-ui/react-slider";
 import { formatDuration } from "@/src/utils";
 import { m, AnimatePresence } from "framer-motion";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 
+function pickRecorderMimeType(): { mimeType: string; ext: string } | null {
+  if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
+    return null;
+  }
+  const candidates = [
+    { mimeType: "video/webm;codecs=vp9,opus", ext: "webm" },
+    { mimeType: "video/webm;codecs=vp8,opus", ext: "webm" },
+    { mimeType: "video/webm", ext: "webm" },
+    { mimeType: "video/mp4", ext: "mp4" },
+  ];
+  for (const c of candidates) {
+    if (MediaRecorder.isTypeSupported(c.mimeType)) return c;
+  }
+  return null;
+}
 
 export default function VideoTrimClient() {
   const { createUrl, revokeUrl } = useObjectUrlManager();
   const abortControllerRef = useRef<AbortController | null>(null);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const videoUrlRef = useRef<string | null>(null);
+  const resultUrlRef = useRef<string | null>(null);
+
   const [file, setFile] = useState<File | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [duration, setDuration] = useState(0);
   const [range, setRange] = useState<number[]>([0, 0]);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [status, setStatus] = useState<"idle" | "processing" | "complete" | "error">("idle");
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<{ url: string; size: number; name: string } | null>(null);
@@ -30,12 +51,45 @@ export default function VideoTrimClient() {
 
   useEffect(() => {
     return () => {
-      if (videoUrl) revokeUrl(videoUrl);
-      if (result?.url) revokeUrl(result.url);
       if (intervalRef.current) clearInterval(intervalRef.current);
-      if (abortControllerRef.current) abortControllerRef.current.abort();
+      if (recorderRef.current && recorderRef.current.state !== "inactive") {
+        recorderRef.current.stop();
+      }
+      abortControllerRef.current?.abort();
+      if (videoUrlRef.current) revokeUrl(videoUrlRef.current);
+      if (resultUrlRef.current) revokeUrl(resultUrlRef.current);
     };
-  }, [videoUrl, result, revokeUrl]);
+  }, [revokeUrl]);
+
+  const resetTool = () => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+    if (recorderRef.current && recorderRef.current.state !== "inactive") {
+      recorderRef.current.stop();
+    }
+    recorderRef.current = null;
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    if (videoUrlRef.current) {
+      revokeUrl(videoUrlRef.current);
+      videoUrlRef.current = null;
+    }
+    if (resultUrlRef.current) {
+      revokeUrl(resultUrlRef.current);
+      resultUrlRef.current = null;
+    }
+    setFile(null);
+    setVideoUrl(null);
+    setDuration(0);
+    setRange([0, 0]);
+    setIsPlaying(false);
+    setResult(null);
+    setError(null);
+    setStatus("idle");
+    setProgress(0);
+  };
 
   const handleFileSelect = (f: File) => {
     if (!f.type.startsWith("video/")) {
@@ -46,106 +100,145 @@ export default function VideoTrimClient() {
       });
       return;
     }
-    
-    if (videoUrl) revokeUrl(videoUrl);
-    if (result?.url) revokeUrl(result.url);
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-      abortControllerRef.current = null;
-    }
-
-    setFile(f);
+    resetTool();
     const url = createUrl(f);
+    videoUrlRef.current = url;
+    setFile(f);
     setVideoUrl(url);
-    setStatus("idle");
-    setResult(null);
-    setError(null);
   };
 
   const onMetadataLoaded = (e: React.SyntheticEvent<HTMLVideoElement>) => {
-    const d = e.currentTarget.duration || 0;
+    const d = Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0;
     setDuration(d);
     setRange([0, d]);
   };
 
   const handleTrim = async () => {
-    if (!file || !videoRef.current) return;
-    
-    if (abortControllerRef.current) abortControllerRef.current.abort();
-    abortControllerRef.current = new AbortController();
-    const signal = abortControllerRef.current.signal;
+    const videoEl = videoRef.current;
+    if (!file || !videoEl) return;
 
+    const selectedSeconds = (range[1] || 0) - (range[0] || 0);
+    if (selectedSeconds < 0.2) {
+      setError({
+        code: "INVALID_RANGE",
+        title: "Selection Too Short",
+        description: "Please select at least 0.2 seconds between start and end markers."
+      });
+      setStatus("error");
+      return;
+    }
+
+    const recorderSpec = pickRecorderMimeType();
+    const captureFn = (videoEl as unknown as { captureStream?: () => MediaStream; mozCaptureStream?: () => MediaStream }).captureStream
+      || (videoEl as unknown as { mozCaptureStream?: () => MediaStream }).mozCaptureStream;
+    if (!recorderSpec || !captureFn) {
+      setError({
+        code: "UNSUPPORTED_BROWSER",
+        title: "Trimming Not Supported in Browser",
+        description: "Your browser lacks MediaRecorder or captureStream() support for local stream recording."
+      });
+      setStatus("error");
+      return;
+    }
+
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const signal = controller.signal;
+
+    if (resultUrlRef.current) {
+      revokeUrl(resultUrlRef.current);
+      resultUrlRef.current = null;
+    }
+    setResult(null);
+    setError(null);
     setStatus("processing");
     setProgress(10);
 
     try {
-      const stream = (videoRef.current as any).captureStream();
-      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' });
+      const stream = captureFn.call(videoEl);
+      const recorder = new MediaRecorder(stream, { mimeType: recorderSpec.mimeType });
+      recorderRef.current = recorder;
       const chunks: Blob[] = [];
       
-      recorder.ondataavailable = (e) => chunks.push(e.data);
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunks.push(e.data);
+      };
       recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: 'video/webm' });
+        if (signal.aborted) return;
+        const blob = new Blob(chunks, { type: recorderSpec.mimeType });
         const url = createUrl(blob);
+        resultUrlRef.current = url;
         setResult({
           url,
           size: blob.size,
-          name: (file?.name || "video").replace(/\.[^.]+$/, "") + "_trimmed.webm"
+          name: `${(file.name || "video").replace(/\.[^.]+$/, "")}_trimmed.${recorderSpec.ext}`
         });
         setStatus("complete");
         setProgress(100);
+        recorderRef.current = null;
       };
 
-      // Seek to start
-      videoRef.current.currentTime = range[0] || 0;
-      
-      // Wait for seek
-      await new Promise(resolve => {
+      videoEl.currentTime = range[0] || 0;
+      await new Promise<void>((resolve) => {
         const onSeeked = () => {
-          videoRef.current?.removeEventListener('seeked', onSeeked);
-          resolve(true);
+          videoEl.removeEventListener("seeked", onSeeked);
+          resolve();
         };
-        videoRef.current?.addEventListener('seeked', onSeeked);
+        videoEl.addEventListener("seeked", onSeeked);
       });
+      if (signal.aborted) return;
 
-      recorder.start();
-      videoRef.current.play();
+      recorder.start(250);
+      await videoEl.play();
 
-      const durationToRecord = ((range[1] || 0) - (range[0] || 0)) * 1000;
-      
-      // Progress simulation
+      const durationToRecord = selectedSeconds * 1000;
       const startTime = Date.now();
       if (intervalRef.current) clearInterval(intervalRef.current);
       intervalRef.current = setInterval(() => {
         if (signal.aborted) {
           if (intervalRef.current) clearInterval(intervalRef.current);
-          recorder.stop();
+          intervalRef.current = null;
+          if (recorder.state !== "inactive") recorder.stop();
+          videoEl.pause();
           return;
         }
 
         const elapsed = Date.now() - startTime;
-        const p = Math.min(10 + (elapsed / durationToRecord) * 80, 90);
+        const p = Math.min(10 + (elapsed / durationToRecord) * 85, 95);
         setProgress(p);
         
         if (elapsed >= durationToRecord) {
           if (intervalRef.current) clearInterval(intervalRef.current);
-          recorder.stop();
-          videoRef.current?.pause();
+          intervalRef.current = null;
+          if (recorder.state !== "inactive") recorder.stop();
+          videoEl.pause();
         }
       }, 100);
-
-    } catch (err: any) {
-      if (err.message === "Aborted") return;
-      import('@/src/lib/logger').then(({ logger }) => {
-        logger.error("Trim Failed", { error: err, toolId: "video-trim" });
-      });
+    } catch (err: unknown) {
+      if (signal.aborted) return;
+      logger.error("Video trim failed", { error: err, toolId: "video-trim" });
       setError({
         code: "PROCESSING_FAILED",
         title: "Trim Failed",
-        description: "Your browser does not support real-time video re-recording. Try a different browser or file."
+        description: "Browser stream capture failed for this video. Try a different file or browser."
       });
       setStatus("error");
+    }
+  };
+
+  const togglePreview = () => {
+    const videoEl = videoRef.current;
+    if (!videoEl) return;
+    if (videoEl.paused) {
+      const start = range[0] || 0;
+      const end = range[1] || duration;
+      if (videoEl.currentTime < start || videoEl.currentTime >= end) {
+        videoEl.currentTime = start;
+      }
+      void videoEl.play();
+    } else {
+      videoEl.pause();
     }
   };
 
@@ -157,7 +250,7 @@ export default function VideoTrimClient() {
     a.click();
   };
 
-  const selectedDuration = (range[1] || 0) - (range[0] || 0);
+  const selectedDuration = Math.max(0, (range[1] || 0) - (range[0] || 0));
 
   return !file ? (
     <ToolWorkspace
@@ -167,7 +260,7 @@ export default function VideoTrimClient() {
           type="video"
           accept="video/*"
           onFileSelect={handleFileSelect}
-          description="Trim MP4, WebM, or MOV files locally"
+          description="Trim video segments locally via real-time browser stream recording (outputs WebM)"
         />
       }
     />
@@ -180,26 +273,24 @@ export default function VideoTrimClient() {
             <div className="flex justify-between items-center">
               <h3 className="font-bold text-text-2">Video Editor</h3>
               <button
-                onClick={() => {
-                  setFile(null);
-                  setVideoUrl(null);
-                  setResult(null);
-                  setError(null);
-                }}
-                className="text-sm font-bold text-blue hover:text-blue/80 transition-colors"
+                type="button"
+                onClick={resetTool}
+                className="min-h-11 px-3 text-sm font-bold text-primary hover:text-primary/80 transition-colors"
               >
                 Change File
               </button>
             </div>
             
-            <div className="aspect-video relative bg-black rounded-2xl overflow-hidden shadow-inner">
+            <div className="aspect-video relative bg-bg border border-border rounded-2xl overflow-hidden shadow-inner">
               <video
                 ref={videoRef}
                 src={videoUrl || undefined}
                 className="w-full h-full object-contain"
                 onLoadedMetadata={onMetadataLoaded}
+                onPlay={() => setIsPlaying(true)}
+                onPause={() => setIsPlaying(false)}
                 onTimeUpdate={(e) => {
-                  if (e.currentTarget.currentTime >= (range[1] || duration)) {
+                  if (status !== "processing" && e.currentTarget.currentTime >= (range[1] || duration)) {
                     e.currentTarget.pause();
                     e.currentTarget.currentTime = range[0] || 0;
                   }
@@ -213,9 +304,9 @@ export default function VideoTrimClient() {
 
             <div className="space-y-6">
               <div className="space-y-4">
-                <div className="flex justify-between items-center text-tiny font-bold uppercase tracking-widest-sm text-text-4">
+                <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider text-text-4">
                   <span>{formatDuration(range[0] || 0)}</span>
-                  <span className="text-blue bg-blue/5 px-2 py-0.5 rounded-full">
+                  <span className="text-primary bg-primary/10 px-2.5 py-0.5 rounded-full">
                     Selected: {formatDuration(selectedDuration)}
                   </span>
                   <span>{formatDuration(range[1] || duration)}</span>
@@ -230,38 +321,55 @@ export default function VideoTrimClient() {
                   onValueChange={setRange}
                 >
                   <Slider.Track className="bg-bg relative grow rounded-full h-1.5 border border-border">
-                    <Slider.Range className="absolute bg-blue rounded-full h-full neon-glow" />
+                    <Slider.Range className="absolute bg-primary rounded-full h-full" />
                   </Slider.Track>
                   <Slider.Thumb 
-                    className="block w-5 h-5 bg-white border-2 border-blue shadow-lg rounded-full hover:scale-110 focus:outline-none focus:ring-4 focus:ring-blue/20 transition-transform" 
+                    className="block w-5 h-5 bg-surface border-2 border-primary shadow-lg rounded-full hover:scale-110 focus:outline-none focus:ring-4 focus:ring-primary/20 transition-transform" 
                     aria-label="Start time"
                   />
                   <Slider.Thumb 
-                    className="block w-5 h-5 bg-white border-2 border-blue shadow-lg rounded-full hover:scale-110 focus:outline-none focus:ring-4 focus:ring-blue/20 transition-transform" 
+                    className="block w-5 h-5 bg-surface border-2 border-primary shadow-lg rounded-full hover:scale-110 focus:outline-none focus:ring-4 focus:ring-primary/20 transition-transform" 
                     aria-label="End time"
                   />
                 </Slider.Root>
+                <p className="text-xs text-text-4">
+                  Trimming re-records the selected range in real time using browser MediaRecorder.
+                </p>
               </div>
 
-              <div className="flex flex-wrap gap-4">
+              <div className="flex flex-wrap gap-3">
                 <button
-                  onClick={() => {
-                    if (videoRef.current?.paused) videoRef.current.play();
-                    else videoRef.current?.pause();
-                  }}
-                  className="flex items-center gap-2 px-6 py-3 bg-surface border border-border rounded-2xl text-tiny font-bold uppercase tracking-widest-sm hover:border-blue transition-all"
+                  type="button"
+                  onClick={togglePreview}
+                  disabled={status === "processing"}
+                  className="min-h-12 flex items-center gap-2 px-6 py-3 bg-surface border border-border rounded-2xl text-xs font-bold uppercase tracking-wider hover:border-primary transition-all disabled:opacity-50"
                 >
-                   <Play size={14} className="fill-current" /> Play Selection
+                  {isPlaying ? <Pause size={14} /> : <Play size={14} className="fill-current" />}
+                  {isPlaying ? "Pause" : "Play Selection"}
                 </button>
 
                 <button
-                  onClick={handleTrim}
+                  type="button"
+                  onClick={() => void handleTrim()}
                   disabled={status === "processing"}
-                  className="flex-1 flex items-center justify-center gap-3 py-3 bg-blue text-white rounded-2xl font-black uppercase tracking-widest shadow-xl shadow-blue/20 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
+                  className="flex-1 min-h-12 flex items-center justify-center gap-3 py-3 bg-primary text-white rounded-2xl font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
                 >
                   <Scissors size={18} />
-                  {status === "processing" ? `Trimming ${Math.round(progress)}%` : "Trim Video"}
+                  {status === "processing" ? `Recording ${Math.round(progress)}%` : "Record Trim"}
                 </button>
+
+                {status === "processing" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      abortControllerRef.current?.abort();
+                      setStatus("idle");
+                    }}
+                    className="min-h-12 px-5 py-3 bg-error/10 text-error border border-error/20 rounded-2xl text-xs font-bold uppercase"
+                  >
+                    Cancel
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -277,8 +385,8 @@ export default function VideoTrimClient() {
                 icon={Box}
               />
               <MetricCard 
-                label="Format" 
-                value={file?.type.split("/")[1]?.toUpperCase() || "MP4"} 
+                label="Source Format" 
+                value={file.type.split("/")[1]?.toUpperCase() || "MP4"} 
                 icon={Maximize}
               />
               <MetricCard 
@@ -306,11 +414,7 @@ export default function VideoTrimClient() {
                       title={error.title}
                       description={error.description}
                       errorCode={error.code}
-                      changeFileAction={() => {
-                        setFile(null);
-                        setVideoUrl(null);
-                        setError(null);
-                      }}
+                      changeFileAction={resetTool}
                     />
                   </m.div>
                 ) : result ? (
@@ -331,8 +435,9 @@ export default function VideoTrimClient() {
                       </p>
                     </div>
                     <button
+                      type="button"
                       onClick={handleDownload}
-                      className="w-full px-8 py-3 bg-success text-white rounded-2xl font-black uppercase tracking-widest shadow-lg shadow-success/20 hover:opacity-90 active:scale-95 transition-all mt-2"
+                      className="w-full min-h-12 px-8 py-3 bg-success text-white rounded-2xl font-black uppercase tracking-widest shadow-lg shadow-success/20 hover:opacity-90 active:scale-95 transition-all mt-2"
                     >
                       Download Video
                     </button>
@@ -343,9 +448,9 @@ export default function VideoTrimClient() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="flex-1 flex items-center justify-center text-text-4 text-sm font-medium border-2 border-dashed border-border rounded-3xl min-h-[200px]"
+                    className="flex-1 flex items-center justify-center text-text-4 text-sm font-medium border-2 border-dashed border-border rounded-3xl min-h-48"
                   >
-                    {status === "processing" ? "Processing video..." : "Trimmed video will appear here"}
+                    {status === "processing" ? "Recording selected video clip…" : "Trimmed video will appear here"}
                   </m.div>
                 )}
               </AnimatePresence>

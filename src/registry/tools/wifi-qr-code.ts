@@ -3,9 +3,10 @@ import { ToolEntry } from '../types';
 export const wifiQrCode: ToolEntry = {
   "id": "wifi-qr-code",
   "name": "WiFi QR Code Generator",
-  "desc": "Generate QR code to connect to WiFi",
+  "desc": "Generate scannable WiFi QR codes locally in your browser for WPA, WEP, or open networks, including hidden SSIDs, with instant PNG download.",
   "href": "/productivity/wifi-qr-code/",
   "category": "productivity",
+  "subCategory": "Utilities",
   "keywords": [
     "wifi",
     "qr code",
@@ -17,6 +18,9 @@ export const wifiQrCode: ToolEntry = {
   "difficulty": "beginner",
   "searchIntent": "transactional",
   "priority": 0.8,
-  "status": "new",
+  "status": "stable",
+  "input": "text",
+  "output": "image",
+  "related": ["qr-code", "password-generator", "barcode-scanner", "url-encoder"],
   "schemaType": "WebApplication"
 };
