@@ -51,6 +51,7 @@
   --color-text-2: var(--text-2);
   --color-text-3: var(--text-3);
   --color-text-4: var(--text-4);
+  --color-light-text: #FFFFFF;
 
   /* Brand Spec Mappings */
   --color-primary: var(--primary);

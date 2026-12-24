@@ -23,6 +23,10 @@ interface Path {
   isEraser: boolean;
 }
 
+const CANVAS_WIDTH = 1600;
+const CANVAS_HEIGHT = 1200;
+const CANVAS_BG = '#0F172A';
+
 export function DrawingModal({ open, onOpenChange, onSave }: DrawingModalProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { toast } = useToast();
@@ -33,11 +37,13 @@ export function DrawingModal({ open, onOpenChange, onSave }: DrawingModalProps) 
   const [width, setWidth] = useState(3);
   const [isEraser, setIsEraser] = useState(false);
 
+  // Reset strokes only when modal closes
   useEffect(() => {
     if (!open) {
       Promise.resolve().then(() => {
         setPaths([]);
         setCurrentPath(null);
+        setIsDrawing(false);
       });
     }
   }, [open]);
@@ -45,27 +51,38 @@ export function DrawingModal({ open, onOpenChange, onSave }: DrawingModalProps) 
   const redraw = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    if (canvas.width !== CANVAS_WIDTH) canvas.width = CANVAS_WIDTH;
+    if (canvas.height !== CANVAS_HEIGHT) canvas.height = CANVAS_HEIGHT;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    
-    // Fill background
-    ctx.fillStyle = '#0F172A'; // kv-surface
+    ctx.fillStyle = CANVAS_BG;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     const allPaths = currentPath ? [...paths, currentPath] : paths;
 
     for (const path of allPaths) {
-      if (path.points.length < 2) continue;
-      
-      ctx.beginPath();
-      ctx.moveTo(path.points[0]!.x, path.points[0]!.y);
-      for (let i = 1; i < path.points.length; i++) {
-        ctx.lineTo(path.points[i]!.x, path.points[i]!.y);
+      const first = path.points[0];
+      if (!first) continue;
+
+      const strokeColor = path.isEraser ? CANVAS_BG : path.color;
+
+      if (path.points.length === 1) {
+        ctx.fillStyle = strokeColor;
+        ctx.beginPath();
+        ctx.arc(first.x, first.y, Math.max(1, path.width / 2), 0, Math.PI * 2);
+        ctx.fill();
+        continue;
       }
-      
-      ctx.strokeStyle = path.isEraser ? '#0F172A' : path.color;
+
+      ctx.beginPath();
+      ctx.moveTo(first.x, first.y);
+      for (let i = 1; i < path.points.length; i++) {
+        const pt = path.points[i];
+        if (pt) ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.strokeStyle = strokeColor;
       ctx.lineWidth = path.width;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -74,76 +91,77 @@ export function DrawingModal({ open, onOpenChange, onSave }: DrawingModalProps) 
   }, [paths, currentPath]);
 
   useEffect(() => {
-    redraw();
-    const canvas = canvasRef.current;
-    return () => {
-      if (canvas) {
-        canvas.width = 0;
-        canvas.height = 0;
-      }
-    };
-  }, [paths, currentPath, open, redraw]);
+    if (!open) return;
+    const raf = requestAnimationFrame(redraw);
+    return () => cancelAnimationFrame(raf);
+  }, [open, redraw]);
 
-  const getCoordinates = (e: React.MouseEvent | React.TouchEvent | MouseEvent | TouchEvent): Point | null => {
+  const getCoordinates = (e: React.PointerEvent<HTMLCanvasElement>): Point | null => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
-    
-    if ('touches' in e && e.touches.length > 0) {
-      return {
-        x: (e.touches[0]!.clientX - rect.left) * (canvas.width / rect.width),
-        y: (e.touches[0]!.clientY - rect.top) * (canvas.height / rect.height)
-      };
-    } else if ('clientX' in e) {
-      return {
-        x: ((e as React.MouseEvent).clientX - rect.left) * (canvas.width / rect.width),
-        y: ((e as React.MouseEvent).clientY - rect.top) * (canvas.height / rect.height)
-      };
-    }
-    return null;
+    if (rect.width === 0 || rect.height === 0) return null;
+
+    // Account for CSS object-contain letterboxing so pointer lines up with stroke
+    const scale = Math.min(rect.width / canvas.width, rect.height / canvas.height);
+    const drawnWidth = canvas.width * scale;
+    const drawnHeight = canvas.height * scale;
+    const offsetX = (rect.width - drawnWidth) / 2;
+    const offsetY = (rect.height - drawnHeight) / 2;
+
+    const x = (e.clientX - rect.left - offsetX) / scale;
+    const y = (e.clientY - rect.top - offsetY) / scale;
+
+    return {
+      x: Math.max(0, Math.min(canvas.width, x)),
+      y: Math.max(0, Math.min(canvas.height, y)),
+    };
   };
 
-  const startDrawing = (e: React.MouseEvent | React.TouchEvent) => {
-    e.preventDefault();
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
     const pos = getCoordinates(e);
     if (!pos) return;
-    
+    e.currentTarget.setPointerCapture(e.pointerId);
     setIsDrawing(true);
     setCurrentPath({
       points: [pos],
       color,
       width: isEraser ? width * 3 : width,
-      isEraser
+      isEraser,
     });
   };
 
-  const draw = (e: React.MouseEvent | React.TouchEvent) => {
-    e.preventDefault();
-    if (!isDrawing || !currentPath) return;
-    
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!isDrawing) return;
     const pos = getCoordinates(e);
     if (!pos) return;
-
-    setCurrentPath({
-      ...currentPath,
-      points: [...currentPath.points, pos]
-    });
+    setCurrentPath((prev) =>
+      prev ? { ...prev, points: [...prev.points, pos] } : null
+    );
   };
 
-  const stopDrawing = () => {
-    if (!isDrawing || !currentPath) return;
+  const handlePointerEnd = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    if (!isDrawing) return;
     setIsDrawing(false);
-    setPaths([...paths, currentPath]);
-    setCurrentPath(null);
+    setCurrentPath((prev) => {
+      if (prev && prev.points.length > 0) {
+        setPaths((existing) => [...existing, prev]);
+      }
+      return null;
+    });
   };
 
   const handleSave = () => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || paths.length === 0) return;
     const dataUrl = canvas.toDataURL('image/png');
     onSave(dataUrl);
     onOpenChange(false);
-    toast("Sketch saved to note", "success");
+    toast('Sketch saved to note', 'success');
   };
 
   const colors = [
@@ -163,7 +181,7 @@ export function DrawingModal({ open, onOpenChange, onSave }: DrawingModalProps) 
         {open && (
           <Dialog.Portal forceMount>
             <Dialog.Overlay asChild>
-              <m.div 
+              <m.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -171,33 +189,36 @@ export function DrawingModal({ open, onOpenChange, onSave }: DrawingModalProps) 
               />
             </Dialog.Overlay>
             <Dialog.Content asChild>
-              <m.div 
+              <m.div
                 initial={{ opacity: 0, scale: 0.95, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                className="fixed inset-4 md:inset-10 z-modal bg-surface border border-border shadow-2xl rounded-2xl md:rounded-3xl flex flex-col overflow-hidden outline-none"
+                className="fixed inset-2 sm:inset-4 md:inset-10 z-modal bg-surface border border-border shadow-2xl rounded-2xl md:rounded-3xl flex flex-col overflow-hidden outline-none"
               >
-                <div className="flex items-center justify-between p-4 border-b border-border bg-bg/30">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between gap-2 p-3 sm:p-4 border-b border-border bg-bg/30">
+                  <div>
                     <Dialog.Title className="text-lg font-bold text-text">Sketch</Dialog.Title>
+                    <Dialog.Description className="sr-only">
+                      Draw a sketch using mouse, touch, or stylus and insert it into your note as an image.
+                    </Dialog.Description>
                   </div>
-                  
-                  <div className="flex items-center gap-2">
-                    <button 
+
+                  <div className="flex items-center gap-1 sm:gap-2">
+                    <button
                       type="button"
-                      onClick={() => setPaths(paths.slice(0, -1))}
+                      onClick={() => setPaths((prev) => prev.slice(0, -1))}
                       disabled={paths.length === 0}
-                      className="min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg hover:bg-bg/50 disabled:opacity-50 text-text transition-colors"
+                      className="min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg hover:bg-bg/50 disabled:opacity-50 text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       title="Undo"
                       aria-label="Undo last stroke"
                     >
                       <Undo size={18} aria-hidden="true" />
                     </button>
-                    <button 
+                    <button
                       type="button"
                       onClick={() => setPaths([])}
                       disabled={paths.length === 0}
-                      className="min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg hover:bg-error/20 text-error disabled:opacity-50 transition-colors"
+                      className="min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg hover:bg-error/20 text-error disabled:opacity-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       title="Clear All"
                       aria-label="Clear sketch canvas"
                     >
@@ -207,7 +228,7 @@ export function DrawingModal({ open, onOpenChange, onSave }: DrawingModalProps) 
                       <button
                         type="button"
                         aria-label="Close sketch modal"
-                        className="min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg hover:bg-bg/50 text-text-3 transition-colors ml-2"
+                        className="min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg hover:bg-bg/50 text-text-3 transition-colors ml-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       >
                         <X size={20} aria-hidden="true" />
                       </button>
@@ -215,31 +236,32 @@ export function DrawingModal({ open, onOpenChange, onSave }: DrawingModalProps) 
                   </div>
                 </div>
 
-                <div className="flex-1 relative bg-surface overflow-hidden touch-none">
+                <div className="flex-1 min-h-0 relative bg-surface overflow-hidden touch-none flex items-center justify-center">
                   <canvas
                     ref={canvasRef}
-                    width={1600}
-                    height={1200}
-                    onMouseDown={startDrawing}
-                    onMouseMove={draw}
-                    onMouseUp={stopDrawing}
-                    onMouseOut={stopDrawing}
-                    onTouchStart={startDrawing}
-                    onTouchMove={draw}
-                    onTouchEnd={stopDrawing}
-                    className="w-full h-full object-contain cursor-crosshair"
+                    width={CANVAS_WIDTH}
+                    height={CANVAS_HEIGHT}
+                    aria-label="Drawing canvas"
+                    onPointerDown={handlePointerDown}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={handlePointerEnd}
+                    onPointerCancel={handlePointerEnd}
+                    className="w-full h-full object-contain cursor-crosshair touch-none"
                   />
                 </div>
 
-                <div className="p-4 border-t border-border bg-bg/30 flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-center gap-2 md:gap-4">
+                <div className="p-3 sm:p-4 border-t border-border bg-bg/30 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2 md:gap-4 min-w-0">
                     <div className="flex items-center gap-1 bg-surface border border-border rounded-xl p-1">
                       <button
                         type="button"
                         onClick={() => setIsEraser(false)}
                         aria-label="Pen tool"
                         aria-pressed={!isEraser}
-                        className={cn("min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg transition-colors", !isEraser ? "bg-primary/20 text-primary" : "text-text-3 hover:text-text")}
+                        className={cn(
+                          'min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                          !isEraser ? 'bg-primary/20 text-primary' : 'text-text-3 hover:text-text'
+                        )}
                         title="Pen"
                       >
                         <Pen size={18} aria-hidden="true" />
@@ -249,7 +271,10 @@ export function DrawingModal({ open, onOpenChange, onSave }: DrawingModalProps) 
                         onClick={() => setIsEraser(true)}
                         aria-label="Eraser tool"
                         aria-pressed={isEraser}
-                        className={cn("min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg transition-colors", isEraser ? "bg-primary/20 text-primary" : "text-text-3 hover:text-text")}
+                        className={cn(
+                          'min-w-11 min-h-11 flex items-center justify-center p-2 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                          isEraser ? 'bg-primary/20 text-primary' : 'text-text-3 hover:text-text'
+                        )}
                         title="Eraser"
                       >
                         <Eraser size={18} aria-hidden="true" />
@@ -257,8 +282,8 @@ export function DrawingModal({ open, onOpenChange, onSave }: DrawingModalProps) 
                     </div>
 
                     {!isEraser && (
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {colors.map(c => (
+                      <div className="flex items-center gap-1 flex-wrap" role="group" aria-label="Pen colors">
+                        {colors.map((c) => (
                           <button
                             type="button"
                             key={c.hex}
@@ -266,8 +291,8 @@ export function DrawingModal({ open, onOpenChange, onSave }: DrawingModalProps) 
                             aria-pressed={color === c.hex}
                             onClick={() => setColor(c.hex)}
                             className={cn(
-                              "min-w-11 min-h-11 flex items-center justify-center rounded-full transition-transform",
-                              color === c.hex ? "scale-110 ring-2 ring-primary" : "hover:scale-110"
+                              'min-w-11 min-h-11 flex items-center justify-center rounded-full transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                              color === c.hex ? 'scale-110 ring-2 ring-primary' : 'hover:scale-110'
                             )}
                           >
                             <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
@@ -278,29 +303,28 @@ export function DrawingModal({ open, onOpenChange, onSave }: DrawingModalProps) 
                       </div>
                     )}
                   </div>
-                  
-                  <div className="flex items-center gap-4 w-full md:w-auto mt-2 md:mt-0">
-                    {!isEraser && (
-                      <label className="flex items-center gap-2 text-xs font-bold text-text-3">
-                        <span className="sr-only">Stroke width</span>
-                        <input 
-                          type="range" 
-                          aria-label="Stroke width"
-                          min="1" 
-                          max="20" 
-                          value={width} 
-                          onChange={(e) => setWidth(parseInt(e.target.value, 10))}
-                          className="w-24 md:w-32 accent-primary"
-                        />
-                      </label>
-                    )}
-                    
-                    <button 
+
+                  <div className="flex items-center gap-3 w-full md:w-auto">
+                    <label className="flex items-center gap-2 text-xs font-bold text-text-3">
+                      <span>{isEraser ? 'Size' : 'Width'} {width}px</span>
+                      <input
+                        type="range"
+                        aria-label={isEraser ? 'Eraser width' : 'Stroke width'}
+                        min="1"
+                        max="20"
+                        value={width}
+                        onChange={(e) => setWidth(parseInt(e.target.value, 10))}
+                        className="w-24 md:w-32 accent-primary"
+                      />
+                    </label>
+
+                    <button
                       type="button"
                       onClick={handleSave}
-                      className="ml-auto min-h-11 flex items-center gap-2 px-6 py-2 bg-primary text-light-text rounded-xl font-bold text-sm hover:bg-primary-hover transition-colors"
+                      disabled={paths.length === 0}
+                      className="ml-auto min-h-11 flex items-center gap-2 px-5 py-2 bg-primary text-light-text rounded-xl font-bold text-sm hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                     >
-                      <Save size={16} />
+                      <Save size={16} aria-hidden="true" />
                       Insert
                     </button>
                   </div>

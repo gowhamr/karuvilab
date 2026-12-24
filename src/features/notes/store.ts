@@ -64,8 +64,8 @@ export const useNotesStore = create<NotesState>((set, get) => ({
 
   setViewMode: (viewMode) => set({ viewMode }),
   setSearch: (search) => set(state => ({ filter: { ...state.filter, search } })),
-  setTagFilter: (tag) => set(state => ({ filter: { ...state.filter, tag, folderId: null } })), // Clear folder filter if setting tag
-  setFolderFilter: (folderId) => set(state => ({ filter: { ...state.filter, folderId, tag: null } })), // Clear tag filter if setting folder
+  setTagFilter: (tag) => set(state => ({ filter: { ...state.filter, tag } })),
+  setFolderFilter: (folderId) => set(state => ({ filter: { ...state.filter, folderId } })),
   setSort: (sort, order) => set(state => ({ filter: { ...state.filter, sort, order } })),
   setSelectedNoteId: (selectedNoteId) => set({ selectedNoteId }),
 
@@ -153,7 +153,7 @@ export const useNotesStore = create<NotesState>((set, get) => ({
           throw err instanceof Error ? err : new Error("Failed to encrypt note");
         }
       } else {
-        // If we don't have the password, save the placeholder record without modifying encryptedData
+        // Without the session password, keep encryptedData/ciphertext intact while saving metadata updates (e.g. folderId)
         const dbNotes = await getNotes();
         const existingNote = dbNotes.find(n => n.id === note.id);
         if (existingNote) {
@@ -164,7 +164,7 @@ export const useNotesStore = create<NotesState>((set, get) => ({
             tags: existingNote.tags,
             isChecklist: existingNote.isChecklist,
             checklistItems: existingNote.checklistItems,
-            folderId: existingNote.folderId ?? null
+            folderId: updatedNote.folderId ?? null
           };
           if (existingNote.encryptedData) {
             noteForDB.encryptedData = existingNote.encryptedData;
@@ -183,9 +183,15 @@ export const useNotesStore = create<NotesState>((set, get) => ({
 
   removeNote: async (id) => {
     await deleteNote(id);
-    set(state => ({
-      notes: state.notes.filter(n => n.id !== id)
-    }));
+    set(state => {
+      const nextPasswords = { ...state.notePasswords };
+      delete nextPasswords[id];
+      return {
+        notes: state.notes.filter(n => n.id !== id),
+        notePasswords: nextPasswords,
+        selectedNoteId: state.selectedNoteId === id ? null : state.selectedNoteId,
+      };
+    });
   },
 
   togglePin: async (id) => {
@@ -256,13 +262,19 @@ export const useNotesStore = create<NotesState>((set, get) => ({
   },
 
   emptyTrash: async () => {
-    const trashNotes = get().notes.filter(n => n.isDeleted);
-    for (const note of trashNotes) {
-      await deleteNote(note.id);
+    const trashIds = new Set(get().notes.filter(n => n.isDeleted).map(n => n.id));
+    for (const id of trashIds) {
+      await deleteNote(id);
     }
-    set(state => ({
-      notes: state.notes.filter(n => !n.isDeleted)
-    }));
+    set(state => {
+      const nextPasswords = { ...state.notePasswords };
+      for (const id of trashIds) delete nextPasswords[id];
+      return {
+        notes: state.notes.filter(n => !n.isDeleted),
+        notePasswords: nextPasswords,
+        selectedNoteId: state.selectedNoteId && trashIds.has(state.selectedNoteId) ? null : state.selectedNoteId,
+      };
+    });
   },
 
   moveToFolder: async (noteId, folderId) => {
@@ -352,7 +364,7 @@ export const useNotesStore = create<NotesState>((set, get) => ({
         notes: state.notes.map(n => n.id === id ? updatedNote : n)
       }));
     } catch (err) {
-      console.error("Encryption failed:", err);
+      logger.error("Encryption failed:", { error: String(err) });
       throw err;
     }
   },

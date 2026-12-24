@@ -160,7 +160,7 @@ export function NoteExportShareMenu({ note }: NoteExportShareMenuProps) {
             aria-label="Export or share note"
             title="Export or share note"
             className={cn(
-              'min-h-11 min-w-11 flex items-center justify-center rounded-xl transition-all active:scale-95 outline-none focus-visible:ring-2 focus-visible:ring-blue',
+              'min-h-11 min-w-11 flex items-center justify-center rounded-xl transition-all active:scale-95 outline-none focus-visible:ring-2 focus-visible:ring-primary',
               open
                 ? 'text-primary bg-primary/10'
                 : 'text-text-3 hover:bg-surface hover:text-text'
@@ -244,7 +244,7 @@ export function NoteExportShareMenu({ note }: NoteExportShareMenuProps) {
                     onClick={() => handleSystemShare('file')}
                     className="w-full min-h-11 flex items-center gap-3 px-3 py-2 text-sm font-bold text-text-2 hover:text-text hover:bg-bg rounded-xl transition-colors text-left"
                   >
-                    <Send size={16} className="text-blue shrink-0" aria-hidden="true" />
+                    <Send size={16} className="text-primary shrink-0" aria-hidden="true" />
                     <span>Share via System</span>
                   </button>
                 )}
@@ -287,7 +287,7 @@ export function NoteExportShareMenu({ note }: NoteExportShareMenuProps) {
                   {copiedMode === 'ciphertext' ? (
                     <Check size={16} className="text-success shrink-0" aria-hidden="true" />
                   ) : (
-                    <Lock size={16} className="text-blue shrink-0" aria-hidden="true" />
+                    <Lock size={16} className="text-primary shrink-0" aria-hidden="true" />
                   )}
                   <span>Copy Encrypted Ciphertext</span>
                 </button>
@@ -298,7 +298,7 @@ export function NoteExportShareMenu({ note }: NoteExportShareMenuProps) {
                     onClick={() => handleSystemShare('ciphertext')}
                     className="w-full min-h-11 flex items-center gap-3 px-3 py-2 text-sm font-bold text-text-2 hover:text-text hover:bg-bg rounded-xl transition-colors text-left"
                   >
-                    <Send size={16} className="text-blue shrink-0" aria-hidden="true" />
+                    <Send size={16} className="text-primary shrink-0" aria-hidden="true" />
                     <span>Share Ciphertext</span>
                   </button>
                 )}

@@ -164,25 +164,25 @@ export function NotesExportModal({ open, onOpenChange }: NotesExportModalProps) 
           aria-describedby="notes-export-desc"
           className={cn(
             'fixed z-modal bg-surface border border-border shadow-2xl overflow-hidden flex flex-col outline-none',
-            'inset-x-4 top-1/2 -translate-y-1/2 max-w-xl mx-auto rounded-3xl max-h-[90vh]'
+            'inset-x-4 top-1/2 -translate-y-1/2 max-w-xl mx-auto rounded-3xl max-h-[90dvh]'
           )}
         >
-          <div className="flex items-center justify-between px-6 py-4 border-b border-border/50 bg-bg/30">
+          <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-border/50 bg-bg/30">
             <div className="flex items-center gap-2.5">
-              <Download className="text-blue shrink-0" size={20} aria-hidden="true" />
+              <Download className="text-primary shrink-0" size={20} aria-hidden="true" />
               <Dialog.Title className="text-base md:text-lg font-black text-text tracking-tight">
                 Export Notes
               </Dialog.Title>
             </div>
             <Dialog.Close
               aria-label="Close export dialog"
-              className="min-h-11 min-w-11 flex items-center justify-center hover:bg-surface hover:text-text rounded-xl text-text-3 transition-all active:scale-95"
+              className="min-h-11 min-w-11 flex items-center justify-center hover:bg-surface hover:text-text rounded-xl text-text-3 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <X size={20} aria-hidden="true" />
             </Dialog.Close>
           </div>
 
-          <div className="p-6 space-y-5 overflow-y-auto custom-scrollbar">
+          <div className="p-4 sm:p-6 space-y-5 overflow-y-auto custom-scrollbar">
             <p id="notes-export-desc" className="text-sm text-text-3 leading-relaxed">
               Download your local notes directly to your device. Everything is packaged in your browser—nothing leaves your device.
             </p>
@@ -200,9 +200,9 @@ export function NotesExportModal({ open, onOpenChange }: NotesExportModalProps) 
                     onClick={() => setScope(opt.id)}
                     aria-pressed={scope === opt.id}
                     className={cn(
-                      'min-h-11 px-3 py-2 rounded-xl border text-xs font-bold transition-all flex items-center justify-between gap-2 active:scale-[0.98]',
+                      'min-h-11 px-3 py-2 rounded-xl border text-xs font-bold transition-all flex items-center justify-between gap-2 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                       scope === opt.id
-                        ? 'bg-blue/10 border-blue text-blue'
+                        ? 'bg-primary/10 border-primary text-primary'
                         : 'bg-bg border-border text-text-3 hover:text-text hover:border-border/80'
                     )}
                   >
@@ -210,7 +210,7 @@ export function NotesExportModal({ open, onOpenChange }: NotesExportModalProps) 
                     <span
                       className={cn(
                         'px-1.5 py-0.5 rounded-md text-tiny',
-                        scope === opt.id ? 'bg-blue text-white' : 'bg-surface text-text-4'
+                        scope === opt.id ? 'bg-primary text-light-text' : 'bg-surface text-text-4'
                       )}
                     >
                       {opt.count}
@@ -225,7 +225,7 @@ export function NotesExportModal({ open, onOpenChange }: NotesExportModalProps) 
                 role="status"
                 className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-bg/70 border border-border text-xs text-text-3 leading-relaxed"
               >
-                <Lock size={15} className="text-blue shrink-0 mt-0.5" aria-hidden="true" />
+                <Lock size={15} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   {lockedCount} encrypted {lockedCount === 1 ? 'note is' : 'notes are'} currently locked. JSON backups preserve encrypted payloads safely; Markdown ZIP export skips locked notes.
                 </span>
@@ -237,7 +237,7 @@ export function NotesExportModal({ open, onOpenChange }: NotesExportModalProps) 
               <div className="p-4 rounded-2xl bg-bg/60 border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <FileJson size={18} className="text-blue shrink-0" aria-hidden="true" />
+                    <FileJson size={18} className="text-primary shrink-0" aria-hidden="true" />
                     <h3 className="text-sm font-black text-text">Full JSON Backup</h3>
                   </div>
                   <p className="text-xs text-text-3 leading-relaxed">
@@ -248,7 +248,7 @@ export function NotesExportModal({ open, onOpenChange }: NotesExportModalProps) 
                   type="button"
                   disabled={scopedNotes.length === 0 || isZipping}
                   onClick={handleDownloadJson}
-                  className="min-h-11 px-4 py-2.5 bg-blue hover:bg-blue/90 text-white rounded-xl text-tiny font-bold uppercase tracking-widest-sm transition-all active:scale-95 shadow-lg shadow-blue/20 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="min-h-11 px-4 py-2.5 bg-primary hover:bg-primary-hover text-light-text rounded-xl text-tiny font-bold uppercase tracking-widest-sm transition-all active:scale-95 shadow-lg shadow-primary/20 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 >
                   <CheckCircle2 size={14} aria-hidden="true" />
                   <span>Download JSON</span>
@@ -258,7 +258,7 @@ export function NotesExportModal({ open, onOpenChange }: NotesExportModalProps) 
               <div className="p-4 rounded-2xl bg-bg/60 border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <FolderArchive size={18} className="text-blue shrink-0" aria-hidden="true" />
+                    <FolderArchive size={18} className="text-primary shrink-0" aria-hidden="true" />
                     <h3 className="text-sm font-black text-text">Markdown Bundle (.zip)</h3>
                   </div>
                   <p className="text-xs text-text-3 leading-relaxed">
@@ -269,7 +269,7 @@ export function NotesExportModal({ open, onOpenChange }: NotesExportModalProps) 
                   <button
                     type="button"
                     onClick={handleCancelZip}
-                    className="min-h-11 px-4 py-2.5 border border-error/40 bg-error/10 text-error hover:bg-error/20 rounded-xl text-tiny font-bold uppercase tracking-widest-sm transition-all shrink-0 flex items-center justify-center gap-2"
+                    className="min-h-11 px-4 py-2.5 border border-error/40 bg-error/10 text-error hover:bg-error/20 rounded-xl text-tiny font-bold uppercase tracking-widest-sm transition-all shrink-0 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error"
                   >
                     <Loader2 size={14} className="animate-spin" aria-hidden="true" />
                     <span>Cancel ZIP</span>
@@ -279,7 +279,7 @@ export function NotesExportModal({ open, onOpenChange }: NotesExportModalProps) 
                     type="button"
                     disabled={unlockedCount === 0}
                     onClick={handleDownloadZip}
-                    className="min-h-11 px-4 py-2.5 border border-blue/30 bg-blue/10 hover:bg-blue/15 text-blue rounded-xl text-tiny font-bold uppercase tracking-widest-sm transition-all active:scale-95 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className="min-h-11 px-4 py-2.5 border border-primary/30 bg-primary/10 hover:bg-primary/15 text-primary rounded-xl text-tiny font-bold uppercase tracking-widest-sm transition-all active:scale-95 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <Download size={14} aria-hidden="true" />
                     <span>Download ZIP</span>

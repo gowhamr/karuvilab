@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AUTO_SAVE_DELAY } from "../constants";
 
 export type AutoSaveStatus = "saved" | "saving" | "unsaved" | "error";
@@ -7,48 +7,94 @@ export function useAutoSave<T>(
   data: T,
   onSave: (data: T) => Promise<void> | void,
   delay: number = AUTO_SAVE_DELAY,
-  identityKey?: string | null
+  identityKey?: string | null,
+  enabled: boolean = true
 ) {
   const onSaveRef = useRef(onSave);
+  const latestDataRef = useRef<T>(data);
+  const lastSavedRef = useRef<T>(data);
   const lastIdentityRef = useRef<string | null | undefined>(identityKey);
-  const hasMountedRef = useRef(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isDirtyRef = useRef(false);
+  const mountedRef = useRef(true);
   const [status, setStatus] = useState<AutoSaveStatus>("saved");
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     onSaveRef.current = onSave;
   }, [onSave]);
 
+  const flush = useCallback(async () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (!enabled || !isDirtyRef.current || !latestDataRef.current) return;
+    const payload = latestDataRef.current;
+    isDirtyRef.current = false;
+    lastSavedRef.current = payload;
+    if (mountedRef.current) setStatus("saving");
+    try {
+      await onSaveRef.current(payload);
+      if (mountedRef.current && !isDirtyRef.current) setStatus("saved");
+    } catch {
+      isDirtyRef.current = true;
+      if (mountedRef.current) setStatus("error");
+    }
+  }, [enabled]);
+
   useEffect(() => {
-    if (!hasMountedRef.current || lastIdentityRef.current !== identityKey) {
-      hasMountedRef.current = true;
+    if (lastIdentityRef.current !== identityKey) {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
       lastIdentityRef.current = identityKey;
-      Promise.resolve().then(() => setStatus("saved"));
+      latestDataRef.current = data;
+      lastSavedRef.current = data;
+      isDirtyRef.current = false;
+      Promise.resolve().then(() => {
+        if (mountedRef.current) setStatus("saved");
+      });
       return;
     }
 
-    if (!data) return;
+    latestDataRef.current = data;
 
-    let cancelled = false;
+    if (!enabled || !data || data === lastSavedRef.current) return;
+
+    isDirtyRef.current = true;
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+
     Promise.resolve().then(() => {
-      if (!cancelled) setStatus("unsaved");
+      if (mountedRef.current && isDirtyRef.current) setStatus("unsaved");
     });
 
-    const timer = setTimeout(async () => {
-      if (cancelled) return;
-      setStatus("saving");
-      try {
-        await onSaveRef.current(data);
-        if (!cancelled) setStatus("saved");
-      } catch {
-        if (!cancelled) setStatus("error");
-      }
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      void flush();
     }, delay);
 
     return () => {
-      cancelled = true;
-      clearTimeout(timer);
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
     };
-  }, [data, delay, identityKey]);
+  }, [data, delay, identityKey, enabled, flush]);
 
-  return status;
+  return { status, flush };
 }

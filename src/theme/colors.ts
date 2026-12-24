@@ -48,6 +48,7 @@ export const colors = {
     primary: "var(--color-text-primary)",
     secondary: "var(--color-text-secondary)",
   },
+  "light-text": "var(--color-light-text)",
 
   mat: {
     base: "var(--color-mat-base)",
