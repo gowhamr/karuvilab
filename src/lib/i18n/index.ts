@@ -3,7 +3,7 @@ export const translations = {
     hero: {
       title: "Browser tools for files, code, PDFs, and images.",
       subtitle: "Local-first utilities without an account.",
-      desc: "215 browser tools by KaruviLab. Core tools run locally on your device, and network tools state when they connect.",
+      desc: "225 browser tools by KaruviLab. Core tools run locally on your device, and network tools state when they connect.",
       tag: "Local-first browser tools"
     },
     common: {
@@ -25,7 +25,7 @@ export const translations = {
     hero: {
       title: "फ़ाइलों, कोड, PDF और छवियों के लिए ब्राउज़र टूल।",
       subtitle: "बिना खाते के लोकल-फ़र्स्ट उपयोगिताएँ।",
-      desc: "KaruviLab के 215 ब्राउज़र टूल। मुख्य टूल आपके डिवाइस पर लोकल चलते हैं, और नेटवर्क टूल कनेक्शन की स्पष्ट जानकारी देते हैं।",
+      desc: "KaruviLab के 225 ब्राउज़र टूल। मुख्य टूल आपके डिवाइस पर लोकल चलते हैं, और नेटवर्क टूल कनेक्शन की स्पष्ट जानकारी देते हैं।",
       tag: "लोकल-फ़र्स्ट ब्राउज़र टूल"
     },
     common: {
@@ -47,7 +47,7 @@ export const translations = {
     hero: {
       title: "கோப்புகள், குறியீடு, PDF மற்றும் படங்களுக்கான உலாவி கருவிகள்.",
       subtitle: "கணக்கு இல்லாமல் உள்ளூர்-முதல் பயன்பாடுகள்.",
-      desc: "KaruviLab-இன் 215 உலாவி கருவிகள். முக்கிய கருவிகள் உங்கள் சாதனத்தில் உள்ளூரில் இயங்கும்; இணையம் தேவைப்படும் கருவிகள் அதைத் தெளிவாகக் குறிப்பிடும்.",
+      desc: "KaruviLab-இன் 225 உலாவி கருவிகள். முக்கிய கருவிகள் உங்கள் சாதனத்தில் உள்ளூரில் இயங்கும்; இணையம் தேவைப்படும் கருவிகள் அதைத் தெளிவாகக் குறிப்பிடும்.",
       tag: "உள்ளூர்-முதல் உலாவி கருவிகள்"
     },
     common: {

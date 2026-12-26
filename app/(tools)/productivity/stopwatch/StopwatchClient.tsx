@@ -504,8 +504,8 @@ export default function StopwatchClient() {
         className={cn(
           "w-20 h-20 sm:w-24 sm:h-24 rounded-full flex flex-col items-center justify-center transition-all focus-visible:outline-none focus-visible:ring-4 active:scale-95 text-light-text shadow-2xl cursor-pointer",
           isRunning 
-            ? "bg-warning hover:opacity-90 focus-visible:ring-warning/30" 
-            : "bg-success hover:bg-success/90 focus-visible:ring-success/30 pl-0.5"
+            ? "bg-warning-bg hover:opacity-90 focus-visible:ring-warning/30" 
+            : "bg-success-bg hover:bg-success-bg/90 focus-visible:ring-success/30 pl-0.5"
         )}
         title={isRunning ? "Pause (Space)" : "Start (Space)"}
       >
@@ -1427,7 +1427,7 @@ export default function StopwatchClient() {
                     onClick={isIntervalRunning ? pauseInterval : () => setIsIntervalRunning(true)}
                     className={cn(
                       "min-h-11 font-bold px-6 py-3 rounded-2xl text-light-text shadow-lg transition-all active:scale-95 cursor-pointer flex items-center gap-2",
-                      isIntervalRunning ? "bg-warning hover:opacity-90" : "bg-success hover:bg-success/90"
+                      isIntervalRunning ? "bg-warning-bg hover:opacity-90" : "bg-success-bg hover:bg-success-bg/90"
                     )}
                   >
                     {isIntervalRunning ? <Pause className="w-5 h-5 fill-current" aria-hidden="true" /> : <Play className="w-5 h-5 fill-current" aria-hidden="true" />}
@@ -1464,9 +1464,9 @@ export default function StopwatchClient() {
             className={cn(
               "w-full h-80 rounded-3xl flex flex-col items-center justify-center p-6 text-center select-none cursor-pointer transition-all duration-150 border-2",
               reactionState === 'idle' ? "bg-elevated/60 border-border hover:border-primary text-text" :
-              reactionState === 'waiting' ? "bg-error border-error text-light-text shadow-2xl" :
-              reactionState === 'ready' ? "bg-success border-success text-light-text shadow-2xl motion-safe:animate-pulse" :
-              reactionState === 'early' ? "bg-warning border-warning text-light-text" :
+              reactionState === 'waiting' ? "bg-danger-bg border-danger-bg text-light-text shadow-2xl" :
+              reactionState === 'ready' ? "bg-success-bg border-success-bg text-light-text shadow-2xl motion-safe:animate-pulse" :
+              reactionState === 'early' ? "bg-warning-bg border-warning-bg text-light-text" :
               "bg-surface border-border text-text"
             )}
           >

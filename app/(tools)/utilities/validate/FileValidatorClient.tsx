@@ -2,53 +2,8 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 import { useObjectUrlManager } from "@/src/lib/hooks";
-
-// Magic bytes → MIME type map (excluding RIFF container formats disambiguated separately)
-const MAGIC_BYTES: { hex: string; mime: string; ext: string[] }[] = [
-  { hex: "FFD8FF", mime: "image/jpeg", ext: ["jpg", "jpeg"] },
-  { hex: "89504E47", mime: "image/png", ext: ["png"] },
-  { hex: "47494638", mime: "image/gif", ext: ["gif"] },
-  { hex: "25504446", mime: "application/pdf", ext: ["pdf"] },
-  { hex: "504B0304", mime: "application/zip", ext: ["zip", "docx", "xlsx", "pptx", "odt", "apk"] },
-  { hex: "1F8B08", mime: "application/gzip", ext: ["gz", "tgz"] },
-  { hex: "D0CF11E0", mime: "application/msoffice", ext: ["doc", "xls", "ppt", "msi"] },
-  { hex: "424D", mime: "image/bmp", ext: ["bmp"] },
-  { hex: "49492A00", mime: "image/tiff", ext: ["tiff", "tif"] },
-  { hex: "4D4D002A", mime: "image/tiff", ext: ["tiff", "tif"] },
-  { hex: "494433", mime: "audio/mpeg", ext: ["mp3"] },
-  { hex: "FFF3", mime: "audio/mpeg", ext: ["mp3"] },
-  { hex: "FFFB", mime: "audio/mpeg", ext: ["mp3"] },
-  { hex: "664C6143", mime: "audio/flac", ext: ["flac"] },
-  { hex: "0000001866747970", mime: "video/mp4", ext: ["mp4", "m4v", "m4a"] },
-  { hex: "0000002066747970", mime: "video/mp4", ext: ["mp4", "m4v", "m4a"] },
-  { hex: "3C3F786D6C", mime: "image/svg+xml", ext: ["svg"] },
-  { hex: "3C737667", mime: "image/svg+xml", ext: ["svg"] },
-  { hex: "7B22", mime: "application/json", ext: ["json"] },
-  { hex: "5B22", mime: "application/json", ext: ["json"] },
-  { hex: "1A45DFA3", mime: "video/webm", ext: ["webm", "mkv"] },
-  { hex: "4F676753", mime: "audio/ogg", ext: ["ogg", "oga", "ogv"] },
-  { hex: "4D5A", mime: "application/x-msdownload", ext: ["exe", "dll"] },
-  { hex: "7F454C46", mime: "application/x-executable", ext: ["elf", "bin"] },
-  { hex: "2321", mime: "text/x-shellscript", ext: ["sh", "bash"] },
-];
-
-function bytesToHex(bytes: Uint8Array): string {
-  return Array.from(bytes).map(b => b.toString(16).padStart(2, "0").toUpperCase()).join("");
-}
-
-function detectMime(bytes: Uint8Array): { mime: string; ext: string[] } | null {
-  const hex = bytesToHex(bytes.slice(0, 8));
-  if (hex.startsWith("52494646") && bytes.length >= 12) {
-    const fourCc = String.fromCharCode(bytes[8] ?? 0, bytes[9] ?? 0, bytes[10] ?? 0, bytes[11] ?? 0);
-    if (fourCc === "WEBP") return { mime: "image/webp", ext: ["webp"] };
-    if (fourCc === "WAVE") return { mime: "audio/wav", ext: ["wav"] };
-    if (fourCc === "AVI ") return { mime: "video/x-msvideo", ext: ["avi"] };
-  }
-  for (const entry of MAGIC_BYTES) {
-    if (hex.startsWith(entry.hex)) return entry;
-  }
-  return null;
-}
+import { workerOrchestrator } from "@/src/engine/workers/WorkerOrchestrator";
+import { MAGIC_HEADER_READ_BYTES, detectMagicSignature } from "@/src/lib/file-magic";
 
 function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -107,10 +62,10 @@ export default function FileValidatorClient() {
     const checks: Check[] = [];
 
     try {
-      // Read first 12 bytes for magic-byte + RIFF FourCC detection
-      const headerBytes = await file.slice(0, 12).arrayBuffer();
+      // Read first 12 bytes for magic-byte + RIFF FourCC / KVENC detection
+      const headerBytes = await file.slice(0, MAGIC_HEADER_READ_BYTES).arrayBuffer();
       if (controller.signal.aborted) return;
-      const detected = detectMime(new Uint8Array(headerBytes));
+      const detected = detectMagicSignature(new Uint8Array(headerBytes));
 
       const detectedMime = detected?.mime ?? null;
       const detectedExts = detected?.ext ?? [];
@@ -145,13 +100,21 @@ export default function FileValidatorClient() {
 
       if (ext === "pdf" || file.type === "application/pdf") {
         try {
-          const { PDFDocument } = await import("pdf-lib");
           const arrayBuf = await file.arrayBuffer();
           if (controller.signal.aborted) return;
-          const pdfDoc = await PDFDocument.load(arrayBuf, { ignoreEncryption: true });
-          const pageCount = pdfDoc.getPageCount();
+          const pageCount = await workerOrchestrator.dispatch<number>(
+            "getPdfPageCount",
+            [arrayBuf],
+            [arrayBuf],
+            undefined,
+            controller.signal,
+            false,
+            0
+          );
+          if (controller.signal.aborted) return;
           checks.push({ label: "PDF Pages", status: "info", value: `${pageCount} page${pageCount !== 1 ? "s" : ""}` });
         } catch {
+          if (controller.signal.aborted) return;
           checks.push({ label: "PDF Pages", status: "warning", value: "Unable to count pages (PDF may be malformed or encrypted)" });
         }
       }

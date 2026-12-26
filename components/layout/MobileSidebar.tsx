@@ -59,7 +59,7 @@ export function MobileSidebar({ children }: MobileSidebarProps) {
   };
 
   return (
-    <div className={cn("md:hidden fixed inset-0 pointer-events-none", isOpen ? "z-modal" : "z-base")}>
+    <div className={cn("lg:hidden fixed inset-0 pointer-events-none", isOpen ? "z-modal" : "z-base")}>
       <AnimatePresence initial={false}>
         {isOpen && (
           <m.div
@@ -92,7 +92,7 @@ export function MobileSidebar({ children }: MobileSidebarProps) {
         aria-label="Navigation Sidebar"
         id="mobile-sidebar"
         className={cn(
-          "absolute top-0 left-0 bottom-0 w-sidebar bg-surface border-r border-border shadow-xl z-modal flex flex-col touch-none overflow-hidden outline-none pointer-events-auto",
+          "absolute top-0 left-0 bottom-0 w-sidebar bg-surface border-r border-border shadow-xl z-modal flex flex-col touch-pan-y overflow-hidden outline-none pointer-events-auto",
           "will-change-transform"
         )}
       >

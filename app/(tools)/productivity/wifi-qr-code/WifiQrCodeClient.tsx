@@ -9,7 +9,7 @@ import { Wifi, Eye, EyeOff, Download, Loader2 } from "lucide-react";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
 
 function escapeWifiField(val: string): string {
-  return val.replace(/([\\;,"":])/g, "\\$1");
+  return val.replace(/([\\;,":])/g, "\\$1");
 }
 
 export default function WifiQrCodeClient() {
@@ -153,6 +153,12 @@ export default function WifiQrCodeClient() {
               onChange={(e) => setHidden(e.target.checked)}
             />
           </div>
+
+          {type !== "nopass" && (
+            <p role="note" className="text-xs text-warning bg-warning/10 border border-warning/30 rounded-xl p-3">
+              Security notice: Wi-Fi QR codes encode your network password in plain text. Anyone who scans or photographs the QR code can read the password.
+            </p>
+          )}
         </div>
       }
       output={

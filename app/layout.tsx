@@ -121,7 +121,7 @@ export default function RootLayout({
       <body suppressHydrationWarning className={`${geist.className} antialiased bg-bg text-text min-h-screen selection:bg-blue/20 selection:text-accent-text`}>
         <a 
           href="#main-content" 
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-dropdown focus:px-5 focus:py-3 focus:bg-primary focus:text-white focus:rounded-xl focus:font-semibold focus:text-sm focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-border-focus focus:ring-offset-2 focus:ring-offset-bg"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-max focus:px-5 focus:py-3 focus:bg-primary focus:text-white focus:rounded-xl focus:font-semibold focus:text-sm focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-border-focus focus:ring-offset-2 focus:ring-offset-bg"
         >
           Skip to content
         </a>

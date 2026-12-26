@@ -31,8 +31,8 @@ export async function performFactoryReset() {
     logger.error('❌ Failed to clear cookies', { error: e });
   }
 
-  // 3. Delete IndexedDB Databases
-  const databases = ['karuvilab-db', 'karuvilab-storage', 'kv-history', 'kv-ai-models-v1', 'workbox-precache-v2'];
+  // 3. Delete IndexedDB Databases (including isolated karuvilab-vault)
+  const databases = ['karuvilab-db', 'karuvilab-vault', 'karuvilab-storage', 'kv-history', 'kv-ai-models-v1', 'workbox-precache-v2'];
   for (const dbName of databases) {
     try {
       await new Promise((resolve, reject) => {

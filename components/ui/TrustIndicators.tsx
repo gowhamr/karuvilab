@@ -1,6 +1,7 @@
 "use client";
 
 import { Globe, Lock, UserMinus, WifiOff } from "lucide-react";
+import { TOOL_COUNT } from "@/src/tool-registry";
 
 const INDICATORS = [
   {
@@ -11,7 +12,7 @@ const INDICATORS = [
   {
     icon: UserMinus,
     title: "No account needed",
-    desc: "Open any of the 215 utilities immediately without signing up.",
+    desc: `Open any of the ${TOOL_COUNT} utilities immediately without signing up.`,
   },
   {
     icon: Globe,

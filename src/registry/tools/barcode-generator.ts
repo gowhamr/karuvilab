@@ -1,0 +1,37 @@
+import { ToolEntry } from '../types';
+
+export const barcodeGenerator: ToolEntry = {
+  id: 'barcode-generator',
+  name: '1D Barcode Generator',
+  desc: 'Generate scannable EAN-13, UPC-A, and Code 128B 1D barcodes locally as crisp SVG or PNG. Computes GS1 check digits and mod-103 checksums with zero uploads.',
+  href: '/utilities/barcode-generator/',
+  category: 'utilities',
+  subCategory: 'Utilities',
+  status: 'new',
+  lastAdded: '2026-12-26',
+  lastUpdated: '2026-12-26',
+  version: '1.0.0',
+  keywords: [
+    'barcode generator',
+    'ean-13 generator',
+    'upc-a generator',
+    'code 128 generator',
+    '1d barcode svg',
+    'gs1 check digit',
+    'printable barcode png',
+    'offline barcode maker',
+  ],
+  input: 'text',
+  output: 'image',
+  related: [
+    'barcode-scanner',
+    'qrcode',
+    'wifi-qr-code',
+    'url-cleaner',
+  ],
+  difficulty: 'beginner',
+  searchIntent: 'transactional',
+  priority: 0.85,
+  requiresNetwork: false,
+  schemaType: 'WebApplication',
+};

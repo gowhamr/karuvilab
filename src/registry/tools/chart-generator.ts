@@ -21,6 +21,10 @@ export const chartGenerator: ToolEntry = {
   "status": "stable",
   "input": "csv",
   "output": "image",
-  "related": ["json-to-csv", "csv-to-json", "excel-viewer", "word-counter"],
+  "related": [
+    "json-csv",
+    "csv-to-json",
+    "word-counter"
+  ],
   "schemaType": "WebApplication"
 };

@@ -18,6 +18,11 @@ export const wordCounter: ToolEntry = {
   ],
   "input": "text",
   "output": "text",
-  "related": ["text-case-converter", "text-sorter-deduper", "grammar-checker", "markdown-editor"],
+  "related": [
+    "text-case-converter",
+    "text-sorter-deduper",
+    "grammar-checker",
+    "markdown"
+  ],
   "requiresNetwork": false
 };

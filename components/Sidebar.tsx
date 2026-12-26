@@ -132,9 +132,15 @@ function SectionLabel({ icon: Icon, children }: { icon?: LucideIcon; children: R
 
 // ── Core Links (Home) ─────────────────────────────────────────────────────────
 
+const CATEGORY_CLUSTERS: { label: string; ids: string[] }[] = [
+  { label: "Code & Security", ids: ["developer", "security"] },
+  { label: "Documents & Media", ids: ["pdf", "image", "media", "file-tools"] },
+  { label: "Everyday & Planning", ids: ["calculators", "productivity", "utilities", "break-time"] },
+];
+
 const CoreLinks = memo(function CoreLinks({
-  pathname, setIsOpen,
-}: { pathname: string; setIsOpen: () => void }) {
+  pathname, setIsOpen, favoriteCount,
+}: { pathname: string; setIsOpen: () => void; favoriteCount: number }) {
   const t = useI18n(s => s.t);
   return (
     <>
@@ -146,20 +152,19 @@ const CoreLinks = memo(function CoreLinks({
         icon={Home}
       />
       <SidebarItem
-        href="/favorites"
-        isActive={pathname === "/favorites"}
+        href="/favorites/"
+        isActive={pathname.startsWith("/favorites")}
         onClick={setIsOpen}
-        label="Favorites"
+        label={favoriteCount > 0 ? `Favorites (${favoriteCount})` : "Favorites"}
         icon={Heart}
       />
       <SidebarItem
-        href="/workbench"
-        isActive={pathname === "/workbench"}
+        href="/workbench/"
+        isActive={pathname.startsWith("/workbench")}
         onClick={setIsOpen}
         label="Workbench"
         icon={LayoutGrid}
       />
-
     </>
   );
 });
@@ -170,25 +175,35 @@ const CategoriesList = memo(function CategoriesList({
   pathname, setIsOpen,
 }: { pathname: string; setIsOpen: () => void }) {
   return (
-    <div className="space-y-0.5">
-      <SectionLabel icon={LayoutGrid}>Tools</SectionLabel>
-      {CATEGORIES.map((cat) => (
-        <SidebarItem
-          key={cat.id}
-          href={cat.href}
-          isActive={pathname.startsWith(cat.href.replace(/\/$/, ""))}
-          onClick={setIsOpen}
-          label={cat.label}
-          category={cat.id}
-        />
+    <div className="space-y-4">
+      {CATEGORY_CLUSTERS.map((cluster) => (
+        <div key={cluster.label} className="space-y-0.5">
+          <SectionLabel>{cluster.label}</SectionLabel>
+          {cluster.ids.map((id) => {
+            const cat = CATEGORIES.find((c) => c.id === id);
+            if (!cat) return null;
+            return (
+              <SidebarItem
+                key={cat.id}
+                href={cat.href}
+                isActive={pathname.startsWith(cat.href.replace(/\/$/, ""))}
+                onClick={setIsOpen}
+                label={cat.label}
+                category={cat.id}
+              />
+            );
+          })}
+        </div>
       ))}
-      <SidebarItem
-        href="/all-tools"
-        isActive={pathname === "/all-tools"}
-        onClick={setIsOpen}
-        label="All Tools"
-        icon={LayoutGrid}
-      />
+      <div className="space-y-0.5">
+        <SidebarItem
+          href="/all-tools/"
+          isActive={pathname.startsWith("/all-tools")}
+          onClick={setIsOpen}
+          label="All Tools"
+          icon={LayoutGrid}
+        />
+      </div>
     </div>
   );
 });
@@ -223,12 +238,13 @@ const SupportLinks = memo(function SupportLinks({
 // ── Sidebar Content (shared between desktop and mobile) ───────────────────────
 
 const SidebarContent = memo(function SidebarContent({
-  pathname, recent, favorites, setIsOpen,
+  pathname, recent, favorites, setIsOpen, navLabel = "Main navigation",
 }: {
   pathname: string;
   recent: ToolEntry[];
   favorites: ToolEntry[];
   setIsOpen: () => void;
+  navLabel?: string;
 }) {
   const t = useI18n(s => s.t);
   const [showAllFavorites, setShowAllFavorites] = useState(false);
@@ -266,13 +282,13 @@ const SidebarContent = memo(function SidebarContent({
 
       {/* ── Scrollable nav area ── */}
       <nav
-        className="flex-1 overflow-y-auto px-2 pb-24 md:pb-6 space-y-5 no-scrollbar"
-        aria-label="Main navigation"
+        className="flex-1 overflow-y-auto px-2 pb-24 lg:pb-6 space-y-5 no-scrollbar"
+        aria-label={navLabel}
         style={{ contain: "layout style" }}
       >
         {/* Home */}
         <div className="space-y-0.5 pt-1">
-          <CoreLinks pathname={pathname} setIsOpen={setIsOpen} />
+          <CoreLinks pathname={pathname} setIsOpen={setIsOpen} favoriteCount={favorites.length} />
         </div>
 
         {/* Categories */}
@@ -370,11 +386,11 @@ export function Sidebar() {
     });
   }, []);
   useEffect(() => {
-    if (hydrated) {
-      Promise.resolve().then(() => {
-        setRecent(getRecentTools().slice(0, 5));
-      });
-    }
+    if (!hydrated) return;
+    const syncRecent = () => setRecent(getRecentTools().slice(0, 5));
+    syncRecent();
+    window.addEventListener("kv-recent-updated", syncRecent);
+    return () => window.removeEventListener("kv-recent-updated", syncRecent);
   }, [pathname, hydrated]);
 
   const favorites = useMemo(() => {
@@ -385,12 +401,23 @@ export function Sidebar() {
 
   if (isFullscreen) return null;
 
-  const sidebarContent = (
+  const mobileSidebarContent = (
     <SidebarContent
       pathname={pathname}
       recent={recent}
       favorites={favorites}
       setIsOpen={closeSidebar}
+      navLabel="Mobile navigation menu"
+    />
+  );
+
+  const desktopSidebarContent = (
+    <SidebarContent
+      pathname={pathname}
+      recent={recent}
+      favorites={favorites}
+      setIsOpen={closeSidebar}
+      navLabel="Main navigation"
     />
   );
 
@@ -421,7 +448,7 @@ export function Sidebar() {
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
-        {sidebarContent}
+        {mobileSidebarContent}
       </MobileSidebar>
 
       {/* ── Desktop fixed sidebar ── */}
@@ -429,7 +456,7 @@ export function Sidebar() {
         <aside
           id="desktop-sidebar"
           className={cn(
-            "hidden md:flex fixed top-0 left-0 bottom-0 w-sidebar z-sidebar",
+            "hidden lg:flex fixed top-0 left-0 bottom-0 w-sidebar z-sidebar",
             "flex-col overflow-hidden",
             "bg-surface border-r border-border",
           )}
@@ -459,7 +486,7 @@ export function Sidebar() {
             </button>
           </div>
 
-          {sidebarContent}
+          {desktopSidebarContent}
 
         </aside>
       )}

@@ -1,4 +1,10 @@
 import * as Comlink from "comlink";
+import {
+  encryptFileEnvelope as encryptKvencEnvelope,
+  decryptFileEnvelope as decryptKvencEnvelope,
+  type KvencEncryptOptions,
+  type KvencDecryptOptions,
+} from "../lib/crypto-envelope";
 
 // ─── MD5 & SHA-224 Pure JS Fallbacks ────────────────────────────────────────
 
@@ -189,7 +195,11 @@ async function sha(algo: string, input: string | Uint8Array): Promise<ArrayBuffe
     throw new Error("Web Crypto API (subtle) is not available.");
   }
   const webCryptoAlgo = algo.replace(/SHA-?/, "SHA-");
-  const res = await cryptoProvider.subtle.digest(webCryptoAlgo, bytes.buffer as ArrayBuffer);
+  const digestInput =
+    bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength
+      ? (bytes.buffer as ArrayBuffer)
+      : bytes.slice().buffer;
+  const res = await cryptoProvider.subtle.digest(webCryptoAlgo, digestInput);
   return res;
 }
 
@@ -284,7 +294,9 @@ const api = {
         hasher.update(new Uint8Array(chunkBuffer));
         offset += chunkSize;
         if (onProgress) {
-          onProgress({ percent: Math.round((offset / totalSize) * 100), message: `Hashing: ${(offset / 1024 / 1024).toFixed(1)} MB / ${(totalSize / 1024 / 1024).toFixed(1)} MB` });
+          const displayOffset = Math.min(offset, totalSize);
+          const percent = totalSize > 0 ? Math.min(100, Math.round((displayOffset / totalSize) * 100)) : 100;
+          onProgress({ percent, message: `Hashing: ${(displayOffset / 1024 / 1024).toFixed(1)} MB / ${(totalSize / 1024 / 1024).toFixed(1)} MB` });
         }
       }
     }
@@ -294,25 +306,34 @@ const api = {
     return result;
   },
 
-  async directoryHashManifest(files: Array<{ path: string; file: File }>, algo: string, encoding: 'hex' | 'base64' = 'hex', onProgress: any) {
+  async directoryHashManifest(files: Array<{ path: string; file?: File; buffer?: ArrayBuffer }>, algo: string, encoding: 'hex' | 'base64' = 'hex', onProgress?: any) {
     const manifest: Array<{ path: string; size: number; hash: string }> = [];
     const hasher = await getHashWasm(algo);
-    for (let i = 0; i < files.length; i++) {
+    const totalFiles = files.length;
+    for (let i = 0; i < totalFiles; i++) {
       const item = files[i]!;
       hasher.init();
-      const chunkSize = 5 * 1024 * 1024;
-      const totalSize = item.file.size;
-      let offset = 0;
-      while (offset < totalSize) {
-        const slice = item.file.slice(offset, offset + chunkSize);
-        const chunkBuffer = await slice.arrayBuffer();
-        hasher.update(new Uint8Array(chunkBuffer));
-        offset += chunkSize;
+      let totalSize = 0;
+      if (item.buffer) {
+        totalSize = item.buffer.byteLength;
+        hasher.update(new Uint8Array(item.buffer));
+      } else if (item.file) {
+        const chunkSize = 5 * 1024 * 1024;
+        totalSize = item.file.size;
+        let offset = 0;
+        while (offset < totalSize) {
+          const slice = item.file.slice(offset, offset + chunkSize);
+          const chunkBuffer = await slice.arrayBuffer();
+          hasher.update(new Uint8Array(chunkBuffer));
+          offset += chunkSize;
+        }
+      } else {
+        throw new Error(`Missing file or buffer for manifest entry: ${item.path}`);
       }
       const hexStr = hasher.digest('hex');
       const hash = encoding === "base64" ? btoa(hexStr.match(/\w{2}/g)!.map(a => String.fromCharCode(parseInt(a, 16))).join("")) : hexStr;
       manifest.push({ path: item.path, size: totalSize, hash });
-      if (onProgress) onProgress({ percent: Math.round(((i + 1) / files.length) * 100), message: `Hashed ${item.path}` });
+      if (onProgress) onProgress({ percent: Math.min(100, Math.round(((i + 1) / totalFiles) * 100)), message: `Hashed ${item.path}` });
     }
     return manifest;
   },
@@ -353,7 +374,11 @@ const api = {
         const chunkBuffer = await slice.arrayBuffer();
         hmacObj.update(new Uint8Array(chunkBuffer));
         offset += chunkSize;
-        if (onProgress) onProgress({ percent: Math.round((offset / totalSize) * 100), message: `Hashing: ${(offset / 1024 / 1024).toFixed(1)} MB / ${(totalSize / 1024 / 1024).toFixed(1)} MB` });
+        if (onProgress) {
+          const displayOffset = Math.min(offset, totalSize);
+          const percent = totalSize > 0 ? Math.min(100, Math.round((displayOffset / totalSize) * 100)) : 100;
+          onProgress({ percent, message: `Hashing: ${(displayOffset / 1024 / 1024).toFixed(1)} MB / ${(totalSize / 1024 / 1024).toFixed(1)} MB` });
+        }
       }
     }
     const hexStr = hmacObj.digest('hex');
@@ -437,18 +462,7 @@ const api = {
         const ivMatch = customIvHex.match(/[\da-f]{2}/gi);
         if (!ivMatch) throw new Error("Invalid IV hex string");
         iv = new Uint8Array(ivMatch.map(h => parseInt(h, 16)));
-        cipher = combined; // In this case, we expect just the ciphertext if IV is external.
-                           // Actually, let's assume the combined buffer is still IV + ciphertext
-                           // if customIvHex is not provided, or just ciphertext if customIvHex is provided.
-        // Wait, to keep it simple: if customIvHex is provided, we assume combined is just ciphertext.
-        // But if combined includes IV, we should extract it.
-        // Let's assume standard format for our app: IV + ciphertext (raw) or SALT + IV + ciphertext (PBKDF2).
-        if (customIvHex) {
-           cipher = combined; // Assume pure ciphertext input if custom IV is explicitly given
-        } else {
-           iv = combined.slice(0, ivLen);
-           cipher = combined.slice(ivLen);
-        }
+        cipher = combined; // Assume pure ciphertext input when custom IV is explicitly provided.
       } else {
         iv = combined.slice(0, ivLen);
         cipher = combined.slice(ivLen);
@@ -596,6 +610,24 @@ const api = {
       lengthBits
     );
     return { hex: bufToHex(bits), base64: bufToBase64(bits) };
+  },
+
+  async encryptFileEnvelope(file: Blob, password: string, options?: KvencEncryptOptions, onProgress?: any) {
+    return encryptKvencEnvelope(file, password, {
+      ...options,
+      onProgress: (p) => {
+        if (onProgress) onProgress({ percent: p.percent, message: p.message });
+      },
+    });
+  },
+
+  async decryptFileEnvelope(file: Blob, password: string, options?: KvencDecryptOptions, onProgress?: any) {
+    return decryptKvencEnvelope(file, password, {
+      ...options,
+      onProgress: (p) => {
+        if (onProgress) onProgress({ percent: p.percent, message: p.message });
+      },
+    });
   }
 };
 

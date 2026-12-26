@@ -23,6 +23,8 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dropTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useFocusTrap(containerRef, isOpen);
   
   const [query, setQuery] = useState(initialQuery);
@@ -53,14 +55,21 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
       .filter(Boolean) as any[];
   }, [favorites]);
 
-  // Compute popular tools for zero-state
+  // Compute popular tools for zero-state (backfill with curated registry popular picks for first-time visitors)
   const popularTools = useMemo(() => {
-    return Object.entries(popularToolsMap)
+    const visitedIds = Object.entries(popularToolsMap)
       .sort((a, b) => b[1] - a[1])
-      .filter(([id]) => !favorites.includes(id)) // Don't duplicate favorites in popular
+      .map(([id]) => id)
+      .filter((id) => !favorites.includes(id));
+
+    const fallbackIds = ALL_TOOLS
+      .filter((t) => t.popular && !favorites.includes(t.id) && !visitedIds.includes(t.id))
+      .map((t) => t.id);
+
+    return [...visitedIds, ...fallbackIds]
       .slice(0, 8)
-      .map(([id]) => ALL_TOOLS.find((t: any) => t.id === id))
-      .filter(Boolean) as any[];
+      .map((id) => ALL_TOOLS.find((t) => t.id === id))
+      .filter((t): t is NonNullable<typeof t> => Boolean(t));
   }, [popularToolsMap, favorites]);
 
   // Check if system command
@@ -73,7 +82,11 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
   const handleSystemAction = (actionId: string) => {
     const action = systemActions.find(a => a.id === actionId);
     if (action) {
-      action.action();
+      if (action.href) {
+        router.push(action.href);
+      } else {
+        action.action();
+      }
       onClose();
     }
   };
@@ -86,7 +99,8 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
       const file = e.dataTransfer.files[0]!;
       setQuery(`> process ${file.name}`);
       // Wait for a bit to let the query update visually before auto-routing
-      setTimeout(async () => {
+      if (dropTimerRef.current) clearTimeout(dropTimerRef.current);
+      dropTimerRef.current = setTimeout(async () => {
         // Auto-detect based on extension or mime
         const ext = file.name.split('.').pop()?.toLowerCase();
         let toolId = '';
@@ -123,7 +137,8 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
         setFocusedIndex(-1);
       });
       // Autofocus input
-      setTimeout(() => {
+      if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
+      focusTimerRef.current = setTimeout(() => {
         const input = inputRef.current;
         if (input) input.focus();
       }, 50);
@@ -131,7 +146,20 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
       const input = inputRef.current;
       if (input) input.blur();
     }
+    return () => {
+      if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
+      if (dropTimerRef.current) clearTimeout(dropTimerRef.current);
+    };
   }, [isOpen, initialQuery]);
+
+  // Keep keyboard-focused option scrolled into view
+  useEffect(() => {
+    if (!isOpen || focusedIndex < 0) return;
+    const el = document.getElementById(`search-result-${focusedIndex}`);
+    if (el) {
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  }, [isOpen, focusedIndex, results.length, systemActions.length]);
 
   const handleSelect = (toolId: string) => {
     const tool = ALL_TOOLS.find((t: any) => t.id === toolId);
@@ -176,15 +204,30 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
     }
   };
 
+  const handleDialogKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+    }
+  };
+
   // Prevent background scrolling when open
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
+    if (!isOpen) return;
+    const onGlobalEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onGlobalEsc);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onGlobalEsc);
       document.body.style.overflow = '';
-    }
-    return () => { document.body.style.overflow = ''; };
-  }, [isOpen]);
+    };
+  }, [isOpen, onClose]);
 
   return (
     <AnimatePresence>
@@ -221,25 +264,28 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
                 "sm:border sm:border-mat-border sm:shadow-2xl"
               )}
               onClick={e => e.stopPropagation()}
+              onKeyDown={handleDialogKeyDown}
               onDrop={handleDrop}
               onDragOver={handleDragOver}
             >
               {/* Search Input Header */}
-              <div className="flex-shrink-0 flex items-center h-14 px-4 border-b border-mat-border bg-mat-surface">
+              <div className="flex-shrink-0 flex items-center min-h-14 pt-[env(safe-area-inset-top,0px)] px-4 border-b border-mat-border bg-mat-surface">
                 {isSystemAction ? (
-                  <span className="text-xl font-bold text-brand-primary mr-2" aria-hidden="true">{'>'}</span>
+                  <span className="text-xl font-bold text-accent-text mr-2" aria-hidden="true">{'>'}</span>
                 ) : (
                   <Search className="w-5 h-5 text-text-muted shrink-0" aria-hidden="true" />
                 )}
                 <input
                   ref={inputRef}
                   id="search-overlay-input"
+                  type="search"
+                  enterKeyHint="search"
                   aria-label="Search tools"
                   role="combobox"
                   aria-autocomplete="list"
                   aria-expanded={results.length > 0 || isSystemAction}
                   aria-haspopup="listbox"
-                  aria-controls="search-results-list"
+                  aria-controls={results.length > 0 || isSystemAction ? "search-results-list" : undefined}
                   aria-activedescendant={focusedIndex >= 0 ? `search-result-${focusedIndex}` : undefined}
                   value={query}
                   onChange={e => {
@@ -247,8 +293,8 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
                     setFocusedIndex(-1);
                   }}
                   onKeyDown={handleKeyDown}
-                  placeholder="Search 215 tools..."
-                  className="flex-1 h-full bg-transparent border-none outline-none text-base font-medium text-text placeholder:text-text-muted px-3"
+                  placeholder={`Search ${ALL_TOOLS.length} tools or paste JSON, JWT, SQL...`}
+                  className="flex-1 h-full bg-transparent border-none outline-none text-base font-medium text-text placeholder:text-text-muted px-3 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
                   autoComplete="off"
                   spellCheck={false}
                   autoCorrect="off"
@@ -308,17 +354,17 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
                         role="option"
                         aria-selected={index === focusedIndex}
                         className={cn(
-                          "w-full flex items-center gap-4 p-3 md:p-4 text-left transition-all duration-75 min-h-14 border-l-4",
+                          "w-full flex items-center gap-4 p-3 md:p-4 text-left transition-all duration-75 min-h-14 border-l-4 outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
                           index === focusedIndex 
-                            ? "bg-surface border-brand-primary shadow-sm" 
-                            : "bg-transparent border-transparent hover:bg-surface/50"
+                            ? "bg-surface border-primary shadow-sm" 
+                            : "bg-transparent border-transparent hov:bg-surface/50"
                         )}
                       >
                         <div className={cn(
                           "flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-150",
-                          index === focusedIndex ? "bg-brand-primary text-white scale-105 shadow-sm" : "bg-brand-primary/10 text-brand-primary"
+                          index === focusedIndex ? "bg-primary text-white shadow-sm" : "bg-primary/10 text-accent-text"
                         )}>
-                          <span className="text-xl">⚡</span>
+                          <span className="text-xl" aria-hidden="true">⚡</span>
                         </div>
                         <div className="flex-1 min-w-0">
                           <span className="text-sm md:text-base font-bold text-text truncate">
@@ -347,12 +393,21 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
                 )}
               </div>
 
+              {/* Screen-reader result count announcement */}
+              <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+                {query.trim()
+                  ? isSystemAction
+                    ? `${systemActions.length} ${systemActions.length === 1 ? "action" : "actions"} found`
+                    : `${results.length} ${results.length === 1 ? "tool" : "tools"} found`
+                  : ""}
+              </div>
+
               {/* Footer Hints (Desktop only) */}
-              <div className="hidden sm:flex flex-shrink-0 items-center justify-center h-10 border-t border-mat-border bg-mat-surface/30 gap-4 text-xs font-bold text-text-4 uppercase tracking-widest">
-                 <span className="flex items-center gap-1.5"><kbd className="px-1.5 py-0.5 bg-mat-base border border-mat-border rounded">↑↓</kbd> Navigate</span>
-                 <span className="flex items-center gap-1.5"><kbd className="px-1.5 py-0.5 bg-mat-base border border-mat-border rounded">↵</kbd> Open</span>
-                 <span className="flex items-center gap-1.5"><kbd className="px-1.5 py-0.5 bg-mat-base border border-mat-border rounded">F11</kbd> Focus Mode</span>
-                 <span className="flex items-center gap-1.5"><kbd className="px-1.5 py-0.5 bg-mat-base border border-mat-border rounded">Esc</kbd> Close</span>
+              <div className="hidden sm:flex flex-shrink-0 items-center justify-center h-10 border-t border-mat-border bg-mat-surface/30 gap-4 text-xs font-medium text-text-3">
+                 <span className="flex items-center gap-1.5"><kbd className="px-1.5 py-0.5 bg-mat-base border border-mat-border rounded font-mono">↑↓</kbd> Navigate</span>
+                 <span className="flex items-center gap-1.5"><kbd className="px-1.5 py-0.5 bg-mat-base border border-mat-border rounded font-mono">↵</kbd> Open</span>
+                 <span className="flex items-center gap-1.5"><kbd className="px-1.5 py-0.5 bg-mat-base border border-mat-border rounded font-mono">F</kbd> Focus Mode</span>
+                 <span className="flex items-center gap-1.5"><kbd className="px-1.5 py-0.5 bg-mat-base border border-mat-border rounded font-mono">Esc</kbd> Close</span>
               </div>
             </m.div>
           </div>

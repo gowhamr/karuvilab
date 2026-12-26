@@ -4,17 +4,17 @@ import { useMemo, useState, useEffect } from "react";
 import { useFavoriteStore } from "@/src/store/useFavoriteStore";
 import { ALL_TOOLS, ToolEntry } from "@/src/tool-registry";
 import { ToolCard } from "@/components/ToolCard";
-import { Heart, Sparkles, AlertCircle } from "lucide-react";
+import { Heart, Sparkles } from "lucide-react";
 import { m, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 
-// 5 curated suggestions when no favorites are set
+// 5 curated core tool suggestions when no favorites are set
 const CURATED_SUGGESTIONS = [
-  "reaction-time",
-  "color-match",
+  "json-formatter",
+  "merge-pdf",
+  "compress-pdf",
   "currency-converter",
-  "gst-calculator",
-  "qrcode"
+  "gst-calculator"
 ];
 
 export default function FavoritesClient() {
@@ -49,15 +49,15 @@ export default function FavoritesClient() {
   return (
     <div className="space-y-12">
       {/* Header */}
-      <header className="space-y-4">
+      <header className="space-y-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center text-red-500">
-            <Heart className="w-5 h-5 fill-current" />
+          <div className="w-10 h-10 rounded-xl bg-danger/10 border border-danger/20 flex items-center justify-center text-danger-text shrink-0">
+            <Heart className="w-5 h-5 fill-current" aria-hidden="true" />
           </div>
-          <h1 className="text-3xl md:text-4xl font-black tracking-tight text-text">Favorites</h1>
+          <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-text">Favorites</h1>
         </div>
-        <p className="text-sm text-text-4 font-medium max-w-2xl leading-relaxed">
-          Your custom collection of quick-access tools. These are stored locally and synced instantly.
+        <p className="text-base text-text-2 max-w-2xl leading-relaxed">
+          Your pinned quick-access tools. Stored locally in your browser without an account.
         </p>
       </header>
 
@@ -68,27 +68,15 @@ export default function FavoritesClient() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="space-y-12"
+            className="space-y-8"
           >
             {/* Grid of favorited tools */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 min-[400px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6 min-w-0 max-w-full">
               {favoriteTools.map(tool => (
-                <div key={tool.id} className="flex flex-col h-full">
+                <div key={tool.id} className="flex flex-col h-full min-w-0 max-w-full">
                   <ToolCard tool={tool} compact={false} />
                 </div>
               ))}
-            </div>
-
-            {/* Deferred Features Notice */}
-            <div className="flex items-start gap-3 p-4 bg-surface-elevated border border-border rounded-2xl max-w-2xl">
-              <AlertCircle className="w-5 h-5 text-text-4 shrink-0 mt-0.5" />
-              <div>
-                <h4 className="text-xs font-bold uppercase tracking-widest-sm text-text-3">Future Enhancements</h4>
-                <p className="text-xs text-text-4 leading-relaxed mt-1">
-                  Smart Categories, Custom Tool Playlists, and Collections dashboards are currently flagged for future releases. 
-                  All your data stays private and local to this device.
-                </p>
-              </div>
             </div>
           </m.div>
         ) : (
@@ -100,36 +88,36 @@ export default function FavoritesClient() {
             className="space-y-12"
           >
             {/* Empty State Card */}
-            <div className="flex flex-col items-center justify-center text-center p-8 md:p-16 bg-surface border border-border/80 rounded-4xl max-w-3xl mx-auto space-y-6">
-              <div className="w-16 h-16 rounded-3xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500">
-                <Heart className="w-8 h-8" />
+            <div className="flex flex-col items-center justify-center text-center p-8 md:p-14 bg-surface border border-border rounded-card max-w-3xl mx-auto space-y-5">
+              <div className="w-14 h-14 rounded-2xl bg-danger/10 border border-danger/20 flex items-center justify-center text-danger-text">
+                <Heart className="w-7 h-7" aria-hidden="true" />
               </div>
               <div className="space-y-2">
-                <h2 className="text-xl md:text-2xl font-black tracking-tight text-text">No favorites yet</h2>
-                <p className="text-sm text-text-4 max-w-md mx-auto leading-relaxed">
-                  Mark your most-used tools with a heart/star inside any tool details shell to pin them directly here.
+                <h2 className="text-xl md:text-2xl font-semibold tracking-tight text-text">No favorites yet</h2>
+                <p className="text-sm text-text-2 max-w-md mx-auto leading-relaxed">
+                  Click the heart button on any tool card or inside a tool header to pin it here for quick access.
                 </p>
               </div>
               <Link
-                href="/all-tools"
-                className="h-11 px-6 bg-blue hover:bg-blue-dark text-white rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 shadow-lg shadow-blue/20 transition-all active:scale-95"
+                href="/all-tools/"
+                className="min-h-11 h-11 px-6 bg-primary hov:bg-primary-hover text-white rounded-btn text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
               >
-                Browse All Tools
+                Browse all tools
               </Link>
             </div>
 
             {/* Curated suggestions section */}
             <section className="space-y-6 max-w-5xl mx-auto">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-blue/10 flex items-center justify-center text-blue">
-                  <Sparkles className="w-4 h-4" />
+                <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-accent-text shrink-0">
+                  <Sparkles className="w-4 h-4" aria-hidden="true" />
                 </div>
-                <h3 className="text-base font-black uppercase tracking-widest text-text">Recommended Tools</h3>
+                <h3 className="text-lg font-medium tracking-tight text-text">Recommended tools</h3>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 min-[400px]:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 min-w-0 max-w-full">
                 {suggestedTools.map(tool => (
-                  <div key={tool.id} className="flex flex-col h-full">
+                  <div key={tool.id} className="flex flex-col h-full min-w-0 max-w-full">
                     <ToolCard tool={tool} compact={false} />
                   </div>
                 ))}

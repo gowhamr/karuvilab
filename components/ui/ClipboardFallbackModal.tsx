@@ -65,9 +65,9 @@ export function ClipboardFallbackModal({
               type="button"
               onClick={onClose}
               aria-label="Close copy dialog"
-              className="min-h-11 min-w-11 flex items-center justify-center rounded-xl text-text-muted hover:text-text hover:bg-surface-2 transition-colors cursor-pointer"
+              className="min-h-11 min-w-11 flex items-center justify-center rounded-xl text-text-2 hov:text-text hov:bg-surface-elevated transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
           <div className="p-6 space-y-4">
@@ -81,7 +81,7 @@ export function ClipboardFallbackModal({
               rows={Math.min(8, Math.max(3, text.split('\n').length))}
               onFocus={(e) => e.currentTarget.select()}
               aria-label="Copyable text"
-              className="w-full p-3 bg-bg border border-border rounded-xl text-xs font-mono text-text outline-none focus:border-blue resize-none"
+              className="w-full p-3 bg-bg border border-border-strong rounded-xl text-xs font-mono text-text outline-none focus-visible:ring-2 focus-visible:ring-border-focus resize-none"
             />
             <div className="flex justify-end gap-2">
               <button
@@ -92,14 +92,14 @@ export function ClipboardFallbackModal({
                     textareaRef.current.select();
                   }
                 }}
-                className="min-h-11 px-4 py-2 rounded-xl bg-surface-2 border border-border text-xs font-bold text-text hover:border-blue transition-colors cursor-pointer"
+                className="min-h-11 px-4 py-2 rounded-xl bg-surface-elevated border border-border-strong text-[13px] font-medium text-text hov:border-border-focus transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
               >
                 Select All
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-11 px-4 py-2 rounded-xl bg-blue text-white text-xs font-bold hover:bg-blue/90 transition-colors cursor-pointer"
+                className="min-h-11 px-4 py-2 rounded-xl bg-primary text-white text-[13px] font-medium hov:bg-primary-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface cursor-pointer"
               >
                 Done
               </button>

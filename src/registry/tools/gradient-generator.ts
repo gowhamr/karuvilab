@@ -24,7 +24,7 @@ export const gradientGenerator: ToolEntry = {
   "output": null,
   "related": [
     "glassmorphism-generator",
-    "palette-generator",
+    "color-palette-extractor",
     "color-converter"
   ],
   "requiresNetwork": false

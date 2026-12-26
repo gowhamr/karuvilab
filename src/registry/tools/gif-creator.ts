@@ -18,6 +18,11 @@ export const gifCreator: ToolEntry = {
   ],
   "input": "image",
   "output": "image",
-  "related": ["image-compressor", "webp-converter", "video-trim", "video-metadata-viewer"],
+  "related": [
+    "image-compress",
+    "webp-converter",
+    "video-trim",
+    "video-metadata-viewer"
+  ],
   "requiresNetwork": false
 };

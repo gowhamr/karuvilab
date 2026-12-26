@@ -1,9 +1,11 @@
 import { copyToClipboard } from '@/src/lib/clipboard';
+import { useSettingsStore } from '@/src/store/settings/store';
 
 export interface SystemAction {
   id: string;
   name: string;
   icon: string;
+  href?: string;
   action: () => void;
 }
 
@@ -13,6 +15,18 @@ export function getSystemActions(): SystemAction[] {
       id: 'open-workbench',
       name: 'Open Workbench',
       icon: 'LayoutGrid',
+      href: '/workbench/',
+      action: () => {
+        if (typeof window !== 'undefined') {
+          window.location.href = '/workbench/';
+        }
+      }
+    },
+    {
+      id: 'open-qa-workbench',
+      name: 'Open QA Workbench',
+      icon: 'Terminal',
+      href: '/developer-tools/qa-workbench/',
       action: () => {
         if (typeof window !== 'undefined') {
           window.location.href = '/developer-tools/qa-workbench/';
@@ -24,15 +38,16 @@ export function getSystemActions(): SystemAction[] {
       name: 'Toggle Theme (Dark/Light)',
       icon: 'Moon',
       action: () => {
-        // Toggle dark class on document element
-        const isDark = document.documentElement.classList.contains('dark');
-        if (isDark) {
-          document.documentElement.classList.remove('dark');
-          localStorage.theme = 'light';
-        } else {
-          document.documentElement.classList.add('dark');
-          localStorage.theme = 'dark';
-        }
+        if (typeof document === 'undefined') return;
+        const root = document.documentElement;
+        const isDark = root.getAttribute('data-theme') === 'dark' || root.classList.contains('dark');
+        const nextTheme = isDark ? 'light' : 'dark';
+        useSettingsStore.getState().updateAppearance({ theme: nextTheme });
+        root.setAttribute('data-theme', nextTheme);
+        root.classList.toggle('dark', nextTheme === 'dark');
+        try {
+          document.cookie = `kv-theme=${encodeURIComponent(nextTheme)}; path=/; max-age=31536000; SameSite=Lax`;
+        } catch {}
       }
     },
     {
@@ -49,6 +64,7 @@ export function getSystemActions(): SystemAction[] {
       id: 'go-home',
       name: 'Go to Homepage',
       icon: 'Home',
+      href: '/',
       action: () => {
         if (typeof window !== 'undefined') {
           window.location.href = '/';

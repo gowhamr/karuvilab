@@ -10,6 +10,7 @@ import { useProgress } from "@/src/contexts/ProgressContext";
 import { useObjectUrlManager } from "@/src/lib/hooks";
 import { workerManager } from "@/src/workers/manager";
 import { getSignature } from "../utils/signature-db";
+import { exportRasterRedactedPdf } from "../utils/raster-redact";
 
 interface PdfWorkspaceProps {
   file: File;
@@ -35,6 +36,9 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
   const setZoom = useEditorStore(s => s.setZoom);
   const undoStack = useEditorStore(s => s.undoStack);
   const activeTool = useEditorStore(s => s.activeTool);
+  const hasBlackouts = useEditorStore(s => s.annotations.some(a => a.type === 'blackout'));
+  const [rasterizeRedacted, setRasterizeRedacted] = useState(true);
+  const [rasterizeAllPages, setRasterizeAllPages] = useState(false);
   
   const activePages = pages.filter(p => !p.isDeleted);
   const displayIndex = activePages.findIndex(p => p.id === currentPageId) + 1;
@@ -141,23 +145,36 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
       const bytes = await file.arrayBuffer();
       const activeState = pages.filter(p => !p.isDeleted).map(p => ({ originalIndex: p.originalIndex, rotation: p.rotation }));
       const annotations = useEditorStore.getState().annotations;
-      
-      const outBytes = await workerManager.exportPdfEditor(
-        bytes,
-        activeState,
-        annotations,
-        (p) => {
-          setStage(p.message || "Exporting...");
-          setProgress(p.percent);
-        },
-        controller.signal
+      const useRasterRedact = Boolean(
+        pdfDoc && rasterizeRedacted && (annotations.some(a => a.type === 'blackout') || rasterizeAllPages)
       );
+
+      const outBytes = useRasterRedact
+        ? await exportRasterRedactedPdf(pdfDoc, bytes, activeState, annotations, {
+            rasterizeAllPages,
+            stripDocumentMetadata: true,
+            signal: controller.signal,
+            onProgress: (p) => {
+              setStage(p.message || "Rasterizing...");
+              setProgress(p.percent);
+            },
+          })
+        : await workerManager.exportPdfEditor(
+            bytes,
+            activeState,
+            annotations,
+            (p) => {
+              setStage(p.message || "Exporting...");
+              setProgress(p.percent);
+            },
+            controller.signal
+          );
       
       const blob = new Blob([outBytes as unknown as BlobPart], { type: "application/pdf" });
       const url = createUrl(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = file.name.replace(/\.pdf$/i, "") + "-edited.pdf";
+      a.download = file.name.replace(/\.pdf$/i, "") + (useRasterRedact ? "-redacted.pdf" : "-edited.pdf");
       a.click();
       setTimeout(() => revokeUrl(url), 1000);
       succeeded = true;
@@ -473,7 +490,7 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
                 { id: 'arrow', icon: ArrowUpRight, label: 'Arrow' },
                 { id: 'image', icon: ImageIcon, label: 'Image' },
                 { id: 'signature', icon: SignatureIcon, label: 'Signature' },
-                { id: 'blackout', icon: Eraser, label: 'Black Out (Redact)' }
+                { id: 'blackout', icon: Eraser, label: 'Black Out' }
               ].map(tool => {
                 const Icon = tool.icon;
                 return (
@@ -569,12 +586,45 @@ export default function PdfWorkspace({ file, onClear }: PdfWorkspaceProps) {
           </button>
         </div>
 
-        {activeTool === 'blackout' && (
-          <div className="bg-warning/10 border-b border-warning/20 px-4 py-2 text-xs text-warning font-medium flex items-center justify-center gap-2 z-content relative">
-            <span aria-hidden="true">⚠️</span>
-            <span>
-              <strong>Note:</strong> &quot;Black Out&quot; visually covers text but <strong>does not guarantee</strong> complete removal of underlying metadata or invisible text streams from the file.
-            </span>
+        {(activeTool === 'blackout' || hasBlackouts) && (
+          <div className="bg-warning/10 border-b border-warning/20 px-3 sm:px-4 py-2 text-xs text-text flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 z-content relative">
+            <div className="flex items-start gap-2 min-w-0">
+              <span aria-hidden="true" className="shrink-0">⚠️</span>
+              <span className="leading-snug">
+                {rasterizeRedacted ? (
+                  <>
+                    <strong>Rasterized Redaction ON:</strong> Redacted pages are converted to opaque PNG images on export (text becomes non-selectable), removing underlying text streams, XObjects, links, bookmarks, attachments, and document metadata on those pages.
+                    {!rasterizeAllPages && " Non-redacted pages keep selectable text."}
+                  </>
+                ) : (
+                  <>
+                    <strong>Visual Overlay Only:</strong> &quot;Black Out&quot; without rasterization is <strong>not guaranteed cryptographic redaction</strong>. Underlying text in streams, XObjects, images, or metadata may remain recoverable.
+                  </>
+                )}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer min-h-[32px] font-medium">
+                <input
+                  type="checkbox"
+                  checked={rasterizeRedacted}
+                  onChange={(e) => setRasterizeRedacted(e.target.checked)}
+                  className="rounded border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                />
+                <span>Rasterize redacted pages</span>
+              </label>
+              {rasterizeRedacted && (
+                <label className="inline-flex items-center gap-1.5 cursor-pointer min-h-[32px] text-text-4">
+                  <input
+                    type="checkbox"
+                    checked={rasterizeAllPages}
+                    onChange={(e) => setRasterizeAllPages(e.target.checked)}
+                    className="rounded border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                  />
+                  <span>All pages</span>
+                </label>
+              )}
+            </div>
           </div>
         )}
 

@@ -10,7 +10,12 @@ export const pdfToImage: ToolEntry = {
   "input": "pdf",
   "output": "image",
   "status": "stable",
-  "related": ["image-to-pdf", "extract-pdf-images", "compress-pdf", "split-pdf"],
+  "related": [
+    "image-to-pdf",
+    "extract-images",
+    "compress-pdf",
+    "split-pdf"
+  ],
   "keywords": [
     "pdf",
     "image",

@@ -1,5 +1,5 @@
 import { MetadataRoute } from 'next';
-import { ALL_TOOLS, CATEGORIES } from '@/src/tool-registry';
+import { ALL_TOOLS, CATEGORIES, matchesToolCategory } from '@/src/tool-registry';
 import { articles } from '@/src/content/blog/articles';
 import { getArticleMetadata } from '@/src/content/blog/utils';
 
@@ -25,7 +25,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/about',
     '/affiliate-disclosure',
     '/help',
-    '/settings',
     '/privacy',
     '/cookies',
     '/terms',
@@ -37,13 +36,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${BASE_URL}${route}/`,
     lastModified: DEFAULT_LAST_MODIFIED,
     changeFrequency: 'monthly',
-    priority: route === '' ? 1.0 : (route === '/blog' ? 0.8 : 0.8),
+    priority: route === '' ? 1.0 : 0.8,
   }));
 
   // 2. Category Hubs
   const categoryPages: MetadataRoute.Sitemap = CATEGORIES.map(cat => {
     const catDates = ALL_TOOLS
-      .filter(t => t.category === cat.id)
+      .filter(t => matchesToolCategory(t, cat.id))
       .map(t => parseDateSafe(t.lastUpdated || t.lastAdded).getTime());
     const latestCatDate = catDates.length > 0 ? new Date(Math.max(...catDates)) : DEFAULT_LAST_MODIFIED;
     return {
@@ -60,7 +59,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${BASE_URL}/${tool.href.replace(/^\/+|\/+$/g, '')}/`,
     lastModified: parseDateSafe(tool.lastUpdated || tool.lastAdded),
     changeFrequency: 'monthly',
-    priority: tool.priority || 0.8,
+    priority: tool.category === 'break-time' ? 0.5 : (tool.priority || 0.8),
   }));
 
   // 4. Blog Articles

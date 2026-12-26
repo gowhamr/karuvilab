@@ -179,6 +179,6 @@ describe('Phase 5 — Schema.org & llms.txt Contract', () => {
     const path = await import('node:path');
     const llmsContent = fs.readFileSync(path.resolve('./public/llms.txt'), 'utf-8');
     
-    expect(llmsContent).toContain('[Bmi Calculator](https://karuvilab.com/calculators/bmi-calculator/)');
+    expect(llmsContent).toContain('[BMI Calculator](https://karuvilab.com/calculators/bmi-calculator/)');
   });
 });

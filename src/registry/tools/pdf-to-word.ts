@@ -10,7 +10,11 @@ export const pdfToWord: ToolEntry = {
   "input": "pdf",
   "output": "text",
   "status": "stable",
-  "related": ["word-to-pdf", "pdf-to-text", "pdf-to-image", "edit-metadata"],
+  "related": [
+    "word-to-pdf",
+    "pdf-to-image",
+    "edit-metadata"
+  ],
   "keywords": [
     "pdf",
     "word",

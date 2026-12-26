@@ -175,8 +175,8 @@ export function EmptyState({
           >
             <span className="text-sm text-text-3 font-bold truncate">↩ {lastSession.label} · Continue?</span>
             <div className="flex items-center gap-2">
-              <button onClick={() => { handleEngagement(); lastSession.onRestore(); }} className="text-sm font-black text-brand-primary min-w-11 min-h-11">Restore</button>
-              <button onClick={lastSession.onDismiss} className="min-w-11 min-h-11 text-text-4" aria-label="Dismiss session restore"><X className="w-4 h-4" aria-hidden="true" /></button>
+              <button type="button" onClick={() => { handleEngagement(); lastSession.onRestore(); }} className="text-sm font-semibold text-accent-text min-w-11 min-h-11 px-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer">Restore</button>
+              <button type="button" onClick={lastSession.onDismiss} className="min-w-11 min-h-11 inline-flex items-center justify-center text-text-3 hov:text-text rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer" aria-label="Dismiss session restore"><X className="w-4 h-4" aria-hidden="true" /></button>
             </div>
           </m.div>
         )}
@@ -186,7 +186,13 @@ export function EmptyState({
         layout
         onDragOver={(e) => { e.preventDefault(); onDragOver?.(); }}
         onDragLeave={onDragLeave}
-        onDrop={(e) => { e.preventDefault(); handleEngagement(); }}
+        onDrop={(e) => {
+          e.preventDefault();
+          handleEngagement();
+          if (e.dataTransfer?.files?.length) {
+            onDrop?.(Array.from(e.dataTransfer.files));
+          }
+        }}
         onClick={onBrowse}
         tabIndex={0}
         role="button"
@@ -198,7 +204,7 @@ export function EmptyState({
           }
         }}
         className={cn(
-          "relative flex flex-col items-center justify-center text-center transition-all duration-200 cursor-pointer border rounded-4xl p-8 md:p-12 min-h-60 md:min-h-80 group",
+          "relative flex flex-col items-center justify-center text-center transition-all duration-200 cursor-pointer border rounded-4xl p-6 sm:p-8 md:p-12 min-h-60 md:min-h-80 group outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
           dragStateClasses[dragState || "idle"],
           (dragState === "rejected" || isRejected) && dragStateClasses.rejected,
           isRejected && "animate-shake"
@@ -224,7 +230,7 @@ export function EmptyState({
         </h2>
 
         <div className="mb-8 w-full max-w-xs px-4 flex justify-center">
-          <span className="text-sm text-brand-primary font-medium group-hover:underline">
+          <span className="text-sm text-accent-text font-medium group-hover:underline">
             {subAction?.label || (toolType === "file" || toolType === "batch" ? "Click to browse files" : "Click to get started")}
           </span>
         </div>
@@ -254,8 +260,9 @@ export function EmptyState({
 
       {/* Try Sample File button — placed outside role='button' div to avoid invalid ARIA nesting */}
       <button 
+        type="button"
         onClick={handleSampleClick} 
-        className="h-11 px-6 bg-brand-primary/10 border border-brand-primary/20 rounded-xl text-tiny font-bold uppercase tracking-widest-sm text-brand-primary flex items-center gap-2 hover:bg-brand-primary/20 transition-colors self-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+        className="min-h-11 h-11 px-6 bg-primary/10 border border-primary/25 rounded-xl text-[13px] font-medium text-accent-text flex items-center gap-2 hov:bg-primary/20 transition-colors self-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
         aria-label={sampleCTA?.label || "Try a sample file"}>
         <PlayCircle className="w-4 h-4" aria-hidden="true" /> {sampleCTA?.label || "Try Sample File"}
       </button>

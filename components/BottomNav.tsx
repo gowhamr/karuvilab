@@ -11,9 +11,9 @@ import { useFullscreenContext } from "@/src/contexts/FullscreenContext";
 const NAV_ITEMS = [
   { label: "Home", href: "/", icon: Home },
   { label: "Search", action: "search", icon: Search },
-  { label: "Workbench", href: "/workbench", icon: Layers },
-  { label: "All Tools", href: "/all-tools", icon: Grid },
-  { label: "Settings", href: "/settings", icon: Settings },
+  { label: "Workbench", shortLabel: "Bench", href: "/workbench/", icon: Layers },
+  { label: "All Tools", shortLabel: "Tools", href: "/all-tools/", icon: Grid },
+  { label: "Settings", href: "/settings/", icon: Settings },
 ];
 
 export const BottomNav = memo(function BottomNav() {
@@ -30,13 +30,15 @@ export const BottomNav = memo(function BottomNav() {
 
   return (
     <nav
-      className="fixed left-4 right-4 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-nav md:hidden bg-surface border border-border rounded-fab py-1.5 px-3 shadow-md"
+      className="fixed left-3 right-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] z-nav md:hidden bg-surface border border-border rounded-2xl py-1 px-2 shadow-md"
       aria-label="Mobile navigation"
     >
-      <div className="flex items-center justify-between max-w-md mx-auto">
+      <div className="flex items-center justify-between max-w-md mx-auto gap-0.5">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
-          const isActive = item.href ? (item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)) : false;
+          const baseHref = item.href ? item.href.replace(/\/$/, "") : "";
+          const isActive = item.href ? (item.href === "/" ? pathname === "/" : pathname.startsWith(baseHref)) : false;
+          const visibleLabel = item.shortLabel || item.label;
 
           if (item.action === "search") {
             return (
@@ -44,11 +46,11 @@ export const BottomNav = memo(function BottomNav() {
                 key={item.label}
                 type="button"
                 onClick={handleSearch}
-                className="relative flex flex-col items-center justify-center text-text-2 hov:text-text hov:bg-surface-elevated transition-colors w-12 h-12 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-[0.985] cursor-pointer"
+                className="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-text-2 hov:text-text hov:bg-surface-elevated transition-colors min-h-12 py-1 px-1 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-[0.985] cursor-pointer"
                 aria-label="Search tools"
               >
                 <Icon className="w-5 h-5" strokeWidth={1.8} aria-hidden="true" />
-                <span className="sr-only">Search</span>
+                <span className="text-[11px] font-medium leading-none truncate max-w-full">{visibleLabel}</span>
               </button>
             );
           }
@@ -57,9 +59,8 @@ export const BottomNav = memo(function BottomNav() {
             <Link
               key={item.label}
               href={item.href!}
-              aria-label={item.label}
               aria-current={isActive ? "page" : undefined}
-              className="relative flex flex-col items-center justify-center w-12 h-12 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface hov:bg-surface-elevated transition-colors group"
+              className="relative flex-1 flex flex-col items-center justify-center gap-0.5 min-h-12 py-1 px-1 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface hov:bg-surface-elevated transition-colors group"
             >
               <div className="relative flex items-center justify-center transition-transform active:scale-[0.985]">
                 <Icon 
@@ -69,17 +70,19 @@ export const BottomNav = memo(function BottomNav() {
                   strokeWidth={isActive ? 2.2 : 1.8}
                   aria-hidden="true"
                 />
-                
-                <AnimatePresence>
-                  {isActive && (
-                    <m.span 
-                      layoutId="mobile-nav-dot"
-                      className="absolute -bottom-1.5 w-1 h-1 rounded-full bg-primary"
-                      transition={{ duration: 0.18 }}
-                    />
-                  )}
-                </AnimatePresence>
               </div>
+              <span className={`text-[11px] font-medium leading-none truncate max-w-full ${isActive ? "text-accent-text" : "text-text-2 group-hover:text-text"}`}>
+                {visibleLabel}
+              </span>
+              <AnimatePresence>
+                {isActive && (
+                  <m.span 
+                    layoutId="mobile-nav-dot"
+                    className="absolute top-0.5 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary"
+                    transition={{ duration: 0.18 }}
+                  />
+                )}
+              </AnimatePresence>
             </Link>
           );
         })}

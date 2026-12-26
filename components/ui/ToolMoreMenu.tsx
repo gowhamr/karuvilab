@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { 
   MoreVertical, Flag, Lightbulb, Shield, 
   RotateCcw, ChevronRight, Share2, HelpCircle, MessageSquare
@@ -21,6 +22,7 @@ interface ToolMoreMenuProps {
 }
 
 export function ToolMoreMenu({ toolId, toolName }: ToolMoreMenuProps) {
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [position, setPosition] = useState<{x: "left" | "right", y: "top" | "bottom"}>({ x: "right", y: "bottom" });
   const menuRef = useRef<HTMLDivElement>(null);
@@ -56,11 +58,24 @@ export function ToolMoreMenu({ toolId, toolName }: ToolMoreMenuProps) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Basic keyboard support
+  // Keyboard support: Escape + ArrowDown/ArrowUp roving focus
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!isOpen) return;
-      if (e.key === "Escape") setIsOpen(false);
+      if (e.key === "Escape") {
+        setIsOpen(false);
+        return;
+      }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
+        if (items.length === 0) return;
+        e.preventDefault();
+        const activeIdx = items.indexOf(document.activeElement as HTMLButtonElement);
+        const nextIdx = e.key === "ArrowDown"
+          ? (activeIdx + 1) % items.length
+          : (activeIdx <= 0 ? items.length - 1 : activeIdx - 1);
+        items[nextIdx]?.focus();
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -96,7 +111,7 @@ export function ToolMoreMenu({ toolId, toolName }: ToolMoreMenuProps) {
     {
       label: "Help & Docs",
       icon: HelpCircle,
-      onClick: () => { window.location.href = "/help#documentation"; }
+      onClick: () => { router.push("/help/"); }
     },
     {
       label: "Fullscreen Mode",
@@ -179,7 +194,7 @@ export function ToolMoreMenu({ toolId, toolName }: ToolMoreMenuProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: position.y === "top" ? 6 : -6 }}
             transition={{ duration: 0.15 }}
-            className={`absolute ${xClass} ${yClass} w-56 max-w-[calc(100vw-2rem)] bg-surface border border-border shadow-lg rounded-card p-2 z-max overflow-hidden ${originClass}`}
+            className={`absolute ${xClass} ${yClass} w-56 max-w-[calc(100vw-2rem)] bg-surface border border-border shadow-lg rounded-card p-2 z-dropdown overflow-hidden ${originClass}`}
           >
             <div className="px-3 py-2 text-[13px] font-medium text-text-muted border-b border-border mb-1.5">
               Tool options
@@ -201,7 +216,7 @@ export function ToolMoreMenu({ toolId, toolName }: ToolMoreMenuProps) {
                       className={`
                         w-full min-h-11 flex items-center justify-between px-3 py-2 rounded-btn transition-colors group outline-none focus-visible:ring-2 focus-visible:ring-border-focus active:scale-[0.985] cursor-pointer
                         ${item.danger
-                          ? "hov:bg-danger/10 text-danger"
+                          ? "hov:bg-danger/10 text-danger-text"
                           : "hov:bg-surface-elevated text-text-2 hov:text-text"}
                       `}
                     >

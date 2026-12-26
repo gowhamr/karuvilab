@@ -42,7 +42,7 @@ const nextConfig = {
     minimumCacheTTL: 31536000,
   },
   compress: true,
-  productionBrowserSourceMaps: true,
+  productionBrowserSourceMaps: process.env.NEXT_DISABLE_SOURCE_MAPS !== 'true',
   poweredByHeader: false,
   reactStrictMode: true,
   trailingSlash: true,
@@ -87,7 +87,7 @@ const nextConfig = {
           // Override to unsafe-none only for /workbench so iframes can load.
           // X-Frame-Options stays SAMEORIGIN — Workbench itself can still be framed
           // by same-origin contexts (Antigravity IDE etc). P-20 compliant.
-          source: "/workbench",
+          source: "/workbench/:path*",
           headers: [
             { key: "Cross-Origin-Embedder-Policy", value: "unsafe-none" },
           ],
@@ -108,6 +108,12 @@ const nextConfig = {
           source: "/utilities/mic-camera-tester/:path*",
           headers: [
             { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(), browsing-topics=()" },
+          ],
+        },
+        {
+          source: "/security-tools/air-gap-transfer/:path*",
+          headers: [
+            { key: "Permissions-Policy", value: "camera=(self), geolocation=(), browsing-topics=()" },
           ],
         },
       ];
@@ -150,7 +156,8 @@ const nextConfig = {
         { source: "/tool/hash-generator/:path*",          destination: "/security-tools/hash-generator/",    permanent: true },
         { source: "/pdf-editor/:path*",                   destination: "/pdf-tools/pdf-editor/",             permanent: true },
         { source: "/hash-generator/:path*",               destination: "/security-tools/hash-generator/",    permanent: true },
-        { source: "/tool/pdf-editor/:path*",              destination: "/pdf-tools/pdf-editor/",             permanent: true }
+        { source: "/tool/pdf-editor/:path*",              destination: "/pdf-tools/pdf-editor/",             permanent: true },
+        { source: "/text/grammar-checker/:path*",         destination: "/utilities/grammar-checker/",        permanent: true }
       ];
     }
   }),

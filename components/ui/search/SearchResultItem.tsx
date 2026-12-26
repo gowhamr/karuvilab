@@ -32,8 +32,8 @@ export const SearchResultItem = memo(function SearchResultItem({
     return (
       <span>
         {parts.map((part, i) => 
-          regex.test(part) ? (
-            <mark key={i} className="bg-transparent text-brand-primary font-black">{part}</mark>
+          i % 2 === 1 ? (
+            <mark key={i} className="bg-transparent text-accent-text font-semibold">{part}</mark>
           ) : (
             <span key={i}>{part}</span>
           )

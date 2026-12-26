@@ -2,7 +2,6 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { MotionConfig } from "framer-motion";
 import { ToolErrorBoundary } from "./ToolErrorBoundary";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ProcessingView } from "./ProcessingView";
@@ -52,7 +51,6 @@ export function ToolShell({ toolId }: ToolShellProps) {
 
   return (
     <ToolErrorBoundary toolId={config.id}>
-      <MotionConfig reducedMotion="user">
         <div className="flex flex-col gap-4 p-4 md:p-8 max-w-5xl mx-auto w-full">
           {/* Header */}
           <div className="flex flex-col mb-4 md:mb-8 space-y-2">
@@ -123,7 +121,6 @@ export function ToolShell({ toolId }: ToolShellProps) {
           )}
 
         </div>
-      </MotionConfig>
     </ToolErrorBoundary>
   );
 }

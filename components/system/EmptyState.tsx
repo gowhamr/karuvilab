@@ -26,7 +26,7 @@ export function EmptyState({
   className = "" 
 }: EmptyStateProps) {
   return (
-    <div className={`flex flex-col items-center justify-center p-12 text-center bg-surface border-2 border-dashed border-border rounded-4xl ${className}`}>
+    <div className={`flex flex-col items-center justify-center p-6 sm:p-10 md:p-12 text-center bg-surface border-2 border-dashed border-border rounded-4xl ${className}`}>
       {icon && (
         <div className="w-16 h-16 mb-6 text-blue bg-blue/5 rounded-2xl flex items-center justify-center">
           {icon}
@@ -44,12 +44,12 @@ export function EmptyState({
         {benefits && benefits.length > 0 && (
           <div className="space-y-4">
             <h4 className="text-tiny font-bold uppercase tracking-widest-sm text-text-4 flex items-center gap-2">
-              <Zap className="w-3 h-3 text-blue" /> Key Benefits
+              <Zap className="w-3 h-3 text-accent-text" aria-hidden="true" /> Key Benefits
             </h4>
             <ul className="space-y-2">
               {benefits.map((benefit, i) => (
-                <li key={i} className="flex items-start gap-2 text-sm font-bold text-text-2">
-                  <Check className="w-4 h-4 text-success shrink-0 mt-0.5" />
+                <li key={i} className="flex items-start gap-2 text-sm font-medium text-text-2">
+                  <Check className="w-4 h-4 text-success shrink-0 mt-0.5" aria-hidden="true" />
                   {benefit}
                 </li>
               ))}
@@ -72,17 +72,18 @@ export function EmptyState({
       </div>
 
       <div className="w-full max-w-2xl p-6 bg-blue/5 border border-blue/10 rounded-2xl mb-10 flex items-center gap-4 text-left">
-        <ShieldCheck className="w-8 h-8 text-blue shrink-0" />
+        <ShieldCheck className="w-8 h-8 text-accent-text shrink-0" aria-hidden="true" />
         <div className="space-y-1">
-          <p className="text-xs font-black text-blue uppercase tracking-widest">Privacy First</p>
-          <p className="text-sm font-bold text-text-2">All processing occurs directly in your browser. Files are not uploaded to any server.</p>
+          <p className="text-[13px] font-semibold text-accent-text">Privacy first</p>
+          <p className="text-sm font-medium text-text-2">Core processing runs locally in your browser. Network-enabled tools state when they connect.</p>
         </div>
       </div>
 
       {cta && (
         <button
+          type="button"
           onClick={cta.onClick}
-          className="h-14 px-8 bg-blue text-white rounded-2xl font-black uppercase tracking-widest text-xs hover:scale-102 active:scale-95 transition-all shadow-md shadow-blue/10"
+          className="min-h-12 h-12 px-6 bg-primary text-white rounded-btn font-medium text-sm hov:bg-primary-hover active:scale-[0.985] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface cursor-pointer"
         >
           {cta.label}
         </button>

@@ -8,6 +8,7 @@ import { usePWAStore } from '@/src/store/usePWAStore';
 import { useSearchStore } from '@/src/store/useSearchStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useToast } from '@/components/ui/Toast';
+import { useFocusTrap } from '@/src/lib/a11y/useFocusTrap';
 
 export function PWARegistration() {
   const { toast } = useToast();
@@ -32,6 +33,17 @@ export function PWARegistration() {
   
   // Read Search store state to hide install prompt when search palette is open
   const isPaletteOpen = useSearchStore((s) => s.isPaletteOpen);
+  const isBannerVisible = showPrompt && !isPaletteOpen;
+  useFocusTrap(bannerRef, isBannerVisible);
+
+  useEffect(() => {
+    if (!isBannerVisible) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleDismiss();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  });
 
   // 1. Register Service Worker
   useEffect(() => {
@@ -162,21 +174,22 @@ export function PWARegistration() {
       >
         {/* Dismiss Button */}
         <button
+          type="button"
           onClick={handleDismiss}
           aria-label="Dismiss install prompt"
-          className="absolute top-3 right-3 p-2 rounded-xl text-text-4 hover:text-text hover:bg-mat-hover transition-colors"
+          className="absolute top-2 right-2 min-w-11 min-h-11 flex items-center justify-center rounded-xl text-text-3 hov:text-text hov:bg-mat-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
         >
-          <X className="w-4 h-4" />
+          <X className="w-4 h-4" aria-hidden="true" />
         </button>
 
         {/* Content */}
-        <div className="flex gap-4 pr-6">
-          <div className="w-12 h-12 rounded-2xl bg-blue/10 flex items-center justify-center shrink-0">
-            <Download className="w-6 h-6 text-blue" />
+        <div className="flex gap-4 pr-10">
+          <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0" aria-hidden="true">
+            <Download className="w-6 h-6 text-accent-text" aria-hidden="true" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-sm font-black text-text tracking-tight">Install KaruviLab</h3>
-            <p className="text-xs text-text-3 leading-relaxed">
+            <h3 className="text-sm font-semibold text-text tracking-tight">Install KaruviLab</h3>
+            <p className="text-xs text-text-2 leading-relaxed">
               Install as a private offline web app.
             </p>
           </div>
@@ -186,7 +199,7 @@ export function PWARegistration() {
         {isIOS && isSafari ? (
           // iOS Safari Share Sheet Instructions
           <div className="flex items-start gap-2.5 p-3 bg-bg/50 border border-border/30 rounded-2xl text-xs text-text-2">
-            <Share className="w-4 h-4 text-blue shrink-0 mt-0.5" />
+            <Share className="w-4 h-4 text-accent-text shrink-0 mt-0.5" aria-hidden="true" />
             <p className="leading-normal">
               To install: tap the <strong className="text-text">Share</strong> button in Safari, then select <strong className="text-text">Add to Home Screen</strong>.
             </p>
@@ -195,23 +208,25 @@ export function PWARegistration() {
           // Native PWA Install Action or Fallback for Brave/Opera
           <div className="space-y-3">
             {!deferredPrompt && !isIOS && !isSafari ? (
-              <div className="p-3 bg-error/10 border border-error/20 rounded-xl text-xs text-text-2">
-                <p className="font-bold text-error mb-1">Automatic install blocked</p>
+              <div className="p-3 bg-danger/10 border border-danger/25 rounded-xl text-xs text-text-2">
+                <p className="font-semibold text-danger-text mb-1">Automatic install blocked</p>
                 <p>Your browser (like Brave, Opera, or Firefox) blocks automatic installation. To install, look for the <strong>Install</strong> icon in your URL address bar or open the browser menu (⋮) and select <strong>Install App</strong>.</p>
               </div>
             ) : null}
             <div className="flex gap-2">
               <button
+                type="button"
                 onClick={handleInstall}
                 disabled={!deferredPrompt}
                 aria-label="Install KaruviLab app"
-                className="flex-1 py-2.5 bg-blue hover:bg-blue/90 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-tiny font-bold uppercase tracking-widest-sm transition-all active:scale-95 shadow-md shadow-blue/10"
+                className="flex-1 min-h-11 py-2.5 bg-primary hov:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-btn text-[13px] font-medium transition-colors active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
               >
                 Install
               </button>
               <button
+                type="button"
                 onClick={handleDismiss}
-                className="px-4 py-2.5 bg-bg border border-border rounded-xl text-tiny font-bold uppercase tracking-widest-sm text-text-3 hover:text-text hover:bg-mat-hover transition-all"
+                className="min-h-11 px-4 py-2.5 bg-bg border border-border-strong rounded-btn text-[13px] font-medium text-text-2 hov:text-text hov:bg-mat-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
               >
                 Dismiss
               </button>

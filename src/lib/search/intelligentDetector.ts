@@ -9,13 +9,41 @@ export interface DetectedToolSuggestion {
   reason: string;
 }
 
+function isValidJwtHeader(token: string): boolean {
+  const parts = token.split(".");
+  if (parts.length < 2 || parts.length > 3) return false;
+  const headerB64 = parts[0];
+  const payloadB64 = parts[1];
+  if (!headerB64 || !payloadB64 || !/^[A-Za-z0-9_-]+$/.test(headerB64) || !/^[A-Za-z0-9_-]+$/.test(payloadB64)) {
+    return false;
+  }
+  if (parts.length === 3 && !/^[A-Za-z0-9_-]*$/.test(parts[2] ?? "")) {
+    return false;
+  }
+  try {
+    const padded = headerB64.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(headerB64.length / 4) * 4, "=");
+    const decoded = typeof atob === "function" ? atob(padded) : Buffer.from(padded, "base64").toString("utf8");
+    const parsed = JSON.parse(decoded) as Record<string, unknown>;
+    return Boolean(parsed && typeof parsed === "object" && (typeof parsed.alg === "string" || typeof parsed.typ === "string"));
+  } catch {
+    return false;
+  }
+}
+
 export function detectContentToolSuggestion(input: string): DetectedToolSuggestion | null {
   const trimmed = input.trim();
   if (!trimmed || trimmed.length < 3) return null;
 
-  // 1. JWT Token Detection (eyJ...)
-  if (/^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/.test(trimmed)) {
-    return { toolId: "jwt-decoder", confidence: 0.99, reason: "Pasted payload matches JWT token structure" };
+  // 1. JWT Token Detection (verify base64url JSON header has alg or typ)
+  if (trimmed.startsWith("eyJ") && isValidJwtHeader(trimmed)) {
+    const hasSignature = (trimmed.split(".")[2] ?? "").length > 0;
+    return {
+      toolId: "jwt-decoder",
+      confidence: hasSignature ? 0.99 : 0.9,
+      reason: hasSignature
+        ? "Pasted payload matches a signed JWT header and structure"
+        : "Pasted payload matches an unsigned JWT header and payload",
+    };
   }
 
   // 2. JSON Payload Detection
@@ -70,9 +98,13 @@ export function detectContentToolSuggestion(input: string): DetectedToolSuggesti
     return { toolId: "iban-validator", confidence: 0.97, reason: "Pasted text matches International Bank Account Number (IBAN)" };
   }
 
-  // 6e. BIC / SWIFT Code Detection (8 or 11 alphanumeric characters)
-  if (/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/i.test(trimmed)) {
-    return { toolId: "swift-bic-decoder", confidence: 0.95, reason: "Pasted string matches SWIFT / BIC institution code" };
+  // 6e. BIC / SWIFT Code Detection (8 or 11 uppercase alphanumeric characters)
+  if (/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(trimmed)) {
+    return {
+      toolId: "swift-mt-mx",
+      confidence: 0.92,
+      reason: "Matches SWIFT / BIC institution code format (inspect SWIFT messages in SWIFT MT & MX Parser)",
+    };
   }
 
   // 6f. Card PAN / Luhn Check (13 to 19 digits)
@@ -105,9 +137,20 @@ export function detectContentToolSuggestion(input: string): DetectedToolSuggesti
     return { toolId: "base64", confidence: 0.88, reason: "Pasted string matches Base64 encoded structure" };
   }
 
-  // 12. Hex String Detection
-  if (trimmed.length > 16 && /^[0-9A-Fa-f\s]+$/.test(trimmed) && trimmed.replace(/\s/g, "").length % 2 === 0) {
-    return { toolId: "hex-viewer", confidence: 0.85, reason: "Pasted string contains valid Hex bytes" };
+  // 12. Hex Byte Stream Detection (even byte length, spaced pairs or contains A-F hex digits)
+  const hexCompact = trimmed.replace(/\s+/g, "");
+  const isSpacedPairs = /^([0-9A-Fa-f]{2}\s+)+[0-9A-Fa-f]{2}$/.test(trimmed);
+  if (
+    hexCompact.length >= 8 &&
+    hexCompact.length % 2 === 0 &&
+    /^[0-9A-Fa-f]+$/.test(hexCompact) &&
+    (isSpacedPairs || /[A-Fa-f]/.test(hexCompact))
+  ) {
+    return {
+      toolId: "tlv-parser",
+      confidence: 0.85,
+      reason: "Matches hexadecimal byte stream format (parse BER-TLV hex structures in EMV TLV Parser)",
+    };
   }
 
   return null;

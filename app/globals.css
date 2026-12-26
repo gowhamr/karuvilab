@@ -59,7 +59,12 @@
   --color-accent-text: var(--accent-text);
   --color-secondary: var(--secondary);
   --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
+  --color-warning-bg: var(--warning-bg);
   --color-danger: var(--danger);
+  --color-danger-text: var(--danger-text);
+  --color-danger-bg: var(--danger-bg);
+  --color-success-bg: var(--success-bg);
   --color-divider: var(--divider);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
@@ -185,22 +190,6 @@
     width: 100%;
     opacity: 0.3;
   }
-
-  .high-contrast {
-    --text: #000000;
-    --text-2: #000000;
-    --text-3: #111111;
-    --border: #000000;
-    --border-rgb: 0, 0, 0;
-  }
-
-  [data-theme="dark"] .high-contrast {
-    --text: #ffffff;
-    --text-2: #ffffff;
-    --text-3: #eeeeee;
-    --border: #ffffff;
-    --border-rgb: 255, 255, 255;
-  }
 }
 
 html[data-font-size="0.9"] { font-size: 90%; }
@@ -235,8 +224,13 @@ html.preload *:after {
   --accent-text:     #1D4ED8;
   --secondary:       #2563EB;
   --success:         #047857;
+  --success-bg:      #047857;
   --warning:         #B45309;
+  --warning-text:    #92400E;
+  --warning-bg:      #B45309;
   --danger:          #B91C1C;
+  --danger-text:     #B91C1C;
+  --danger-bg:       #B91C1C;
   --divider:         #CBD5E1;
   --text-primary:    #0F172A;
   --text-secondary:  #334155;
@@ -306,9 +300,13 @@ html.preload *:after {
   --primary-hover:   #1D4ED8;
   --accent-text:     #60A5FA;
   --secondary:       #60A5FA;
-  --success-spec:    #34D399;
-  --warning-spec:    #FBBF24;
-  --danger-spec:     #F87171;
+  --success-bg:      #047857;
+  --warning:         #FBBF24;
+  --warning-text:    #FBBF24;
+  --warning-bg:      #B45309;
+  --danger:          #F87171;
+  --danger-text:     #F87171;
+  --danger-bg:       #B91C1C;
   --divider:         #2A3447;
   --text-primary:    #F8FAFC;
   --text-secondary:  #CBD5E1;
@@ -352,12 +350,86 @@ html.preload *:after {
   --kv-trust-text:       #94A3B8;
 }
 
+/* Unlayered high-contrast overrides so they win over :root[data-theme=...] blocks */
+html.high-contrast,
+:root[data-theme="light"].high-contrast,
+html[data-theme="light"].high-contrast {
+  --bg: #FFFFFF;
+  --surface: #FFFFFF;
+  --surface-elevated: #F1F5F9;
+  --kv-mat-base: #FFFFFF;
+  --kv-mat-surface: #FFFFFF;
+  --kv-mat-raised: #F1F5F9;
+  --text: #000000;
+  --text-primary: #000000;
+  --text-2: #000000;
+  --text-secondary: #000000;
+  --text-3: #111111;
+  --text-4: #111111;
+  --kv-text: #000000;
+  --kv-text-muted: #111111;
+  --kv-trust-text: #111111;
+  --border: #000000;
+  --border-2: #000000;
+  --border-strong: #000000;
+  --divider: #000000;
+  --border-rgb: 0, 0, 0;
+  --kv-mat-border: #000000;
+  --kv-chip-border: #000000;
+  --primary: #0038A8;
+  --primary-hover: #00297A;
+  --accent-text: #0038A8;
+  --border-focus: #0038A8;
+  --warning-text: #78350F;
+  --danger-text: #991B1B;
+}
+
+html.dark.high-contrast,
+:root[data-theme="dark"].high-contrast,
+html[data-theme="dark"].high-contrast {
+  --bg: #000000;
+  --surface: #0A0A0A;
+  --surface-elevated: #141414;
+  --kv-mat-base: #000000;
+  --kv-mat-surface: #0A0A0A;
+  --kv-mat-raised: #141414;
+  --text: #FFFFFF;
+  --text-primary: #FFFFFF;
+  --text-2: #FFFFFF;
+  --text-secondary: #FFFFFF;
+  --text-3: #F1F5F9;
+  --text-4: #F1F5F9;
+  --kv-text: #FFFFFF;
+  --kv-text-muted: #F1F5F9;
+  --kv-trust-text: #F1F5F9;
+  --border: #FFFFFF;
+  --border-2: #FFFFFF;
+  --border-strong: #FFFFFF;
+  --divider: #FFFFFF;
+  --border-rgb: 255, 255, 255;
+  --kv-mat-border: #FFFFFF;
+  --kv-chip-border: #FFFFFF;
+  --primary: #2563EB;
+  --primary-hover: #1D4ED8;
+  --accent-text: #93C5FD;
+  --border-focus: #93C5FD;
+  --warning-text: #FCD34D;
+  --danger-text: #FCA5A5;
+}
+
 html {
   scroll-behavior: auto;
+  scroll-padding-top: 4.5rem;
+}
+
+@media (min-width: 768px) {
+  html {
+    scroll-padding-top: 5rem;
+  }
 }
 
 html, body {
-  overflow-x: hidden;
+  overflow-x: clip;
   touch-action: manipulation;
 }
 
@@ -436,8 +508,16 @@ body.sidebar-open {
   animation-iteration-count: 3;
 }
 @media (prefers-reduced-motion: reduce) {
-  .animate-shake { animation: none; }
+  .animate-shake,
+  .animate-accordion-down,
+  .animate-accordion-up,
+  .animate-ping,
+  .animate-pulse,
+  .animate-spin { animation: none !important; }
   .shimmer-wrapper::after { animation: none; background-image: none; opacity: 0.1; background-color: currentColor; }
+  header, aside, footer, nav, .mat-surface-1, .mat-surface-2, .mat-surface-3, .kv-glass, .bg-surface, .bg-surface-elevated, .bg-surface-2, .bg-elevated, .bg-bg, .bg-bg-input, .border-border, .border-border-2, .border-divider {
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Custom Scrollbar for non-mobile */

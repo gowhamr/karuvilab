@@ -83,7 +83,7 @@ export default function PrivateKeyClient() {
             id="private-key-check-btn"
             type="button"
             onClick={handleCheck}
-            className="w-full min-h-11 py-3 rounded-xl bg-warning text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+            className="w-full min-h-11 py-3 rounded-xl bg-warning-bg text-white font-bold text-base flex items-center justify-center gap-2 hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
             <Eye className="w-5 h-5" aria-hidden="true" />
             Validate Private Key

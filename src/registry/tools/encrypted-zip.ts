@@ -1,0 +1,37 @@
+import { ToolEntry } from '../types';
+
+export const encryptedZip: ToolEntry = {
+  id: 'encrypted-zip',
+  name: 'Encrypted ZIP Prototype',
+  desc: 'Bundle files into a .zip.kvenc v1 AES-256-GCM encrypted container locally. Prototype format — not WinZip AES-256 or ZipCrypto. Zero server uploads.',
+  href: '/security-tools/encrypted-zip/',
+  category: 'security',
+  subCategory: 'Encryption & Hashing',
+  status: 'new',
+  lastAdded: '2026-12-26',
+  lastUpdated: '2026-12-26',
+  version: '1.0.0',
+  priority: 0.8,
+  difficulty: 'intermediate',
+  searchIntent: 'transactional',
+  input: 'any-file',
+  output: 'any-file',
+  requiresNetwork: false,
+  schemaType: 'WebApplication',
+  keywords: [
+    'encrypted zip',
+    'kvenc',
+    'zip encryption',
+    'aes-256-gcm',
+    'encrypted archive',
+    'password protected zip alternative',
+    'private zip',
+    'browser encryption',
+  ],
+  related: [
+    'zip-creator',
+    'zip-extractor',
+    'aes-encrypt-decrypt',
+    'file-vault',
+  ],
+};

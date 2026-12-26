@@ -91,7 +91,7 @@ export default function PdfEditorClient() {
             <button
               type="button"
               onClick={acceptWarning}
-              className="min-h-11 px-5 py-2.5 rounded-xl font-bold bg-warning text-white hover:opacity-90 transition-opacity shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              className="min-h-11 px-5 py-2.5 rounded-xl font-bold bg-warning-bg text-white hover:opacity-90 transition-opacity shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
               Continue Anyway
             </button>

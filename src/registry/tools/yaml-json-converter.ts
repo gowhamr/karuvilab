@@ -18,6 +18,10 @@ export const yamlJsonConverter: ToolEntry = {
   ],
   "input": "code",
   "output": "json",
-  "related": ["yaml-validator", "json-formatter", "xml-formatter", "toml-json"],
+  "related": [
+    "yaml-validator",
+    "json-formatter",
+    "xml-formatter"
+  ],
   "requiresNetwork": false
 };

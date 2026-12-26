@@ -103,22 +103,23 @@ export function QRModal({ url, isOpen, onClose }: QRModalProps) {
           >
             <div className="bg-surface border border-border rounded-3xl shadow-2xl overflow-hidden">
               {/* Header */}
-              <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-border/50">
+              <div className="flex items-center justify-between px-5 sm:px-6 pt-5 pb-4 border-b border-border">
                 <div className="flex items-center gap-3">
-                  <QrCode className="w-5 h-5 text-blue" />
-                  <h2 className="text-sm font-black uppercase tracking-widest text-text">Share via QR</h2>
+                  <QrCode className="w-5 h-5 text-accent-text" aria-hidden="true" />
+                  <h2 className="text-sm font-semibold text-text">Share via QR</h2>
                 </div>
                 <button
+                  type="button"
                   onClick={onClose}
                   aria-label="Close QR modal"
-                  className="p-2 rounded-lg text-text-muted hover:text-text hover:bg-surface-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue cursor-pointer"
+                  className="min-w-11 min-h-11 flex items-center justify-center rounded-lg text-text-2 hov:text-text hov:bg-surface-elevated transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
 
               {/* QR Canvas */}
-              <div className="flex flex-col items-center p-6 sm:p-8 gap-4 sm:gap-6">
+              <div className="flex flex-col items-center p-5 sm:p-8 gap-4 sm:gap-5">
                 <div className={cn(
                   'p-4 bg-white rounded-2xl shadow-inner transition-opacity',
                   isLoaded ? 'opacity-100' : 'opacity-0 hidden'
@@ -127,27 +128,28 @@ export function QRModal({ url, isOpen, onClose }: QRModalProps) {
                 </div>
 
                 {!isLoaded && !hasError && (
-                  <div className="w-64 h-64 bg-surface-2 rounded-2xl flex items-center justify-center">
-                    <div className="w-8 h-8 border-2 border-blue border-t-transparent rounded-full animate-spin" />
+                  <div className="w-64 h-64 bg-surface-elevated rounded-2xl flex items-center justify-center">
+                    <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin motion-reduce:animate-none" aria-label="Generating QR code" />
                   </div>
                 )}
 
                 {hasError && (
-                  <div className="w-full p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-500 text-xs sm:text-sm font-bold text-center">
+                  <div role="alert" className="w-full p-4 bg-danger/10 border border-danger/30 rounded-xl text-danger-text text-[13px] font-medium text-center">
                     Failed to generate QR code. Please try copying the link instead.
                   </div>
                 )}
 
-                <p className="text-xs text-text-muted font-medium text-center leading-relaxed max-w-xs break-all">
+                <p className="text-[13px] text-text-2 text-center leading-relaxed max-w-xs break-all">
                   Scan to open this link on another device
                 </p>
 
                 {isLoaded && (
                   <button
+                    type="button"
                     onClick={handleDownload}
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue text-white text-xs font-bold uppercase tracking-wider shadow-md shadow-blue/10 hover:bg-blue/90 active:scale-95 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue cursor-pointer"
+                    className="min-h-11 flex items-center gap-2 px-5 py-2.5 rounded-btn bg-primary text-white text-sm font-medium hov:bg-primary-hover active:scale-[0.985] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface cursor-pointer"
                   >
-                    <Download className="w-3.5 h-3.5" />
+                    <Download className="w-4 h-4" aria-hidden="true" />
                     Download PNG
                   </button>
                 )}

@@ -1,0 +1,30 @@
+import { ToolEntry } from '../types';
+
+export const pdfShare: ToolEntry = {
+  id: 'pdf-share',
+  name: 'PDF Share & Transfer',
+  desc: 'Prepare PDFs for zero-upload handoff with optional metadata stripping, AES-256-GCM (.kvenc v1) encryption, QR checksum verification cards, KVA1 air-gap text frames, and receiver integrity verification.',
+  href: '/pdf-tools/pdf-share/',
+  category: 'pdf',
+  subCategory: 'Security & Privacy',
+  input: 'pdf',
+  output: ['pdf', 'any-file'],
+  keywords: [
+    'pdf share',
+    'pdf transfer',
+    'verify pdf',
+    'sha256',
+    'checksum',
+    'kvenc',
+    'encrypt pdf',
+    'qr checksum',
+    'air-gap',
+    'kva1',
+    'remove metadata',
+  ],
+  related: ['compress-pdf', 'merge-pdf', 'remove-metadata', 'aes-encrypt-decrypt'],
+  status: 'new',
+  lastAdded: '2026-12-26',
+  requiresNetwork: false,
+  schemaType: 'WebApplication',
+};

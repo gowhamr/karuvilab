@@ -78,7 +78,7 @@ export default function WorkbenchClient() {
   });
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)] md:h-screen w-full bg-bg overflow-hidden">
+    <div className="flex flex-col h-[calc(100dvh-3.75rem-5rem-env(safe-area-inset-bottom,0px))] md:h-[calc(100dvh-4.5rem)] w-full bg-bg overflow-hidden">
       {/* Top Bar */}
       <div className="h-14 shrink-0 bg-surface border-b border-border flex items-center px-3 gap-2 overflow-x-auto no-scrollbar">
         <div className="flex items-center gap-1.5 min-w-max pr-2">
@@ -110,7 +110,7 @@ export default function WorkbenchClient() {
                     aria-pressed={splitTabId === tab.id}
                     onClick={(e) => toggleSplit(tab.id, e)}
                     className={cn(
-                      "min-w-8 min-h-9 w-8 h-9 rounded-md flex items-center justify-center hov:bg-surface-elevated transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
+                      "min-w-11 min-h-11 w-11 h-11 rounded-md flex items-center justify-center hov:bg-surface-elevated transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
                       splitTabId === tab.id && "bg-primary/15 text-accent-text"
                     )}
                   >
@@ -122,7 +122,7 @@ export default function WorkbenchClient() {
                   title="Close tab"
                   aria-label={`Close ${tab.tool.name} tab`}
                   onClick={(e) => removeTab(tab.id, e)}
-                  className="min-w-8 min-h-9 w-8 h-9 rounded-md flex items-center justify-center hov:bg-danger/15 hov:text-danger transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
+                  className="min-w-11 min-h-11 w-11 h-11 rounded-md flex items-center justify-center hov:bg-danger/15 hov:text-danger-text transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>

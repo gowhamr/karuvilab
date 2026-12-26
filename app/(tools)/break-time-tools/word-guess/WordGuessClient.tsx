@@ -257,10 +257,10 @@ export default function WordGuessClient() {
     if (!isSubmitted) return "bg-surface border-2 border-border text-text font-black text-2xl";
     const state = evaluatedGuesses[rowIdx]?.[pos] || "absent";
     if (state === "correct") {
-      return "bg-success text-light-text font-black text-2xl border-success shadow-md";
+      return "bg-success-bg text-light-text font-black text-2xl border-success-bg shadow-md";
     }
     if (state === "present") {
-      return "bg-warning text-light-text font-black text-2xl border-warning shadow-md";
+      return "bg-warning-bg text-light-text font-black text-2xl border-warning-bg shadow-md";
     }
     return "bg-surface-elevated/40 border border-border/40 text-text-3 text-2xl font-bold opacity-65";
   };
@@ -275,10 +275,10 @@ export default function WordGuessClient() {
     }
 
     if (state === "correct") {
-      return `${base} bg-success text-light-text border border-success shadow-sm`;
+      return `${base} bg-success-bg text-light-text border border-success-bg shadow-sm`;
     }
     if (state === "present") {
-      return `${base} bg-warning text-light-text border border-warning shadow-sm`;
+      return `${base} bg-warning-bg text-light-text border border-warning-bg shadow-sm`;
     }
     if (state === "absent") {
       return `${base} bg-surface-elevated/40 border border-border/20 text-text-3 opacity-50`;
@@ -410,11 +410,11 @@ export default function WordGuessClient() {
             <p>Guess the Word in 6 tries. Each guess must be a valid 5-letter word.</p>
             <div className="space-y-2 mt-2">
               <div className="flex gap-3 items-center">
-                <div className="w-8 h-8 flex items-center justify-center bg-success text-light-text font-bold rounded-md">W</div>
+                <div className="w-8 h-8 flex items-center justify-center bg-success-bg text-light-text font-bold rounded-md">W</div>
                 <span className="text-text-3">is in the word and in the correct spot.</span>
               </div>
               <div className="flex gap-3 items-center">
-                <div className="w-8 h-8 flex items-center justify-center bg-warning text-light-text font-bold rounded-md">O</div>
+                <div className="w-8 h-8 flex items-center justify-center bg-warning-bg text-light-text font-bold rounded-md">O</div>
                 <span className="text-text-3">is in the word but in the wrong spot.</span>
               </div>
               <div className="flex gap-3 items-center">

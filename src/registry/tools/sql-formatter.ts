@@ -15,6 +15,10 @@ export const sqlFormatter: ToolEntry = {
     "sql beautifier",
     "developer"
   ],
-  "related": ["json-formatter", "xml-formatter", "yaml-json-converter", "code-formatter"],
+  "related": [
+    "json-formatter",
+    "xml-formatter",
+    "yaml-json-converter"
+  ],
   "requiresNetwork": false
 };

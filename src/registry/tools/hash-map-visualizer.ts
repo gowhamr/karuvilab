@@ -23,8 +23,7 @@ export const hashMapVisualizer: ToolEntry = {
   "output": null,
   "related": [
     "json-formatter",
-    "emv-tlv-tree",
-    "algorithm-visualizer"
+    "emv-tlv-tree"
   ],
   "requiresNetwork": false
 };

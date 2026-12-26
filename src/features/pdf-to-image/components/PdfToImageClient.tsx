@@ -16,7 +16,7 @@ export default function PdfToImageClient() {
   const [progress, setProgress] = useState("");
   const [progressPercent, setProgressPercent] = useState(0);
   const [error, setError] = useState("");
-  const [format, setFormat] = useState<"jpeg" | "png">("jpeg");
+  const [format, setFormat] = useState<"jpeg" | "png" | "webp">("jpeg");
   const { createUrl, revokeUrl } = useObjectUrlManager();
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -183,21 +183,21 @@ export default function PdfToImageClient() {
         errorMessage="Canvas rendering is not supported in this browser."
       >
         <div className="bg-surface border border-border p-5 rounded-3xl shadow-sm space-y-6">
-          <div className="flex items-center gap-4 border-b border-border pb-4">
-            <Settings2 className="w-5 h-5 text-primary" />
+          <div className="flex flex-wrap items-center gap-4 border-b border-border pb-4">
+            <Settings2 className="w-5 h-5 text-primary" aria-hidden="true" />
             <h3 className="font-bold text-text uppercase tracking-widest text-sm">Conversion Settings</h3>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div className="space-y-3">
               <span className="text-xs font-bold text-text-3 uppercase tracking-widest block">Output Format</span>
               <div className="flex bg-elevated p-1 rounded-xl gap-1" role="group" aria-label="Output image format">
-                {(["jpeg", "png"] as const).map((fmt) => (
+                {(["jpeg", "png", "webp"] as const).map((fmt) => (
                   <button
                     key={fmt}
                     type="button"
                     onClick={() => setFormat(fmt)}
                     aria-pressed={format === fmt}
-                    className={`flex-1 min-h-11 py-2 text-xs font-bold uppercase tracking-widest rounded-lg transition-all ${format === fmt ? "bg-primary text-white shadow-md shadow-primary/20" : "text-text-3 hover:text-text hover:bg-surface"}`}
+                    className={`flex-1 min-h-11 py-2 text-xs font-bold uppercase tracking-widest rounded-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${format === fmt ? "bg-primary text-white shadow-md shadow-primary/20" : "text-text-3 hover:text-text hover:bg-surface"}`}
                   >
                     {fmt.toUpperCase()}
                   </button>

@@ -2,8 +2,8 @@
 
 import { useMemo, useEffect, useState, memo, useCallback, useDeferredValue } from "react";
 import Link from "next/link";
-import { m, AnimatePresence, MotionConfig } from "framer-motion";
-import { ALL_TOOLS, CATEGORIES, getRecentTools, ToolEntry } from "@/src/tool-registry";
+import { m, AnimatePresence } from "framer-motion";
+import { ALL_TOOLS, CATEGORIES, getRecentTools, matchesToolCategory, ToolEntry } from "@/src/tool-registry";
 import { ToolCard } from "@/components/ToolCard";
 import { HomeHero } from "./HomeHero";
 import { HomeDetectorPreview } from "@/components/ui/HomeDetectorPreview";
@@ -20,7 +20,9 @@ import { useAnalyticsStore } from "@/src/store/analyticsStore";
 import { useI18n } from "@/src/lib/i18n/store";
 import {
   LayoutGrid, TrendingUp, ChevronRight, Sparkles, SlidersHorizontal, FolderHeart,
-  Heart, FilterX
+  Heart, FilterX, Flame, Star, Clock, FileText, Image as ImageIcon, Film,
+  Terminal, Lock, GraduationCap, Briefcase, Globe, Palette, Calendar, WifiOff,
+  Sliders, ShieldCheck, BookOpen, Columns2
 } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 import { Card } from "@/components/ui/Card";
@@ -28,37 +30,37 @@ import { Badge } from "@/components/ui/Badge";
 import { CATEGORY_ICONS } from "@/components/ui/Icons";
 
 const CURATED_SUGGESTIONS = [
-  "reaction-time",
-  "color-match",
+  "json-formatter",
+  "merge-pdf",
+  "compress-pdf",
   "currency-converter",
-  "gst-calculator",
-  "qrcode"
+  "gst-calculator"
 ];
 
 export interface SmartCategory {
   id: string;
   label: string;
-  emoji: string;
+  icon: React.ElementType;
 }
 
 export const SMART_CATEGORIES: SmartCategory[] = [
-  { id: "popular", label: "Popular", emoji: "🔥" },
-  { id: "favorites", label: "Favorites", emoji: "⭐" },
-  { id: "recent", label: "Recently Used", emoji: "🕒" },
-  { id: "new", label: "New Releases", emoji: "🆕" },
-  { id: "pdf", label: "PDF", emoji: "📄" },
-  { id: "image", label: "Image", emoji: "🖼" },
-  { id: "media", label: "Media", emoji: "🎬" },
-  { id: "developer", label: "Developer", emoji: "💻" },
-  { id: "security", label: "Security", emoji: "🔒" },
-  { id: "finance", label: "Finance", emoji: "📈" },
-  { id: "student", label: "Student", emoji: "🎓" },
-  { id: "business", label: "Business", emoji: "🏢" },
-  { id: "travel", label: "Travel", emoji: "🌍" },
-  { id: "design", label: "Design", emoji: "🎨" },
-  { id: "productivity", label: "Productivity", emoji: "📅" },
-  { id: "offline-only", label: "Offline Only", emoji: "📦" },
-  { id: "advanced", label: "Advanced", emoji: "⚙️" }
+  { id: "popular", label: "Popular", icon: Flame },
+  { id: "favorites", label: "Favorites", icon: Star },
+  { id: "recent", label: "Recently used", icon: Clock },
+  { id: "new", label: "New releases", icon: Sparkles },
+  { id: "pdf", label: "PDF", icon: FileText },
+  { id: "image", label: "Image", icon: ImageIcon },
+  { id: "media", label: "Media", icon: Film },
+  { id: "developer", label: "Developer", icon: Terminal },
+  { id: "security", label: "Security", icon: Lock },
+  { id: "finance", label: "Finance", icon: TrendingUp },
+  { id: "student", label: "Student", icon: GraduationCap },
+  { id: "business", label: "Business", icon: Briefcase },
+  { id: "travel", label: "Travel", icon: Globe },
+  { id: "design", label: "Design", icon: Palette },
+  { id: "productivity", label: "Productivity", icon: Calendar },
+  { id: "offline-only", label: "Offline only", icon: WifiOff },
+  { id: "advanced", label: "Advanced", icon: Sliders }
 ];
 
 const matchesSmartCategory = (tool: ToolEntry, categoryId: string, favoriteIds: string[], recentToolIds: string[]): boolean => {
@@ -84,7 +86,7 @@ const matchesSmartCategory = (tool: ToolEntry, categoryId: string, favoriteIds: 
     case "finance":
       return tool.subCategory === "Financial" || tool.keywords.includes("finance") || tool.keywords.includes("interest") || tool.keywords.includes("tax");
     case "student":
-      return ["standard-calculator", "scientific-calculator", "unit-converter", "grammar-checker", "markdown", "age-calculator"].includes(tool.id) || tool.category === "calculators";
+      return ["calculator", "unit-converter", "grammar-checker", "markdown", "age-calculator"].includes(tool.id) || tool.category === "calculators";
     case "business":
       return ["gst-calculator", "invoice-generator", "salary-calculator", "qrcode"].includes(tool.id) || tool.keywords.includes("business");
     case "travel":
@@ -152,9 +154,9 @@ const SectionHeader = memo(function SectionHeader({
 
 // Module-level static precomputations for zero main-thread render overhead
 const STATIC_CATEGORY_COUNTS: Record<string, number> = {};
-ALL_TOOLS.forEach(tool => {
-  STATIC_CATEGORY_COUNTS[tool.category] = (STATIC_CATEGORY_COUNTS[tool.category] || 0) + 1;
-});
+for (const cat of CATEGORIES) {
+  STATIC_CATEGORY_COUNTS[cat.id] = ALL_TOOLS.filter(t => matchesToolCategory(t, cat.id)).length;
+}
 const STATIC_RECOMMENDED_TOOLS = ALL_TOOLS.filter(t => CURATED_SUGGESTIONS.includes(t.id));
 const STATIC_POPULAR_DEFAULT = (ALL_TOOLS as ToolEntry[]).filter(t => t.popular).slice(0, 10);
 
@@ -178,10 +180,13 @@ export default function HomeClient() {
   const [showSmartFilters, setShowSmartFilters] = useState(false);
 
   useEffect(() => {
-    setRecentTools(getRecentTools().slice(0, 10));
+    const syncRecent = () => setRecentTools(getRecentTools().slice(0, 10));
+    syncRecent();
     setFavorites(ALL_TOOLS.filter(t => favoriteIds.includes(t.id)));
     setHydrated(true);
     recordView("homepage");
+    window.addEventListener("kv-recent-updated", syncRecent);
+    return () => window.removeEventListener("kv-recent-updated", syncRecent);
   }, [favoriteIds, recordView]);
 
   const popularToolsMap = useSearchStore(state => state.popularTools);
@@ -208,7 +213,7 @@ export default function HomeClient() {
     let list = ALL_TOOLS as ToolEntry[];
     
     if (deferredActiveCategory) {
-      list = list.filter(t => t.category === deferredActiveCategory);
+      list = list.filter(t => matchesToolCategory(t, deferredActiveCategory));
     }
     
     if (activeFilters.length > 0) {
@@ -266,34 +271,28 @@ export default function HomeClient() {
           icon={LayoutGrid}
           headingId="categories-heading"
         />
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
           {CATEGORIES.map(cat => {
             const IconComponent = CATEGORY_ICONS[cat.id] || Sparkles;
             const count = categoryCounts[cat.id] || 0;
-            const isAiCategory = cat.id === 'image' || cat.id === 'pdf' || cat.id === 'media';
             
             return (
               <Link 
                 key={cat.id} 
                 href={cat.href} 
-                className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg rounded-card min-h-11"
+                className="block min-w-0 max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg rounded-card min-h-11"
               >
                 <Card 
                   variant="interactive" 
                   padding="md" 
-                  className="h-full flex flex-col justify-between p-4 sm:p-5 min-h-[132px] sm:min-h-[144px] group"
+                  className="h-full flex flex-col justify-between p-4 sm:p-5 min-h-[132px] sm:min-h-[144px] group min-w-0 max-w-full"
                 >
-                  <div className="space-y-3">
+                  <div className="space-y-3 min-w-0">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-accent-text shrink-0">
                         <IconComponent className="w-5 h-5" aria-hidden="true" />
                       </div>
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        {isAiCategory && (
-                          <Badge variant="primary" size="sm">
-                            AI
-                          </Badge>
-                        )}
                         <Badge variant="neutral" size="sm">
                           {count} {count === 1 ? "tool" : "tools"}
                         </Badge>
@@ -328,11 +327,11 @@ export default function HomeClient() {
             subtitle="Your favorited tools for quick access"
             icon={Heart}
             headingId="personal-heading-fav"
-            href="/favorites"
+            href="/favorites/"
           />
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4">
+          <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4 min-w-0 max-w-full">
             {favoriteTools.slice(0, 10).map(tool => (
-              <div key={tool.id} className="flex flex-col h-full">
+              <div key={tool.id} className="flex flex-col h-full min-w-0 max-w-full">
                 <ToolCard tool={tool} compact />
               </div>
             ))}
@@ -348,9 +347,9 @@ export default function HomeClient() {
           icon={Sparkles}
           headingId="personal-heading-rec"
         />
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4">
+        <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4 min-w-0 max-w-full">
           {recommendedTools.map(tool => (
-            <div key={tool.id} className="flex flex-col h-full">
+            <div key={tool.id} className="flex flex-col h-full min-w-0 max-w-full">
               <ToolCard tool={tool} compact />
             </div>
           ))}
@@ -362,7 +361,6 @@ export default function HomeClient() {
 
 
   return (
-    <MotionConfig reducedMotion="user">
       <div className="w-full space-y-0 pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-16">
 
         <HomeHero isReturning={isReturning} />
@@ -371,7 +369,7 @@ export default function HomeClient() {
         <div
           className={cn(
             "sticky top-15 md:top-18 z-sidebar w-full py-2 bg-bg/95 backdrop-blur-sm border-b border-border transition-opacity",
-            isSidebarOpen && "opacity-0 pointer-events-none md:opacity-100 md:pointer-events-auto"
+            isSidebarOpen && "opacity-0 pointer-events-none lg:opacity-100 lg:pointer-events-auto"
           )}
         >
           <div className="max-w-7xl mx-auto px-4 md:px-8 flex items-center gap-2">
@@ -431,6 +429,7 @@ export default function HomeClient() {
                 <div className="flex flex-wrap gap-2">
                   {SMART_CATEGORIES.map(cat => {
                     const isSelected = activeFilters.includes(cat.id);
+                    const FilterIcon = cat.icon;
                     return (
                       <button
                         key={cat.id}
@@ -444,7 +443,7 @@ export default function HomeClient() {
                             : "bg-bg border-border text-text-2 hov:text-text hov:border-border-strong"
                         )}
                       >
-                        <span aria-hidden="true">{cat.emoji}</span>
+                        <FilterIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         <span>{cat.label}</span>
                       </button>
                     );
@@ -557,9 +556,9 @@ export default function HomeClient() {
                               <span className="w-6 h-px bg-border-strong" aria-hidden="true" />
                               <span>{groupName}</span>
                             </h3>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4 min-h-20 content-start">
+                            <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4 min-h-20 content-start min-w-0 max-w-full">
                               {groupTools.map(tool => (
-                                <div key={tool.id} className="flex flex-col h-full">
+                                <div key={tool.id} className="flex flex-col h-full min-w-0 max-w-full">
                                   <ToolCard tool={tool} compact hideCategory={activeCategory !== 'all'} />
                                 </div>
                               ))}
@@ -608,14 +607,14 @@ export default function HomeClient() {
                     <section aria-labelledby="popular-heading">
                       <SectionHeader
                         title={t("common.popular")}
-                        subtitle={isReturning ? "Most-used across all users" : "Most-used starter tools"}
+                        subtitle={isReturning ? "Your most-used and starter tools" : "Essential starter tools"}
                         icon={TrendingUp}
                         badge="Popular"
                         headingId="popular-heading"
                       />
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4">
+                      <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4 min-w-0 max-w-full">
                         {popularTools.map(tool => (
-                          <div key={tool.id} className="flex flex-col h-full">
+                          <div key={tool.id} className="flex flex-col h-full min-w-0 max-w-full">
                             <ToolCard tool={tool} compact />
                           </div>
                         ))}
@@ -625,15 +624,75 @@ export default function HomeClient() {
                     {/* 5. Personal or Recommended Tools */}
                     {renderPersonalSection()}
 
-                    {/* 6. Browse All Tools Band */}
-                    <div className="rounded-card bg-surface-elevated border border-border p-6 md:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    {/* 6. How KaruviLab Works & Teaches */}
+                    <section aria-labelledby="how-heading" className="space-y-5">
+                      <SectionHeader
+                        title="How KaruviLab works"
+                        subtitle="Local execution by default, practical explanations alongside every tool"
+                        icon={ShieldCheck}
+                        headingId="how-heading"
+                      />
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
+                        <Link
+                          href="/privacy/"
+                          className="group block rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                        >
+                          <Card variant="interactive" padding="md" className="h-full space-y-2.5">
+                            <div className="w-9 h-9 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-accent-text">
+                              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                            </div>
+                            <h3 className="text-base font-medium text-text group-hover:text-accent-text transition-colors">
+                              Local-first execution
+                            </h3>
+                            <p className="text-sm text-text-2 leading-relaxed">
+                              Core file, PDF, image, and developer tools process in your browser. Utilities that connect externally disclose it clearly.
+                            </p>
+                          </Card>
+                        </Link>
+                        <Link
+                          href="/blog/"
+                          className="group block rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                        >
+                          <Card variant="interactive" padding="md" className="h-full space-y-2.5">
+                            <div className="w-9 h-9 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-accent-text">
+                              <BookOpen className="w-4 h-4" aria-hidden="true" />
+                            </div>
+                            <h3 className="text-base font-medium text-text group-hover:text-accent-text transition-colors">
+                              Learn while using
+                            </h3>
+                            <p className="text-sm text-text-2 leading-relaxed">
+                              Tools pair hands-on processing with worked examples, common error fixes, and engineering guides.
+                            </p>
+                          </Card>
+                        </Link>
+                        <Link
+                          href="/workbench/"
+                          className="group block rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                        >
+                          <Card variant="interactive" padding="md" className="h-full space-y-2.5">
+                            <div className="w-9 h-9 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-accent-text">
+                              <Columns2 className="w-4 h-4" aria-hidden="true" />
+                            </div>
+                            <h3 className="text-base font-medium text-text group-hover:text-accent-text transition-colors">
+                              Split-screen workbench
+                            </h3>
+                            <p className="text-sm text-text-2 leading-relaxed">
+                              Open two utilities side by side to format, compare, convert, and inspect data without juggling browser tabs.
+                            </p>
+                          </Card>
+                        </Link>
+                      </div>
+                    </section>
+
+                    {/* 7. Browse All Tools Band */}
+                    <div className="rounded-card bg-surface-elevated border border-border p-5 sm:p-6 md:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                       <div className="flex items-start sm:items-center gap-4">
                         <div className="w-11 h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-accent-text shrink-0">
                           <LayoutGrid className="w-5 h-5" aria-hidden="true" />
                         </div>
                         <div>
                           <p className="font-medium tracking-tight text-text text-base md:text-lg leading-snug">
-                            Browse 215 browser tools
+                            Browse {ALL_TOOLS.length} browser tools
                           </p>
                           <p className="text-sm text-text-2 mt-1 max-w-2xl">
                             Local-first execution for files, text, images, and code, with explicit disclosures where tools use the network.
@@ -663,6 +722,5 @@ export default function HomeClient() {
           </div>
         )}
       </div>
-    </MotionConfig>
   );
 }

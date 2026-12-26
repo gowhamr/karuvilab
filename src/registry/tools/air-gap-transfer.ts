@@ -1,0 +1,38 @@
+import { ToolEntry } from '../types';
+
+export const airGapTransfer: ToolEntry = {
+  id: 'air-gap-transfer',
+  name: 'Air-Gap File Transfer (QR)',
+  desc: 'Transfer small files across air-gapped devices using auto-advancing QR code sequences (KVA1 framing with CRC-32 per frame, SHA-256 verification, multi-file ZIP via fflate, and camera scanning via jsQR). Zero uploads.',
+  href: '/security-tools/air-gap-transfer/',
+  category: 'security',
+  subCategory: 'Sharing & Transfer',
+  status: 'new',
+  lastAdded: '2026-12-26',
+  lastUpdated: '2026-12-26',
+  version: '1.0.0',
+  keywords: [
+    'air-gap file transfer',
+    'qr file transfer',
+    'animated qr code',
+    'multi-part qr',
+    'offline file transfer',
+    'kva1',
+    'crc-32',
+    'sha-256',
+    'jsqr',
+  ],
+  input: 'any-file',
+  output: 'any-file',
+  related: [
+    'pdf-share',
+    'aes-encrypt-decrypt',
+    'zip-creator',
+    'zip-extractor',
+  ],
+  difficulty: 'intermediate',
+  searchIntent: 'transactional',
+  priority: 0.9,
+  requiresNetwork: false,
+  schemaType: 'WebApplication',
+};

@@ -1,0 +1,37 @@
+import { ToolEntry } from '../types';
+
+export const fileVault: ToolEntry = {
+  id: 'file-vault',
+  name: 'Local Secure File Vault',
+  desc: 'Store AES-256-GCM encrypted files locally in an isolated IndexedDB vault (.kvenc v1) with PBKDF2 key derivation and backup export. Zero uploads.',
+  href: '/security-tools/file-vault/',
+  category: 'security',
+  subCategory: 'Encryption & Hashing',
+  status: 'new',
+  lastAdded: '2026-12-26',
+  lastUpdated: '2026-12-26',
+  version: '1.0.0',
+  priority: 0.8,
+  difficulty: 'intermediate',
+  searchIntent: 'transactional',
+  input: 'any-file',
+  output: 'any-file',
+  requiresNetwork: false,
+  schemaType: 'WebApplication',
+  keywords: [
+    'file vault',
+    'encrypted file storage',
+    'local vault',
+    'aes-256-gcm',
+    'kvenc',
+    'indexeddb vault',
+    'private file storage',
+    'offline encryption',
+  ],
+  related: [
+    'aes-encrypt-decrypt',
+    'encrypted-zip',
+    'hash-generator',
+    'password-generator',
+  ],
+};

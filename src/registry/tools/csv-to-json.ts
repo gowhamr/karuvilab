@@ -2,7 +2,7 @@ import { ToolEntry } from '../types';
 
 export const csvToJson: ToolEntry = {
   "id": "csv-to-json",
-  "name": "Csv To Json",
+  "name": "CSV to JSON",
   "desc": "Convert CSV to JSON and JSON to CSV with auto-detected delimiters, header mapping, type inference, and live table preview locally in your browser.",
   "href": "/developer-tools/csv-to-json/",
   "category": "developer",
@@ -12,7 +12,7 @@ export const csvToJson: ToolEntry = {
   "featured": false,
   "popular": false,
   "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "lastAdded": "2026-12-23",
   "keywords": [
     "csv to json",
     "developer"

@@ -358,10 +358,29 @@ class WorkerManager {
   async runZip(
     files: Record<string, Uint8Array>,
     onProgress?: ProgressCallback,
-    abortSignal?: AbortSignal
+    abortSignal?: AbortSignal,
+    options?: { level?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 }
   ): Promise<Uint8Array> {
     const transferList = Object.values(files).map(v => v.buffer);
-    return workerOrchestrator.dispatch("createZip", [files], transferList, onProgress, abortSignal, true, 2);
+    const args = options ? [files, options] : [files];
+    return workerOrchestrator.dispatch("createZip", args, transferList, onProgress, abortSignal, true, 2);
+  }
+
+  async inspectZip(
+    archive: ArrayBuffer,
+    limits?: Partial<import("../lib/archive-security").ArchiveLimits>,
+    abortSignal?: AbortSignal
+  ): Promise<import("../lib/archive-security").ZipInspectResult> {
+    return workerOrchestrator.dispatch("inspectZip", [archive, limits], [archive], undefined, abortSignal, true, 2);
+  }
+
+  async extractZip(
+    archive: ArrayBuffer,
+    options?: import("../lib/archive-security").ZipExtractOptions,
+    onProgress?: ProgressCallback,
+    abortSignal?: AbortSignal
+  ): Promise<import("../lib/archive-security").ZipExtractResult> {
+    return workerOrchestrator.dispatch("extractZip", [archive, options], [archive], onProgress, abortSignal, true, 1);
   }
 
   async encodeMp3(
@@ -408,10 +427,6 @@ class WorkerManager {
 
   async applyImageFilter(file: ArrayBuffer, mimeType: string, filter: string, intensity: number, onProgress?: ProgressCallback, abortSignal?: AbortSignal): Promise<ArrayBuffer> {
     return workerOrchestrator.dispatch("applyImageFilter", [file, mimeType, filter, intensity], [file], onProgress, abortSignal);
-  }
-
-  async processBase64File(file: ArrayBuffer, mimeType: string, action: string, onProgress?: ProgressCallback, abortSignal?: AbortSignal): Promise<string | ArrayBuffer> {
-    return workerOrchestrator.dispatch("processBase64File", [file, mimeType, action], [file], onProgress, abortSignal);
   }
 
   async watermarkImage(file: ArrayBuffer, mimeType: string, options: any, onProgress?: ProgressCallback, abortSignal?: AbortSignal): Promise<ArrayBuffer> {

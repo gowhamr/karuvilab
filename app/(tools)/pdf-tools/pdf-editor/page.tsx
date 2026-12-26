@@ -16,7 +16,7 @@ export default function Page() {
   return (
     <ToolShell 
       title="PDF Editor"
-      description="View and annotate PDF documents. Add text, shapes, and black out sensitive information."
+      description="View and annotate PDF documents. Add text, shapes, signatures, and visual black-out overlays."
       category={cat}
       toolId={toolId}
     >
@@ -34,9 +34,9 @@ export default function Page() {
           <p className="mt-2">When you draw a circle or add a text box over a PDF, the original document's content stream is untouched. The editor simply appends an Annotation dictionary to the page object. This acts as a non-destructive, transparent overlay that sits on top of the original canvas.</p>
         </LearningSection>
 
-        <LearningSection type="security" title="Warning: Flattening vs Redaction">
-          <p>Because annotations are overlays, if you draw a black rectangle over a Social Security Number to censor it, the underlying text is still embedded in the file. Anyone who opens the PDF in Acrobat can simply select and delete your black rectangle to reveal the text.</p>
-          <p className="mt-2">To make drawings permanent, you must <strong>Flatten</strong> the PDF. Flattening takes all interactive annotations and "bakes" them directly into the primary content stream. <em>Note: For true cryptographic redaction (permanently scrubbing the underlying data bytes), use our Redact tool instead of this Editor.</em></p>
+        <LearningSection type="security" title="Warning: Flattening & Black Out vs True Redaction">
+          <p>Because annotations are overlays, if you draw a black rectangle over sensitive text, the underlying text may still be embedded in the file. Anyone who opens the PDF can remove an unflattened overlay to reveal the text underneath.</p>
+          <p className="mt-2">When you export from this Editor, annotations are flattened into page content and the <strong>Black Out</strong> tool attempts best-effort text-stream scrubbing. <em>However, KaruviLab does not yet provide a guaranteed cryptographic PDF redaction tool</em>: text inside transformed streams, Form XObjects, embedded images, CID fonts, annotations, or document metadata can still survive. Do not rely on visual black-out overlays alone for legally sensitive or classified redaction.</p>
         </LearningSection>
 
         <LearningSection type="general" title="Check Your Knowledge" fullWidth>
