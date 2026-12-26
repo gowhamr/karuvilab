@@ -5,8 +5,8 @@ export const fileViewerDiff: ToolEntry = {
   "name": "File Viewer & Diff",
   "desc": "View, edit, and beautify code or text files with syntax highlighting and compare file differences side by side locally with no uploads.",
   "href": "/file-tools/file-viewer-diff/",
-  "category": "developer",
-  "subCategory": "Other",
+  "category": "utilities",
+  "subCategory": "Files & Archives",
   "input": [
     "any-file",
     "text"

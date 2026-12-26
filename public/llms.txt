@@ -1,28 +1,32 @@
 # KaruviLab
 
-> KaruviLab is a privacy-first, zero-server-upload collection of local browser tools. This document provides instructions and metadata for AI Agents navigating the site.
+> KaruviLab is a local-first collection of 233 browser tools. Core file, PDF, image, and developer tools run in the browser; network-enabled utilities (such as Currency Converter and Internet Speed Test) disclose when they connect.
 
 ## Navigation & Architecture
 - The site uses Next.js with React 19.
-- Tools execute locally in the browser using WebAssembly and Web Workers. No files are uploaded to servers.
-- The UI follows WCAG 2.2 AA accessibility standards.
+- Core tools execute locally in the browser using Web APIs, WebAssembly, and Web Workers.
+- The UI targets WCAG 2.2 AA accessibility standards.
 
-## Available Tools
+## Available Tools (233)
 
 - [Advanced Rotate](https://karuvilab.com/image-tools/advanced-rotate/): Rotate images to any angle from 0° to 360° with 1° precision, exposed corner color fill, and PNG, JPEG, or WebP export—100% locally in your browser.
 - [Aes Encrypt Decrypt](https://karuvilab.com/security-tools/aes-encrypt-decrypt/): Encrypt and decrypt text locally in your browser using AES-GCM or AES-CBC with 128, 192, or 256-bit keys and PBKDF2 key derivation.
 - [Age Calculator](https://karuvilab.com/calculators/age-calculator/): Calculate exact age in years, months, and days with offline precision date math. Supports canonical query parameters ?dob=YYYY-MM-DD&as_of=YYYY-MM-DD.
 - [AI Document Intelligence & PDF Cleanup](https://karuvilab.com/pdf-tools/ai-pdf-cleanup/): Clean up and enhance scanned document images in your browser with text contrast boosting, before/after preview, and private offline PNG export.
+- [Air-Gap File Transfer (QR)](https://karuvilab.com/security-tools/air-gap-transfer/): Transfer small files across air-gapped devices using auto-advancing QR code sequences (KVA1 framing with CRC-32 per frame, SHA-256 verification, multi-file ZIP via fflate, and camera scanning via jsQR). Zero uploads.
 - [Aspect Ratio Converter](https://karuvilab.com/image-tools/aspect-ratio-converter/): Convert images to 1:1, 16:9, 9:16, 4:3, and 21:9 aspect ratios with center-crop or color-padded framing and PNG, JPEG, or WebP export in your browser.
 - [Audio Converter](https://karuvilab.com/media-tools/audio-converter/): Convert audio files between MP3 and WAV formats directly in your browser using Web Audio decoding and local workers with zero server uploads.
+- [Audio Studio & Waveform Editor](https://karuvilab.com/media-tools/audio-studio/): Inspect audio metadata, view peak waveforms, trim, join, fade, adjust gain, peak-normalize, reverse, convert mono/stereo, detect and remove silence, and export lossless 16-bit WAV locally. Zero uploads.
 - [AVIF Converter](https://karuvilab.com/image-tools/avif-converter/): Convert PNG, JPEG, WebP, HEIC, and TIFF images to AVIF locally in your browser with adjustable quality and instant file size comparison.
 - [Banking Tools](https://karuvilab.com/developer-tools/banking-tools/): Parse ISO 8583 core banking logs, EMV BER-TLV hex tags, SWIFT MT/MX messages, and Track 2 card data directly in your browser with zero uploads.
+- [1D Barcode Generator](https://karuvilab.com/utilities/barcode-generator/): Generate scannable EAN-13, UPC-A, and Code 128B 1D barcodes locally as crisp SVG or PNG. Computes GS1 check digits and mod-103 checksums with zero uploads.
 - [Barcode & QR Scanner](https://karuvilab.com/utilities/barcode-scanner/): Scan QR codes, UPC, EAN, Code 128, and Data Matrix barcodes locally using your camera or uploaded images with zero uploads.
 - [Base64 Encode/Decode](https://karuvilab.com/developer-tools/base64/): Encode or decode UTF-8 text and files to standard or URL-safe Base64 directly in your browser with instant client-side processing.
 - [Base64url Converter](https://karuvilab.com/security-tools/base64url-converter/): Encode UTF-8 text to URL-safe Base64URL (RFC 4648) or decode Base64URL strings instantly in your browser, ideal for JWTs and URLs.
 - [Batch Image Converter](https://karuvilab.com/image-tools/batch-image-converter/): Convert multiple images between JPEG, PNG, WebP, and BMP in one batch with adjustable quality and bulk ZIP export—processed locally in your browser.
 - [Background Remover](https://karuvilab.com/image-tools/bg-remover/): Remove image backgrounds locally in your browser via color matching or offline AI (U²-NetP/RMBG), swap backdrops, and export transparent PNGs.
-- [Bmi Calculator](https://karuvilab.com/calculators/bmi-calculator/): Calculate Body Mass Index (BMI), BMI Prime, Ponderal Index, and healthy weight range in metric or imperial units with WHO and Asian cutoffs—runs offline.
+- [Binary Viewer](https://karuvilab.com/developer-tools/binary-viewer/): Inspect any file byte-by-byte with windowed hex and ASCII views, magic signature detection, offset jumps, and multi-GB-safe reads locally.
+- [BMI Calculator](https://karuvilab.com/calculators/bmi-calculator/): Calculate Body Mass Index (BMI), BMI Prime, Ponderal Index, and healthy weight range in metric or imperial units with WHO and Asian cutoffs—runs offline.
 - [BMP Converter](https://karuvilab.com/image-tools/bmp-converter/): Convert PNG, JPEG, WebP, HEIC, and TIFF images to uncompressed 24-bit BMP bitmap files with custom background fill locally in your browser.
 - [Border Generator](https://karuvilab.com/image-tools/border-generator/): Add solid, dashed, dotted, or double decorative borders to images with custom width, color, rounded corners, and PNG/JPEG/WebP export in browser.
 - [Box Shadow Generator](https://karuvilab.com/developer-tools/box-shadow-generator/): Design multi-layer CSS box shadows visually with live preview, presets, inset controls, and instant CSS or Tailwind snippet export.
@@ -49,27 +53,33 @@
 - [Crop PDF](https://karuvilab.com/pdf-tools/crop-pdf/): Trim margins and set custom CropBox coordinates (x, y, width, height in points) across PDF pages locally in your browser with zero uploads.
 - [Csp Builder](https://karuvilab.com/security-tools/csp-builder/): Build, import, and audit Content Security Policy headers with security scoring and HTTP, HTML meta, Nginx, and Apache export snippets.
 - [Csr Generator](https://karuvilab.com/security-tools/csr-generator/): Generate PKCS#10 Certificate Signing Requests (CSR) and RSA 2048 or 4096-bit private keys locally in your browser using Web Crypto.
-- [Csv To Json](https://karuvilab.com/developer-tools/csv-to-json/): Convert CSV to JSON and JSON to CSV with auto-detected delimiters, header mapping, type inference, and live table preview locally in your browser.
+- [CSV Studio & Data Profiler](https://karuvilab.com/developer-tools/csv-studio/): Parse, validate, profile missing values, sort, filter, clean duplicates, convert delimiters (CSV/TSV/semicolon/pipe), and export JSON or SQL INSERT statements locally. Zero uploads.
+- [CSV to JSON](https://karuvilab.com/developer-tools/csv-to-json/): Convert CSV to JSON and JSON to CSV with auto-detected delimiters, header mapping, type inference, and live table preview locally in your browser.
 - [Currency Converter](https://karuvilab.com/calculators/currency-converter/): Convert between 150+ world currencies using live mid-market exchange rates with offline rate caching, quick swap, and rate tables.
 - [Data Calculator](https://karuvilab.com/calculators/data-calculator/): Convert SI/IEC data units, estimate network transfer times and cloud storage costs, and compute local file checksums privately in your browser.
 - [Date Calculator](https://karuvilab.com/calculators/date-calculator/): Calculate exact date differences in years, months, days, and business days, or add and subtract time from any date—runs offline locally.
 - [Delete Blank Pages](https://karuvilab.com/pdf-tools/delete-blank-pages/): Automatically scan PDF pages locally in your browser to detect and remove blank pages with zero uploads and instant offline PDF export.
+- [Dev Utilities Suite](https://karuvilab.com/developer-tools/dev-utilities/): Offline developer toolkit: SemVer 2.0.0 comparator & range matcher, Unix chmod calculator, client-side PII text redactor, and Unicode/Bidi Trojan-Source inspector.
 - [Diff Checker](https://karuvilab.com/developer-tools/diff-checker/): Compare two text blocks or uploaded files side by side or in unified view with character-level diffing and whitespace options locally in your browser.
 - [Directory Manifest](https://karuvilab.com/security-tools/directory-manifest/): Hash every file in a local folder using MD5, SHA-256, or SHA-512 in a Web Worker and export JSON, CSV, or sha256sum manifests.
 - [Discount Calculator](https://karuvilab.com/calculators/discount-calculator/): Calculate sale prices, stacked promo discounts, sales tax, required markdown percentages, and original MSRP offline in your browser.
 - [Document & Book Scanner](https://karuvilab.com/pdf-tools/document-scanner/): Scan multi-page documents and 2-page book spreads using live camera perspective crop, deskew, scan filters, and local PDF export.
+- [Duplicate File Finder](https://karuvilab.com/file-tools/duplicate-finder/): Find exact binary duplicate files across folders locally using a two-stage size filter and streaming SHA-256 hashing (hash-wasm). Never uploads or modifies your files.
 - [Duplicate PDF Pages](https://karuvilab.com/pdf-tools/duplicate-pages/): Duplicate specific pages in a PDF document, choose copy counts or reorder pages, and export locally in your browser with zero uploads.
 - [Ecdh Key Exchange](https://karuvilab.com/security-tools/ecdh-key-exchange/): Simulate Elliptic Curve Diffie-Hellman (ECDH) key exchange across P-256, P-384, and P-521 curves in your browser to derive shared secrets.
 - [Ecdsa Sign](https://karuvilab.com/security-tools/ecdsa-sign/): Generate ECDSA keypairs (P-256, P-384, P-521), sign text payloads, and verify Base64 digital signatures locally in your browser.
 - [Edit PDF Metadata](https://karuvilab.com/pdf-tools/edit-metadata/): View and edit PDF metadata fields including Title, Author, Subject, Keywords, Creator, and Producer locally in your browser with zero uploads.
 - [EMI Calculator](https://karuvilab.com/calculators/emi-calculator/): Calculate home, car, and personal loan EMI with reducing-balance amortization schedules, prepayment savings, and floating-rate checks locally.
 - [Emv Tlv Tree](https://karuvilab.com/developer-tools/emv-tlv-tree/): Parse hex-encoded EMV BER-TLV payment data into a structured JSON tree with tag names, byte lengths, and nested values locally in your browser.
+- [Encrypted ZIP Prototype](https://karuvilab.com/security-tools/encrypted-zip/): Bundle files into a .zip.kvenc v1 AES-256-GCM encrypted container locally. Prototype format — not WinZip AES-256 or ZipCrypto. Zero server uploads.
 - [Even Pages Extractor](https://karuvilab.com/pdf-tools/even-pages-extractor/): Extract all even-numbered pages (2, 4, 6, and onward) from a PDF document locally in your browser with preview and zero file uploads.
 - [Extract Images](https://karuvilab.com/pdf-tools/extract-images/): Extract embedded raster images from PDF files and download them as PNGs inside a ZIP archive, processed locally in your browser.
 - [Extract PDF Pages](https://karuvilab.com/pdf-tools/extract-pages/): Visually select, remove, reorder, or rotate PDF pages and export the remaining pages into a new PDF document locally in your browser.
 - [AI Face Blur & Privacy Shield](https://karuvilab.com/image-tools/face-blur/): Automatically detect and blur faces in photos using local YOLOv8 AI in your browser with adjustable pixelate or Gaussian blur and zero uploads.
 - [Fake Data Generator](https://karuvilab.com/developer-tools/fake-data-generator/): Generate up to 2,000 mock records with names, emails, IPs, and financial fields, then export as JSON, CSV, or SQL locally in your browser.
 - [Fixed Deposit (FD) Calculator](https://karuvilab.com/calculators/fd-calculator/): Calculate FD maturity value, periodic payouts, senior citizen rates, effective APY, Section 194A TDS, and yearly schedule offline.
+- [File Split & Join](https://karuvilab.com/file-tools/file-split-join/): Split large files into SHA-256 verified binary chunks with a JSON manifest, or rejoin and verify split parts completely in your browser.
+- [Local Secure File Vault](https://karuvilab.com/security-tools/file-vault/): Store AES-256-GCM encrypted files locally in an isolated IndexedDB vault (.kvenc v1) with PBKDF2 key derivation and backup export. Zero uploads.
 - [File Viewer & Diff](https://karuvilab.com/file-tools/file-viewer-diff/): View, edit, and beautify code or text files with syntax highlighting and compare file differences side by side locally with no uploads.
 - [Financial Freedom Calculator](https://karuvilab.com/calculators/financial-freedom-calculator/): Plan FIRE with Regular, Coast, Lean, Fat, and Barista models, life milestone events, trajectory charts, and Monte Carlo stress tests.
 - [Code Formatter](https://karuvilab.com/developer-tools/format/): Format and beautify JSON, HTML, XML, CSS, SQL, and Markdown code with byte-size comparison and word-wrap controls locally in your browser.
@@ -84,9 +94,10 @@
 - [Hash Generator](https://karuvilab.com/security-tools/hash-generator/): Generate MD5, SHA-1, SHA-256, SHA-512, SHA-3, and BLAKE3 hashes or HMACs for text and files with hex/Base64 encoding and verification.
 - [Hash Map Visualizer](https://karuvilab.com/developer-tools/hash-map-visualizer/): Visualize separate-chaining hash map lookups, key-value inserts, and bucket collisions across an 8-bucket table interactively in your browser.
 - [HEIC to JPG](https://karuvilab.com/image-tools/heic-converter/): Convert Apple HEIC and HEIF photos to standard JPEG locally in your browser with batch processing, adjustable quality from 50% to 100%, and preview.
+- [Hex File Encoder](https://karuvilab.com/developer-tools/hex-file-encoder/): Encode binary files to formatted hexadecimal text or decode hex dumps back to binary locally in your browser with magic-byte detection.
 - [Hkdf Generator](https://karuvilab.com/security-tools/hkdf-generator/): Derive 128, 256, or 512-bit cryptographic keys via HKDF (SHA-256/384/512) with custom salt and info strings locally in your browser.
 - [Hmac Generator](https://karuvilab.com/security-tools/hmac-generator/): Generate and verify HMAC signatures using SHA-1, SHA-256, SHA-384, or SHA-512 with Hex, Base64, and Base64URL output in your browser.
-- [Hra Calculator](https://karuvilab.com/calculators/hra-calculator/): Calculate House Rent Allowance (HRA) tax exemption under Section 10(13A) for metro and non-metro cities with monthly and annual splits.
+- [HRA Calculator](https://karuvilab.com/calculators/hra-calculator/): Calculate House Rent Allowance (HRA) tax exemption under Section 10(13A) for metro and non-metro cities with monthly and annual splits.
 - [HTML Entities](https://karuvilab.com/security-tools/html-entities/): Encode special HTML characters into safe entities, decode named or numeric entities back to text, and browse common entity references.
 - [HTML Online Viewer](https://karuvilab.com/developer-tools/html-viewer/): Write and preview HTML, CSS, and JavaScript live inside a sandboxed iframe with console logging, CDN support, and local HTML export.
 - [Iban Validator](https://karuvilab.com/security-tools/iban-validator/): Validate IBAN numbers with ISO 13616 Mod-97 checksums and country lengths, inspect BBAN parts, and verify SWIFT/BIC codes locally.
@@ -95,6 +106,7 @@
 - [Image Compressor](https://karuvilab.com/image-tools/image-compressor/): Compress JPG, PNG, WebP, and AVIF images locally in your browser with quality presets, optional resizing, and batch ZIP download with zero uploads.
 - [Image Converter](https://karuvilab.com/image-tools/image-converter/): Convert images between JPG, PNG, WebP, AVIF, and BMP formats locally in your browser with quality sliders and batch download, zero uploads.
 - [Image Crop](https://karuvilab.com/image-tools/image-crop/): Crop photos and graphics locally in your browser with preset aspect ratios, freeform pixel handles, and instant PNG/JPG/WebP export.
+- [Image Filters & Color-Blindness Studio](https://karuvilab.com/image-tools/image-filters/): Apply 15 local RGBA image filters (grayscale, sepia, duotone, posterize, threshold, emboss, sharpen, edge-detect, vignette, gamma, solarize, hue-shift, pixelate, contrast) and simulate 4 color-vision deficiencies with a luminance histogram. Zero uploads.
 - [Image Flip](https://karuvilab.com/image-tools/image-flip/): Flip images horizontally, vertically, or along both axes simultaneously in your browser with live canvas preview and local download.
 - [Image Mirror](https://karuvilab.com/image-tools/image-mirror/): Mirror PNG, JPEG, and WebP images horizontally in your browser with instant side-by-side preview, format export, and zero uploads.
 - [Image Padding](https://karuvilab.com/image-tools/image-padding/): Add uniform or custom per-side padding around PNG, JPEG, and WebP images with background color controls locally in your browser.
@@ -147,6 +159,7 @@
 - [Compare PDFs](https://karuvilab.com/pdf-tools/pdf-compare/): Compare text between two PDF files side-by-side or in unified diff view with character-level highlights and whitespace filtering locally.
 - [PDF Editor](https://karuvilab.com/pdf-tools/pdf-editor/): Annotate PDFs locally with text, highlights, shapes, arrows, freehand drawing, signatures, and page reordering right in your browser.
 - [Preview PDF](https://karuvilab.com/pdf-tools/pdf-preview/): Preview PDF documents offline in your browser with page-by-page navigation, 50% to 300% zoom controls, and sandboxed canvas rendering.
+- [PDF Share & Transfer](https://karuvilab.com/pdf-tools/pdf-share/): Prepare PDFs for zero-upload handoff with optional metadata stripping, AES-256-GCM (.kvenc v1) encryption, QR checksum verification cards, KVA1 air-gap text frames, and receiver integrity verification.
 - [PDF to Image](https://karuvilab.com/pdf-tools/pdf-to-image/): Convert PDF pages into high-resolution JPG or PNG images and download individual pages or a ZIP bundle privately in your browser.
 - [PDF to Word](https://karuvilab.com/pdf-tools/pdf-to-word/): Extract text from PDF documents and export editable Word (.docx) files completely in your browser with zero server uploads.
 - [PEM Viewer](https://karuvilab.com/security-tools/pem-viewer/): Inspect PEM-encoded certificates, public keys, and private keys with ASN.1 DER structure decoding and hex dumps locally in your browser.
@@ -187,6 +200,7 @@
 - [SQL Formatter](https://karuvilab.com/developer-tools/sql-formatter/): Format and beautify SQL queries directly in your browser with configurable 2- or 4-space indentation and uppercase or lowercase keyword styling.
 - [Stock Average Calculator](https://karuvilab.com/calculators/stock-average-calculator/): Calculate weighted average buy price, total shares, and total investment cost across multiple stock purchase orders in browser.
 - [Stopwatch](https://karuvilab.com/productivity/stopwatch/): Measure monotonic elapsed time with lap splits, pace analytics, countdown starts, HIIT intervals, and a reaction benchmark offline.
+- [Subnet, CIDR & IPv6 Calculator](https://karuvilab.com/developer-tools/subnet-cidr/): Analyze IPv4/IPv6 CIDR blocks (RFC 3021 /31 & /32 aware), split subnets, convert IP ranges to minimal CIDR prefixes, and expand/compress IPv6 (RFC 5952) locally. Zero uploads.
 - [Sudoku](https://karuvilab.com/break-time-tools/sudoku/): Solve 9x9 Sudoku puzzles across multiple difficulties in your browser with conflict checks, candidate hints, and local best times.
 - [Image Upscaler (2x / 4x)](https://karuvilab.com/image-tools/super-resolution/): Upscale PNG, JPEG, and WebP images 2x or 4x locally in your browser with split comparison and local ONNX runtime pipeline.
 - [SVG to PNG](https://karuvilab.com/image-tools/svg-converter/): Rasterize vector SVG graphics into crisp, transparent or custom-background PNG images at exact pixel scales in your browser.
@@ -202,6 +216,7 @@
 - [Time Calculator](https://karuvilab.com/calculators/time-calculator/): Calculate elapsed intervals, sum timesheet durations, and add or subtract hours with overnight rollover and decimal hours offline.
 - [Time Zone Converter](https://karuvilab.com/productivity/timezone-converter/): Compare and convert times across global IANA time zones in your browser with an interactive time scrubber, DST awareness, and offset differences.
 - [EMV TLV Parser](https://karuvilab.com/security-tools/tlv-parser/): Decode EMV BER-TLV hexadecimal byte streams into hierarchical Tag-Length-Value JSON structures locally for payment debugging.
+- [2FA TOTP / HOTP Generator](https://karuvilab.com/security-tools/totp-generator/): Generate ephemeral RFC 6238 TOTP and RFC 4226 HOTP 2FA codes locally using Web Crypto. Supports otpauth:// URIs and SHA-1/256/512 with zero storage.
 - [Track 2 Parser](https://karuvilab.com/developer-tools/track-2-parser/): Decode magnetic stripe Track 2 payment card strings locally into PAN, expiration date, service code, discretionary data, and LRC check fields.
 - [Typing Speed Test](https://karuvilab.com/productivity/typing-speed-test/): Measure your typing speed in WPM and accuracy offline in your browser with live mistake tracking, personal bests, and trouble-key analysis.
 - [Unit Converter](https://karuvilab.com/calculators/unit-converter/): Convert length, weight, volume, temperature, area, and speed between metric and imperial units with instant comparison tables offline.
@@ -225,3 +240,5 @@
 - [XML Formatter](https://karuvilab.com/developer-tools/xml-formatter/): Format, minify, and validate XML documents locally in your browser with configurable indentation, syntax error reporting, and element statistics.
 - [YAML ↔ JSON Converter](https://karuvilab.com/developer-tools/yaml-json-converter/): Convert between YAML and JSON bi-directionally in your browser with syntax validation, 2-space JSON output formatting, and instant copy output.
 - [YAML Validator](https://karuvilab.com/developer-tools/yaml-validator/): Validate YAML syntax and convert between YAML and JSON in a background Web Worker, with URL-shared input support and clear error reporting.
+- [ZIP Creator](https://karuvilab.com/file-tools/zip-creator/): Create ZIP archives from multiple files or folders locally in your browser with relative paths, compression levels, and size metrics.
+- [ZIP Extractor](https://karuvilab.com/file-tools/zip-extractor/): Inspect and extract ZIP archives locally in your browser with selective extraction, zip-slip traversal blocking, and zip-bomb protection.

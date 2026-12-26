@@ -2,8 +2,12 @@ import type { Metadata } from "next";
 import FavoritesClientWrapper from "./FavoritesClientWrapper";
 
 export const metadata: Metadata = {
-  title: "Favorites – KV",
+  title: "Favorites",
   description: "Your curated list of favorited tools in KaruviLab.",
+  robots: {
+    index: false,
+    follow: true,
+  },
   alternates: {
     canonical: "https://karuvilab.com/favorites/",
   },
