@@ -1,0 +1,35 @@
+import { ToolEntry } from '../types';
+
+export const duplicateFinder: ToolEntry = {
+  id: 'duplicate-finder',
+  name: 'Duplicate File Finder',
+  desc: 'Find exact binary duplicate files across folders locally using a two-stage size filter and streaming SHA-256 hashing (hash-wasm). Never uploads or modifies your files.',
+  href: '/file-tools/duplicate-finder/',
+  category: 'utilities',
+  subCategory: 'Files & Archives',
+  status: 'new',
+  lastAdded: '2026-12-26',
+  lastUpdated: '2026-12-26',
+  version: '1.0.0',
+  keywords: [
+    'duplicate file finder',
+    'find duplicate files',
+    'sha-256 duplicates',
+    'folder deduplication',
+    'streaming hash',
+    'hash-wasm',
+  ],
+  input: 'any-file',
+  output: 'text',
+  related: [
+    'directory-manifest',
+    'hash-generator',
+    'zip-creator',
+    'file-split-join',
+  ],
+  difficulty: 'beginner',
+  searchIntent: 'transactional',
+  priority: 0.85,
+  requiresNetwork: false,
+  schemaType: 'WebApplication',
+};

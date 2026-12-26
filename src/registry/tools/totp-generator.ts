@@ -1,0 +1,38 @@
+import { ToolEntry } from '../types';
+
+export const totpGenerator: ToolEntry = {
+  id: 'totp-generator',
+  name: '2FA TOTP / HOTP Generator',
+  desc: 'Generate ephemeral RFC 6238 TOTP and RFC 4226 HOTP 2FA codes locally using Web Crypto. Supports otpauth:// URIs and SHA-1/256/512 with zero storage.',
+  href: '/security-tools/totp-generator/',
+  category: 'security',
+  subCategory: 'Authentication & Tokens',
+  status: 'new',
+  lastAdded: '2026-12-26',
+  lastUpdated: '2026-12-26',
+  version: '1.0.0',
+  keywords: [
+    'totp generator',
+    'hotp generator',
+    '2fa code generator',
+    'rfc 6238',
+    'rfc 4226',
+    'otpauth parser',
+    'authenticator test tool',
+    'mfa debug',
+    'ephemeral totp',
+  ],
+  input: 'text',
+  output: 'text',
+  related: [
+    'password-generator',
+    'hmac-generator',
+    'hash-generator',
+    'jwt-decoder',
+  ],
+  difficulty: 'intermediate',
+  searchIntent: 'transactional',
+  priority: 0.85,
+  requiresNetwork: false,
+  schemaType: 'WebApplication',
+};

@@ -11,7 +11,7 @@ export const incomeTax: ToolEntry = {
   "featured": false,
   "popular": false,
   "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "lastAdded": "2026-12-23",
   "keywords": [
     "income tax",
     "calculators"

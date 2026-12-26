@@ -204,25 +204,8 @@ const api = {
   },
 
   async evaluateMath(expr: string) {
-     
-    const factorial = (n: number): number => {
-      if (n < 0 || n > 170) return NaN;
-      if (n === 0) return 1;
-      let res = 1;
-      for (let i = 2; i <= Math.floor(n); i++) res *= i;
-      return res;
-    };
-
-    if (!/^(?:[0-9+\-*/.%() \t]|Math\.[a-z0-9]+|\*\*|factorial)+$/i.test(expr)) {
-      throw new Error("Invalid characters in expression");
-    }
-    
-    // Using new Function as a slightly safer eval alternative for trusted math expressions
-    const result = new Function("factorial", `return (${expr})`)(factorial);
-    if (typeof result !== "number" || !isFinite(result)) {
-      throw new Error("Result is not a finite number");
-    }
-    return result;
+    const { evaluateMathExpression } = await import("../lib/safe-math");
+    return evaluateMathExpression(expr);
   },
 
   async calculateEmiSchedule(inputs: EmiInputs): Promise<EmiResult> {

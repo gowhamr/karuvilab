@@ -22,8 +22,19 @@ export default function RsaCryptClient() {
       setError("Text and Key PEM are required");
       return;
     }
-    if (text.length > 5 * 1024 * 1024) {
-      setError("Input text is too large. Maximum size is 5MB.");
+    if (mode === 'encrypt') {
+      const byteLen = new TextEncoder().encode(text).byteLength;
+      // RSA-OAEP maximum plaintext size is modulusBytes - 2*hashBytes - 2
+      // (190B for RSA-2048/SHA-256, 126B for RSA-2048/SHA-512, 446B for RSA-4096/SHA-256)
+      const maxOaepBytes = hash === 'SHA-256' ? 446 : 382;
+      if (byteLen > maxOaepBytes) {
+        setError(
+          `Plaintext (${byteLen} bytes) exceeds RSA-OAEP limit (max ${maxOaepBytes} bytes for RSA-4096/${hash}; 190B/126B for RSA-2048). For larger text or files, use AES Encrypt / Decrypt (.kvenc).`
+        );
+        return;
+      }
+    } else if (text.length > 64 * 1024) {
+      setError("Ciphertext exceeds maximum size (64 KB). RSA-OAEP decrypts single RSA key blocks only.");
       return;
     }
     if (keyPem.length > 1 * 1024 * 1024) {
@@ -109,6 +120,9 @@ export default function RsaCryptClient() {
               <option value="SHA-256">SHA-256</option>
               <option value="SHA-512">SHA-512</option>
             </select>
+            <p className="text-xs text-text-muted">
+              RSA-OAEP encrypts small payloads only (RSA-2048: {hash === 'SHA-256' ? '190' : '126'} B; RSA-4096: {hash === 'SHA-256' ? '446' : '382'} B). Use AES-256-GCM (.kvenc) for large text or binary files.
+            </p>
           </div>
         </div>
       }

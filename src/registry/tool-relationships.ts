@@ -5,7 +5,7 @@ export interface ToolRelationship {
 
 export const toolRelationships: Record<string, ToolRelationship> = {
   'scientific-calculator': {
-    related: ["standard-calculator","numeral-converter","data-calculator","smart-converter"],
+    related: ["calculator","numeral-converter","data-calculator","smart-converter"],
     workflow_examples: []
   },
   'emi-calculator': {
@@ -33,7 +33,7 @@ export const toolRelationships: Record<string, ToolRelationship> = {
     workflow_examples: []
   },
   'discount-calculator': {
-    related: ["gst-calculator","standard-calculator","invoice-generator"],
+    related: ["gst-calculator","calculator","invoice-generator"],
     workflow_examples: []
   },
   'world-clock': {
@@ -105,7 +105,7 @@ export const toolRelationships: Record<string, ToolRelationship> = {
     workflow_examples: []
   },
   'standard-calculator': {
-    related: ["scientific-calculator","discount-calculator"],
+    related: ["calculator","discount-calculator"],
     workflow_examples: []
   },
   'image-compress': {

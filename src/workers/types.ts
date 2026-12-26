@@ -3,8 +3,13 @@ import * as Comlink from "comlink";
 import { EmiInputs, EmiResult } from "../lib/emi-calculations";
 import type { ImageToPdfOptions, PdfImageInput, PdfPageSize } from "../lib/pdf-image-utils";
 import type { QuadCorners, ScanProcessOptions } from "../lib/document-scanner-utils";
+import type { ArchiveLimits, ZipExtractOptions, ZipExtractResult, ZipInspectResult } from "../lib/archive-security";
 
-export type { EmiInputs, EmiResult, ImageToPdfOptions, PdfImageInput, PdfPageSize, QuadCorners, ScanProcessOptions };
+export type { EmiInputs, EmiResult, ImageToPdfOptions, PdfImageInput, PdfPageSize, QuadCorners, ScanProcessOptions, ArchiveLimits, ZipExtractOptions, ZipExtractResult, ZipInspectResult };
+
+export interface ZipCreateOptions {
+  level?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+}
 
 export type TaskProgress = {
   percent: number;
@@ -87,19 +92,68 @@ export interface WorkerAPI {
   // Encryption & Key Tasks
   aesEncrypt(
     plaintext: string,
-    password: string,
+    passwordOrHexKey: string,
     mode?: 'GCM' | 'CBC',
     keySize?: 128 | 192 | 256,
+    isRawKey?: boolean,
+    customIvHex?: string,
     onProgress?: ProgressCallback
-  ): Promise<string>;
+  ): Promise<{ ciphertextBase64: string; ivHex: string }>;
 
   aesDecrypt(
     ciphertextB64: string,
-    password: string,
+    passwordOrHexKey: string,
     mode?: 'GCM' | 'CBC',
     keySize?: 128 | 192 | 256,
+    isRawKey?: boolean,
+    customIvHex?: string,
     onProgress?: ProgressCallback
   ): Promise<string>;
+
+  encryptFileEnvelope(
+    file: Blob,
+    password: string,
+    options?: { fileName?: string; mimeType?: string; iterations?: number; chunkSize?: number; maxFileBytes?: number },
+    onProgress?: ProgressCallback
+  ): Promise<{
+    blob: Blob;
+    outputFileName: string;
+    header: {
+      v: 1;
+      alg: 'AES-256-GCM';
+      kdf: 'PBKDF2-SHA256';
+      iter: number;
+      saltB64: string;
+      baseNonceB64: string;
+      chunkSize: number;
+      chunkCount: number;
+      totalPlainBytes: number;
+    };
+    encryptedSize: number;
+  }>;
+
+  decryptFileEnvelope(
+    file: Blob,
+    password: string,
+    options?: { maxFileBytes?: number },
+    onProgress?: ProgressCallback
+  ): Promise<{
+    blob: Blob;
+    fileName: string;
+    mimeType: string;
+    size: number;
+    header: {
+      v: 1;
+      alg: 'AES-256-GCM';
+      kdf: 'PBKDF2-SHA256';
+      iter: number;
+      saltB64: string;
+      baseNonceB64: string;
+      chunkSize: number;
+      chunkCount: number;
+      totalPlainBytes: number;
+    };
+  }>;
 
   generateRsaKeyPair(
     modulusLength?: 1024 | 2048 | 3072 | 4096,
@@ -450,8 +504,20 @@ export interface WorkerAPI {
 
   createZip(
     files: Record<string, Uint8Array>,
+    optionsOrProgress?: ZipCreateOptions | ProgressCallback,
     onProgress?: ProgressCallback
   ): Promise<Uint8Array>;
+
+  inspectZip(
+    archive: ArrayBuffer,
+    limits?: Partial<ArchiveLimits>
+  ): Promise<ZipInspectResult>;
+
+  extractZip(
+    archive: ArrayBuffer,
+    options?: ZipExtractOptions,
+    onProgress?: ProgressCallback
+  ): Promise<ZipExtractResult>;
 
   // Media Tasks
   encodeMp3(
@@ -559,7 +625,6 @@ export interface WorkerAPI {
   watermarkImage(file: ArrayBuffer, mimeType: string, options: any, onProgress?: ProgressCallback): Promise<ArrayBuffer>;
   parseMarkdown(text: string): Promise<string>;
   parseMarkdownToTipTap(text: string): Promise<any>;
-  processBase64File(file: ArrayBuffer, mimeType: string, action: string, onProgress?: ProgressCallback): Promise<string | ArrayBuffer>;
   removeImageMetadata(file: ArrayBuffer, mimeType: string, onProgress?: ProgressCallback): Promise<ArrayBuffer>;
   cropImageCenter(file: ArrayBuffer, mimeType: string, width: number, height: number, onProgress?: ProgressCallback): Promise<ArrayBuffer>;
   parseLogs(logText: string, onProgress?: ProgressCallback): Promise<any[]>;

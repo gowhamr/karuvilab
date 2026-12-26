@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { ALL_TOOLS, CategoryEntry } from '@/src/tool-registry';
+import { ALL_TOOLS, CategoryEntry, recordRecentTool } from '@/src/tool-registry';
+import { useSearchStore } from '@/src/store/useSearchStore';
 import { Check, ArrowRight, ChevronDown, ChevronRight, FileText, Share2 } from 'lucide-react';
 import { ToolIcon } from '@/components/ui/Icons';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -158,11 +159,16 @@ export function ClientToolShell({ title, description, category, children, toolId
   useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
+      const embed = params.get("embed") === "true";
       Promise.resolve().then(() => {
-        setIsEmbed(params.get("embed") === "true");
+        setIsEmbed(embed);
       });
+      if (!embed && finalToolId) {
+        recordRecentTool(finalToolId);
+        useSearchStore.getState().incrementToolVisit(finalToolId);
+      }
     }
-  }, []);
+  }, [finalToolId]);
 
   const storageKey = `kv-accordion-state-${finalToolId}`;
   const [openSectionId, setOpenSectionId] = useState<string | null>(null);
@@ -201,9 +207,23 @@ export function ClientToolShell({ title, description, category, children, toolId
   const [activeTab, setActiveTab] = useState<'tool' | 'related'>('tool');
 
   const related = useMemo(() => {
-    if (!category?.id) return [];
-    return ALL_TOOLS.filter(t => t.category === category.id && t.id !== finalToolId);
-  }, [category, finalToolId]);
+    const curatedIds = [
+      ...(content?.relatedTools ?? []),
+      ...(currentTool?.related ?? []),
+    ];
+    const uniqueCurated = [...new Set(curatedIds)]
+      .filter((id) => id && id !== finalToolId)
+      .map((id) => ALL_TOOLS.find((t) => t.id === id))
+      .filter((t): t is NonNullable<typeof t> => Boolean(t));
+    if (uniqueCurated.length >= 3) {
+      return uniqueCurated.slice(0, 12);
+    }
+    const existingIds = new Set(uniqueCurated.map((t) => t.id));
+    const categoryFallback = category?.id
+      ? ALL_TOOLS.filter((t) => t.category === category.id && t.id !== finalToolId && !existingIds.has(t.id))
+      : [];
+    return [...uniqueCurated, ...categoryFallback].slice(0, 12);
+  }, [content?.relatedTools, currentTool?.related, category, finalToolId]);
 
   const relatedIds = useMemo(() => {
     return related.map(t => t.id);
@@ -275,8 +295,29 @@ export function ClientToolShell({ title, description, category, children, toolId
                     {title}
                   </h1>
                   {category && (
-                    <Badge variant="primary" size="sm">
-                      {category.label}
+                    <Link
+                      href={category.href}
+                      className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                    >
+                      <Badge variant="primary" size="sm" className="hov:bg-primary/20 transition-colors">
+                        {category.label}
+                      </Badge>
+                    </Link>
+                  )}
+                  {currentTool && (
+                    <Badge
+                      variant={
+                        currentTool.requiresNetwork || ["password-generator", "html-viewer", "qa-workbench"].includes(currentTool.id)
+                          ? "warning"
+                          : "success"
+                      }
+                      size="sm"
+                    >
+                      {currentTool.requiresNetwork
+                        ? "Uses network"
+                        : ["password-generator", "html-viewer", "qa-workbench"].includes(currentTool.id)
+                          ? "Local + optional network"
+                          : "Runs locally"}
                     </Badge>
                   )}
                   {currentTool?.difficulty && (
@@ -530,10 +571,10 @@ export function ClientToolShell({ title, description, category, children, toolId
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-semibold tracking-tight text-text">Related tools in {category?.label}</h2>
                 <Link
-                  href="/all-tools"
+                  href={category?.href || "/all-tools/"}
                   className="min-h-11 inline-flex items-center gap-1 px-2 text-sm font-medium text-accent-text hov:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-md"
                 >
-                  <span>Browse all</span>
+                  <span>Browse all {category?.label || "tools"}</span>
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </div>

@@ -14,7 +14,10 @@ export const safeToSpend: ToolEntry = {
   ],
   "difficulty": "beginner",
   "status": "stable",
-  "related": ["expense-split-calculator", "sip-calculator", "percentage-calculator"],
+  "related": [
+    "sip-calculator",
+    "percentage-calculator"
+  ],
   "searchIntent": "transactional",
   "schemaType": "WebApplication"
 };

@@ -24,6 +24,6 @@ export const barcodeScanner: ToolEntry = {
   "related": [
     "qrcode",
     "wifi-qr-code",
-    "image-metadata"
+    "edit-metadata"
   ]
 };

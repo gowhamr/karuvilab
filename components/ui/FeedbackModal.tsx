@@ -139,10 +139,10 @@ export function FeedbackModal() {
         <Dialog.Overlay className="fixed inset-0 z-modal-backdrop bg-black/50 backdrop-blur-sm animate-in fade-in duration-300" />
         
         <Dialog.Content className={cn(
-          "fixed z-modal overflow-hidden flex flex-col transition-all duration-300",
-          blurEnabled ? "kv-glass" : "bg-mat-overlay border border-mat-border shadow-mat-shine",
+          "fixed z-modal overflow-hidden flex flex-col transition-colors duration-200",
+          blurEnabled ? "bg-surface/95 backdrop-blur-sm border border-border shadow-2xl" : "bg-mat-overlay border border-mat-border shadow-2xl",
           // Mobile: Bottom Sheet
-          "bottom-0 left-0 right-0 rounded-t-4xl max-h-[90vh] animate-in slide-in-from-bottom-full md:slide-in-from-bottom-0",
+          "bottom-0 left-0 right-0 rounded-t-4xl max-h-[90vh]",
           // Desktop: Centered Modal
           "md:bottom-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:max-w-lg md:rounded-4xl md:max-h-[85vh]"
         )}>
@@ -170,12 +170,12 @@ export function FeedbackModal() {
                   transition={{ duration: shouldReduceMotion ? 0 : 0.4 }}
                   className="py-12 flex flex-col items-center text-center space-y-4"
                 >
-                  <div className="w-20 h-20 rounded-full bg-blue/10 flex items-center justify-center text-blue">
-                    <CheckCircle2 className="w-10 h-10" />
+                  <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center text-accent-text" aria-hidden="true">
+                    <CheckCircle2 className="w-10 h-10" aria-hidden="true" />
                   </div>
                   <div className="space-y-1">
-                    <h3 className="font-black text-lg">Report Submitted</h3>
-                    <p className="text-sm text-text-4 font-bold">Our team will review this shortly.</p>
+                    <h3 className="font-semibold text-lg text-text">Report submitted</h3>
+                    <p className="text-sm text-text-2 font-medium">Our team will review this shortly.</p>
                   </div>
                 </m.div>
               ) : (
@@ -188,38 +188,38 @@ export function FeedbackModal() {
                 >
                   {/* Context Banner */}
                   {context?.toolName && (
-                    <div className="p-4 bg-brand-primary/5 border border-brand-primary/10 rounded-2xl flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-brand-primary flex items-center justify-center text-white">
-                        <Monitor className="w-4 h-4" />
+                    <div className="p-4 bg-primary/5 border border-primary/20 rounded-2xl flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-white" aria-hidden="true">
+                        <Monitor className="w-4 h-4" aria-hidden="true" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-tiny font-black text-brand-primary uppercase tracking-widest">Reporting For</p>
-                        <p className="text-xs font-bold text-text truncate">{context.toolName}</p>
+                        <p className="text-[13px] font-medium text-accent-text">Reporting for</p>
+                        <p className="text-sm font-medium text-text truncate">{context.toolName}</p>
                       </div>
                     </div>
                   )}
 
                   {/* Issue Type */}
                   <div className="space-y-2">
-                    <label htmlFor="issue-type" className="text-tiny font-bold uppercase tracking-widest-sm text-text-4 ml-1">Type of Feedback</label>
+                    <label htmlFor="issue-type" className="block text-[13px] font-medium text-text-2 ml-0.5">Type of feedback</label>
                     <div className="relative">
                       <select 
                         id="issue-type"
                         value={type}
                         onChange={(e) => setType(e.target.value as FeedbackType)}
-                        className="w-full h-14 px-5 pr-12 bg-mat-base border border-mat-border rounded-2xl outline-none focus:border-brand-primary/50 focus:ring-4 focus:ring-brand-primary/5 transition-all font-bold text-sm appearance-none"
+                        className="w-full min-h-12 h-12 px-4 pr-10 bg-mat-base border border-border-strong rounded-input outline-none focus-visible:ring-2 focus-visible:ring-border-focus transition-colors font-medium text-base appearance-none text-text"
                       >
                         {FEEDBACK_OPTIONS.map(opt => (
                           <option key={opt.value} value={opt.value}>{opt.label}</option>
                         ))}
                       </select>
-                      <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-4 pointer-events-none" />
+                      <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-3 pointer-events-none" aria-hidden="true" />
                     </div>
                   </div>
 
                   {/* Email Address */}
                   <div className="space-y-2">
-                    <label htmlFor="feedback-email" className="text-tiny font-bold uppercase tracking-widest-sm text-text-4 ml-1">Email Address</label>
+                    <label htmlFor="feedback-email" className="block text-[13px] font-medium text-text-2 ml-0.5">Email address</label>
                     <input 
                       id="feedback-email"
                       type="email"
@@ -227,15 +227,15 @@ export function FeedbackModal() {
                       value={fromEmail}
                       onChange={(e) => setFromEmail(e.target.value)}
                       placeholder="your@email.com"
-                      className="w-full h-14 px-5 bg-mat-base border border-mat-border rounded-2xl outline-none focus:border-brand-primary/50 focus:ring-4 focus:ring-brand-primary/5 transition-all font-bold text-sm"
+                      className="w-full min-h-12 h-12 px-4 bg-mat-base border border-border-strong rounded-input outline-none focus-visible:ring-2 focus-visible:ring-border-focus transition-colors font-medium text-base text-text placeholder:text-text-3"
                     />
                   </div>
 
                   {/* Description */}
                   <div className="space-y-2">
-                    <div className="flex justify-between ml-1 items-end">
-                      <label htmlFor="feedback-description" className="text-tiny font-bold uppercase tracking-widest-sm text-text-4">Description</label>
-                      <span className={cn("text-tiny font-bold uppercase tracking-widest-sm", description.length > 2000 ? "text-red-500" : "text-text-4")}>
+                    <div className="flex justify-between ml-0.5 items-end">
+                      <label htmlFor="feedback-description" className="text-[13px] font-medium text-text-2">Description</label>
+                      <span className={cn("text-[13px] font-medium", description.length > 2000 ? "text-danger-text" : "text-text-3")}>
                         {description.length} / 2000
                       </span>
                     </div>
@@ -246,7 +246,7 @@ export function FeedbackModal() {
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="What happened? Any steps to reproduce?"
-                      className="w-full min-h-30 p-5 bg-mat-base border border-mat-border rounded-2xl outline-none focus:border-brand-primary/50 focus:ring-4 focus:ring-brand-primary/5 transition-all font-bold text-sm resize-none"
+                      className="w-full min-h-30 p-4 bg-mat-base border border-border-strong rounded-input outline-none focus-visible:ring-2 focus-visible:ring-border-focus transition-colors font-medium text-base text-text placeholder:text-text-3 resize-none"
                     />
                   </div>
 
@@ -261,9 +261,9 @@ export function FeedbackModal() {
 
                   {/* System Info */}
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between ml-1">
-                       <label className="text-tiny font-bold uppercase tracking-widest-sm text-text-4">Diagnostic Info</label>
-                       <span className="text-tiny font-bold text-text-4 opacity-60 italic">Captured automatically</span>
+                    <div className="flex items-center justify-between ml-0.5">
+                       <p className="text-[13px] font-medium text-text-2">Diagnostic info</p>
+                       <span className="text-[13px] text-text-3">Captured automatically</span>
                     </div>
                     <div className="p-4 bg-elevated/50 border border-border rounded-2xl space-y-2 text-xs font-bold text-text-3 font-mono">
                       <div className="flex justify-between border-b border-border/50 pb-2">
@@ -290,7 +290,7 @@ export function FeedbackModal() {
                     <div
                       role="alert"
                       aria-live="assertive"
-                      className="p-4 bg-danger/10 border border-danger/25 rounded-2xl flex items-center gap-3 text-danger"
+                      className="p-4 bg-danger/10 border border-danger/30 rounded-2xl flex items-center gap-3 text-danger-text"
                     >
                       <AlertCircle className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
                       <p className="text-[13px] font-medium">{errorMessage}</p>
@@ -309,7 +309,7 @@ export function FeedbackModal() {
                       aria-label="Submit feedback"
                     >
                       {isSubmitting ? (
-                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" aria-hidden="true" />
+                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin motion-reduce:animate-none" aria-hidden="true" />
                       ) : (
                         <>
                           <Send className="w-4 h-4" aria-hidden="true" />

@@ -10,7 +10,11 @@ export const watermarkPdf: ToolEntry = {
   "input": "pdf",
   "output": "pdf",
   "status": "stable",
-  "related": ["lock-unlock-pdf", "remove-metadata", "merge-pdf", "protect-pdf"],
+  "related": [
+    "lock-unlock-pdf",
+    "remove-metadata",
+    "merge-pdf"
+  ],
   "keywords": [
     "pdf",
     "watermark",

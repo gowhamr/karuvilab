@@ -29,7 +29,7 @@ export default function SeoToolsClient() {
   return (
     <div className="space-y-8">
       {/* Tab Navigation */}
-      <div className="flex overflow-x-auto hide-scrollbar gap-2 pb-2" role="tablist" aria-label="SEO utilities">
+      <div className="flex overflow-x-auto no-scrollbar gap-2 pb-2" role="tablist" aria-label="SEO utilities">
         {tabs.map((tab) => (
           <button
             key={tab.id}

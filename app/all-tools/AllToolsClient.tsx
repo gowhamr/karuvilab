@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import { ALL_TOOLS, CATEGORIES, ToolEntry, isNewTool } from "@/src/tool-registry";
+import { ALL_TOOLS, CATEGORIES, TOOL_COUNT, ToolEntry, isNewTool, matchesToolCategory } from "@/src/tool-registry";
 import { ToolCard } from "@/components/ToolCard";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ToolIcon } from "@/components/ui/Icons";
@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { useFavoriteStore } from "@/src/store/useFavoriteStore";
+import { useSearchStore } from "@/src/store/useSearchStore";
 import { Grid, List, Search, ArrowUpDown } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 
@@ -22,12 +23,20 @@ export default function AllToolsClient() {
   const [sortBy, setSortBy] = useState<SortOption>("popular");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
-  const favorites = useFavoriteStore(state => state.favorites);
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
+
+  const rawFavorites = useFavoriteStore(state => state.favorites);
+  const favorites = useMemo(() => (hydrated ? rawFavorites : []), [hydrated, rawFavorites]);
+  const rawPopularMap = useSearchStore(state => state.popularTools);
+  const popularMap = useMemo(() => (hydrated ? rawPopularMap : {}), [hydrated, rawPopularMap]);
 
   // Filter tools based on category & search query
   const filteredTools = useMemo(() => {
     return (ALL_TOOLS as ToolEntry[]).filter(tool => {
-      const matchesCategory = activeCategory === "all" || tool.category === activeCategory;
+      const matchesCategory = activeCategory === "all" || matchesToolCategory(tool, activeCategory);
       const matchesSearch = 
         tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         tool.desc.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -56,13 +65,16 @@ export default function AllToolsClient() {
         return isFavB - isFavA;
       });
     }
-    // "popular" sort
+    // "popular" sort: local visit counts + curated starter flag + favorites
     return list.sort((a, b) => {
-      const scoreA = (a.popular ? 2 : 0) + (favorites.includes(a.id) ? 1 : 0);
-      const scoreB = (b.popular ? 2 : 0) + (favorites.includes(b.id) ? 1 : 0);
-      return scoreB - scoreA;
+      const visitsA = popularMap[a.id] ?? 0;
+      const visitsB = popularMap[b.id] ?? 0;
+      const scoreA = visitsA * 3 + (a.popular ? 2 : 0) + (favorites.includes(a.id) ? 1 : 0);
+      const scoreB = visitsB * 3 + (b.popular ? 2 : 0) + (favorites.includes(b.id) ? 1 : 0);
+      if (scoreB !== scoreA) return scoreB - scoreA;
+      return a.name.localeCompare(b.name);
     });
-  }, [filteredTools, sortBy, favorites]);
+  }, [filteredTools, sortBy, favorites, popularMap]);
 
   // Group tools based on active category
   const groupedTools = useMemo(() => {
@@ -105,7 +117,7 @@ export default function AllToolsClient() {
         <Breadcrumbs title="All browser tools" />
         <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-text">All browser tools</h1>
         <p className="text-text-2 text-base max-w-3xl leading-relaxed">
-          215 utilities for files, PDFs, images, code, and math. Core tools run locally in your browser without an account; network tools state when they connect.
+          {TOOL_COUNT} utilities for files, PDFs, images, code, and math. Core tools run locally in your browser without an account; network tools state when they connect.
         </p>
       </div>
 
@@ -172,7 +184,7 @@ export default function AllToolsClient() {
       </Card>
 
       {/* ── Category Filters ── */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 -mx-4 px-4 hide-scrollbar">
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 -mx-4 px-4 no-scrollbar">
         <Button
           variant={activeCategory === "all" ? "primary" : "secondary"}
           size="sm"
@@ -214,7 +226,7 @@ export default function AllToolsClient() {
                 {group.title}
               </h2>
               {viewMode === "grid" ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4">
+                <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4 min-w-0 max-w-full">
                   {group.tools.map(tool => (
                     <ToolCard key={tool.id} tool={tool} compact hideCategory={activeCategory !== "all"} />
                   ))}
@@ -251,8 +263,8 @@ export default function AllToolsClient() {
 
                         <div className="flex items-center gap-2 shrink-0">
                           {activeCategory === "all" && (
-                            <Badge variant="neutral" size="sm" className="capitalize">
-                              {tool.category}
+                            <Badge variant="neutral" size="sm">
+                              {CATEGORIES.find(c => c.id === tool.category)?.label ?? tool.category}
                             </Badge>
                           )}
                           {!tool.requiresNetwork && (

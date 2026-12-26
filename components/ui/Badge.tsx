@@ -28,8 +28,8 @@ export function Badge({
         variant === "primary" && "bg-primary/10 text-accent-text border border-primary/25",
         variant === "secondary" && "bg-surface-elevated text-text-2 border border-border",
         variant === "success" && "bg-success/10 text-success border border-success/25",
-        variant === "warning" && "bg-warning/10 text-warning border border-warning/25",
-        variant === "danger" && "bg-danger/10 text-danger border border-danger/25",
+        variant === "warning" && "bg-warning/10 text-warning-text border border-warning/30",
+        variant === "danger" && "bg-danger/10 text-danger-text border border-danger/30",
         variant === "neutral" && "bg-surface-elevated text-text-2 border border-border",
         variant === "glass" && "bg-surface-elevated text-text border border-border",
 

@@ -15,7 +15,7 @@ All entries reviewed and approved via PR.
 | E-005 | P-15 Hardcoded Colors   | SliderField thumb bg-white      | --kv-text used as token equivalent  | Light mode only | ACTIVE   |
 | E-006 | P-07 Inline Styles      | CategoryChips active color      | backgroundColor & boxShadow only    | Permanent       | ACTIVE   |
 | E-007 | P-15 Hardcoded colors   | Sidebar favorites Heart color   | Single red Heart icon               | Permanent       | ACTIVE   |
-| E-008 | KL-Security / CSP       | 'unsafe-eval' added to CSP      | Only used in strictly validated math worker context | Permanent | ACTIVE |
+| E-008 | KL-Security / CSP       | 'unsafe-eval' in CSP            | Worker `new Function()` removed 2026-12-26 (`src/lib/safe-math.ts`); CSP removal pending live browser WASM check (`TD-062`) | Pending TD-062 | ACTIVE (CSP only) |
 | E-009 | P-13 TypeScript Excellence | Explicit any usage in workers   | Allowed only in workers/tests for serialization/mocks | Permanent | ACTIVE |
 | E-010 | P-04/PERF-01 Main-thread Ops | pdfjs-dist requires HTMLCanvasElement | Virtualization, DPR capping, destroy-on-leave | Permanent | ACTIVE |
 | E-011 | GEMINI §13 / CSP style-src | 'unsafe-inline' in style-src  | Required by Framer Motion — inline style injection cannot be CSP-hashed | Permanent | ACTIVE |
@@ -96,10 +96,10 @@ All entries reviewed and approved via PR.
 
 ### E-008
 - **Rule:** KL-Security ("No eval(), new Function() outside trusted worker contexts" implies worker needs it, but global CSP lacked 'unsafe-eval')
-- **Reason:** Scientific Calculator (src/workers/karuvi.worker.ts) uses `eval()` inside a trusted worker to compute math expressions. Modern browsers enforce the document's CSP on workers, blocking execution.
-- **Mitigation:** Expressions are rigorously validated against `/^(?:[0-9+\-*/.%() \t]|Math\.[a-z0-9]+|\*\*|factorial)+$/i` before passing to `eval()`, preventing arbitrary code execution. `'unsafe-eval'` was added to global CSP to unblock the worker.
-- **Resolution Date:** Permanent — worker requires it for evaluateMath.
-- **Status:** ACTIVE
+- **Reason:** Scientific Calculator (`src/workers/karuvi.worker.ts:2358` and duplicate `src/workers/compute.worker.ts:221`) uses `new Function(...)` inside a worker context to compute math expressions (earlier revision said `eval()`). Modern browsers enforce the document's CSP on workers, blocking execution.
+- **Mitigation:** Expressions are validated against an allowlist regex before passing to `new Function(...)`, preventing arbitrary code execution. `'unsafe-eval'` was added to global CSP (`next.config.mjs:54`, `vercel.json:13`) to unblock the worker.
+- **Resolution Date:** Permanent — until `evaluateMath` is replaced with a pure expression parser.
+- **Status (Updated 2026-12-26):** `new Function(...)` has been **completely removed** from both `src/workers/karuvi.worker.ts` and `src/workers/compute.worker.ts` and replaced with the pure recursive-descent parser `src/lib/safe-math.ts` (explicit function/constant allowlists, length/depth bounds). Global CSP still retains `'unsafe-eval'` in `next.config.mjs:54` and `vercel.json:13` solely until live Chromium verification (`TD-062`) confirms ONNX/WASM/Next.js runtime compatibility without it.
 
 ### E-009
 - **Rule:** P-13 / TypeScript Excellence (Explicit `any` usage)
@@ -116,10 +116,10 @@ All entries reviewed and approved via PR.
 - **Status:** ACTIVE
 
 ### E-011
-- **Rule:** GEMINI.md §13 (Security Standards) — CSP `style-src 'unsafe-inline'`
+- **Rule:** GEMINI.md §13 (Security Standards) — CSP `style-src 'unsafe-inline'` *(drift flagged on `script-src`)*
 - **Reason:** Framer Motion v12+ injects inline `style` attributes directly onto DOM elements for its hardware-accelerated animation system. These cannot be expressed as static CSS classes and cannot be pre-hashed for a `style-src` CSP nonce/hash policy. Removing `'unsafe-inline'` from `style-src` would break all Framer Motion animations site-wide.
-- **Mitigation:** The risk of `style-src 'unsafe-inline'` is lower than `script-src 'unsafe-inline'` (CSS injection cannot directly execute code). All user-provided HTML is sanitized via `DOMPurify.sanitize()` (E-009 / KL-09), reducing stored XSS surface. This exception is limited strictly to `style-src` only — `script-src` does not allow `'unsafe-inline'`.
-- **Resolution Date:** Permanent — until Framer Motion provides a nonce-compatible API.
+- **Mitigation:** The risk of `style-src 'unsafe-inline'` is lower than `script-src 'unsafe-inline'`. All user-provided HTML is sanitized via `DOMPurify.sanitize()` via `src/lib/security.ts` (E-009 / KL-09), reducing stored XSS surface. **Drift notice (2026-12-25):** Prior wording claimed `script-src` did not allow `'unsafe-inline'`; in reality, both `next.config.mjs:54` and `vercel.json:13` currently emit `script-src 'self' 'unsafe-inline' 'unsafe-eval' ...`. Tightening `script-src` requires a separate nonce/hash pass verified in a live browser (`TD-062`).
+- **Resolution Date:** Permanent for `style-src` (until Framer Motion provides a nonce-compatible API); `script-src 'unsafe-inline'` tracked for future hardening.
 - **Status:** ACTIVE
 
 ### E-012

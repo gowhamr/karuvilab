@@ -32,13 +32,13 @@ const TILE_STYLES: Record<number, { bg: string; text: string; font: string }> = 
   64:   { bg: "bg-primary/90 text-light-text font-black", text: "text-light-text", font: "text-3xl font-black" },
   128:  { bg: "bg-warning/20 border border-warning/40 text-text font-bold", text: "text-text", font: "text-2xl font-bold" },
   256:  { bg: "bg-warning/40 border border-warning/60 text-text font-bold", text: "text-text", font: "text-2xl font-bold" },
-  512:  { bg: "bg-warning text-light-text font-bold", text: "text-light-text", font: "text-2xl font-bold" },
-  1024: { bg: "bg-success/85 text-light-text font-black", text: "text-light-text", font: "text-xl font-black" },
-  2048: { bg: "bg-success text-light-text font-black shadow-lg motion-safe:animate-pulse", text: "text-light-text", font: "text-xl font-black" },
+  512:  { bg: "bg-warning-bg text-light-text font-bold", text: "text-light-text", font: "text-2xl font-bold" },
+  1024: { bg: "bg-success-bg/95 text-light-text font-black", text: "text-light-text", font: "text-xl font-black" },
+  2048: { bg: "bg-success-bg text-light-text font-black shadow-lg motion-safe:animate-pulse", text: "text-light-text", font: "text-xl font-black" },
 };
 
 function getTileStyle(val: number) {
-  return TILE_STYLES[val] ?? { bg: "bg-success text-light-text font-black", text: "text-light-text", font: "text-lg font-black" };
+  return TILE_STYLES[val] ?? { bg: "bg-success-bg text-light-text font-black", text: "text-light-text", font: "text-lg font-black" };
 }
 
 // ─── Game Logic ───────────────────────────────────────────────────────────────

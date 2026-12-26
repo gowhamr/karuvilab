@@ -21,6 +21,11 @@ export const wifiQrCode: ToolEntry = {
   "status": "stable",
   "input": "text",
   "output": "image",
-  "related": ["qr-code", "password-generator", "barcode-scanner", "url-encoder"],
+  "related": [
+    "qrcode",
+    "password-generator",
+    "barcode-scanner",
+    "url-encoder"
+  ],
   "schemaType": "WebApplication"
 };

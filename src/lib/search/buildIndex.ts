@@ -16,7 +16,7 @@ function tokenize(text: string): string[] {
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)
-    .filter(word => word.length > 1 && !STOP_WORDS.has(word));
+    .filter(word => word.length > 0 && !STOP_WORDS.has(word));
 }
 
 let cachedIndex: IndexedTool[] | null = null;
@@ -24,7 +24,7 @@ let cachedIndex: IndexedTool[] | null = null;
 export function buildSearchIndex(): IndexedTool[] {
   if (cachedIndex) return cachedIndex;
 
-  cachedIndex = (ALL_TOOLS as ToolEntry[]).filter(t => (t as any).status !== 'deprecated').map(tool => {
+  cachedIndex = (ALL_TOOLS as ToolEntry[]).filter(t => t.status !== 'deprecated').map(tool => {
     // 1. Exact name tokens (highest priority)
     const exactNameTokens = tokenize(tool.name);
 
@@ -32,14 +32,20 @@ export function buildSearchIndex(): IndexedTool[] {
     const tokenSet = new Set<string>();
     
     // Add name and description
-    tokenize(tool.name).forEach(t => tokenSet.add(t));
+    exactNameTokens.forEach(t => tokenSet.add(t));
     tokenize(tool.desc).forEach(t => tokenSet.add(t));
     
-    // Add keywords and their synonyms
+    // Add keywords and expand both full multi-word phrases and individual tokens
     tool.keywords.forEach((keyword: string) => {
+      const normalizedKw = keyword.toLowerCase().trim();
+      expandSynonyms(normalizedKw).forEach(syn => {
+        tokenize(syn).forEach(t => tokenSet.add(t));
+      });
       tokenize(keyword).forEach(token => {
         tokenSet.add(token);
-        expandSynonyms(token).forEach(syn => tokenSet.add(syn));
+        expandSynonyms(token).forEach(syn => {
+          tokenize(syn).forEach(t => tokenSet.add(t));
+        });
       });
     });
 

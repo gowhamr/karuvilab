@@ -5,6 +5,7 @@ import { Lock, UserMinus, WifiOff, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { SearchBar } from "@/components/ui/search/SearchBar";
 import { m } from "framer-motion";
+import { TOOL_COUNT } from "@/src/tool-registry";
 
 const TRUST_ITEMS = [
   { icon: Lock, text: "Local-first core" },
@@ -37,8 +38,8 @@ export const HomeHero = memo(function HomeHero({ isReturning = false }: HomeHero
           {/* Sub-copy with verified hard fact & accurate network scope */}
           <p className="text-base sm:text-lg text-text-2 max-w-2xl leading-relaxed font-normal">
             {isReturning
-              ? "215 utilities ready in your browser without an account. Resume a tool below or search by file type and task."
-              : "215 utilities built to run in your browser without an account. Core file, PDF, image, and developer tools process locally; network-enabled utilities state when they connect."}
+              ? `${TOOL_COUNT} utilities ready in your browser without an account. Resume a tool below or search by file type and task.`
+              : `${TOOL_COUNT} utilities built to run in your browser without an account. Core file, PDF, image, and developer tools process locally; network-enabled utilities state when they connect.`}
           </p>
 
           {/* Primary action + Search bar */}

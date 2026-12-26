@@ -691,8 +691,8 @@ export default function FinancialFreedomClient() {
               <span
                 className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${
                   isOnTrack
-                    ? 'bg-success text-white'
-                    : 'bg-warning text-slate-950'
+                    ? 'bg-success-bg text-white'
+                    : 'bg-warning-bg text-white'
                 }`}
               >
                 {isOnTrack ? (

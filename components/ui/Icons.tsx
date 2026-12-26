@@ -25,6 +25,7 @@ export const CATEGORY_ICONS: Record<string, any> = {
   utilities: Laptop,
   productivity: ZapIcon,
   media: Video,
+  'file-tools': FileArchive,
   'break-time': Gamepad2,
 };
 
@@ -40,7 +41,7 @@ export const TOOL_ICONS: Record<string, any> = {
   "world-clock": Globe,
   "date-calculator": Calendar,
   "time-calculator": Clock,
-  "standard-calculator": Calculator,
+  "calculator": Calculator,
   "salary-calculator": WorkIcon,
   "percentage-calculator": HashIcon,
   "unit-converter": Layers,
@@ -56,7 +57,7 @@ export const TOOL_ICONS: Record<string, any> = {
   "split-pdf": Scissors,
   "image-to-pdf": FileImage,
   "pdf-to-word": FileType,
-  "lock-unlock": Lock,
+  "lock-unlock-pdf": Lock,
   "watermark-pdf": Droplet,
   "page-numbering": Hash,
   "rotate-pdf": RefreshCw,
@@ -171,6 +172,7 @@ const CATEGORIES_FALLBACK: Record<string, any> = {
   utilities: Laptop,
   productivity: ZapIcon,
   media: Video,
+  'file-tools': FileArchive,
   'break-time': Gamepad2,
 };
 

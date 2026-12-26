@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import * as Popover from '@radix-ui/react-popover';
-import { Wifi, WifiOff, Shield, Activity, HardDrive, Database, Gauge } from 'lucide-react';
+import { Wifi, WifiOff, Shield, Activity, HardDrive, Database, Gauge, CloudOff } from 'lucide-react';
 import { useNetworkQuality } from '@/src/lib/hooks';
 import { findToolByPath } from '@/src/tool-registry';
 import { usePathname } from 'next/navigation';
@@ -58,27 +58,31 @@ export function OfflineSyncIndicator() {
       dotColor: 'bg-success',
       label: 'Online',
       icon: Wifi,
+      toneClass: 'text-text hov:text-accent-text',
       title: 'Online — Ready',
       desc: 'Internet connection detected. Both local tools and network-enabled utilities are ready.',
     },
     degraded: {
-      dotColor: 'bg-warn',
-      label: 'Limited',
-      icon: WifiOff,
-      title: 'Connected without internet',
-      desc: 'Connected to a network, but external internet is unreachable. Local tools continue working.',
+      dotColor: 'bg-primary',
+      label: 'Local ready',
+      icon: CloudOff,
+      toneClass: 'text-text-2 hov:text-text',
+      title: 'Local mode — No external internet',
+      desc: 'Connected to a local network without external internet. Core local tools remain ready.',
     },
     cached: {
-      dotColor: 'bg-warn',
-      label: 'Cached',
-      icon: WifiOff,
+      dotColor: 'bg-primary',
+      label: 'Ready offline',
+      icon: HardDrive,
+      toneClass: 'text-accent-text hov:text-text',
       title: 'Offline — Local cache active',
-      desc: 'Working offline. Core browser tools remain available from your local cache.',
+      desc: 'Working offline from your local cache. Core browser tools run without a connection.',
     },
     offline: {
-      dotColor: 'bg-error',
+      dotColor: 'bg-danger-bg',
       label: 'Offline',
       icon: WifiOff,
+      toneClass: 'text-danger-text hov:text-danger-text',
       title: 'Offline — Network required',
       desc: 'No connection detected. This tool requires a live network connection to run.',
     },
@@ -100,14 +104,14 @@ export function OfflineSyncIndicator() {
               hov:bg-surface-elevated hov:border-border-strong transition-colors
               relative overflow-hidden group outline-none
               focus-visible:ring-2 focus-visible:ring-border-focus
-              ${status === 'online' ? 'text-text hov:text-accent-text' : 'text-warn'}
+              ${current.toneClass}
             `}
             title={current.title}
             aria-label={`Connection status: ${current.label}`}
           >
             <span className="relative flex h-2 w-2" aria-hidden="true">
-              {status !== 'online' && (
-                <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${current.dotColor}`} />
+              {status === 'offline' && (
+                <span className={`animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full opacity-75 ${current.dotColor}`} />
               )}
               <span className={`relative inline-flex rounded-full h-2 w-2 ${current.dotColor}`} />
             </span>
@@ -120,7 +124,7 @@ export function OfflineSyncIndicator() {
           <Popover.Content
             align="end"
             sideOffset={8}
-            className="z-modal w-[340px] max-w-[calc(100vw-2rem)] bg-surface border border-border rounded-card shadow-lg p-5 space-y-4 outline-none"
+            className="z-popover w-[340px] max-w-[calc(100vw-2rem)] bg-surface border border-border rounded-card shadow-lg p-5 space-y-4 outline-none"
           >
             {/* Header Status */}
             <div className="space-y-2">

@@ -1,7 +1,6 @@
 import React, { memo } from "react";
 import { SearchResult } from "@/src/lib/search/searchEngine";
 import { SearchResultItem } from "./SearchResultItem";
-import { VirtualList } from "@/components/ui/VirtualList";
 
 interface SearchResultsProps {
   results: SearchResult[];
@@ -39,11 +38,12 @@ export const SearchResults = memo(function SearchResults({
               {favoriteTools.map((tool) => (
                 <button
                   key={tool.id}
+                  type="button"
                   onClick={() => onSelect(tool.id)}
-                  className="flex flex-col items-center justify-center gap-2 p-4 h-22 bg-blue/5 hover:bg-blue/10 border border-blue/20 rounded-2xl transition-colors active:scale-95 group"
+                  className="flex flex-col items-center justify-center gap-2 p-4 h-22 bg-primary/5 hov:bg-primary/10 border border-primary/20 rounded-2xl transition-colors active:scale-95 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-bg flex items-center justify-center text-blue group-hover:scale-110 transition-transform">
-                     <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" stroke="currentColor">
+                  <div className="w-8 h-8 rounded-lg bg-bg flex items-center justify-center text-accent-text group-hover:scale-110 transition-transform" aria-hidden="true">
+                     <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                     </svg>
                   </div>
@@ -61,20 +61,22 @@ export const SearchResults = memo(function SearchResults({
               {recentQueries.map((q) => (
                 <div key={q} className="flex items-center group">
                   <button 
-                    className="flex-1 flex items-center gap-3 px-4 py-3 min-h-11 hover:bg-surface rounded-xl text-sm font-medium text-text-3 hover:text-text transition-colors text-left"
+                    type="button"
+                    className="flex-1 flex items-center gap-3 px-4 py-3 min-h-11 hov:bg-surface rounded-xl text-sm font-medium text-text-2 hov:text-text transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                     onClick={() => onSelectRecent?.(q)}
                   >
-                    <svg className="w-4 h-4 text-text-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg className="w-4 h-4 text-text-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                     {q}
                   </button>
                   <button 
-                    className="w-11 h-11 flex items-center justify-center text-text-4 hover:text-red-500 hover:bg-red-500/10 rounded-xl transition-colors opacity-0 group-hover:opacity-100 md:opacity-100"
+                    type="button"
+                    className="min-w-11 min-h-11 flex items-center justify-center text-text-3 hov:text-danger-text hov:bg-danger/10 rounded-xl transition-colors opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                     onClick={(e) => { e.stopPropagation(); onRemoveRecent?.(q); }}
-                    aria-label="Remove recent search"
+                    aria-label={`Remove recent search: ${q}`}
                   >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                     </svg>
                   </button>
@@ -83,8 +85,9 @@ export const SearchResults = memo(function SearchResults({
             </div>
             {recentQueries.length > 0 && (
               <button 
+                type="button"
                 onClick={onClearRecent}
-                className="mx-4 mt-2 text-xs font-bold text-text-4 hover:text-red-500 transition-colors"
+                className="mx-2 mt-1 min-h-11 px-3 rounded-xl text-xs font-medium text-text-3 hov:text-danger-text hov:bg-danger/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
               >
                 Clear recent
               </button>
@@ -99,11 +102,12 @@ export const SearchResults = memo(function SearchResults({
               {popularTools.map((tool) => (
                 <button
                   key={tool.id}
+                  type="button"
                   onClick={() => onSelect(tool.id)}
-                  className="flex flex-col items-center justify-center gap-2 p-4 h-22 bg-surface hover:bg-surface-hover border border-border rounded-2xl transition-colors active:scale-95"
+                  className="flex flex-col items-center justify-center gap-2 p-4 h-22 bg-surface hov:bg-hover border border-border rounded-2xl transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-bg flex items-center justify-center text-text-3">
-                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <div className="w-8 h-8 rounded-lg bg-bg flex items-center justify-center text-text-2" aria-hidden="true">
+                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                     </svg>
                   </div>
@@ -137,11 +141,12 @@ export const SearchResults = memo(function SearchResults({
               {popularTools.slice(0, 4).map((tool) => (
                 <button
                   key={tool.id}
+                  type="button"
                   onClick={() => onSelect(tool.id)}
-                  className="flex items-center gap-3 p-3 bg-surface hover:bg-surface-hover border border-border rounded-xl transition-colors text-left"
+                  className="flex items-center gap-3 p-3 min-h-11 bg-surface hov:bg-hover border border-border rounded-xl transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-bg flex items-center justify-center text-text-3 shrink-0">
-                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <div className="w-8 h-8 rounded-lg bg-bg flex items-center justify-center text-text-2 shrink-0" aria-hidden="true">
+                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                     </svg>
                   </div>
@@ -161,22 +166,17 @@ export const SearchResults = memo(function SearchResults({
   // relying on the searchEngine's sorting.
 
   return (
-    <div id="search-results-list" className="py-2 h-full overflow-hidden" role="listbox">
-      <VirtualList
-        items={results}
-        itemHeight={64}
-        className="h-full w-full overflow-y-auto overflow-x-hidden no-scrollbar"
-        renderItem={(result, index) => (
-          <SearchResultItem
-            key={result.tool.id}
-            result={result}
-            index={index}
-            isFocused={index === focusedIndex}
-            onSelect={() => onSelect(result.tool.id)}
-            query={query}
-          />
-        )}
-      />
+    <div id="search-results-list" className="py-2" role="listbox" aria-label="Search results">
+      {results.map((result, index) => (
+        <SearchResultItem
+          key={result.tool.id}
+          result={result}
+          index={index}
+          isFocused={index === focusedIndex}
+          onSelect={() => onSelect(result.tool.id)}
+          query={query}
+        />
+      ))}
     </div>
   );
 });

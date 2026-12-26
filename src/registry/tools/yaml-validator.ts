@@ -17,6 +17,10 @@ export const yamlValidator: ToolEntry = {
   ],
   "input": "code",
   "output": "text",
-  "related": ["yaml-json-converter", "json-validator", "xml-formatter", "toml-json"],
+  "related": [
+    "yaml-json-converter",
+    "json-formatter",
+    "xml-formatter"
+  ],
   "requiresNetwork": false
 };

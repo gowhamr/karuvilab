@@ -2,6 +2,7 @@
 
 import { EyeOff, Globe, HardDrive, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { TOOL_COUNT } from "@/src/tool-registry";
 
 const FEATURES = [
   {
@@ -12,7 +13,7 @@ const FEATURES = [
   {
     icon: EyeOff,
     title: "No account or ad trackers",
-    desc: "Use all 215 utilities without signing in. Saved preferences and tool drafts stay in your browser storage, with zero third-party ad scripts.",
+    desc: `Use all ${TOOL_COUNT} utilities without signing in. Saved preferences and tool drafts stay in your browser storage, with zero third-party ad scripts.`,
   },
   {
     icon: Globe,

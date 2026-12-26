@@ -12,15 +12,36 @@ export function SearchManager() {
   const pendingQuery   = useSearchStore(state => state.searchQuery);
   const setSearchQuery = useSearchStore(state => state.setSearchQuery);
 
+  // Support SearchAction URL template (/?q=...)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("q")?.trim();
+    if (q) {
+      setSearchQuery(q);
+      setIsPaletteOpen(true);
+    }
+  }, [setSearchQuery, setIsPaletteOpen]);
+
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       // Cmd+K or / to open search
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setIsPaletteOpen(true);
-      } else if (e.key === "/" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "TEXTAREA") {
-        e.preventDefault();
-        setIsPaletteOpen(true);
+      } else if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const active = document.activeElement as HTMLElement | null;
+        const tag = active?.tagName;
+        const isEditable =
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          Boolean(active?.isContentEditable) ||
+          Boolean(active?.closest('[contenteditable="true"]'));
+        if (!isEditable) {
+          e.preventDefault();
+          setIsPaletteOpen(true);
+        }
       }
     };
     

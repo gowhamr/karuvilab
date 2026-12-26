@@ -111,75 +111,166 @@ export function parseJwt(token: string): JwtParsed {
   };
 }
 
+type JwtAlgConfig =
+  | { kind: "hmac"; hash: "SHA-256" | "SHA-384" | "SHA-512" }
+  | { kind: "rsa-pkcs1"; hash: "SHA-256" | "SHA-384" | "SHA-512" }
+  | { kind: "rsa-pss"; hash: "SHA-256" | "SHA-384" | "SHA-512"; saltLength: 32 | 48 | 64 }
+  | { kind: "ecdsa"; hash: "SHA-256" | "SHA-384" | "SHA-512"; namedCurve: "P-256" | "P-384" | "P-521" };
+
+const SUPPORTED_JWT_ALGS: Record<string, JwtAlgConfig> = {
+  HS256: { kind: "hmac", hash: "SHA-256" },
+  HS384: { kind: "hmac", hash: "SHA-384" },
+  HS512: { kind: "hmac", hash: "SHA-512" },
+  RS256: { kind: "rsa-pkcs1", hash: "SHA-256" },
+  RS384: { kind: "rsa-pkcs1", hash: "SHA-384" },
+  RS512: { kind: "rsa-pkcs1", hash: "SHA-512" },
+  PS256: { kind: "rsa-pss", hash: "SHA-256", saltLength: 32 },
+  PS384: { kind: "rsa-pss", hash: "SHA-384", saltLength: 48 },
+  PS512: { kind: "rsa-pss", hash: "SHA-512", saltLength: 64 },
+  ES256: { kind: "ecdsa", hash: "SHA-256", namedCurve: "P-256" },
+  ES384: { kind: "ecdsa", hash: "SHA-384", namedCurve: "P-384" },
+  ES512: { kind: "ecdsa", hash: "SHA-512", namedCurve: "P-521" },
+};
+
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(copy).set(bytes);
+  return copy;
+}
+
 /**
- * Verifies JWT signature using Web Crypto API natively
+ * Verifies JWT signature using Web Crypto API natively.
+ * Enforces an explicit algorithm allowlist (rejects missing/none/unknown algs)
+ * and copies byte views before passing them to SubtleCrypto.
  */
 export async function verifyJwtSignature(
   token: string,
-  secretOrPublicKeyPem: string
+  secretOrPublicKeyPem: string,
+  options?: { signal?: AbortSignal }
 ): Promise<{ valid: boolean; algorithm: string; error?: string }> {
-  try {
-    const { header, signingInput, signatureB64Url } = parseJwt(token);
-    const alg = (header.alg as string) || "HS256";
-    const sigBytes = base64UrlToBytes(signatureB64Url);
-    const dataBytes = new TextEncoder().encode(signingInput);
+  const signal = options?.signal;
+  if (signal?.aborted) {
+    return { valid: false, algorithm: "UNKNOWN", error: "Verification aborted" };
+  }
 
-    if (alg.startsWith("HS")) {
-      const hashAlgo = alg === "HS256" ? "SHA-256" : alg === "HS384" ? "SHA-384" : "SHA-512";
+  try {
+    const trimmedToken = token.trim();
+    const parts = trimmedToken.split(".");
+    if (parts.length !== 3 || !parts[0] || !parts[1]) {
+      return {
+        valid: false,
+        algorithm: "UNKNOWN",
+        error: "Invalid JWT format. Expected 3 dot-separated parts (header.payload.signature).",
+      };
+    }
+
+    const { header, signingInput, signatureB64Url } = parseJwt(trimmedToken);
+    if (!header || typeof header !== "object" || Array.isArray(header)) {
+      return { valid: false, algorithm: "UNKNOWN", error: "JWT header must be a JSON object." };
+    }
+
+    if (typeof header.alg !== "string" || !header.alg.trim()) {
+      return { valid: false, algorithm: "MISSING", error: "Missing JWT alg header." };
+    }
+
+    const alg = header.alg;
+    if (alg === "none") {
+      return { valid: false, algorithm: "none", error: "Unsigned JWT (alg: none) cannot be verified." };
+    }
+
+    if (!Object.prototype.hasOwnProperty.call(SUPPORTED_JWT_ALGS, alg)) {
+      return { valid: false, algorithm: alg, error: `Unsupported algorithm: ${alg}` };
+    }
+
+    if (!signatureB64Url) {
+      return { valid: false, algorithm: alg, error: "JWT signature segment is empty." };
+    }
+
+    const algConfig = SUPPORTED_JWT_ALGS[alg]!;
+    const sigBytes = base64UrlToBytes(signatureB64Url);
+    if (sigBytes.byteLength === 0) {
+      return { valid: false, algorithm: alg, error: "JWT signature segment is empty." };
+    }
+    const dataBytes = new TextEncoder().encode(signingInput);
+    const sigBuffer = toArrayBuffer(sigBytes);
+    const dataBuffer = toArrayBuffer(dataBytes);
+
+    if (algConfig.kind === "hmac") {
+      if (!secretOrPublicKeyPem) {
+        return { valid: false, algorithm: alg, error: "HMAC secret is required." };
+      }
       const key = await crypto.subtle.importKey(
         "raw",
-        new TextEncoder().encode(secretOrPublicKeyPem),
-        { name: "HMAC", hash: hashAlgo },
+        toArrayBuffer(new TextEncoder().encode(secretOrPublicKeyPem)),
+        { name: "HMAC", hash: algConfig.hash },
         false,
         ["verify"]
       );
-      const valid = await crypto.subtle.verify("HMAC", key, sigBytes.buffer as ArrayBuffer, dataBytes.buffer as ArrayBuffer);
+      if (signal?.aborted) {
+        return { valid: false, algorithm: alg, error: "Verification aborted" };
+      }
+      const valid = await crypto.subtle.verify("HMAC", key, sigBuffer, dataBuffer);
       return { valid, algorithm: alg };
     }
 
-    if (alg.startsWith("RS") || alg.startsWith("PS")) {
-      const hashAlgo = alg.includes("256") ? "SHA-256" : alg.includes("384") ? "SHA-384" : "SHA-512";
-      const pemB64 = secretOrPublicKeyPem.replace(/-----[^-]+-----/g, "").replace(/\s/g, "");
-      const keyBytes = base64ToBytes(pemB64);
-
-      const cryptoAlgo = alg.startsWith("RS")
-        ? { name: "RSASSA-PKCS1-v1_5", hash: hashAlgo }
-        : { name: "RSA-PSS", hash: hashAlgo };
-
-      const key = await crypto.subtle.importKey("spki", keyBytes.buffer as ArrayBuffer, cryptoAlgo, false, ["verify"]);
-      const valid = await crypto.subtle.verify(
-        alg.startsWith("RS") ? "RSASSA-PKCS1-v1_5" : { name: "RSA-PSS", saltLength: 32 },
-        key,
-        sigBytes.buffer as ArrayBuffer,
-        dataBytes.buffer as ArrayBuffer
-      );
-      return { valid, algorithm: alg };
+    const pemB64 = secretOrPublicKeyPem.replace(/-----[^-]+-----/g, "").replace(/\s/g, "");
+    if (!pemB64) {
+      return { valid: false, algorithm: alg, error: "SPKI PEM public key is required." };
     }
+    const keyBuffer = toArrayBuffer(base64ToBytes(pemB64));
 
-    if (alg.startsWith("ES")) {
-      const namedCurve = alg === "ES256" ? "P-256" : alg === "ES384" ? "P-384" : "P-521";
-      const hashAlgo = alg === "ES256" ? "SHA-256" : alg === "ES384" ? "SHA-384" : "SHA-512";
-      const pemB64 = secretOrPublicKeyPem.replace(/-----[^-]+-----/g, "").replace(/\s/g, "");
-      const keyBytes = base64ToBytes(pemB64);
-
+    if (algConfig.kind === "rsa-pkcs1") {
       const key = await crypto.subtle.importKey(
         "spki",
-        keyBytes.buffer as ArrayBuffer,
-        { name: "ECDSA", namedCurve },
+        keyBuffer,
+        { name: "RSASSA-PKCS1-v1_5", hash: algConfig.hash },
         false,
         ["verify"]
       );
+      if (signal?.aborted) {
+        return { valid: false, algorithm: alg, error: "Verification aborted" };
+      }
+      const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, sigBuffer, dataBuffer);
+      return { valid, algorithm: alg };
+    }
 
+    if (algConfig.kind === "rsa-pss") {
+      const key = await crypto.subtle.importKey(
+        "spki",
+        keyBuffer,
+        { name: "RSA-PSS", hash: algConfig.hash },
+        false,
+        ["verify"]
+      );
+      if (signal?.aborted) {
+        return { valid: false, algorithm: alg, error: "Verification aborted" };
+      }
       const valid = await crypto.subtle.verify(
-        { name: "ECDSA", hash: hashAlgo },
+        { name: "RSA-PSS", saltLength: algConfig.saltLength },
         key,
-        sigBytes.buffer as ArrayBuffer,
-        dataBytes.buffer as ArrayBuffer
+        sigBuffer,
+        dataBuffer
       );
       return { valid, algorithm: alg };
     }
 
-    return { valid: false, algorithm: alg, error: `Unsupported algorithm: ${alg}` };
+    const key = await crypto.subtle.importKey(
+      "spki",
+      keyBuffer,
+      { name: "ECDSA", namedCurve: algConfig.namedCurve },
+      false,
+      ["verify"]
+    );
+    if (signal?.aborted) {
+      return { valid: false, algorithm: alg, error: "Verification aborted" };
+    }
+    const valid = await crypto.subtle.verify(
+      { name: "ECDSA", hash: algConfig.hash },
+      key,
+      sigBuffer,
+      dataBuffer
+    );
+    return { valid, algorithm: alg };
   } catch (err) {
     return { valid: false, algorithm: "UNKNOWN", error: err instanceof Error ? err.message : String(err) };
   }

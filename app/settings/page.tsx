@@ -2,8 +2,12 @@ import { Metadata } from "next";
 import SettingsClient from "./SettingsClient";
 
 export const metadata: Metadata = {
-  title: "Settings – KV",
-  description: "Enterprise-grade customization and preferences for KaruviLab.",
+  title: "Settings",
+  description: "Theme, accessibility, storage, and privacy preferences for KaruviLab.",
+  robots: {
+    index: false,
+    follow: true,
+  },
   alternates: {
     canonical: "https://karuvilab.com/settings/",
   },

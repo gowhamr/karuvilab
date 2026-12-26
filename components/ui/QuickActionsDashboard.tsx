@@ -75,21 +75,21 @@ export function QuickActionsDashboard({
     const ext  = file.name.split('.').pop()?.toLowerCase() ?? '';
     const mime = file.type;
     if (ext === 'pdf' || mime === 'application/pdf') {
-      router.push('/pdf-tools/merge-pdf');
+      router.push('/pdf-tools/merge-pdf/');
     } else if (['png','jpg','jpeg','webp','gif','bmp','svg','avif','heic'].includes(ext) || mime.startsWith('image/')) {
-      router.push('/image-tools/image-compressor');
+      router.push('/image-tools/image-compressor/');
     } else if (ext === 'json' || mime === 'application/json') {
-      router.push('/developer-tools/json-formatter');
+      router.push('/developer-tools/json-formatter/');
     } else if (ext === 'csv' || mime === 'text/csv') {
-      router.push('/developer-tools/csv-to-json');
+      router.push('/developer-tools/csv-to-json/');
     } else if (ext === 'xml' || mime === 'application/xml' || mime === 'text/xml') {
-      router.push('/developer-tools/xml-formatter');
+      router.push('/developer-tools/xml-formatter/');
     } else if (ext === 'sql') {
-      router.push('/developer-tools/sql-formatter');
+      router.push('/developer-tools/sql-formatter/');
     } else if (ext === 'yaml' || ext === 'yml') {
-      router.push('/developer-tools/yaml-json-converter');
+      router.push('/developer-tools/yaml-json-converter/');
     } else {
-      router.push('/all-tools');
+      router.push('/all-tools/');
     }
   }, [router]);
 
@@ -119,7 +119,7 @@ export function QuickActionsDashboard({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-3xl mx-auto">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4 gap-3 max-w-3xl mx-auto">
           {/* STD-02: Link renders <a> directly in Next.js 13+; Card's classes moved to Link so HTML is valid <a> not <a><div> */}
           {starterTools.map(tool => (
             <Link
@@ -151,7 +151,7 @@ export function QuickActionsDashboard({
             <Zap className="w-4 h-4 text-accent-text" aria-hidden="true" />
             <h2 className="text-[13px] font-medium text-text-2">Smart quick actions</h2>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3">
             {/* Slot 1: Resume if session active, otherwise Paste & Detect */}
             {continueTool ? (
               <Link
@@ -245,17 +245,17 @@ export function QuickActionsDashboard({
       {favoriteTools.length > 0 && (
         <section aria-label="Favorites">
           <div className="flex items-center gap-2 mb-3 px-0.5">
-            <Heart className="w-4 h-4 text-danger fill-current" aria-hidden="true" />
+            <Heart className="w-4 h-4 text-danger-text fill-current" aria-hidden="true" />
             <h2 className="text-[13px] font-medium text-text-2">Favorites</h2>
           </div>
-          <div className="flex items-center gap-2.5 overflow-x-auto hide-scrollbar pb-1 -mx-1 px-1 snap-x">
+          <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1 snap-x">
             {favoriteTools.map(tool => (
               <Link
                 key={`fav-${tool.id}`}
                 href={tool.href}
                 className="group flex items-center gap-2.5 min-w-[140px] min-h-11 px-3.5 py-2.5 rounded-btn bg-bg border border-border hov:border-border-strong hov:bg-surface-elevated transition-colors shrink-0 snap-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
-                <ToolIcon category={tool.category} className="w-4 h-4 text-text-muted group-hover:text-danger transition-colors shrink-0" />
+                <ToolIcon category={tool.category} className="w-4 h-4 text-text-muted group-hover:text-danger-text transition-colors shrink-0" />
                 <span className="text-sm font-medium text-text truncate">{tool.name}</span>
               </Link>
             ))}
@@ -270,7 +270,7 @@ export function QuickActionsDashboard({
             <Clock className="w-4 h-4 text-text-muted" aria-hidden="true" />
             <h2 className="text-[13px] font-medium text-text-2">Recently used</h2>
           </div>
-          <div className="flex items-center gap-2.5 overflow-x-auto hide-scrollbar pb-1 -mx-1 px-1 snap-x">
+          <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1 snap-x">
             {recentTools.slice(0, 10).map(tool => (
               <Link
                 key={`rec-${tool.id}`}
@@ -292,7 +292,7 @@ export function QuickActionsDashboard({
             <TrendingUp className="w-4 h-4 text-success" aria-hidden="true" />
             <h2 className="text-[13px] font-medium text-text-2">Frequently used</h2>
           </div>
-          <div className="flex items-center gap-2.5 overflow-x-auto hide-scrollbar pb-1 -mx-1 px-1 snap-x">
+          <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1 snap-x">
             {frequentlyUsedTools.slice(0, 10).map(tool => (
               <Link
                 key={`freq-${tool.id}`}

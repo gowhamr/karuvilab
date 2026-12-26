@@ -7,14 +7,16 @@
 
 ### Phase 1 (Highest Priority)
 Complete the PDF suite:
-- [ ] Remove Pages
-- [ ] Extract Pages
-- [ ] Organize Pages
-- [ ] Crop PDF
-- [ ] Metadata Editor
-- [ ] Reverse Pages
-- [ ] Delete Blank Pages
-- [ ] Page Size Converter
+- [x] Remove Pages (`/pdf-tools/remove-pages/`)
+- [x] Extract Pages (`/pdf-tools/extract-pages/`)
+- [x] Organize Pages (`/pdf-tools/organize-pdf/`)
+- [x] Crop PDF (`/pdf-tools/crop-pdf/`)
+- [x] Metadata Editor (`/pdf-tools/edit-metadata/`)
+- [x] Reverse Pages (`/pdf-tools/reverse-pages/`)
+- [x] Delete Blank Pages (`/pdf-tools/delete-blank-pages/`)
+- [x] Page Size Converter (`/pdf-tools/page-size-converter/`)
+- [x] True Rasterize-and-Rebuild PDF Redaction Mode (`src/features/pdf-editor/utils/raster-redact.ts`, 2026-12-26)
+- [ ] Real PDF Encrypt/Decrypt WASM Engine (`qpdf`-wasm — awaiting `BUNDLE_DECISIONS.md` Rule 6 approval)
 
 ### Phase 2
 ELS v2 for every tool:

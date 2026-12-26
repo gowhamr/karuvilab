@@ -10,7 +10,6 @@ export const urlCleaner: ToolEntry = {
   "input": "url",
   "output": "url",
   "related": [
-    "url-parser",
     "url-encoder",
     "qrcode"
   ],

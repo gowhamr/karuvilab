@@ -23,15 +23,27 @@ export default function UtilitiesPage() {
     return acc;
   }, {} as Record<string, typeof tools>);
   return (
-    <div className="max-w-7xl mx-auto px-4 md:px-8 space-y-12">
+    <div className="max-w-7xl mx-auto px-4 md:px-8 pt-6 pb-16 space-y-10">
       <StructuredData category={cat} />
-      <div className="space-y-2">
+      <div className="space-y-3">
         <Breadcrumbs category={cat} />
-        <h1 className="text-4xl font-black">{cat.label}</h1>
-        <p className="text-text-3 text-lg">Everyday tools for text, links, tasks, and more — no account needed.</p>
+        <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-text">{cat.label}</h1>
+        <p className="text-text-2 text-base max-w-2xl leading-relaxed">Everyday tools for text, links, tasks, and diagnostics — no account needed.</p>
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4">
-        {tools.map(tool => <ToolCard key={tool.id} tool={tool} compact hideCategory />)}
+      <div className="space-y-10">
+        {Object.entries(groups).map(([groupName, groupTools]) => (
+          <section key={groupName} className="space-y-5">
+            {Object.keys(groups).length > 1 && (
+              <h2 className="text-lg font-medium tracking-tight text-text flex items-center gap-3">
+                <span className="w-6 h-px bg-border-strong" aria-hidden="true" />
+                <span>{groupName}</span>
+              </h2>
+            )}
+            <div className="grid grid-cols-1 min-[400px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4 min-w-0 max-w-full">
+              {groupTools.map(tool => <ToolCard key={tool.id} tool={tool} compact hideCategory />)}
+            </div>
+          </section>
+        ))}
       </div>
     </div>
   );

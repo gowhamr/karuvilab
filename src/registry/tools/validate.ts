@@ -10,9 +10,8 @@ export const validate: ToolEntry = {
   "input": "any-file",
   "output": "text",
   "related": [
-    "hash",
-    "file-hash-generator",
-    "pdf-info"
+    "hash-generator",
+    "metadata-viewer"
   ],
   "keywords": [
     "file validator",

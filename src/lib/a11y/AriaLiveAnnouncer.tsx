@@ -18,13 +18,23 @@ export function AriaLiveAnnouncer() {
   }, [message, readAloud]);
 
   return (
-    <div
-      role="status"
-      aria-live={assertive ? 'assertive' : 'polite'}
-      aria-atomic="true"
-      className="sr-only pointer-events-none"
-    >
-      {message}
-    </div>
+    <>
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only pointer-events-none"
+      >
+        {!assertive ? message : ''}
+      </div>
+      <div
+        role="alert"
+        aria-live="assertive"
+        aria-atomic="true"
+        className="sr-only pointer-events-none"
+      >
+        {assertive ? message : ''}
+      </div>
+    </>
   );
 }

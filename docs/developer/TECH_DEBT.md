@@ -40,18 +40,12 @@ Format: `[Date] [Severity] Description — context and resolution path`
 - **Verification & acceptance criteria:** Zero duplicate placeholder hashes in `public/models/`, `rmbg-2.0.onnx.bak` removed, `selector.ts` avoids `available: false` manifests, and real models pass unit + Chromium inference benchmarks before activation.
 - **Blocked by:** Real source/quantized model weights and `AGPL-3.0` licensing decision.
 
-### TD-050 · Model integrity empty-hash bypass and heterogeneous CDN single-hash conflict
+### TD-050 · Model integrity empty-hash bypass and heterogeneous CDN single-hash conflict *(PARTIALLY RESOLVED in code 2026-12-25)*
 - **Date logged:** 2026-12-05
 - **Severity:** P0 (Security & Integrity)
 - **Source:** Browser-Based Model Quantization Assessment (2026-12-05)
-- **Description:** Existing uncommitted edits in `src/ai/model-manager.ts` reject SHA-256 mismatches when `manifest.sha256` is non-empty and disallow missing `crypto.subtle`, but two integrity gaps persist independently of quantization: (1) `verifyModelIntegrity()` (line 62: `if (!expectedSha256) return true;`) and `ensureModelAvailable()` (line 171: `if (manifest.sha256)`) silently pass verification and write unverified buffers into IndexedDB whenever `sha256` is empty `""` or omitted; (2) `src/ai/registry.ts` (lines 15–20) and `src/features/background-remover/constants.ts` (lines 13–18) pair a single `sha256` (`8cafcf77...` for `rmbg-2.0.onnx`) with heterogeneous `cdnUrls` (`briaai/RMBG-1.4/onnx/model.onnx` and `Xenova/birefnet-general/onnx/model_quantized.onnx`), causing guaranteed SHA-256 mismatch on CDN fallback.
-- **Tools & files affected:** `src/ai/model-manager.ts`, `src/ai/registry.ts`, `src/ai/types.ts`, `src/features/background-remover/constants.ts`.
-- **Dependencies & external requirements:** None.
-- **Security, privacy & accuracy risks:** Any manifest or fallback artifact missing a pinned 64-hex `sha256` bypasses integrity validation and persists unverified payloads in IndexedDB.
-- **Confidence / Complexity:** High confidence (direct source inspection) · Complexity: Low–Medium.
-- **Resolution path:** Return `false` from `verifyModelIntegrity()` when `!expectedSha256` in all non-test paths; replace flat `cdnUrls: string[]` with per-source/per-variant `{ url, sha256, sizeMB }` descriptors so every fallback mirror or quantized variant enforces its own exact SHA-256 before caching or execution.
-- **Verification & acceptance criteria:** Unit tests proving empty/missing/mismatched `sha256` throws `ModelLoadError` and never writes to IndexedDB, plus per-source hash verification tests for CDN mirrors.
-- **Blocked by:** Pinning exact SHA-256 digests for any retained CDN mirror URLs.
+- **Current status (re-checked 2026-12-25):** `src/ai/model-manager.ts` (lines 150, 175–200, 236–325) now enforces `isValidSha256Hex()`, returns `false` on empty/missing/malformed SHA-256, ignores bare unpinned `cdnUrls`, requires per-source `{ url, sha256 }` via `cdnSources`, and purges corrupt IndexedDB cache entries.
+- **Remaining gap:** Pin exact SHA-256 digests for any retained CDN mirrors in `src/ai/registry.ts` and add dedicated unit tests verifying empty/mismatched `sha256` rejection.
 
 ### TD-051 · ONNX multi-precision / FP16 & INT4 tensor support missing in runtime and worker
 - **Date logged:** 2026-12-05
@@ -67,33 +61,19 @@ Format: `[Date] [Severity] Description — context and resolution path`
 - **Verification & acceptance criteria:** Unit tests verifying IEEE-754 binary16 <-> float32 round-trip accuracy (`<=1e-3`) and runtime tensor dispatch against benchmarked quantized models (`NOT MEASURED`).
 - **Blocked by:** `TD-050` and validated quantized model benchmarks.
 
-### TD-052 · Background Remover runs ONNX inference on main thread and double-loads models across realms
+### TD-052 · Background Remover runs ONNX inference on main thread and double-loads models across realms *(FIXED in code 2026-12-25; Chromium trace pending `TD-062`)*
 - **Date logged:** 2026-12-05
 - **Severity:** P0 (Architecture / `P-04`, `PERF-01`, `KL-10`)
 - **Source:** Browser-Based Model Quantization Assessment (2026-12-05)
-- **Description:** `app/(tools)/image-tools/bg-remover/ToolClient.tsx` (line 307) and `src/features/background-remover/components/BatchProcessingModal.tsx` (line 87) call `ai.removeBackground()` (`src/ai/sdk.ts` lines 277–390), which executes main-thread `this.run()` (line 323 -> lines 73–108 `createAiSession` + `session.run`) rather than `ai.worker.ts` via `WorkerOrchestrator`, violating `P-04`, `PERF-01`, and `KL-10`. Additionally, `sdk.ts` (lines 134, 166, 196, 227) calls `modelManager.ensureModelAvailable()` on the main thread before `ai.worker.ts` (line 54) loads the same model inside the worker, holding duplicate model `ArrayBuffer` copies across realms (two copies of `176,153,355` B for `rmbg-2.0.onnx`). `ai.worker.ts` `runRmbgPipeline()` (lines 158, 191) also hardcodes `1024x1024`, incompatible with `320x320` `u2netp-mobile`.
-- **Tools & files affected:** `app/(tools)/image-tools/bg-remover/ToolClient.tsx`, `src/features/background-remover/components/BatchProcessingModal.tsx`, `src/ai/sdk.ts`, `src/workers/ai.worker.ts`.
-- **Dependencies & external requirements:** None.
-- **Performance & memory risks:** Main-thread ONNX session initialization and CPU fallback inference block UI interactivity; duplicate cross-realm buffering increases peak memory risk against `PERF-05` (`<150 MB` mobile target; runtime memory `NOT MEASURED`).
-- **Security & privacy implications:** Preserves local-only execution.
-- **Confidence / Complexity:** High confidence (direct call-path trace) · Complexity: Medium.
-- **Resolution path:** Parameterize `runRmbgPipeline()` dimensions from `manifest.input` (`1024x1024` / `320x320`); route `ai.removeBackground()` and guided-filter/mask postprocessing through `workerOrchestrator.dispatch('aiRunRmbgPipeline', ...)` using transferable `ImageBitmap`; perform `ensureModelAvailable()` exclusively inside `ai.worker.ts`.
-- **Verification & acceptance criteria:** Chromium Performance trace on `/image-tools/bg-remover/` confirms zero main-thread long tasks `>50ms` (`PERF-06`) and single-copy worker model buffering.
-- **Blocked by:** None.
+- **Current status (re-checked 2026-12-25):** `src/ai/sdk.ts` `removeBackground()` (lines 323–375) delegates preprocessing, model load, ONNX inference, and alpha compositing to `aiRunRmbgPipeline` inside `ai.worker.ts` (mapped to `'ai'` pool in `src/engine/workers/WorkerOrchestrator.ts:164`) using transferable `ImageBitmap`. `BatchProcessingModal.tsx` also offloaded ZIP export to `createZip` worker in Batch 3.
+- **Remaining gap:** Live Chromium Performance trace (`PERF-06` <50ms long tasks) blocked by `TD-062`.
 
-### TD-053 · `onnxruntime-web` WASM/JSEP assets unsynced, `wasmPaths` unset, and SW/CSP offline rules unaligned
+### TD-053 · `onnxruntime-web` WASM/JSEP assets unsynced, `wasmPaths` unset, and SW/CSP offline rules unaligned *(Mostly resolved in code 2026-12-26; CSP & offline Chromium pending)*
 - **Date logged:** 2026-12-05
 - **Severity:** P1 (Offline & Runtime Compliance / `GEMINI.md` §8.2, §13, §15)
 - **Source:** Browser-Based Model Quantization Assessment (2026-12-05)
-- **Description:** `scripts/sync-workers.mjs` (lines 9–35) syncs PDF.js, Monaco, Dictionary, and Workbox assets into `public/`, but omits `onnxruntime-web@1.27.0` runtime files in `node_modules/onnxruntime-web/dist/` (`ort-wasm-simd-threaded.wasm` `13,479,978` B; `ort-wasm-simd-threaded.jspi.wasm` `15,046,878` B; `ort-wasm-simd-threaded.asyncify.wasm` `24,254,953` B; `ort-wasm-simd-threaded.jsep.wasm` `26,827,543` B plus companion `.mjs` loaders). `src/ai/runtime.ts` (line 33) never configures `ort.env.wasm.wasmPaths`. `public/sw.js` (lines 104–119) lacks caching routes for `/lib/ort/` or `/models/`, and CSP `connect-src` in `vercel.json` (line 11) and `next.config.mjs` (line 59) omits `https://huggingface.co` referenced in `src/ai/registry.ts` (lines 16–17, 50).
-- **Tools & files affected:** `scripts/sync-workers.mjs`, `src/ai/runtime.ts`, `public/sw.js`, `next.config.mjs`, `vercel.json`.
-- **Dependencies & external requirements:** None (`onnxruntime-web@1.27.0` already installed); hosting footprint review required for self-hosted `.wasm` artifact selection.
-- **Performance & memory risks:** Syncing all four `.wasm` variants (`~79.6 MB` raw total) or adding `.wasm`/`.onnx` files to `sw.js` `APP_SHELL` precache would bloat deployments and PWA installs; select only the minimal required `.wasm`/`.mjs` build (e.g., JSEP `.jsep.wasm`+`.jsep.mjs` if WebGPU+WASM fallback is active, or non-JSEP `.wasm`+`.mjs` for WASM-only) and cache lazily at runtime with `ExpirationPlugin` (`GEMINI.md` §15).
-- **Security & privacy implications:** Self-hosting selected ORT WASM eliminates implicit third-party CDN execution (`Privacy-First`); external model mirrors require explicit CSP `connect-src` authorization and `TD-050` hash pinning.
-- **Confidence / Complexity:** High confidence (`scripts/`, `public/lib/`, `sw.js`, `runtime.ts`, CSP configs inspected) · Complexity: Medium.
-- **Resolution path:** Sync the single minimal required ORT `.wasm`/`.mjs` variant to `public/lib/ort/`, set `ort.env.wasm.wasmPaths` to `${basePath}/lib/ort/` in `runtime.ts`, add bounded runtime `CacheFirst` routes in `public/sw.js`, and reconcile `cdnUrls` with CSP `connect-src`.
-- **Verification & acceptance criteria:** DevTools Network shows 200 OK local `/lib/ort/*` fetches; offline Chromium test runs `U²-NetP` cleanly with zero external requests.
-- **Blocked by:** Hosting/WASM-variant selection and CSP origin policy decision.
+- **Current status (re-checked 2026-12-26):** `scripts/sync-workers.mjs` (lines 38–88) now syncs `ort-wasm-simd-threaded.jsep.wasm` and `.mjs` into `public/lib/ort/`; `src/ai/runtime.ts` (lines 17–27) configures `ort.env.wasm.wasmPaths = resolveOrtWasmPaths()`; `public/sw.js` (line 70) adds runtime caching for `/lib/ort/`.
+- **Remaining gap:** Reconcile whether `https://huggingface.co` should stay excluded from CSP `connect-src` (self-hosted-only policy) or be explicitly authorized, and verify offline `U²-NetP` execution in Chromium (`TD-062`).
 
 ### TD-054 · `WorkerOrchestrator` hard-terminates AI workers on abort/30s timeout and caller `AbortSignal` is unlinked
 - **Date logged:** 2026-12-05
@@ -123,19 +103,12 @@ Format: `[Date] [Severity] Description — context and resolution path`
 - **Verification & acceptance criteria:** IDB v1->v2 upgrade test, multi-precision cache coexistence test (`fp16` + `int8`), and accurate byte-size reporting in `ModelManagerDialog`.
 - **Blocked by:** `TD-050` / `TD-051` variant identifier schema.
 
-### TD-056 · `ai-pdf-cleanup` mocks OCR output and `runOcrPipeline` lacks text-line detection
+### TD-056 · `ai-pdf-cleanup` mocks OCR output and `runOcrPipeline` lacks text-line detection *(Mock removed 2026-12-25; full OCR line detection still deferred)*
 - **Date logged:** 2026-12-05
 - **Severity:** P1 (Correctness & UX Integrity / `AGENTS.md` Rule 4, `KL-05`)
 - **Source:** Browser-Based Model Quantization Assessment (2026-12-05)
-- **Description:** `src/features/document-ai/pipeline.ts` (lines 20–31) downloads `'ocr-paddle'` (`10.3 MiB`) via `ai.ensureModel('ocr-paddle')` then returns hardcoded `"SAMPLE OCR EXTRACTED TEXT\nDocument Intelligence Pipeline Header..."` without running inference and without accepting `AbortSignal` from `app/(tools)/pdf-tools/ai-pdf-cleanup/ToolClient.tsx` (lines 69, 88). Additionally, `ai.worker.ts` `runOcrPipeline()` (lines 237, 247) resizes full images directly to `320x48` without a text detector and fetches `/lib/dictionary/ppocr_keys_v1.txt` without `abortSignal`.
-- **Tools & files affected:** `src/features/document-ai/pipeline.ts`, `app/(tools)/pdf-tools/ai-pdf-cleanup/ToolClient.tsx`, `src/features/notes/components/OCRButton.tsx`, `src/features/ocr/*`, `src/workers/ai.worker.ts`.
-- **Dependencies & external requirements:** Lightweight ONNX text-detection weights if full-page multi-line OCR is pursued (`TD-012` hash verification required). Zero new npm packages.
-- **Performance, accuracy & memory risks:** Quantizing `paddle-ocr.onnx` to INT8 prior to adding text-box detection will not fix multi-line page accuracy (`NOT MEASURED`).
-- **Security & privacy implications:** Hardcoded sample output contradicts `AGENTS.md` Rules 4 & 5.
-- **Confidence / Complexity:** High confidence (direct source inspection) · Complexity: Medium–High.
-- **Resolution path:** Propagate `AbortSignal` through `runDocumentAiPipeline()` and `/lib/dictionary/ppocr_keys_v1.txt` fetch; replace mocked text in `ai-pdf-cleanup` with real `ai.runOcrPipeline()` output or honestly scope UI copy until text detection + recognition passes validation.
-- **Verification & acceptance criteria:** Real extracted text verified against document test fixtures, or removal of mocked extraction claims in Chromium.
-- **Blocked by:** Product decision on `ai-pdf-cleanup` OCR scope vs sourcing a text-detection ONNX model.
+- **Current status (re-checked 2026-12-25):** `src/features/document-ai/pipeline.ts` (lines 14–34) no longer downloads `ocr-paddle` or returns hardcoded `"SAMPLE OCR EXTRACTED TEXT"`; it propagates `AbortSignal` and returns `{ cleanedCanvas, blocks: [], extractedText: '' }`.
+- **Remaining gap:** Full multi-line OCR text-detection ONNX model & integration remains deferred until real weights pass `TD-050` hash pinning.
 
 ### TD-057 · Dynamic precision & WebGPU feature probing (`shader-f16`, DP4A) missing in `selector.ts`
 - **Date logged:** 2026-12-05
@@ -193,6 +166,43 @@ Format: `[Date] [Severity] Description — context and resolution path`
 - **Description:** `e2e/world-clock.spec.ts` is implemented and linted, and Vitest unit + jsdom React component tests (`world-clock.test.ts` and `world-clock-ui.test.tsx`) verify behavior, but live `/usr/bin/chromium` execution inside this headless ARM64 PRoot environment exits at launch (`GPU process isn't usable` under Playwright / `Trace/breakpoint trap` under `chromium-mcp-start.sh` `xvfb-run`).
 - **Resolution path:** Run `npx playwright test e2e/world-clock.spec.ts` in an environment with an active X display / healthy Chromium GPU/sandbox support and confirm zero console errors and 320px mobile overflow compliance.
 - **Blocked by:** Headless Chromium launch support in current container.
+
+### TD-064 · `air-gap-transfer` — Headed-browser camera/QR loop E2E verification (accepted known-untested-in-this-container)
+- **Date logged:** 2026-12-26 (status updated 2026-12-26 close-out)
+- **Severity:** P1 (Verification Gate — `AGENTS.md` Rule 2)
+- **Status:** Accepted as **known-untested-in-this-container** pending physical camera / headed-device run before public launch announcement.
+- **Source:** Air-Gap File Transfer (QR) Manual Verification Request (2026-12-26)
+- **Description:** Real screen-to-camera QR loop E2E verification cannot run in this container: `/tmp/.X11-unix/X0` is a dangling symlink (target `/data/data/com.termux/files/usr/tmp/.X11-unix/X0` missing; `DISPLAY=:0` has no active X11 server), `/usr/bin/chromium` under `xvfb-run` exits with `Trace/breakpoint trap`, and no physical camera hardware is attached for `getUserMedia()`. **Update (2026-12-26):** Playwright's bundled headless Chromium (`@playwright/test`, `chromium_headless_shell-1234`) **does** launch and run cleanly in this container for DOM/320px/keyboard/SVG checks, so non-camera UI verification is available — only real camera/QR scanning remains blocked.
+- **What IS verified (Node only — NOT browser/camera verification):**
+  - `KVA1` encode/out-of-order/duplicate/CRC/session-mismatch tests (`src/__tests__/file-engines.test.ts`, 5/5).
+  - `QRCode.create(..., { errorCorrectionLevel: 'M' })` capacity in Node: `400B`→v16 (`81×81`), `900B`→v24 (`113×113`), `1500B`→v31 (`141×141`).
+  - Multi-file `fflate` ZIP (`308B`, 2 files totaling `7,350B`, ratio `~24:1`) passes `inspectZipEntries` and `extractZipWithLimits` with zero false rejects (`minBytesForRatioCheck: 1 MB`).
+- **Remaining manual checklist (must run on headed device + camera before Phase 3D-1):**
+  1. Start `npm run dev` (or HTTPS tunnel/localhost) and open `/security-tools/air-gap-transfer/` in headed Chromium.
+  2. Sender: select `<50 KB` test file, confirm QR renders on canvas and auto-advances at `300 ms`.
+  3. Receiver: open on second device/window (HTTPS required off `localhost` for `getUserMedia`), grant camera permission, point at sender QR, confirm frames decode and progress increments.
+  4. Complete full single-file transfer; confirm CRC-32/SHA-256 passes and downloaded file matches byte-for-byte.
+  5. Repeat with 2+ files (ZIP bundle path); confirm safe extraction works without false zip-slip/zip-bomb rejects.
+  6. Test `320px` viewport width; verify canvas density (`1,500 B` v31 may be ~1.8 px/module at `264px` inner width — test `400 B`/`900 B` first), controls, and progress UI do not overflow or clip.
+- **Blocked by:** Active headed X11 display / Chromium runtime and physical camera hardware (`TD-062`).
+
+### TD-063 · Deferred architecture/dependency decisions & Batch 1–3 browser checks
+- **Date logged:** 2026-12-25
+- **Severity:** P1 (Governance & Verification)
+- **Description:** Tracks items explicitly awaiting external infrastructure, dependency approval (`AGENTS.md` Rule 6 / `BUNDLE_DECISIONS.md`), or live Chromium (`TD-062`):
+  1. `script-src 'unsafe-inline'` removal (`next.config.mjs:54`, `vercel.json:13`, flagged in `EXCEPTIONS.md` E-011).
+  2. PDF/ZIP encryption WASM libraries (`qpdf`-style / `@zip.js/zip.js`) — KaruviLab standardized on zero-dep `.kvenc v1` (`src/lib/crypto-envelope.ts`) pending explicit package size/approval.
+  3. WebRTC P2P signaling/TURN infrastructure and Offline LAN Share (#26) Tauri 2 companion server scope.
+  4. `pdf-editor` true rasterize-and-rebuild redaction mode (label/copy corrected in Batch 1; full raster redaction engine remains future work).
+  5. Live 320px/offline Chromium checks for Batch 1 (`pdf-editor`, `jwt-decoder`), Batch 2 (`aes-encrypt-decrypt` `.kvenc`), and Batch 3 (`BatchProcessingModal`, `FileValidatorClient`, `RsaCryptClient`, `Base64Client`).
+
+### TD-065 · `totp-generator` — Dynamic inline `style` on countdown progress bar (`P-07`)
+- **Date logged:** 2026-12-26
+- **Severity:** Low (Governance / Styling — `P-07`)
+- **Source:** TOTP Generator Audit (2026-12-26)
+- **Description:** `app/(tools)/security-tools/totp-generator/TotpGeneratorClient.tsx` (line 527) uses a dynamic inline style ``style={{ transform: `scaleX(${progressPct / 100})` }}`` on the TOTP countdown bar inside a `role="progressbar"` container with `aria-valuemin={0}`, `aria-valuemax={period}`, and `aria-valuenow={remainingSeconds}` (lines 517–521). While it complies with `GEMINI.md` §18 Motion Standards (`transform`-only, hardware-accelerated scaling without animating `width`) and carries accessible progressbar semantics, the `style` prop creates a narrow tension with `P-07` ("Inline styles bypassing Tailwind tokens"). *(Same pattern also exists in `app/(tools)/security-tools/air-gap-transfer/AirGapReceiverPanel.tsx:307`.)*
+- **Resolution path:** Evaluate refactoring to a CSS custom property (or native `<progress>` element styled with design tokens) or formally logging an exception in `docs/decisions/EXCEPTIONS.md` if dynamic runtime scale transforms remain inline.
+- **Blocked by:** None — safe to defer.
 
 ---
 

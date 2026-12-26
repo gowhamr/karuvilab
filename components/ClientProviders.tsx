@@ -1,7 +1,7 @@
 "use client";
 
 import { ToastProvider } from "@/components/ui/Toast";
-import { LazyMotion, domAnimation, MotionConfig } from "framer-motion";
+import { LazyMotion, domMax, MotionConfig } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useStorageMonitor } from "@/src/lib/hooks/use-storage-monitor";
 import { useSettingsStore, useIsHydrated } from "@/src/store/settings/store";
@@ -74,7 +74,7 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
   const reduceMotion = useSettingsStore(s => s.accessibility.reduceMotion);
 
   return (
-    <LazyMotion features={domAnimation}>
+    <LazyMotion features={domMax}>
       <MotionConfig reducedMotion={isHydrated && reduceMotion ? "always" : "user"}>
         <ToastProvider>
           <FullscreenProvider>

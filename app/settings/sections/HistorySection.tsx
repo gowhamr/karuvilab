@@ -99,10 +99,11 @@ export const HistorySection = memo(function HistorySection() {
                 </div>
                 
                 <Link 
-                  href={`/${tool?.href || ''}`}
-                  className="w-10 h-10 rounded-xl bg-bg border border-border flex items-center justify-center text-text-4 hover:text-blue hover:border-blue transition-all"
+                  href={tool?.href || '/all-tools/'}
+                  aria-label={`Open ${tool?.name || item.label || 'tool'}`}
+                  className="min-w-11 min-h-11 w-11 h-11 rounded-xl bg-bg border border-border flex items-center justify-center text-text-2 hov:text-accent-text hov:border-border-focus transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus shrink-0"
                 >
-                  <ExternalLink className="w-4 h-4" />
+                  <ExternalLink className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </div>
             </div>

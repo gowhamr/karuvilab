@@ -5,7 +5,23 @@ import { CopyButton } from "@/components/ui/CopyButton";
 import { ToolInput } from "@/components/ui/ToolInput";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { usePersistentState } from "@/src/lib/hooks";
-import { Code, Network, Info, FileJson, Layers, Sparkles, ChevronRight, ChevronDown, ArrowRightLeft, Braces } from "lucide-react";
+import {
+  Code,
+  Network,
+  Info,
+  FileJson,
+  Layers,
+  Sparkles,
+  ChevronRight,
+  ChevronDown,
+  ArrowRightLeft,
+  Braces,
+  Minimize2,
+  FileCode,
+  GitCompare,
+  CheckCircle2,
+  X,
+} from "lucide-react";
 import { cn } from "@/src/lib/utils";
 import { workerManager } from "@/src/workers/manager";
 import { StatusBadge } from "@/components/system/StatusBadge";
@@ -17,7 +33,63 @@ import { useFocusModeIntegration } from '@/src/contexts/FocusModeControlsContext
 import { useWorkflowIntegration } from "@/src/lib/workflow-hook";
 import { WorkflowSuggestions } from "@/components/ui/WorkflowSuggestions";
 
+import {
+  flattenJson,
+  unflattenJson,
+  inferJsonSchema,
+  structuralJsonDiff,
+  type JsonDiffChange,
+} from "@/src/lib/data-engine";
+
 type Indent = 2 | 4 | "tab";
+type OutputView = "raw" | "tree" | "typescript" | "yaml" | "flatten" | "schema" | "diff";
+
+const VALID_OUTPUT_VIEWS: readonly OutputView[] = [
+  "raw",
+  "tree",
+  "typescript",
+  "yaml",
+  "flatten",
+  "schema",
+  "diff",
+];
+
+const MAX_INPUT_BYTES = 5 * 1024 * 1024;
+const UNSAFE_UNFLATTEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function isPlainObject(val: unknown): val is Record<string, unknown> {
+  return val !== null && typeof val === "object" && !Array.isArray(val);
+}
+
+function getJsonParseError(raw: string, err: unknown): { message: string; line?: number } {
+  const msg = err instanceof Error ? err.message : formatError(err);
+  const lineMatch = msg.match(/position (\d+)/);
+  if (lineMatch) {
+    const pos = Number(lineMatch[1]);
+    const line = raw.slice(0, pos).split("\n").length;
+    return { message: msg, line };
+  }
+  return { message: msg };
+}
+
+function countUnsafeUnflattenKeys(flat: Record<string, unknown>): number {
+  let skipped = 0;
+  for (const path of Object.keys(flat)) {
+    const segments = path
+      .replace(/\[(\d+)\]/g, ".$1")
+      .split(".")
+      .filter(Boolean);
+    if (segments.some(seg => UNSAFE_UNFLATTEN_KEYS.has(seg))) {
+      skipped += 1;
+    }
+  }
+  return skipped;
+}
+
+function formatDiffPreview(val: unknown): string {
+  if (val === undefined) return "—";
+  return JSON.stringify(val, null, 2);
+}
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -212,14 +284,18 @@ export default function JSONFormatterClient() {
     mode: "beautify" as "beautify" | "minify",
     input: "",
     indent: 2 as Indent,
-    view: "raw" as "raw" | "tree" | "typescript" | "yaml",
+    view: "raw" as OutputView,
     sortKeys: false,
   });
 
   const [fontSize, setFontSize] = useState(13);
   const [wordWrap, setWordWrap] = useState(false);
+  const [unflattenMode, setUnflattenMode] = useState(false);
+  const [compareInput, setCompareInput] = useState("");
+  const [showAllDiffs, setShowAllDiffs] = useState(false);
 
-  const { mode, input, indent, view, sortKeys } = state;
+  const { mode, input, indent, sortKeys } = state;
+  const view: OutputView = VALID_OUTPUT_VIEWS.includes(state.view) ? state.view : "raw";
   const [isProcessing, setIsProcessing] = useState(false);
   const [result, setResult] = useState<{ output: string; error: any; parsed: any }>({ 
     output: "", error: null, parsed: null 
@@ -229,8 +305,11 @@ export default function JSONFormatterClient() {
   const setMode = useCallback((m: "beautify" | "minify") => setState(prev => ({ ...prev, mode: m, view: "raw" })), [setState]);
   const setInput = useCallback((i: string) => setState(prev => ({ ...prev, input: i })), [setState]);
   const setIndent = useCallback((v: Indent) => setState(prev => ({ ...prev, indent: v })), [setState]);
-  const setView = useCallback((v: "raw" | "tree" | "typescript" | "yaml") => setState(prev => ({ ...prev, view: v })), [setState]);
+  const setView = useCallback((v: OutputView) => setState(prev => ({ ...prev, view: v })), [setState]);
   const setSortKeys = useCallback((v: boolean) => setState(prev => ({ ...prev, sortKeys: v })), [setState]);
+  const toggleUnflattenMode = useCallback(() => setUnflattenMode(prev => !prev), []);
+  const clearCompareInput = useCallback(() => setCompareInput(""), []);
+  const handleShowAllDiffs = useCallback(() => setShowAllDiffs(true), []);
 
   const { suggestedText } = useWorkflowIntegration("json-formatter");
   useEffect(() => {
@@ -345,7 +424,109 @@ export default function JSONFormatterClient() {
     return mode === "minify" ? JSON.stringify(sorted) : JSON.stringify(sorted, null, spaces);
   }, [result, sortKeys, indent, mode]);
 
-  const activeOutput = view === "typescript" ? tsOutput : view === "yaml" ? yamlOutput : displayOutput;
+  const hasParsed = !result.error && Boolean(result.output);
+  const spaces = indent === "tab" ? "\t" : indent;
+
+  const sortedParsed = useMemo<unknown>(() => {
+    if (!hasParsed) return undefined;
+    return sortKeys ? sortKeysDeep(result.parsed) : result.parsed;
+  }, [hasParsed, result.parsed, sortKeys]);
+
+  const flattenResult = useMemo<{
+    output: string;
+    error: string | null;
+    skippedUnsafeCount: number;
+  }>(() => {
+    if (!hasParsed) return { output: "", error: null, skippedUnsafeCount: 0 };
+    if (unflattenMode) {
+      if (!isPlainObject(sortedParsed)) {
+        return {
+          output: "",
+          error: 'Unflatten requires a JSON object with flat dot or bracket keys (e.g. {"user.name": "Ada"}).',
+          skippedUnsafeCount: 0,
+        };
+      }
+      const skippedUnsafeCount = countUnsafeUnflattenKeys(sortedParsed);
+      const unflattened = unflattenJson(sortedParsed);
+      return {
+        output: JSON.stringify(unflattened, null, spaces),
+        error: null,
+        skippedUnsafeCount,
+      };
+    }
+    return {
+      output: JSON.stringify(flattenJson(sortedParsed), null, spaces),
+      error: null,
+      skippedUnsafeCount: 0,
+    };
+  }, [hasParsed, sortedParsed, unflattenMode, spaces]);
+
+  const schemaOutput = useMemo(() => {
+    if (!hasParsed) return "";
+    return JSON.stringify(inferJsonSchema(sortedParsed), null, spaces);
+  }, [hasParsed, sortedParsed, spaces]);
+
+  const diffState = useMemo<{
+    changes: JsonDiffChange[];
+    error: { message: string; line?: number } | null;
+    summary: { added: number; removed: number; changed: number };
+    hasComparison: boolean;
+    output: string;
+  }>(() => {
+    const emptySummary = { added: 0, removed: 0, changed: 0 };
+    if (!compareInput.trim()) {
+      return { changes: [], error: null, summary: emptySummary, hasComparison: false, output: "" };
+    }
+    if (compareInput.length > MAX_INPUT_BYTES) {
+      return {
+        changes: [],
+        error: { message: "Comparison JSON exceeds 5MB limit" },
+        summary: emptySummary,
+        hasComparison: false,
+        output: "",
+      };
+    }
+    let compareParsed: unknown;
+    try {
+      compareParsed = JSON.parse(compareInput);
+    } catch (err: unknown) {
+      return {
+        changes: [],
+        error: getJsonParseError(compareInput, err),
+        summary: emptySummary,
+        hasComparison: false,
+        output: "",
+      };
+    }
+    if (!hasParsed) {
+      return { changes: [], error: null, summary: emptySummary, hasComparison: false, output: "" };
+    }
+    const changes = structuralJsonDiff(sortedParsed, compareParsed);
+    const summary = { added: 0, removed: 0, changed: 0 };
+    for (const change of changes) {
+      summary[change.kind] += 1;
+    }
+    return {
+      changes,
+      error: null,
+      summary,
+      hasComparison: true,
+      output: JSON.stringify(changes, null, spaces),
+    };
+  }, [compareInput, hasParsed, sortedParsed, spaces]);
+
+  const activeOutput =
+    view === "typescript"
+      ? tsOutput
+      : view === "yaml"
+        ? yamlOutput
+        : view === "flatten"
+          ? flattenResult.output
+          : view === "schema"
+            ? schemaOutput
+            : view === "diff"
+              ? diffState.output
+              : displayOutput;
 
   useFocusModeIntegration({
     charCount: displayOutput.length,
@@ -475,6 +656,9 @@ export default function JSONFormatterClient() {
                 { id: "tree", label: "Tree", icon: <Network className="w-3 h-3" /> },
                 { id: "typescript", label: "TS", icon: <Braces className="w-3 h-3" /> },
                 { id: "yaml", label: "YAML", icon: <ArrowRightLeft className="w-3 h-3" /> },
+                { id: "flatten", label: "Flatten", icon: <Minimize2 className="w-3 h-3" /> },
+                { id: "schema", label: "Schema", icon: <FileCode className="w-3 h-3" /> },
+                { id: "diff", label: "Diff", icon: <GitCompare className="w-3 h-3" /> },
               ]}
               activeId={view}
               onChange={setView}
@@ -485,8 +669,134 @@ export default function JSONFormatterClient() {
           </div>
         </div>
 
-        <div className="bg-surface border border-border rounded-4xl p-2 shadow-sm min-h-96 relative">
-          {(!displayOutput && !isProcessing && !error) ? (
+        <div className="bg-surface border border-border rounded-4xl p-2 shadow-sm min-h-96 relative min-w-0 max-w-full overflow-hidden">
+          {view === "diff" && !isProcessing ? (
+            <div className="p-4 sm:p-6 space-y-6 min-w-0 max-w-full">
+              <div className="space-y-3 min-w-0 max-w-full">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-3">
+                    Key-order-independent structural diff
+                  </p>
+                  {compareInput.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={clearCompareInput}
+                      className="min-h-11 px-3 py-2 rounded-xl border border-border bg-bg text-xs font-bold text-text-2 hover:text-text hover:border-blue/30 transition-colors cursor-pointer inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                    >
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                      Clear
+                    </button>
+                  )}
+                </div>
+                <ToolInput
+                  label="Compare With JSON"
+                  value={compareInput}
+                  onChange={setCompareInput}
+                  placeholder='Paste JSON to compare against Source JSON, e.g. {"name":"KaruviLab","v":2}'
+                  rows={8}
+                  mono
+                  style={{ fontSize: `${fontSize}px` }}
+                  error={diffState.error?.message}
+                  description={diffState.error?.line ? `Error on line ${diffState.error.line}` : undefined}
+                />
+              </div>
+
+              {!hasParsed ? (
+                <div className="p-4 rounded-2xl bg-bg border border-border text-xs font-medium text-text-3">
+                  {error
+                    ? "Fix the Source JSON error above to run a structural diff."
+                    : "Enter valid Source JSON above to compare against."}
+                </div>
+              ) : !compareInput.trim() ? (
+                <div className="p-4 rounded-2xl bg-bg border border-border text-xs font-medium text-text-3">
+                  Paste JSON into Compare With JSON above to inspect added, removed, and changed paths.
+                </div>
+              ) : diffState.hasComparison ? (
+                <div className="space-y-4 min-w-0 max-w-full">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <span className="px-3 py-1 rounded-full text-xs font-bold border bg-success/10 text-success border-success/30">
+                      +{diffState.summary.added} Added
+                    </span>
+                    <span className="px-3 py-1 rounded-full text-xs font-bold border bg-error/10 text-danger-text border-danger/30">
+                      -{diffState.summary.removed} Removed
+                    </span>
+                    <span className="px-3 py-1 rounded-full text-xs font-bold border bg-warning/10 text-warning-text border-warning/30">
+                      ~{diffState.summary.changed} Changed
+                    </span>
+                  </div>
+
+                  {diffState.changes.length === 0 ? (
+                    <div className="flex items-center gap-2.5 p-4 rounded-2xl bg-success/10 border border-success/30 text-success text-xs font-bold">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      No structural differences found (object key order is ignored).
+                    </div>
+                  ) : (
+                    <div className="space-y-3 max-h-[55vh] overflow-y-auto custom-scrollbar min-w-0 max-w-full">
+                      <ul className="space-y-3 min-w-0 max-w-full" aria-label="Structural JSON differences">
+                        {(showAllDiffs ? diffState.changes : diffState.changes.slice(0, MAX_ITEMS)).map((change, idx) => {
+                          const badgeClass =
+                            change.kind === "added"
+                              ? "bg-success/10 text-success border-success/30"
+                              : change.kind === "removed"
+                                ? "bg-error/10 text-danger-text border-danger/30"
+                                : "bg-warning/10 text-warning-text border-warning/30";
+                          return (
+                            <li
+                              key={`${change.kind}-${change.path}-${idx}`}
+                              className="p-3.5 sm:p-4 rounded-2xl bg-bg border border-border space-y-3 min-w-0 max-w-full"
+                            >
+                              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                <span className={cn("px-2.5 py-0.5 rounded-full text-tiny font-black uppercase tracking-widest-sm border shrink-0", badgeClass)}>
+                                  {change.kind}
+                                </span>
+                                <code className="font-mono text-xs font-bold text-text break-all min-w-0">
+                                  {change.path}
+                                </code>
+                              </div>
+                              <div className={cn(
+                                "grid gap-3 min-w-0 max-w-full",
+                                change.kind === "changed" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"
+                              )}>
+                                {change.kind !== "added" && (
+                                  <div className="space-y-1 min-w-0 max-w-full">
+                                    <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-4">
+                                      Before
+                                    </p>
+                                    <pre className="p-3 rounded-xl bg-surface border border-border font-mono text-xs text-text-2 overflow-x-auto max-w-full min-w-0 whitespace-pre custom-scrollbar">
+                                      {formatDiffPreview(change.before)}
+                                    </pre>
+                                  </div>
+                                )}
+                                {change.kind !== "removed" && (
+                                  <div className="space-y-1 min-w-0 max-w-full">
+                                    <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-4">
+                                      After
+                                    </p>
+                                    <pre className="p-3 rounded-xl bg-surface border border-border font-mono text-xs text-text-2 overflow-x-auto max-w-full min-w-0 whitespace-pre custom-scrollbar">
+                                      {formatDiffPreview(change.after)}
+                                    </pre>
+                                  </div>
+                                )}
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      {diffState.changes.length > MAX_ITEMS && !showAllDiffs && (
+                        <button
+                          type="button"
+                          onClick={handleShowAllDiffs}
+                          className="min-h-11 px-4 py-2 rounded-xl border border-border bg-bg text-primary hover:border-blue/30 text-tiny font-bold uppercase tracking-widest-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                        >
+                          + Show all {diffState.changes.length} changes
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          ) : (!displayOutput && !isProcessing && !error) ? (
             <EmptyState 
               toolId="jsonFormatter"
               icon={Code}
@@ -517,6 +827,71 @@ export default function JSONFormatterClient() {
                   <TreeNode value={sortKeys ? sortKeysDeep(parsed) : parsed} depth={0} maxAutoExpandDepth={10} />
                 </div>
               </div>
+            </div>
+          ) : view === "flatten" && hasParsed ? (
+            <div className="p-4 sm:p-6 space-y-4 min-w-0 max-w-full">
+              <div className="flex flex-wrap items-center justify-between gap-3 min-w-0">
+                <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-3 min-w-0">
+                  {unflattenMode
+                    ? "Showing unflattened object (__proto__-safe)"
+                    : "Showing flattened dot/bracket keys"}
+                </p>
+                <button
+                  type="button"
+                  onClick={toggleUnflattenMode}
+                  aria-pressed={unflattenMode}
+                  className={cn(
+                    "min-h-11 px-4 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer inline-flex items-center justify-center gap-2 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
+                    unflattenMode
+                      ? "bg-blue border-blue text-white"
+                      : "bg-bg border-border text-text-2 hover:border-blue/30 hover:text-text"
+                  )}
+                >
+                  <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  Unflatten
+                </button>
+              </div>
+              {flattenResult.error ? (
+                <p
+                  role="alert"
+                  className="p-4 rounded-2xl bg-error/10 border border-danger/30 text-danger-text text-xs font-bold"
+                >
+                  {flattenResult.error}
+                </p>
+              ) : (
+                <>
+                  {flattenResult.skippedUnsafeCount > 0 && (
+                    <p
+                      role="status"
+                      className="p-3 rounded-xl bg-warning/10 border border-warning/30 text-warning-text text-xs font-bold"
+                    >
+                      {flattenResult.skippedUnsafeCount} unsafe key{flattenResult.skippedUnsafeCount === 1 ? "" : "s"} skipped (__proto__, constructor, prototype).
+                    </p>
+                  )}
+                  <textarea
+                    readOnly
+                    aria-label={unflattenMode ? "Unflattened JSON output" : "Flattened JSON output"}
+                    className={`w-full min-h-80 p-4 sm:p-6 bg-bg border border-border rounded-2xl font-mono text-text-2 resize-none outline-none custom-scrollbar ${wordWrap ? "whitespace-pre-wrap" : "whitespace-pre overflow-x-auto"}`}
+                    style={{ fontSize: `${fontSize}px` }}
+                    value={flattenResult.output}
+                    placeholder="Results will appear here..."
+                  />
+                </>
+              )}
+            </div>
+          ) : view === "schema" && hasParsed ? (
+            <div className="p-4 sm:p-6 space-y-4 min-w-0 max-w-full">
+              <p className="text-tiny font-bold uppercase tracking-widest-sm text-text-3">
+                Inferred JSON Schema · Draft 2020-12
+              </p>
+              <textarea
+                readOnly
+                aria-label="Inferred JSON Schema output"
+                className={`w-full min-h-80 p-4 sm:p-6 bg-bg border border-border rounded-2xl font-mono text-text-2 resize-none outline-none custom-scrollbar ${wordWrap ? "whitespace-pre-wrap" : "whitespace-pre overflow-x-auto"}`}
+                style={{ fontSize: `${fontSize}px` }}
+                value={schemaOutput}
+                placeholder="Results will appear here..."
+              />
             </div>
           ) : (view === "typescript" || view === "yaml") && parsed !== null ? (
             <textarea

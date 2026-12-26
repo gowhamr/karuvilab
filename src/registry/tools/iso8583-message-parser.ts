@@ -11,7 +11,7 @@ export const iso8583MessageParser: ToolEntry = {
   "featured": false,
   "popular": false,
   "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "lastAdded": "2026-12-23",
   "keywords": [
     "iso8583 message parser",
     "security"

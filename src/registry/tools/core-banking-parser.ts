@@ -12,7 +12,7 @@ export const coreBankingParser: ToolEntry = {
   "featured": false,
   "popular": false,
   "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "lastAdded": "2026-12-23",
   "keywords": [
     "core banking parser",
     "iso 8583",

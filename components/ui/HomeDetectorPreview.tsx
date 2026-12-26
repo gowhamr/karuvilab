@@ -44,13 +44,12 @@ const FORMAT_LABELS: Record<string, string> = {
   "xml-formatter": "XML document",
   "yaml-json-converter": "YAML config",
   base64: "Base64 string",
-  "hex-viewer": "Hex bytes",
+  "tlv-parser": "EMV TLV / Hex bytes",
   "x509-viewer": "X.509 certificate",
   "public-key-inspector": "Public key",
   "private-key-checker": "Private key",
   "iban-validator": "IBAN",
-  "swift-bic-decoder": "SWIFT / BIC",
-  "swift-mt-mx": "SWIFT MT / MX",
+  "swift-mt-mx": "SWIFT MT / MX / BIC",
   "iso8583-message-parser": "ISO 8583",
   "emv-tlv-tree": "EMV TLV / APDU",
   "luhn-validator": "Card number",
@@ -116,7 +115,7 @@ export const HomeDetectorPreview = memo(function HomeDetectorPreview() {
                 Input detector &amp; launcher
               </h2>
               <p className="text-sm text-text-2 mt-0.5">
-                Paste JSON, a JWT, SQL, XML, YAML, a PEM key, or Base64 to detect the format locally and jump straight to the matching tool.
+                Paste JSON, a JWT, SQL, XML, YAML, a PEM key, SWIFT/BIC, hex bytes, or Base64 to detect the format locally and jump to the matching tool.
               </p>
             </div>
           </div>
@@ -185,7 +184,7 @@ export const HomeDetectorPreview = memo(function HomeDetectorPreview() {
             <div
               aria-live="polite"
               aria-atomic="true"
-              className="flex-1 flex flex-col justify-between gap-4 rounded-card bg-surface-elevated border border-border p-4"
+              className="flex-1 flex flex-col justify-between gap-4 rounded-card bg-surface-elevated p-4"
             >
               {detection && matchedTool ? (
                 <>

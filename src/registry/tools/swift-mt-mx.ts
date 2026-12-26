@@ -15,6 +15,11 @@ export const swiftMtMx: ToolEntry = {
     "iso 20022",
     "banking"
   ],
-  "related": ["iso-8583", "track-2-parser", "xml-formatter", "json-formatter"],
+  "related": [
+    "iso8583-message-parser",
+    "track-2-parser",
+    "xml-formatter",
+    "json-formatter"
+  ],
   "requiresNetwork": false
 };

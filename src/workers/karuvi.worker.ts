@@ -636,7 +636,11 @@ async function sha(algo: string, input: string | Uint8Array): Promise<ArrayBuffe
   if (!cryptoProvider?.subtle) {
     throw new Error("Web Crypto API (subtle) is not available in this environment.");
   }
-  return await cryptoProvider.subtle.digest(algo.replace("SHA-", "SHA-"), bytes.buffer as ArrayBuffer);
+  const digestInput =
+    bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength
+      ? (bytes.buffer as ArrayBuffer)
+      : bytes.slice().buffer;
+  return await cryptoProvider.subtle.digest(algo.replace("SHA-", "SHA-"), digestInput);
 }
 
 async function hmac(algo: string, key: string, input: string | Uint8Array): Promise<ArrayBuffer> {
@@ -667,27 +671,7 @@ const api: Partial<WorkerAPI> = {
   },
 
   // Security Worker Methods Stubs (handled by crypto.worker.ts)
-
-  directoryHashManifest: async (files: Array<{ path: string; file?: File; buffer?: ArrayBuffer }>, algo: string, encoding: 'hex' | 'base64' = 'hex', onProgress?: any) => {
-    const manifest: Array<{ path: string; size: number; hash: string }> = [];
-    for (let i = 0; i < files.length; i++) {
-      const item = files[i]!;
-      const itemBuf = item.buffer ?? (item.file ? await item.file.arrayBuffer() : new ArrayBuffer(0));
-      const bytes = new Uint8Array(itemBuf);
-      let hash = "";
-      if (algo === "MD5") {
-        const hexStr = md5(bytes);
-        hash = encoding === "base64" ? btoa(hexStr.match(/\w{2}/g)!.map(a => String.fromCharCode(parseInt(a, 16))).join("")) : hexStr;
-      } else {
-        const buf = await sha(algo, bytes);
-        hash = encoding === "base64" ? bufToBase64(buf) : bufToHex(buf);
-      }
-      manifest.push({ path: item.path, size: itemBuf.byteLength, hash });
-      if (onProgress) onProgress({ percent: Math.round(((i + 1) / files.length) * 100), message: `Hashed ${item.path}` });
-    }
-    return manifest;
-  },
-  aesEncrypt: async () => '',
+  aesEncrypt: async () => ({ ciphertextBase64: '', ivHex: '' }),
   aesDecrypt: async () => '',
   generateRsaKeyPair: async () => ({ publicKeyPem: '', privateKeyPem: '' }),
   rsaEncrypt: async () => '',
@@ -1070,7 +1054,7 @@ const api: Partial<WorkerAPI> = {
 
   async getPdfPageCount(file: any) {
     const { PDFDocument } = await import("pdf-lib");
-    const doc = await PDFDocument.load(file);
+    const doc = await PDFDocument.load(file, { ignoreEncryption: true });
     return doc.getPageCount();
   },
 
@@ -2316,40 +2300,46 @@ const api: Partial<WorkerAPI> = {
     }
   },
 
-  async createZip(files, onProgress) {
+  async createZip(files, onProgressOrOptions, maybeProgress) {
     const fflate = await import("fflate");
-    return new Promise((resolve, reject) => {
-      fflate.zip(files, (err, data) => {
+    const onProgress =
+      typeof onProgressOrOptions === "function"
+        ? onProgressOrOptions
+        : typeof maybeProgress === "function"
+          ? maybeProgress
+          : undefined;
+    const options =
+      typeof onProgressOrOptions === "object" && onProgressOrOptions !== null
+        ? onProgressOrOptions
+        : undefined;
+    const level = options?.level ?? 6;
+    if (onProgress) onProgress({ percent: 10, message: "Compressing archive..." });
+    const zipped = await new Promise<Uint8Array>((resolve, reject) => {
+      fflate.zip(files, { level }, (err, data) => {
         if (err) reject(err);
         else resolve(data);
       });
     });
+    if (onProgress) onProgress({ percent: 100, message: "Archive ready" });
+    return Comlink.transfer(zipped, [zipped.buffer]);
+  },
+
+  async inspectZip(archive: ArrayBuffer, limits) {
+    const { inspectZipEntries } = await import("../lib/archive-security");
+    return inspectZipEntries(new Uint8Array(archive), limits);
+  },
+
+  async extractZip(archive: ArrayBuffer, options, onProgress) {
+    const { extractZipWithLimits } = await import("../lib/archive-security");
+    const result = extractZipWithLimits(new Uint8Array(archive), options, onProgress);
+    const transferables = result.files.map((f) => f.data.buffer as ArrayBuffer);
+    return Comlink.transfer(result, transferables);
   },
 
   // Math Tasks
   async evaluateMath(expr: string): Promise<number> {
-    // Injected helpers for eval
-     
-    const factorial = (n: number): number => {
-      if (n < 0 || n > 170) return NaN;
-      if (n === 0) return 1;
-      let res = 1;
-      for (let i = 2; i <= Math.floor(n); i++) res *= i;
-      return res;
-    };
-
-    // Basic validation to prevent arbitrary JS execution (KL-Security)
-    // Only allows digits, operators, parentheses, Math functions, and factorial helper
-    if (!/^(?:[0-9+\-*/.%() \t]|Math\.[a-z0-9]+|\*\*|factorial)+$/i.test(expr)) {
-      throw new Error("Invalid characters in expression");
-    }
-    
-    // Using new Function as a slightly safer eval alternative for trusted math expressions
-    const result = new Function("factorial", `return (${expr})`)(factorial);
-    if (typeof result !== "number" || !isFinite(result)) {
-      throw new Error("Result is not a finite number");
-    }
-    return result;
+    const { evaluateMathExpression } = await import("../lib/safe-math");
+    return evaluateMathExpression(expr);
   },
 
   // EMI Tasks
@@ -2803,9 +2793,151 @@ const api: Partial<WorkerAPI> = {
   async cropImageCenter(file: ArrayBuffer, mimeType: string, width: number, height: number, onProgress?: any) { return file; },
   async rotateImageStandard(file: ArrayBuffer, mimeType: string, onProgress?: any) { return file; },
   async generateSpriteSheet(file: ArrayBuffer, mimeType: string, onProgress?: any) { return file; },
-  async optimizeSvg(file: ArrayBuffer, mimeType: string, onProgress?: any) { return ""; },
-  async generateHistogram(file: ArrayBuffer, mimeType: string, onProgress?: any) { return []; },
-  async simulateColorBlindness(fileOrData: any, mimeTypeOrType: string, typeOrProgress?: any, onProgress?: any) { return fileOrData; }
+  async optimizeSvg(file: ArrayBuffer, _mimeType: string, onProgress?: any) {
+    if (onProgress) onProgress({ percent: 15, message: "Optimizing SVG markup..." });
+    const { optimizeSvgMarkup } = await import("../lib/svg-optimizer");
+    const svgText = new TextDecoder("utf-8", { fatal: false }).decode(file);
+    const result = optimizeSvgMarkup(svgText);
+    if (onProgress) onProgress({ percent: 100, message: "SVG optimized" });
+    return result.optimized;
+  },
+  async applyImageFilter(file: ArrayBuffer, mimeType: string, filter: string, intensity: number = 1, onProgress?: any) {
+    const { applyImageFilter: runFilter } = await import("../lib/image-filters");
+    type Preset = import("../lib/image-filters").FilterPreset;
+    const allowedPresets = new Set<Preset>([
+      "grayscale", "sepia", "invert", "duotone", "posterize", "threshold",
+      "emboss", "sharpen", "edge-detect", "vignette", "gamma", "solarize",
+      "hue-shift", "pixelate", "brightness-contrast",
+    ]);
+    if (!allowedPresets.has(filter as Preset)) {
+      throw new Error(`Unsupported image filter preset: ${filter}`);
+    }
+    if (onProgress) onProgress({ percent: 15, message: "Decoding image..." });
+    const srcBlob = new Blob([file], { type: mimeType || "image/png" });
+    const bitmap = await createImageBitmap(srcBlob);
+    try {
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("OffscreenCanvas 2D context is unavailable.");
+      ctx.drawImage(bitmap, 0, 0);
+      const imgData = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+      if (onProgress) onProgress({ percent: 55, message: `Applying ${filter}...` });
+      const scale = Number.isFinite(intensity) ? Math.max(0, Math.min(1, intensity)) : 1;
+      const params =
+        filter === "vignette"
+          ? { vignetteStrength: scale }
+          : filter === "pixelate"
+            ? { pixelateBlockSize: Math.max(2, Math.round(2 + scale * 30)) }
+            : filter === "posterize"
+              ? { posterizeLevels: Math.max(2, Math.round(2 + (1 - scale) * 14)) }
+              : filter === "threshold" || filter === "solarize"
+                ? { threshold: Math.round(scale * 255) }
+                : filter === "gamma"
+                  ? { gamma: Math.max(0.2, 0.5 + scale * 2.5) }
+                  : filter === "hue-shift"
+                    ? { hueShiftDeg: Math.round(scale * 360) }
+                    : filter === "brightness-contrast"
+                      ? { contrast: Math.round((scale - 0.5) * 200) }
+                      : undefined;
+      const filtered = runFilter(
+        { data: imgData.data, width: imgData.width, height: imgData.height },
+        filter as Preset,
+        params
+      );
+      const outData = new Uint8ClampedArray(filtered.byteLength);
+      outData.set(filtered);
+      ctx.putImageData(new ImageData(outData, imgData.width, imgData.height), 0, 0);
+      const outMime = mimeType === "image/jpeg" || mimeType === "image/webp" ? mimeType : "image/png";
+      const outBlob = await canvas.convertToBlob({ type: outMime });
+      const outBuf = await outBlob.arrayBuffer();
+      if (onProgress) onProgress({ percent: 100, message: "Done" });
+      return Comlink.transfer(outBuf, [outBuf]);
+    } finally {
+      bitmap.close();
+    }
+  },
+  async generateHistogram(file: ArrayBuffer, mimeType: string, onProgress?: any) {
+    if (onProgress) onProgress({ percent: 15, message: "Decoding image..." });
+    const srcBlob = new Blob([file], { type: mimeType || "image/png" });
+    const bitmap = await createImageBitmap(srcBlob);
+    try {
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("OffscreenCanvas 2D context is unavailable.");
+      ctx.drawImage(bitmap, 0, 0);
+      const imgData = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+      const bins = new Array<number>(256).fill(0);
+      const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = Math.min(255, Math.max(0, Math.round(0.2126 * d[i]! + 0.7152 * d[i + 1]! + 0.0722 * d[i + 2]!)));
+        bins[lum] = (bins[lum] ?? 0) + 1;
+      }
+      if (onProgress) onProgress({ percent: 100, message: "Done" });
+      return bins;
+    } finally {
+      bitmap.close();
+    }
+  },
+  async simulateColorBlindness(fileOrData: any, mimeTypeOrType: string, typeOrProgress?: any, onProgress?: any): Promise<any> {
+    const { simulateColorBlindnessRgba } = await import("../lib/image-filters");
+    const allowedTypes = new Set(["protanopia", "deuteranopia", "tritanopia", "achromatopsia"]);
+
+    // Overload 1: (imageData, type, onProgress?)
+    if (fileOrData && typeof fileOrData === "object" && "data" in fileOrData && "width" in fileOrData && "height" in fileOrData) {
+      const cvdType = allowedTypes.has(mimeTypeOrType) ? (mimeTypeOrType as "protanopia" | "deuteranopia" | "tritanopia" | "achromatopsia") : null;
+      if (!cvdType) {
+        throw new Error(`Unsupported color-blindness simulation type: ${mimeTypeOrType}`);
+      }
+      const cb = typeof typeOrProgress === "function" ? typeOrProgress : onProgress;
+      if (cb) cb({ percent: 20, message: `Simulating ${cvdType}...` });
+      const simulated = simulateColorBlindnessRgba(
+        { data: fileOrData.data, width: fileOrData.width, height: fileOrData.height },
+        cvdType
+      );
+      if (cb) cb({ percent: 100, message: "Done" });
+      const outData = new Uint8ClampedArray(simulated.byteLength);
+      outData.set(simulated);
+      if (typeof ImageData !== "undefined") {
+        const imageDataOut = new ImageData(outData, fileOrData.width, fileOrData.height);
+        return Comlink.transfer(imageDataOut, [imageDataOut.data.buffer]);
+      }
+      return Comlink.transfer({ data: outData, width: fileOrData.width, height: fileOrData.height }, [outData.buffer]);
+    }
+
+    // Overload 2: (fileBuffer, mimeType, type, onProgress?)
+    const requestedType = typeof typeOrProgress === "string" ? typeOrProgress : "";
+    const cvdType = allowedTypes.has(requestedType) ? (requestedType as "protanopia" | "deuteranopia" | "tritanopia" | "achromatopsia") : null;
+    if (!cvdType) {
+      throw new Error(`Unsupported color-blindness simulation type: ${requestedType}`);
+    }
+    if (onProgress) onProgress({ percent: 15, message: "Decoding image..." });
+    const srcBlob = new Blob([fileOrData as ArrayBuffer], { type: mimeTypeOrType || "image/png" });
+    const bitmap = await createImageBitmap(srcBlob);
+    try {
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        throw new Error("OffscreenCanvas 2D context is unavailable.");
+      }
+      ctx.drawImage(bitmap, 0, 0);
+      const imgData = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+      if (onProgress) onProgress({ percent: 55, message: `Simulating ${cvdType}...` });
+      const simulated = simulateColorBlindnessRgba(
+        { data: imgData.data, width: imgData.width, height: imgData.height },
+        cvdType
+      );
+      const outData = new Uint8ClampedArray(simulated.byteLength);
+      outData.set(simulated);
+      ctx.putImageData(new ImageData(outData, imgData.width, imgData.height), 0, 0);
+      const outMime = mimeTypeOrType === "image/jpeg" || mimeTypeOrType === "image/webp" ? mimeTypeOrType : "image/png";
+      const outBlob = await canvas.convertToBlob({ type: outMime });
+      const outBuf = await outBlob.arrayBuffer();
+      if (onProgress) onProgress({ percent: 100, message: "Done" });
+      return Comlink.transfer(outBuf, [outBuf]);
+    } finally {
+      bitmap.close();
+    }
+  }
 };
 
 Comlink.expose(api as any);

@@ -12,7 +12,7 @@ export function generateToolMetadata(toolId: string): Metadata {
   const tool = ALL_TOOLS.find((t) => t.id === toolId);
   if (!tool) return {};
 
-  const title = `${tool.name} – KV`;
+  const title = tool.name;
   const description = tool.desc;
   const url = `${BASE_URL}/${tool.href.replace(/^\/+|\/+$/g, "")}/`;
 
@@ -133,7 +133,7 @@ export function StructuredData({ tool, category, content: propsContent, isHead }
       "@context": "https://schema.org",
       "@type": "WebSite",
       "name": "KaruviLab",
-      "url": BASE_URL,
+      "url": `${BASE_URL}/`,
       "potentialAction": {
         "@type": "SearchAction",
         "target": {
@@ -148,7 +148,7 @@ export function StructuredData({ tool, category, content: propsContent, isHead }
       "@context": "https://schema.org",
       "@type": "Organization",
       "name": "KaruviLab",
-      "url": BASE_URL,
+      "url": `${BASE_URL}/`,
       "logo": `${BASE_URL}/icons/icon-512.png`,
       "sameAs": [
         "https://twitter.com/karuvilab",
@@ -170,12 +170,15 @@ export function StructuredData({ tool, category, content: propsContent, isHead }
     const rawDesc = propsContent?.detailedDescription || tool.desc;
     const detailedDesc = stripHtmlAndTex(rawDesc);
     
-    const getApplicationCategory = (catId?: string) => {
+    const getApplicationCategory = (catId?: string, subCat?: string | null) => {
       switch (catId) {
-        case "calculators": return "FinanceApplication";
+        case "calculators":
+          return subCat && /financial|finance|tax|salary|invest|banking/i.test(subCat)
+            ? "FinanceApplication"
+            : "UtilitiesApplication";
         case "developer":   return "DeveloperApplication";
         case "seo":         return "BusinessApplication";
-        case "security":    
+        case "security":
         case "pdf":
         case "image":
         case "utilities":   return "UtilitiesApplication";
@@ -184,6 +187,15 @@ export function StructuredData({ tool, category, content: propsContent, isHead }
     };
 
     const useCases = propsContent?.useCases;
+    const rawModified = tool.lastUpdated || tool.lastAdded;
+    const parsedModified = rawModified ? new Date(rawModified) : null;
+    const dateModified = parsedModified && !Number.isNaN(parsedModified.getTime())
+      ? parsedModified.toISOString()
+      : "2026-05-28T00:00:00Z";
+    const parsedPublished = tool.lastAdded ? new Date(tool.lastAdded) : null;
+    const datePublished = parsedPublished && !Number.isNaN(parsedPublished.getTime())
+      ? parsedPublished.toISOString()
+      : "2026-05-01T00:00:00Z";
 
     const toolSchema: Record<string, unknown> = {
       "@context": "https://schema.org",
@@ -191,11 +203,11 @@ export function StructuredData({ tool, category, content: propsContent, isHead }
       "name": tool.name,
       "description": detailedDesc,
       "url": `${BASE_URL}/${tool.href.replace(/^[\\/]+|[\\/]+$/g, "")}/`,
-      "applicationCategory": getApplicationCategory(category?.id),
+      "applicationCategory": getApplicationCategory(category?.id, tool.subCategory),
       "operatingSystem": "Any",
-      "softwareVersion": "1.0.0",
-      "datePublished": "2026-05-01T00:00:00Z",
-      "dateModified": tool.lastUpdated ? new Date(tool.lastUpdated).toISOString() : "2026-05-28T00:00:00Z",
+      "softwareVersion": tool.version || "1.0.0",
+      "datePublished": datePublished,
+      "dateModified": dateModified,
       "offers": {
         "@type": "Offer",
         "price": "0",

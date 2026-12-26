@@ -3,7 +3,7 @@ import { blobManager } from "@/src/lib/blob-manager";
 
 import React, { useState, useRef, useEffect } from "react";
 import { BatchItem } from "../types";
-import { zip } from "fflate";
+import { workerOrchestrator } from "@/src/engine/workers/WorkerOrchestrator";
 import { 
   Layers, Play, X, RefreshCw, Trash2, Download, 
   CheckCircle, AlertCircle, Image as ImageIcon 
@@ -155,20 +155,26 @@ export function BatchProcessingModal({ isOpen, onClose, initialFiles = [] }: Bat
 
     try {
       const zipData: Record<string, Uint8Array> = {};
+      const transferables: ArrayBuffer[] = [];
 
       for (const item of completed) {
         const buffer = await item.resultTransparentBlob!.arrayBuffer();
         const baseName = item.file.name.replace(/\.[^/.]+$/, "");
         zipData[`${baseName}-no-bg.png`] = new Uint8Array(buffer);
+        transferables.push(buffer);
       }
 
-      const zipped = await new Promise<Uint8Array>((resolve, reject) => {
-        zip(zipData, (err, data) => {
-          if (err) reject(err);
-          else resolve(data);
-        });
-      });
-      const zipBlob = new Blob([zipped.buffer as ArrayBuffer], { type: 'application/zip' });
+      const zipped = await workerOrchestrator.dispatch<Uint8Array>(
+        'createZip',
+        [zipData, { level: 6 }],
+        transferables,
+        undefined,
+        abortControllerRef.current?.signal,
+        false,
+        0
+      );
+      const zipBuffer = zipped.slice().buffer as ArrayBuffer;
+      const zipBlob = new Blob([zipBuffer], { type: 'application/zip' });
       blobManager.download(zipBlob, `karuvilab-batch-bg-removed-${Date.now()}.zip`);
       toast(`Downloaded ${completed.length} images in ZIP archive`, 'success');
     } catch {

@@ -17,6 +17,11 @@ export const track2Parser: ToolEntry = {
   ],
   "input": "text",
   "output": "json",
-  "related": ["iso-8583", "swift-mt-mx", "luhn-validator", "tlv-parser"],
+  "related": [
+    "iso8583-message-parser",
+    "swift-mt-mx",
+    "luhn-validator",
+    "tlv-parser"
+  ],
   "requiresNetwork": false
 };

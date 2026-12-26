@@ -73,7 +73,7 @@ export function searchTools(query: string, maxResults: number = 30): SearchResul
     return [];
   }
 
-  const results: SearchResult[] = [];
+  const candidates: Array<{ result: SearchResult; matchedAll: boolean }> = [];
   const popularTools = useSearchStore.getState().popularTools;
 
   for (const tool of index) {
@@ -81,8 +81,8 @@ export function searchTools(query: string, maxResults: number = 30): SearchResul
     let matchType: SearchResult['matchType'] | null = null;
     let reason: string | undefined = undefined;
 
-    // Check if tool matches Intelligent Detector Pattern
-    if (intelligentMatch && (tool.id === intelligentMatch.toolId || tool.href.includes(intelligentMatch.toolId))) {
+    // Check if tool matches Intelligent Detector Pattern (exact ID match only)
+    if (intelligentMatch && tool.id === intelligentMatch.toolId) {
       score += 1000 * intelligentMatch.confidence;
       matchType = 'detected';
       reason = intelligentMatch.reason;
@@ -90,7 +90,7 @@ export function searchTools(query: string, maxResults: number = 30): SearchResul
 
     const toolNameRaw = tool.name.toLowerCase();
 
-    // 1. Exact Tool Name Match or Prefix
+    // 1. Exact Tool Name Match, Prefix, or Substring
     if (toolNameRaw === rawQuery) {
       score += 500;
       if (!matchType) matchType = 'exact';
@@ -99,6 +99,12 @@ export function searchTools(query: string, maxResults: number = 30): SearchResul
       if (!matchType) matchType = 'prefix';
     } else if (tool.id.toLowerCase() === rawQuery || tool.id.toLowerCase().startsWith(rawQuery)) {
       score += 250;
+      if (!matchType) matchType = 'prefix';
+    } else if (
+      (rawQuery.length >= 3 && tool.exactNameTokens.includes(rawQuery)) ||
+      (rawQuery.length >= 4 && toolNameRaw.includes(rawQuery))
+    ) {
+      score += 160;
       if (!matchType) matchType = 'prefix';
     }
 
@@ -118,9 +124,9 @@ export function searchTools(query: string, maxResults: number = 30): SearchResul
 
       for (const tToken of tool.exactNameTokens) {
         if (tToken === qToken) {
-          bestTokenScore = Math.max(bestTokenScore, 40);
-        } else if (tToken.startsWith(qToken)) {
-          bestTokenScore = Math.max(bestTokenScore, 20);
+          bestTokenScore = Math.max(bestTokenScore, 45);
+        } else if (qToken.length >= 2 && tToken.startsWith(qToken)) {
+          bestTokenScore = Math.max(bestTokenScore, 22);
         } else if (qToken.length >= 4 && levenshtein(tToken, qToken) <= 1) {
           bestTokenScore = Math.max(bestTokenScore, 10);
         }
@@ -130,7 +136,7 @@ export function searchTools(query: string, maxResults: number = 30): SearchResul
         for (const tToken of tool.searchTokens) {
           if (tToken === qToken) {
             bestTokenScore = Math.max(bestTokenScore, 25);
-          } else if (tToken.startsWith(qToken)) {
+          } else if (qToken.length >= 3 && tToken.startsWith(qToken)) {
             bestTokenScore = Math.max(bestTokenScore, 12);
           } else if (qToken.length >= 4 && levenshtein(tToken, qToken) <= 1) {
             bestTokenScore = Math.max(bestTokenScore, 5);
@@ -144,8 +150,9 @@ export function searchTools(query: string, maxResults: number = 30): SearchResul
       }
     }
 
-    if (queryTokens.length > 0 && matchedTokens < queryTokens.length) {
-      score = score / 2;
+    const matchedAll = queryTokens.length === 0 || matchedTokens === queryTokens.length || matchType === 'detected';
+    if (!matchedAll) {
+      score = score * 0.25;
     }
 
     if (!matchType && score > 0) {
@@ -155,13 +162,15 @@ export function searchTools(query: string, maxResults: number = 30): SearchResul
     if (score > 0 && matchType) {
       const visits = popularTools[tool.id] || 0;
       score += Math.min(visits * 0.1, POPULARITY_BOOST);
-      
-      results.push({ tool, score, matchType, reason });
+      candidates.push({ result: { tool, score, matchType, reason }, matchedAll });
     }
   }
 
-  // Sort by score descending
-  results.sort((a, b) => b.score - a.score);
+  // When multi-token queries yield full-token matches, prune noisy partial-only matches
+  const fullMatches = candidates.filter(c => c.matchedAll);
+  const filtered = queryTokens.length >= 2 && fullMatches.length > 0 ? fullMatches : candidates;
 
-  return results.slice(0, maxResults);
+  filtered.sort((a, b) => b.result.score - a.result.score);
+
+  return filtered.slice(0, maxResults).map(c => c.result);
 }

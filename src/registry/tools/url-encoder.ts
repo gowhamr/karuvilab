@@ -8,7 +8,12 @@ export const urlEncoder: ToolEntry = {
   "category": "developer",
   "subCategory": "Converters",
   "status": "stable",
-  "related": ["base64-encoder", "slug-generator", "json-formatter", "hash-generator"],
+  "related": [
+    "base64",
+    "slug-generator",
+    "json-formatter",
+    "hash-generator"
+  ],
   "keywords": [
     "url",
     "encode",

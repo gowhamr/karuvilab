@@ -12,7 +12,7 @@ export const glassmorphismGenerator: ToolEntry = {
   "featured": false,
   "popular": false,
   "status": "new",
-  "lastAdded": new Date().toISOString().split('T')[0],
+  "lastAdded": "2026-12-23",
   "keywords": [
     "glassmorphism generator",
     "developer"

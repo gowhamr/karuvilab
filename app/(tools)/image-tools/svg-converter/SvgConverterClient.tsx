@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { m } from "framer-motion";
 import {
   Download,
@@ -15,16 +15,23 @@ import {
   Palette,
   Sliders,
   Scaling,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Code2,
+  Info,
 } from "lucide-react";
 import { useObjectUrlManager, useAsyncSafeState } from "@/src/lib/hooks";
 import { formatError } from "@/src/lib/formatError";
 import { loadAny } from "@/src/format-utils";
 import { formatBytes, downloadBlob } from "@/src/utils";
 import { blobManager } from "@/src/lib/blob-manager";
+import { optimizeSvgMarkup } from "@/src/lib/svg-optimizer";
 import { DropZone } from "@/components/ui/DropZone";
 import { PrivacyBadge } from "@/components/system/PrivacyBadge";
 import { ToolInput } from "@/components/ui/ToolInput";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
+import { CopyButton } from "@/components/ui/CopyButton";
 
 const PRESET_SCALES = [
   { label: "0.5×", factor: 0.5 },
@@ -43,6 +50,8 @@ const COLOR_PRESETS = [
   { label: "Slate", value: "#f8fafc" },
 ];
 
+const PRECISION_OPTIONS = [0, 1, 2, 3, 4, 5, 6] as const;
+
 export default function SvgConverterClient() {
   const { createUrl, revokeUrl } = useObjectUrlManager();
 
@@ -59,6 +68,12 @@ export default function SvgConverterClient() {
   const [targetHeight, setTargetHeight] = useState<string>("");
   const [lockRatio, setLockRatio] = useState<boolean>(true);
   const [bgColor, setBgColor] = useState<string>("transparent");
+
+  // SVG optimization options
+  const [stripComments, setStripComments] = useState<boolean>(true);
+  const [stripMetadata, setStripMetadata] = useState<boolean>(true);
+  const [stripEditorAttrs, setStripEditorAttrs] = useState<boolean>(true);
+  const [roundPrecision, setRoundPrecision] = useState<number>(2);
 
   // Output / processing state
   const [isProcessing, setIsProcessing] = useAsyncSafeState<boolean>(false);
@@ -345,6 +360,53 @@ export default function SvgConverterClient() {
     downloadBlob(resultUrl, filename);
   };
 
+  // Optimize SVG markup & run heuristic security audit
+  const optimizeResult = useMemo(() => {
+    if (!svgContentText) return null;
+    return optimizeSvgMarkup(svgContentText, {
+      stripComments,
+      stripMetadata,
+      stripEditorAttrs,
+      roundPrecision,
+    });
+  }, [svgContentText, stripComments, stripMetadata, stripEditorAttrs, roundPrecision]);
+
+  const auditSummary = useMemo(() => {
+    if (!optimizeResult) {
+      return { highCount: 0, mediumCount: 0, infoCount: 0, hasElevated: false };
+    }
+    let highCount = 0;
+    let mediumCount = 0;
+    let infoCount = 0;
+    for (const finding of optimizeResult.findings) {
+      if (finding.severity === "high") highCount += 1;
+      else if (finding.severity === "medium") mediumCount += 1;
+      else infoCount += 1;
+    }
+    return {
+      highCount,
+      mediumCount,
+      infoCount,
+      hasElevated: highCount > 0 || mediumCount > 0,
+    };
+  }, [optimizeResult]);
+
+  const handlePrecisionChange = useCallback((value: string) => {
+    const parsed = Number.parseInt(value, 10);
+    if (Number.isInteger(parsed) && parsed >= 0 && parsed <= 6) {
+      setRoundPrecision(parsed);
+    }
+  }, []);
+
+  const handleDownloadSvg = useCallback(() => {
+    if (!optimizeResult || !file || !optimizeResult.optimized) return;
+    const baseName = file.name.replace(/\.svg$/i, "") || "image";
+    const blob = new Blob([optimizeResult.optimized], {
+      type: "image/svg+xml;charset=utf-8",
+    });
+    blobManager.download(blob, `${baseName}.optimized.svg`);
+  }, [optimizeResult, file]);
+
   return (
     <ToolWorkspace
       layout={file ? "split" : "stacked"}
@@ -593,8 +655,8 @@ export default function SvgConverterClient() {
         ) : null
       }
       infoPanel={
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="w-full min-w-0 max-w-full space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 min-w-0">
             <PrivacyBadge message="100% Client-Side Conversion — SVG vector rendered locally" />
           </div>
 
@@ -604,11 +666,311 @@ export default function SvgConverterClient() {
               role="alert"
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="flex items-center gap-3 p-4 bg-error/10 border border-error/20 text-error rounded-xl text-sm"
+              className="flex items-center gap-3 p-4 bg-error/10 border border-error/20 text-error rounded-xl text-sm min-w-0"
             >
               <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span>{error}</span>
+              <span className="min-w-0 break-words">{error}</span>
             </m.div>
+          )}
+
+          {/* Optimize & Security Audit */}
+          {optimizeResult && (
+            <section
+              aria-labelledby="svg-optimize-heading"
+              className="bg-surface border border-border p-3.5 sm:p-6 rounded-2xl sm:rounded-4xl shadow-sm space-y-5 min-w-0 w-full max-w-full overflow-hidden"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4 min-w-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Sparkles className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  <h2
+                    id="svg-optimize-heading"
+                    className="text-sm font-bold text-text truncate"
+                  >
+                    Optimize &amp; Security Audit
+                  </h2>
+                </div>
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0 ${
+                    auditSummary.highCount > 0
+                      ? "bg-error/10 border-error/30 text-danger-text"
+                      : auditSummary.mediumCount > 0
+                        ? "bg-warn/10 border-warn/30 text-warning-text"
+                        : "bg-success/10 border-success/30 text-success"
+                  }`}
+                >
+                  {auditSummary.hasElevated ? (
+                    <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>
+                    {auditSummary.hasElevated
+                      ? `${optimizeResult.findings.length} warning${optimizeResult.findings.length === 1 ? "" : "s"}`
+                      : "No obvious risks"}
+                  </span>
+                </span>
+              </div>
+
+              {/* Interactive Optimizer Options */}
+              <div className="space-y-3 min-w-0">
+                <span className="text-xs font-bold uppercase tracking-widest text-text-3 block">
+                  Optimization Options
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 min-w-0">
+                  <label className="flex items-start gap-2.5 min-h-11 px-3 py-2.5 rounded-xl bg-bg border border-border hover:border-primary/50 cursor-pointer min-w-0 transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={stripComments}
+                      onChange={(e) => setStripComments(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 shrink-0 rounded-sm accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                    />
+                    <span className="min-w-0 text-xs leading-snug">
+                      <span className="font-semibold text-text block">Strip comments</span>
+                      <span className="text-text-3 block font-mono">{"<!-- ... -->"}</span>
+                    </span>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 min-h-11 px-3 py-2.5 rounded-xl bg-bg border border-border hover:border-primary/50 cursor-pointer min-w-0 transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={stripMetadata}
+                      onChange={(e) => setStripMetadata(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 shrink-0 rounded-sm accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                    />
+                    <span className="min-w-0 text-xs leading-snug">
+                      <span className="font-semibold text-text block">Strip metadata</span>
+                      <span className="text-text-3 block font-mono">metadata, title, desc</span>
+                    </span>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 min-h-11 px-3 py-2.5 rounded-xl bg-bg border border-border hover:border-primary/50 cursor-pointer min-w-0 transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={stripEditorAttrs}
+                      onChange={(e) => setStripEditorAttrs(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 shrink-0 rounded-sm accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                    />
+                    <span className="min-w-0 text-xs leading-snug">
+                      <span className="font-semibold text-text block">Strip editor attrs</span>
+                      <span className="text-text-3 block font-mono">inkscape, figma, data-name</span>
+                    </span>
+                  </label>
+
+                  <div className="flex flex-col justify-center gap-1 min-h-11 px-3 py-2 rounded-xl bg-bg border border-border min-w-0">
+                    <label
+                      htmlFor="svg-round-precision"
+                      className="text-xs font-semibold text-text"
+                    >
+                      Round precision
+                    </label>
+                    <select
+                      id="svg-round-precision"
+                      value={roundPrecision}
+                      onChange={(e) => handlePrecisionChange(e.target.value)}
+                      className="w-full min-h-11 px-2.5 py-1.5 rounded-lg bg-surface border border-border text-xs font-semibold tabular-nums text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                    >
+                      {PRECISION_OPTIONS.map((p) => (
+                        <option key={p} value={p}>
+                          {p} decimal place{p === 1 ? "" : "s"}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <p className="text-xs text-text-3">
+                  XML prolog, DOCTYPE, and redundant whitespace are stripped automatically. Decimals with 4+ fractional digits are rounded to {roundPrecision} place{roundPrecision === 1 ? "" : "s"}.
+                </p>
+              </div>
+
+              {/* Optimization & Geometry Stats */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 min-w-0 tabular-nums">
+                <div className="min-w-0 max-w-full rounded-xl bg-bg border border-border p-3">
+                  <span className="text-xs text-text-3 block truncate">Original</span>
+                  <span className="text-sm font-bold text-text block break-words">
+                    {optimizeResult.originalBytes.toLocaleString()} B
+                  </span>
+                  <span className="text-xs text-text-3 block truncate">
+                    {formatBytes(optimizeResult.originalBytes)}
+                  </span>
+                </div>
+
+                <div className="min-w-0 max-w-full rounded-xl bg-bg border border-border p-3">
+                  <span className="text-xs text-text-3 block truncate">Optimized</span>
+                  <span className="text-sm font-bold text-primary block break-words">
+                    {optimizeResult.optimizedBytes.toLocaleString()} B
+                  </span>
+                  <span className="text-xs text-text-3 block truncate">
+                    {formatBytes(optimizeResult.optimizedBytes)}
+                  </span>
+                </div>
+
+                <div className="min-w-0 max-w-full rounded-xl bg-bg border border-border p-3">
+                  <span className="text-xs text-text-3 block truncate">Savings</span>
+                  <span className="text-sm font-bold text-success block break-words">
+                    {optimizeResult.savedBytes.toLocaleString()} B
+                  </span>
+                  <span className="text-xs text-text-3 block truncate">
+                    {optimizeResult.savedPercent}% smaller
+                  </span>
+                </div>
+
+                <div className="min-w-0 max-w-full rounded-xl bg-bg border border-border p-3">
+                  <span className="text-xs text-text-3 block truncate">viewBox</span>
+                  <span
+                    className={`text-sm font-bold block ${
+                      optimizeResult.stats.hasViewBox ? "text-success" : "text-warning-text"
+                    }`}
+                  >
+                    {optimizeResult.stats.hasViewBox ? "Present" : "Missing"}
+                  </span>
+                </div>
+
+                <div className="min-w-0 max-w-full rounded-xl bg-bg border border-border p-3">
+                  <span className="text-xs text-text-3 block truncate">{"<path>"} count</span>
+                  <span className="text-sm font-bold text-text block">
+                    {optimizeResult.stats.pathCount.toLocaleString()}
+                  </span>
+                </div>
+
+                <div className="min-w-0 max-w-full rounded-xl bg-bg border border-border p-3">
+                  <span className="text-xs text-text-3 block truncate">Shape count</span>
+                  <span className="text-sm font-bold text-text block">
+                    {optimizeResult.stats.shapeCount.toLocaleString()}
+                  </span>
+                </div>
+              </div>
+
+              {/* Security Audit Findings */}
+              {auditSummary.hasElevated ? (
+                <div
+                  role="alert"
+                  className={`rounded-xl border p-3.5 sm:p-4 space-y-3 min-w-0 ${
+                    auditSummary.highCount > 0
+                      ? "bg-error/10 border-error/25"
+                      : "bg-warn/10 border-warn/25"
+                  }`}
+                >
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <ShieldAlert
+                      className={`w-5 h-5 shrink-0 mt-0.5 ${
+                        auditSummary.highCount > 0 ? "text-danger-text" : "text-warning-text"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 space-y-1">
+                      <p
+                        className={`text-sm font-bold ${
+                          auditSummary.highCount > 0 ? "text-danger-text" : "text-warning-text"
+                        }`}
+                      >
+                        Security audit flagged {optimizeResult.findings.length} potential issue
+                        {optimizeResult.findings.length === 1 ? "" : "s"} in source SVG
+                      </p>
+                      <p className="text-xs text-text-2 break-words">
+                        Optimizer does not strip scripts, event handlers, or external references. Never inject untrusted SVG markup into the DOM without proper sanitization.
+                      </p>
+                    </div>
+                  </div>
+
+                  <ul className="space-y-2 min-w-0">
+                    {optimizeResult.findings.map((finding) => (
+                      <li
+                        key={finding.code}
+                        className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5 p-2.5 rounded-lg bg-surface/90 border border-border text-xs min-w-0"
+                      >
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span
+                            className={`px-2 py-0.5 rounded-full font-bold uppercase tracking-wide border ${
+                              finding.severity === "high"
+                                ? "bg-error/15 border-error/30 text-danger-text"
+                                : finding.severity === "medium"
+                                  ? "bg-warn/15 border-warn/30 text-warning-text"
+                                  : "bg-elevated border-border text-text-2"
+                            }`}
+                          >
+                            {finding.severity}
+                          </span>
+                          <code className="font-mono text-text-3">{finding.code}</code>
+                        </div>
+                        <span className="text-text min-w-0 break-words">{finding.message}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="rounded-xl border border-success/25 bg-success/10 p-3.5 sm:p-4 space-y-2 min-w-0"
+                >
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <ShieldCheck className="w-5 h-5 text-success shrink-0 mt-0.5" aria-hidden="true" />
+                    <div className="min-w-0 space-y-1">
+                      <p className="text-sm font-bold text-success">
+                        No obvious script/external-ref findings detected
+                      </p>
+                      <p className="text-xs text-text-2 break-words">
+                        Static regex check only — this cannot guarantee complete XSS safety. Always sanitize untrusted SVGs before inline DOM rendering.
+                      </p>
+                    </div>
+                  </div>
+                  {optimizeResult.findings.length > 0 && (
+                    <ul className="space-y-1.5 pt-1 min-w-0">
+                      {optimizeResult.findings.map((finding) => (
+                        <li
+                          key={finding.code}
+                          className="flex items-start gap-2 text-xs text-text-2 min-w-0"
+                        >
+                          <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-text-3" aria-hidden="true" />
+                          <span className="min-w-0 break-words">
+                            <code className="font-mono text-text-3 mr-1.5">{finding.code}</code>
+                            {finding.message}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              {/* Optimized SVG Markup Output (plain text only — never raw HTML) */}
+              <div className="space-y-3 min-w-0">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 min-w-0">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-text-3 min-w-0">
+                    <Code2 className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <label htmlFor="svg-optimized-output" className="truncate">
+                      Optimized SVG Markup (Read-Only)
+                    </label>
+                  </div>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0">
+                    <CopyButton
+                      text={optimizeResult.optimized}
+                      label="Copy Optimized SVG"
+                      disabled={!optimizeResult.optimized}
+                      className="w-full sm:w-auto flex items-center justify-center focus-visible:ring-border-focus"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleDownloadSvg}
+                      disabled={!optimizeResult.optimized}
+                      className="w-full sm:w-auto min-h-11 px-4 py-2 rounded-lg bg-primary text-light-text text-sm font-bold hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer"
+                    >
+                      <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>Download .svg</span>
+                    </button>
+                  </div>
+                </div>
+
+                <textarea
+                  id="svg-optimized-output"
+                  readOnly
+                  value={optimizeResult.optimized}
+                  spellCheck={false}
+                  rows={8}
+                  className="w-full min-w-0 max-w-full rounded-xl border border-border bg-bg-input p-3 sm:p-4 font-mono text-xs leading-relaxed text-text resize-y focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                />
+              </div>
+            </section>
           )}
         </div>
       }

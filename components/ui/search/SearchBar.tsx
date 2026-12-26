@@ -4,6 +4,7 @@
 import React from "react";
 import { Search, Command } from "lucide-react";
 import { useSearchStore } from "@/src/store/useSearchStore";
+import { TOOL_COUNT } from "@/src/tool-registry";
 import { cn } from "@/src/lib/utils";
 
 interface SearchBarProps {
@@ -33,7 +34,7 @@ export function SearchBar({ variant = "header", className }: SearchBarProps) {
       <span className="flex items-center gap-2.5 flex-1 min-w-0">
         <Search className="w-4 h-4 text-text-muted group-hover:text-text transition-colors shrink-0" aria-hidden="true" />
         <span className="text-text-muted truncate">
-          <span className="hidden sm:inline">Search 215 tools...</span>
+          <span className="hidden sm:inline">Search {TOOL_COUNT} tools or paste JSON, JWT...</span>
           <span className="sm:hidden">Search tools...</span>
         </span>
       </span>

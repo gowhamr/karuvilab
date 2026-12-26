@@ -1,19 +1,14 @@
 // src/security/fileValidation.ts
+import {
+  MAGIC_HEADER_READ_BYTES,
+  bytesToHexUpper,
+  getStrictMagicPrefixesForExtension,
+} from "@/src/lib/file-magic";
 
 export interface FileValidationResult {
   valid: boolean;
   error?: string;
 }
-
-// Map of common file extensions to their valid Magic Bytes (hex signatures)
-const MAGIC_NUMBERS: Record<string, string[]> = {
-  png:  ["89504e47"],
-  jpg:  ["ffd8ffe0", "ffd8ffe1", "ffd8ffe2", "ffd8ffe3", "ffd8ffe8"],
-  jpeg: ["ffd8ffe0", "ffd8ffe1", "ffd8ffe2", "ffd8ffe3", "ffd8ffe8"],
-  gif:  ["47494638"],
-  pdf:  ["25504446"],
-  zip:  ["504b0304"], // Zip format (standard for docx/xlsx as well)
-};
 
 /**
  * Validates file extension against allowed list.
@@ -36,24 +31,18 @@ export function validateFileSize(fileSize: number, maxMB: number): boolean {
  */
 export async function verifyMagicBytes(file: File): Promise<boolean> {
   const ext = file.name.split(".").pop()?.toLowerCase();
-  if (!ext || !MAGIC_NUMBERS[ext]) {
-    // If we don't have a signature rule for this type, pass it but warn
-    return true; 
+  const expectedSignatures = ext ? getStrictMagicPrefixesForExtension(ext) : [];
+  if (expectedSignatures.length === 0) {
+    // If we don't have a strict signature rule for this type, pass it
+    return true;
   }
 
-  const expectedSignatures = MAGIC_NUMBERS[ext]!;
-  
-  // Read first 4 bytes of the file
-  const blob = file.slice(0, 4);
+  // Read up to 12 bytes to support RIFF/KVENC headers
+  const blob = file.slice(0, MAGIC_HEADER_READ_BYTES);
   const buffer = await blob.arrayBuffer();
-  const arr = new Uint8Array(buffer);
-  
-  let header = "";
-  for (let i = 0; i < arr.length; i++) {
-    header += arr[i]!.toString(16).padStart(2, "0");
-  }
+  const header = bytesToHexUpper(new Uint8Array(buffer));
 
-  // Check if header matches any signature
+  // Check if header matches any expected uppercase prefix
   return expectedSignatures.some((sig) => header.startsWith(sig));
 }
 

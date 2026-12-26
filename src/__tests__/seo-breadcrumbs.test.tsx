@@ -109,34 +109,42 @@ describe('Breadcrumbs Component UI Rendering', () => {
     const el = Breadcrumbs({ category: mockCategory, title: 'AI Background Remover' });
     
     expect(el.props['aria-label']).toBe('Breadcrumb');
-    const children = React.Children.toArray(el.props.children);
-    
-    // First child: Home link
-    expect((children[0] as any).props.children).toBe('Home');
-    
-    // Second child: Category fragment (slash + Link)
-    const categoryChildren = React.Children.toArray((children[1] as any).props.children);
-    expect((categoryChildren[1] as any).props.children).toBe('Image Tools');
-    expect((categoryChildren[1] as any).props.href).toBe('/image-tools/');
+    const list = React.Children.only(el.props.children) as React.ReactElement<{ children: React.ReactNode }>;
+    expect(list.type).toBe('ol');
+    const items = React.Children.toArray(list.props.children) as React.ReactElement<{ children: React.ReactNode }>[];
+    expect(items).toHaveLength(3);
 
-    // Third child: Title fragment (slash + span with aria-current="page")
-    const titleChildren = React.Children.toArray((children[2] as any).props.children);
-    expect((titleChildren[1] as any).props.children).toBe('AI Background Remover');
-    expect((titleChildren[1] as any).props['aria-current']).toBe('page');
+    // First item: <li><Link>Home</Link></li>
+    const homeLink = React.Children.only(items[0]!.props.children) as React.ReactElement<{ children: React.ReactNode }>;
+    expect(homeLink.props.children).toBe('Home');
+
+    // Second item: <li><span aria-hidden>/</span><Link>Image Tools</Link></li>
+    const categoryChildren = React.Children.toArray(items[1]!.props.children) as React.ReactElement<{ children: React.ReactNode; href?: string; 'aria-hidden'?: string }>[];
+    expect(categoryChildren[0]!.props['aria-hidden']).toBe('true');
+    expect(categoryChildren[1]!.props.children).toBe('Image Tools');
+    expect(categoryChildren[1]!.props.href).toBe('/image-tools/');
+
+    // Third item: <li><span aria-hidden>/</span><span aria-current="page">Title</span></li>
+    const titleChildren = React.Children.toArray(items[2]!.props.children) as React.ReactElement<{ children: React.ReactNode; 'aria-current'?: string }>[];
+    expect(titleChildren[1]!.props.children).toBe('AI Background Remover');
+    expect(titleChildren[1]!.props['aria-current']).toBe('page');
   });
 
   it('renders Home and Category only when title is omitted', () => {
     const el = Breadcrumbs({ category: mockCategory });
-    const children = React.Children.toArray(el.props.children);
-    expect(children).toHaveLength(2); // Home + Category
+    const list = React.Children.only(el.props.children) as React.ReactElement<{ children: React.ReactNode }>;
+    const items = React.Children.toArray(list.props.children);
+    expect(items).toHaveLength(2); // Home + Category
   });
 
   it('renders Home and Title when category is omitted (e.g. All Tools)', () => {
     const el = Breadcrumbs({ title: 'All Tools' });
-    const children = React.Children.toArray(el.props.children);
-    
-    expect((children[0] as any).props.children).toBe('Home');
-    const titleChildren = React.Children.toArray((children[1] as any).props.children);
-    expect((titleChildren[1] as any).props.children).toBe('All Tools');
+    const list = React.Children.only(el.props.children) as React.ReactElement<{ children: React.ReactNode }>;
+    const items = React.Children.toArray(list.props.children) as React.ReactElement<{ children: React.ReactNode }>[];
+
+    const homeLink = React.Children.only(items[0]!.props.children) as React.ReactElement<{ children: React.ReactNode }>;
+    expect(homeLink.props.children).toBe('Home');
+    const titleChildren = React.Children.toArray(items[1]!.props.children) as React.ReactElement<{ children: React.ReactNode }>[];
+    expect(titleChildren[1]!.props.children).toBe('All Tools');
   });
 });

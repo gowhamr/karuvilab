@@ -1,0 +1,35 @@
+import { ToolEntry } from '../types';
+
+export const binaryViewer: ToolEntry = {
+  id: 'binary-viewer',
+  name: 'Binary Viewer',
+  desc: 'Inspect any file byte-by-byte with windowed hex and ASCII views, magic signature detection, offset jumps, and multi-GB-safe reads locally.',
+  href: '/developer-tools/binary-viewer/',
+  category: 'developer',
+  subCategory: 'Inspection & Debug',
+  status: 'new',
+  lastAdded: '2026-12-26',
+  keywords: [
+    'binary viewer',
+    'hex viewer',
+    'hex dump',
+    'magic bytes',
+    'file signature',
+    'ascii inspector',
+    'offset viewer',
+    'blob slice',
+  ],
+  input: 'any-file',
+  output: 'none',
+  related: [
+    'hex-file-encoder',
+    'validate',
+    'metadata-viewer',
+    'hash-generator',
+  ],
+  difficulty: 'intermediate',
+  searchIntent: 'transactional',
+  priority: 0.8,
+  requiresNetwork: false,
+  schemaType: 'WebApplication',
+};

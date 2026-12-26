@@ -19,8 +19,6 @@ export const internetSpeedTest: ToolEntry = {
   "input": "none",
   "output": "text",
   "related": [
-    "subnet-calculator",
-    "url-parser",
     "url-cleaner"
   ],
   "requiresNetwork": true

@@ -38,7 +38,7 @@ export const useCollectionStore = create<CollectionState>()(
           name: "Developer Tools",
 
           description: "Essential utilities for formatting and debugging code.",
-          toolIds: ["json-formatter", "base64", "jwt-decoder", "uuid-generator", "regex"],
+          toolIds: ["json-formatter", "base64", "jwt-decoder", "uuid-generator", "regex-tester"],
           icon: "💻",
           color: "#6366F1",
           isPinned: true,

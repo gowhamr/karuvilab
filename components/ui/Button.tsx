@@ -56,7 +56,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
             "hov:bg-surface-elevated hov:text-text",
           ],
           variant === "danger" && [
-            "bg-danger text-white",
+            "bg-danger-bg text-white",
             "hov:opacity-90 hov:-translate-y-px",
           ],
           className

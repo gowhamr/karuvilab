@@ -27,3 +27,6 @@ public/models/*.bak
 # Rust build artifacts
 target/
 crates/**/target/
+
+# Local audit artifacts
+karuvilab-audit/
