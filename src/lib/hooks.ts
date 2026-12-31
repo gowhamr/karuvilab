@@ -160,55 +160,103 @@ export function useNetworkQuality(): NetworkQuality {
 
   useEffect(() => {
     let mounted = true;
+    let activeController: AbortController | null = null;
 
     const updateQuality = (trueInternetVal?: boolean) => {
       if (!mounted) return;
       const conn = (navigator as any).connection || (navigator as any).mozConnection || (navigator as any).webkitConnection;
-      setQuality(prev => ({
-        isOnline: navigator.onLine,
-        trueInternet: trueInternetVal !== undefined ? trueInternetVal : prev.trueInternet,
-        effectiveType: conn?.effectiveType || null,
-        downlink: conn?.downlink || null,
-        rtt: conn?.rtt || null
-      }));
+      const nextIsOnline = navigator.onLine;
+      const nextEffectiveType = conn?.effectiveType || null;
+      const nextDownlink = conn?.downlink ?? null;
+      const nextRtt = conn?.rtt ?? null;
+      setQuality(prev => {
+        const nextTrueInternet = trueInternetVal !== undefined ? trueInternetVal : prev.trueInternet;
+        if (
+          prev.isOnline === nextIsOnline &&
+          prev.trueInternet === nextTrueInternet &&
+          prev.effectiveType === nextEffectiveType &&
+          prev.downlink === nextDownlink &&
+          prev.rtt === nextRtt
+        ) {
+          return prev;
+        }
+        return {
+          isOnline: nextIsOnline,
+          trueInternet: nextTrueInternet,
+          effectiveType: nextEffectiveType,
+          downlink: nextDownlink,
+          rtt: nextRtt,
+        };
+      });
     };
 
     const checkTrueInternet = async () => {
+      if (!mounted) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       if (!navigator.onLine) {
         updateQuality(false);
         return;
       }
+      if (activeController) {
+        activeController.abort();
+      }
+      const controller = new AbortController();
+      activeController = controller;
       try {
         const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
-        const res = await fetch(`${basePath}/manifest.json?_t=${Date.now()}`, { method: 'HEAD', cache: 'no-store' });
-        updateQuality(res.ok);
+        const res = await fetch(`${basePath}/manifest.json?_t=${Date.now()}`, {
+          method: 'HEAD',
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted) {
+          updateQuality(res.ok);
+        }
       } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
         updateQuality(false);
+      } finally {
+        if (activeController === controller) {
+          activeController = null;
+        }
       }
     };
 
     Promise.resolve().then(() => {
       updateQuality();
-      checkTrueInternet();
+      void checkTrueInternet();
     });
 
     const conn = (navigator as any).connection;
     const handleChange = () => updateQuality();
     if (conn) conn.addEventListener('change', handleChange);
 
-    const online = () => { updateQuality(); checkTrueInternet(); };
-    const offline = () => updateQuality(false);
+    const online = () => { updateQuality(); void checkTrueInternet(); };
+    const offline = () => {
+      if (activeController) activeController.abort();
+      updateQuality(false);
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void checkTrueInternet();
+      }
+    };
 
     window.addEventListener('online', online);
     window.addEventListener('offline', offline);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    const interval = setInterval(checkTrueInternet, 15000);
+    const interval = setInterval(() => {
+      void checkTrueInternet();
+    }, 60000);
 
     return () => {
       mounted = false;
+      if (activeController) activeController.abort();
       if (conn) conn.removeEventListener('change', handleChange);
       window.removeEventListener('online', online);
       window.removeEventListener('offline', offline);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       clearInterval(interval);
     };
   }, []);

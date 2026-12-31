@@ -27,42 +27,84 @@ const api = {
   },
 
   async computeDiff(textA: string, textB: string, ignoreWs: boolean = false, onProgress?: any) {
-    const normalize = (s: string) => ignoreWs ? s.trim() : s;
     const linesA = textA.split(/\r?\n/);
     const linesB = textB.split(/\r?\n/);
-    const m = linesA.length;
-    const n = linesB.length;
-    if (m * n > 10000000) {
-      const result: DiffLine[] = [];
-      linesA.forEach((l, i) => result.push({ type: 'removed', text: l, lineA: i + 1 }));
-      linesB.forEach((l, i) => result.push({ type: 'added', text: l, lineB: i + 1 }));
-      return result;
-    }
-    const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
-    for (let i = m - 1; i >= 0; i--) {
-      for (let j = n - 1; j >= 0; j--) {
-        dp[i]![j] = normalize(linesA[i]!) === normalize(linesB[j]!)
-          ? dp[i + 1]![j + 1]! + 1
-          : Math.max(dp[i + 1]![j]!, dp[i]![j + 1]!);
-      }
+    const normA = ignoreWs ? linesA.map((l) => l.trim()) : linesA;
+    const normB = ignoreWs ? linesB.map((l) => l.trim()) : linesB;
+
+    // Trim common prefix & suffix so largely unchanged files run in near-linear time and memory
+    let prefix = 0;
+    const minLen = Math.min(linesA.length, linesB.length);
+    while (prefix < minLen && normA[prefix] === normB[prefix]) {
+      prefix++;
     }
 
-    const result: DiffLine[] = [];
-    let i = 0, j = 0, lineA = 1, lineB = 1;
-    while (i < m && j < n) {
-      if (normalize(linesA[i]!) === normalize(linesB[j]!)) {
-        result.push({ type: "equal", text: linesA[i]!, lineA: lineA++, lineB: lineB++ });
-        i++; j++;
-      } else if (dp[i + 1]![j]! >= dp[i]![j + 1]!) {
-        result.push({ type: "removed", text: linesA[i]!, lineA: lineA++ });
-        i++;
-      } else {
-        result.push({ type: "added", text: linesB[j]!, lineB: lineB++ });
-        j++;
-      }
+    let suffix = 0;
+    while (
+      suffix < minLen - prefix &&
+      normA[linesA.length - 1 - suffix] === normB[linesB.length - 1 - suffix]
+    ) {
+      suffix++;
     }
-    while (i < m) { result.push({ type: "removed", text: linesA[i++]!, lineA: lineA++ }); }
-    while (j < n) { result.push({ type: "added", text: linesB[j++]!, lineB: lineB++ }); }
+
+    const m = linesA.length - prefix - suffix;
+    const n = linesB.length - prefix - suffix;
+    const result: DiffLine[] = [];
+
+    for (let p = 0; p < prefix; p++) {
+      result.push({ type: "equal", text: linesA[p]!, lineA: p + 1, lineB: p + 1 });
+    }
+
+    if (m * n > 10000000) {
+      for (let i = 0; i < m; i++) {
+        result.push({ type: 'removed', text: linesA[prefix + i]!, lineA: prefix + i + 1 });
+      }
+      for (let j = 0; j < n; j++) {
+        result.push({ type: 'added', text: linesB[prefix + j]!, lineB: prefix + j + 1 });
+      }
+    } else if (m > 0 || n > 0) {
+      const stride = n + 1;
+      // Flat Int32Array avoids boxed JS nested arrays (PERF-05)
+      const dp = new Int32Array((m + 1) * stride);
+      for (let i = m - 1; i >= 0; i--) {
+        const aLine = normA[prefix + i]!;
+        const rowOff = i * stride;
+        const nextRowOff = (i + 1) * stride;
+        for (let j = n - 1; j >= 0; j--) {
+          if (aLine === normB[prefix + j]!) {
+            dp[rowOff + j] = dp[nextRowOff + j + 1]! + 1;
+          } else {
+            const down = dp[nextRowOff + j]!;
+            const right = dp[rowOff + j + 1]!;
+            dp[rowOff + j] = down >= right ? down : right;
+          }
+        }
+      }
+
+      let i = 0;
+      let j = 0;
+      while (i < m && j < n) {
+        if (normA[prefix + i] === normB[prefix + j]) {
+          result.push({ type: "equal", text: linesA[prefix + i]!, lineA: prefix + i + 1, lineB: prefix + j + 1 });
+          i++; j++;
+        } else if (dp[(i + 1) * stride + j]! >= dp[i * stride + j + 1]!) {
+          result.push({ type: "removed", text: linesA[prefix + i]!, lineA: prefix + i + 1 });
+          i++;
+        } else {
+          result.push({ type: "added", text: linesB[prefix + j]!, lineB: prefix + j + 1 });
+          j++;
+        }
+      }
+      while (i < m) { result.push({ type: "removed", text: linesA[prefix + i]!, lineA: prefix + i + 1 }); i++; }
+      while (j < n) { result.push({ type: "added", text: linesB[prefix + j]!, lineB: prefix + j + 1 }); j++; }
+    }
+
+    for (let s = 0; s < suffix; s++) {
+      const aIdx = linesA.length - suffix + s;
+      const bIdx = linesB.length - suffix + s;
+      result.push({ type: "equal", text: linesA[aIdx]!, lineA: aIdx + 1, lineB: bIdx + 1 });
+    }
+
     return result;
   },
 

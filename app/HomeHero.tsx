@@ -5,7 +5,7 @@ import { Lock, UserMinus, WifiOff, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { SearchBar } from "@/components/ui/search/SearchBar";
 import { m } from "framer-motion";
-import { TOOL_COUNT } from "@/src/tool-registry";
+import { TOOL_COUNT } from "@/src/shell-registry";
 
 const TRUST_ITEMS = [
   { icon: Lock, text: "Local-first core" },

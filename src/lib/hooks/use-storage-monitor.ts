@@ -14,13 +14,20 @@ export function useStorageMonitor() {
   const { toast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
+    let idleId: number | null = null;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+
     async function monitorStorage() {
+      if (cancelled) return;
       try {
         // 1. Automatic cleanup of entries older than 7 days
         await clearOldCache();
+        if (cancelled) return;
 
         // 2. Check current quota
         const stats = await getStorageStats();
+        if (cancelled) return;
         
         if (stats.percent > QUOTA_THRESHOLD * 100) {
           toast(
@@ -33,6 +40,25 @@ export function useStorageMonitor() {
       }
     }
 
-    monitorStorage();
+    // Defer maintenance past initial hydration and LCP
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      idleId = window.requestIdleCallback(() => {
+        void monitorStorage();
+      }, { timeout: 5000 });
+    } else {
+      timerId = setTimeout(() => {
+        void monitorStorage();
+      }, 3000);
+    }
+
+    return () => {
+      cancelled = true;
+      if (idleId !== null && typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timerId !== null) {
+        clearTimeout(timerId);
+      }
+    };
   }, [toast]);
 }

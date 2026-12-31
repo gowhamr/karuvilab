@@ -1,6 +1,7 @@
 import * as Comlink from "comlink";
 import { MetadataDocument, PrivacyFinding } from '../features/metadata-viewer/types';
 import {
+  PAGE_DIMENSIONS_PT,
   computePdfPagePlacement,
   detectImageFormatFromBytes,
   getJpegExifOrientation,
@@ -10,6 +11,7 @@ import {
   type PdfImageInput,
   type PdfPageSize,
 } from '../lib/pdf-image-utils';
+import { stripImageMetadata } from '../lib/image-metadata-strip';
 import {
   detectDocumentQuadFromRgba,
   processScanRgbaPipeline,
@@ -1714,20 +1716,149 @@ const api: Partial<WorkerAPI> = {
     const _arr = new Uint8Array(result); return Comlink.transfer(_arr, [_arr.buffer]);
   },
 
-  async compressPdf(file: ArrayBuffer, level: 'low' | 'medium' | 'high' = 'medium', onProgress?: ProgressCallback): Promise<Uint8Array> {
-    if (onProgress) onProgress({ percent: 10, message: "Loading PDF..." });
-    const { PDFDocument } = await import("pdf-lib");
+  async compressPdf(
+    file: ArrayBuffer,
+    level: 'low' | 'medium' | 'high' = 'medium',
+    downsampleOptions?: {
+      enabled: boolean;
+      maxDimensionPx?: number;
+      jpegQuality?: number;
+      rasterizePages?: boolean;
+    },
+    onProgress?: ProgressCallback
+  ): Promise<Uint8Array> {
+    if (onProgress) onProgress({ percent: 5, message: "Loading PDF..." });
+    const { PDFDocument, PDFName, PDFNumber, PDFRawStream } = await import("pdf-lib");
+
+    // Optional scanned-PDF full-page rasterization via pdfjs-dist + OffscreenCanvas + pdf-lib
+    if (downsampleOptions?.enabled && downsampleOptions.rasterizePages) {
+      if (typeof OffscreenCanvas === "undefined") {
+        throw new Error("OffscreenCanvas is unavailable in this browser worker for page rasterization.");
+      }
+      const maxDim = Math.max(400, Math.min(4000, downsampleOptions.maxDimensionPx ?? (level === 'high' ? 1200 : level === 'medium' ? 1600 : 2000)));
+      const quality = Math.max(0.25, Math.min(0.95, downsampleOptions.jpegQuality ?? (level === 'high' ? 0.55 : level === 'medium' ? 0.72 : 0.85)));
+
+      const pdfjsLib = await import("pdfjs-dist");
+      const version = pdfjsLib.version || '6.2.108';
+      const workerUrl = typeof location !== 'undefined'
+        ? `${location.origin}${process.env.NEXT_PUBLIC_BASE_PATH || ''}/pdf.worker.min.mjs?v=${version}`
+        : `https://unpkg.com/pdfjs-dist@${version}/build/pdf.worker.min.mjs`;
+      if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+      if ((pdfjsLib as any).default?.GlobalWorkerOptions) {
+        (pdfjsLib as any).default.GlobalWorkerOptions.workerSrc = workerUrl;
+      }
+
+      const loadingTask = pdfjsLib.getDocument({ data: file.slice(0) });
+      const pdf = await loadingTask.promise;
+      const outDoc = await PDFDocument.create();
+      outDoc.setTitle('');
+      outDoc.setAuthor('');
+      outDoc.setSubject('');
+      outDoc.setKeywords([]);
+      outDoc.setCreator('');
+      outDoc.setProducer('');
+
+      try {
+        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+          if (onProgress) {
+            onProgress({
+              percent: 10 + Math.round(((pageNum - 1) / pdf.numPages) * 75),
+              message: `Downsampling page ${pageNum}/${pdf.numPages}...`,
+            });
+          }
+          const page = await pdf.getPage(pageNum);
+          const baseViewport = page.getViewport({ scale: 1 });
+          const maxSide = Math.max(baseViewport.width, baseViewport.height, 1);
+          const scale = Math.min(2, maxDim / maxSide);
+          const viewport = page.getViewport({ scale });
+          const canvas = new OffscreenCanvas(Math.max(1, Math.round(viewport.width)), Math.max(1, Math.round(viewport.height)));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error("OffscreenCanvas 2D context unavailable.");
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await (page.render({ canvasContext: ctx as any, viewport } as any).promise);
+          const jpgBlob = await canvas.convertToBlob({ type: 'image/jpeg', quality });
+          const jpgBytes = new Uint8Array(await jpgBlob.arrayBuffer());
+          const embedded = await outDoc.embedJpg(jpgBytes);
+          const newPage = outDoc.addPage([baseViewport.width, baseViewport.height]);
+          newPage.drawImage(embedded, { x: 0, y: 0, width: baseViewport.width, height: baseViewport.height });
+          page.cleanup();
+        }
+      } finally {
+        await pdf.cleanup();
+        await loadingTask.destroy();
+      }
+      if (onProgress) onProgress({ percent: 92, message: "Saving compressed PDF..." });
+      const outBytes = await outDoc.save({ useObjectStreams: true });
+      if (onProgress) onProgress({ percent: 100, message: "Done!" });
+      return Comlink.transfer(outBytes, [outBytes.buffer]);
+    }
 
     const loadOptions: any = {};
-
-    // For 'high' compression, strip metadata
     if (level === 'high') {
       loadOptions.updateMetadata = false;
     }
 
     const doc = await PDFDocument.load(file, loadOptions);
-    
-    if (onProgress) onProgress({ percent: 30, message: "Analyzing structure..." });
+    if (onProgress) onProgress({ percent: 25, message: "Analyzing structure..." });
+
+    // In-place embedded JPEG (/DCTDecode) downsampling (TD-001) — preserves selectable vector text & links
+    if (downsampleOptions?.enabled) {
+      if (typeof OffscreenCanvas === "undefined" || typeof createImageBitmap !== "function") {
+        throw new Error("OffscreenCanvas or createImageBitmap is unavailable in this browser worker for JPEG downsampling.");
+      }
+      const maxDim = Math.max(400, Math.min(4000, downsampleOptions.maxDimensionPx ?? (level === 'high' ? 1200 : level === 'medium' ? 1600 : 2000)));
+      const quality = Math.max(0.25, Math.min(0.95, downsampleOptions.jpegQuality ?? (level === 'high' ? 0.6 : level === 'medium' ? 0.75 : 0.85)));
+      const indirect = doc.context.enumerateIndirectObjects();
+      const imageCandidates: Array<[any, any]> = [];
+      for (const [ref, obj] of indirect) {
+        if (!(obj instanceof PDFRawStream)) continue;
+        const subtype = obj.dict.lookup(PDFName.of('Subtype'));
+        const filter = obj.dict.lookup(PDFName.of('Filter'));
+        const hasMask = obj.dict.lookup(PDFName.of('SMask')) || obj.dict.lookup(PDFName.of('Mask'));
+        if (subtype === PDFName.of('Image') && filter === PDFName.of('DCTDecode') && !hasMask) {
+          imageCandidates.push([ref, obj]);
+        }
+      }
+      for (let i = 0; i < imageCandidates.length; i++) {
+        const [ref, stream] = imageCandidates[i]!;
+        if (onProgress) {
+          onProgress({
+            percent: 25 + Math.round((i / Math.max(1, imageCandidates.length)) * 40),
+            message: `Downsampling embedded JPEG ${i + 1}/${imageCandidates.length}...`,
+          });
+        }
+        try {
+          const origBytes = stream.getContents();
+          if (origBytes.byteLength < 8 * 1024) continue;
+          const copy = new Uint8Array(origBytes.byteLength);
+          copy.set(origBytes);
+          const bitmap = await createImageBitmap(new Blob([copy], { type: 'image/jpeg' }));
+          try {
+            const maxSide = Math.max(bitmap.width, bitmap.height);
+            const scale = maxSide > maxDim ? maxDim / maxSide : 1;
+            const targetW = Math.max(1, Math.round(bitmap.width * scale));
+            const targetH = Math.max(1, Math.round(bitmap.height * scale));
+            const canvas = new OffscreenCanvas(targetW, targetH);
+            const ctx = canvas.getContext('2d');
+            if (!ctx) continue;
+            ctx.drawImage(bitmap, 0, 0, targetW, targetH);
+            const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality });
+            const newBytes = new Uint8Array(await blob.arrayBuffer());
+            if (newBytes.byteLength > 0 && newBytes.byteLength < origBytes.byteLength) {
+              stream.dict.set(PDFName.of('Width'), PDFNumber.of(targetW));
+              stream.dict.set(PDFName.of('Height'), PDFNumber.of(targetH));
+              stream.dict.set(PDFName.of('Length'), PDFNumber.of(newBytes.byteLength));
+              doc.context.assign(ref, PDFRawStream.of(stream.dict, newBytes));
+            }
+          } finally {
+            bitmap.close();
+          }
+        } catch {
+          // Safely skip CMYK / exotic JPEG streams without failing the whole PDF
+        }
+      }
+    }
 
     // For medium and high: strip metadata fields
     if (level === 'medium' || level === 'high') {
@@ -1739,22 +1870,16 @@ const api: Partial<WorkerAPI> = {
       doc.setProducer('');
     }
 
-    if (onProgress) onProgress({ percent: 50, message: `Optimizing (${level} compression)...` });
+    if (onProgress) onProgress({ percent: 70, message: `Optimizing (${level} compression)...` });
 
-    // For high compression: attempt to remove unused objects by re-serializing
-    // pdf-lib's save with useObjectStreams packs cross-ref and object data more efficiently
     const saveOptions: any = {};
-    
     if (level === 'medium' || level === 'high') {
       saveOptions.useObjectStreams = true;
     }
 
-    // For high compression: re-encode through a copy to strip orphaned objects
     if (level === 'high') {
-      if (onProgress) onProgress({ percent: 60, message: "Deep optimization — removing orphaned objects..." });
+      if (onProgress) onProgress({ percent: 78, message: "Deep optimization — removing orphaned objects..." });
       const intermediateBytes = await doc.save(saveOptions);
-      
-      // Re-load and re-save to strip any orphaned references
       const doc2 = await PDFDocument.load(intermediateBytes, { updateMetadata: false });
       doc2.setTitle('');
       doc2.setAuthor('');
@@ -1762,16 +1887,215 @@ const api: Partial<WorkerAPI> = {
       doc2.setKeywords([]);
       doc2.setCreator('');
       doc2.setProducer('');
-      
-      if (onProgress) onProgress({ percent: 80, message: "Saving optimized PDF..." });
+      if (onProgress) onProgress({ percent: 90, message: "Saving optimized PDF..." });
       const outBytes = await doc2.save({ useObjectStreams: true });
       if (onProgress) onProgress({ percent: 100, message: "Done!" });
       return Comlink.transfer(outBytes, [outBytes.buffer]);
     }
 
-    if (onProgress) onProgress({ percent: 80, message: "Saving optimized PDF..." });
+    if (onProgress) onProgress({ percent: 88, message: "Saving optimized PDF..." });
     const outBytes = await doc.save(saveOptions);
-    
+    if (onProgress) onProgress({ percent: 100, message: "Done!" });
+    return Comlink.transfer(outBytes, [outBytes.buffer]);
+  },
+
+  async flattenPdf(
+    file: ArrayBuffer,
+    options: { mode: 'acroform' | 'raster'; scale?: number; jpegQuality?: number },
+    onProgress?: ProgressCallback
+  ): Promise<Uint8Array> {
+    const { PDFDocument, PDFName } = await import("pdf-lib");
+    if (options.mode === 'acroform') {
+      if (onProgress) onProgress({ percent: 20, message: "Loading PDF form fields..." });
+      const doc = await PDFDocument.load(file);
+      try {
+        doc.getForm().flatten();
+      } catch {
+        // Document has no AcroForm — save cleanly anyway
+      }
+      if (onProgress) onProgress({ percent: 80, message: "Saving flattened PDF..." });
+      const outBytes = await doc.save({ useObjectStreams: true });
+      if (onProgress) onProgress({ percent: 100, message: "Done!" });
+      return Comlink.transfer(outBytes, [outBytes.buffer]);
+    }
+
+    if (typeof OffscreenCanvas === "undefined") {
+      throw new Error("OffscreenCanvas is unavailable in this browser worker for raster flattening.");
+    }
+    const scale = Math.max(0.75, Math.min(3, options.scale ?? 1.5));
+    const quality = Math.max(0.4, Math.min(0.95, options.jpegQuality ?? 0.85));
+    const pdfjsLib = await import("pdfjs-dist");
+    const version = pdfjsLib.version || '6.2.108';
+    const workerUrl = typeof location !== 'undefined'
+      ? `${location.origin}${process.env.NEXT_PUBLIC_BASE_PATH || ''}/pdf.worker.min.mjs?v=${version}`
+      : `https://unpkg.com/pdfjs-dist@${version}/build/pdf.worker.min.mjs`;
+    if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+    if ((pdfjsLib as any).default?.GlobalWorkerOptions) {
+      (pdfjsLib as any).default.GlobalWorkerOptions.workerSrc = workerUrl;
+    }
+
+    const loadingTask = pdfjsLib.getDocument({ data: file.slice(0) });
+    const pdf = await loadingTask.promise;
+    const outDoc = await PDFDocument.create();
+    outDoc.setTitle('');
+    outDoc.setAuthor('');
+    outDoc.setSubject('');
+    outDoc.setKeywords([]);
+    outDoc.setCreator('');
+    outDoc.setProducer('');
+    for (const key of ['Metadata', 'Outlines', 'Names', 'OpenAction', 'AcroForm']) {
+      outDoc.catalog.delete(PDFName.of(key));
+    }
+
+    try {
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        if (onProgress) {
+          onProgress({
+            percent: 10 + Math.round(((pageNum - 1) / pdf.numPages) * 80),
+            message: `Flattening page ${pageNum}/${pdf.numPages}...`,
+          });
+        }
+        const page = await pdf.getPage(pageNum);
+        const baseVp = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale });
+        const canvas = new OffscreenCanvas(Math.max(1, Math.round(vp.width)), Math.max(1, Math.round(vp.height)));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error("OffscreenCanvas 2D context unavailable.");
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await (page.render({ canvasContext: ctx as any, viewport: vp } as any).promise);
+        const jpgBlob = await canvas.convertToBlob({ type: 'image/jpeg', quality });
+        const jpgBytes = new Uint8Array(await jpgBlob.arrayBuffer());
+        const embedded = await outDoc.embedJpg(jpgBytes);
+        const newPage = outDoc.addPage([baseVp.width, baseVp.height]);
+        newPage.drawImage(embedded, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+        page.cleanup();
+      }
+    } finally {
+      await pdf.cleanup();
+      await loadingTask.destroy();
+    }
+    if (onProgress) onProgress({ percent: 94, message: "Saving flattened PDF..." });
+    const outBytes = await outDoc.save({ useObjectStreams: true });
+    if (onProgress) onProgress({ percent: 100, message: "Done!" });
+    return Comlink.transfer(outBytes, [outBytes.buffer]);
+  },
+
+  async nUpPdf(
+    file: ArrayBuffer,
+    options: {
+      perSheet: 2 | 4 | 6 | 9 | 16;
+      pageSize: 'a4' | 'letter' | 'legal';
+      orientation: 'portrait' | 'landscape';
+      marginPt?: number;
+      drawBorders?: boolean;
+    },
+    onProgress?: ProgressCallback
+  ): Promise<Uint8Array> {
+    const { PDFDocument, rgb } = await import("pdf-lib");
+    if (onProgress) onProgress({ percent: 10, message: "Loading source PDF..." });
+    const srcDoc = await PDFDocument.load(file);
+    const pageCount = srcDoc.getPageCount();
+    const outDoc = await PDFDocument.create();
+
+    const baseSize: [number, number] =
+      options.pageSize === 'legal' ? [612, 1008] : PAGE_DIMENSIONS_PT[options.pageSize];
+    const sheetW = options.orientation === 'landscape' ? Math.max(baseSize[0], baseSize[1]) : Math.min(baseSize[0], baseSize[1]);
+    const sheetH = options.orientation === 'landscape' ? Math.min(baseSize[0], baseSize[1]) : Math.max(baseSize[0], baseSize[1]);
+
+    const gridMap: Record<number, [number, number]> = {
+      2: options.orientation === 'landscape' ? [2, 1] : [1, 2],
+      4: [2, 2],
+      6: options.orientation === 'landscape' ? [3, 2] : [2, 3],
+      9: [3, 3],
+      16: [4, 4],
+    };
+    const [cols, rows] = gridMap[options.perSheet] ?? [2, 2];
+    const margin = Math.max(0, Math.min(72, options.marginPt ?? 18));
+    const gutter = Math.min(12, margin / 2);
+    const cellW = (sheetW - margin * 2 - gutter * (cols - 1)) / cols;
+    const cellH = (sheetH - margin * 2 - gutter * (rows - 1)) / rows;
+
+    const allIndices = Array.from({ length: pageCount }, (_, i) => i);
+    const embeddedPages = await outDoc.embedPdf(file, allIndices);
+
+    for (let i = 0; i < pageCount; i += options.perSheet) {
+      if (onProgress) {
+        onProgress({
+          percent: 20 + Math.round((i / Math.max(1, pageCount)) * 70),
+          message: `Laying out sheet ${Math.floor(i / options.perSheet) + 1}...`,
+        });
+      }
+      const sheet = outDoc.addPage([sheetW, sheetH]);
+      for (let slot = 0; slot < options.perSheet; slot++) {
+        const srcIdx = i + slot;
+        if (srcIdx >= pageCount) break;
+        const embedded = embeddedPages[srcIdx];
+        if (!embedded) continue;
+        const col = slot % cols;
+        const row = Math.floor(slot / cols);
+        const cellX = margin + col * (cellW + gutter);
+        const cellY = sheetH - margin - (row + 1) * cellH - row * gutter;
+
+        const scale = Math.min(cellW / embedded.width, cellH / embedded.height);
+        const drawW = embedded.width * scale;
+        const drawH = embedded.height * scale;
+        const drawX = cellX + (cellW - drawW) / 2;
+        const drawY = cellY + (cellH - drawH) / 2;
+
+        if (options.drawBorders) {
+          sheet.drawRectangle({
+            x: cellX,
+            y: cellY,
+            width: cellW,
+            height: cellH,
+            borderColor: rgb(0.75, 0.78, 0.82),
+            borderWidth: 0.5,
+          });
+        }
+        sheet.drawPage(embedded, { x: drawX, y: drawY, width: drawW, height: drawH });
+      }
+    }
+
+    if (onProgress) onProgress({ percent: 94, message: "Saving N-up PDF..." });
+    const outBytes = await outDoc.save({ useObjectStreams: true });
+    if (onProgress) onProgress({ percent: 100, message: "Done!" });
+    return Comlink.transfer(outBytes, [outBytes.buffer]);
+  },
+
+  async interleavePdfs(
+    fileA: ArrayBuffer,
+    fileB: ArrayBuffer,
+    options: { reverseB?: boolean } = {},
+    onProgress?: ProgressCallback
+  ): Promise<Uint8Array> {
+    const { PDFDocument } = await import("pdf-lib");
+    if (onProgress) onProgress({ percent: 15, message: "Loading both PDFs..." });
+    const docA = await PDFDocument.load(fileA);
+    const docB = await PDFDocument.load(fileB);
+    const outDoc = await PDFDocument.create();
+
+    const indicesA = docA.getPageIndices();
+    const rawIndicesB = docB.getPageIndices();
+    const indicesB = options.reverseB ? [...rawIndicesB].reverse() : rawIndicesB;
+
+    const copiedA = await outDoc.copyPages(docA, indicesA);
+    const copiedB = await outDoc.copyPages(docB, indicesB);
+    const maxLen = Math.max(copiedA.length, copiedB.length);
+
+    for (let i = 0; i < maxLen; i++) {
+      if (onProgress && i % 5 === 0) {
+        onProgress({
+          percent: 30 + Math.round((i / Math.max(1, maxLen)) * 60),
+          message: `Interleaving page pair ${i + 1}/${maxLen}...`,
+        });
+      }
+      if (copiedA[i]) outDoc.addPage(copiedA[i]!);
+      if (copiedB[i]) outDoc.addPage(copiedB[i]!);
+    }
+
+    if (onProgress) onProgress({ percent: 94, message: "Saving interleaved PDF..." });
+    const outBytes = await outDoc.save({ useObjectStreams: true });
     if (onProgress) onProgress({ percent: 100, message: "Done!" });
     return Comlink.transfer(outBytes, [outBytes.buffer]);
   },
@@ -1981,19 +2305,27 @@ const api: Partial<WorkerAPI> = {
       const imageData = ctx.getImageData(0, 0, width, height);
       const data = imageData.data;
 
-      // Color matching logic
+      // Color matching logic (squared distance avoids Math.sqrt on non-feathered pixels)
       const r_target = parseInt(bgColor.slice(1, 3), 16);
       const g_target = parseInt(bgColor.slice(3, 5), 16);
       const b_target = parseInt(bgColor.slice(5, 7), 16);
+      const safeTolerance = Math.max(0, tolerance);
+      const tolSq = safeTolerance * safeTolerance;
+      const featherMax = safeTolerance * 1.5;
+      const featherMaxSq = featherMax * featherMax;
+      const featherSpan = safeTolerance * 0.5;
 
       for (let i = 0; i < data.length; i += 4) {
-        const r = data[i]!, g = data[i + 1]!, b = data[i + 2]!;
-        const diff = Math.sqrt((r - r_target) ** 2 + (g - g_target) ** 2 + (b - b_target) ** 2);
+        const dr = data[i]! - r_target;
+        const dg = data[i + 1]! - g_target;
+        const db = data[i + 2]! - b_target;
+        const distSq = dr * dr + dg * dg + db * db;
         
-        if (diff <= tolerance) {
+        if (distSq <= tolSq) {
           data[i + 3] = 0;
-        } else if (diff <= tolerance * 1.5) {
-          const alpha = Math.round(((diff - tolerance) / (tolerance * 0.5)) * 255);
+        } else if (featherSpan > 0 && distSq <= featherMaxSq) {
+          const diff = Math.sqrt(distSq);
+          const alpha = Math.round(((diff - safeTolerance) / featherSpan) * 255);
           data[i + 3] = Math.min(data[i + 3]!, alpha);
         }
       }
@@ -2104,92 +2436,123 @@ const api: Partial<WorkerAPI> = {
       const imageData = ctx.getImageData(0, 0, width, height).data;
 
       if (onProgress) onProgress({ percent: 30, message: "Sampling pixels..." });
-      const pixels: [number, number, number][] = [];
+      let opaqueCount = 0;
+      for (let i = 3; i < imageData.length; i += 4) {
+        if (imageData[i]! > 128) opaqueCount++;
+      }
+      if (opaqueCount === 0) return [];
+
+      // Flat typed array avoids allocating one [r, g, b] JS tuple per opaque pixel
+      const pixels = new Uint8Array(opaqueCount * 3);
+      let pOffset = 0;
       for (let i = 0; i < imageData.length; i += 4) {
-        if (imageData[i+3]! > 128) { // Ignore transparent pixels
-          pixels.push([imageData[i]!, imageData[i+1]!, imageData[i+2]!]);
+        if (imageData[i + 3]! > 128) {
+          pixels[pOffset++] = imageData[i]!;
+          pixels[pOffset++] = imageData[i + 1]!;
+          pixels[pOffset++] = imageData[i + 2]!;
         }
       }
-
-      if (pixels.length === 0) return [];
 
       if (onProgress) onProgress({ percent: 50, message: "Clustering colors (k-means)..." });
       
-      // k-means implementation - Select unique initial centroids
-      // Sample up to 1000 pixels to find unique colors for initialization
-      const sampleSize = Math.min(pixels.length, 1000);
-      const sampledUnique = new Map<string, [number, number, number]>();
-      for(let i=0; i<sampleSize; i++) {
-         const p = pixels[Math.floor(Math.random() * pixels.length)]!;
-         sampledUnique.set(p.join(','), p);
-         if (sampledUnique.size >= k * 5) break; // get enough candidates
+      // Select unique initial centroids using packed 24-bit RGB integer keys (no string join allocations)
+      const sampleSize = Math.min(opaqueCount, 1000);
+      const sampledSeen = new Set<number>();
+      const uniqueCandidates: number[] = [];
+      for (let i = 0; i < sampleSize; i++) {
+        const idx = Math.floor(Math.random() * opaqueCount) * 3;
+        const r = pixels[idx]!;
+        const g = pixels[idx + 1]!;
+        const b = pixels[idx + 2]!;
+        const key = (r << 16) | (g << 8) | b;
+        if (!sampledSeen.has(key)) {
+          sampledSeen.add(key);
+          uniqueCandidates.push(key);
+          if (uniqueCandidates.length >= k * 5) break;
+        }
       }
-      const uniquePixels = Array.from(sampledUnique.values());
-      const actualK = Math.min(k, uniquePixels.length);
+      const actualK = Math.min(k, uniqueCandidates.length);
       
-      let centroids: [number, number, number][] = [];
-      for(let i=0; i<actualK; i++) {
-        const idx = Math.floor(Math.random() * uniquePixels.length);
-        centroids.push(uniquePixels[idx]!);
-        uniquePixels.splice(idx, 1);
+      const centroids = new Float64Array(actualK * 3);
+      for (let i = 0; i < actualK; i++) {
+        const pick = Math.floor(Math.random() * uniqueCandidates.length);
+        const packed = uniqueCandidates[pick]!;
+        uniqueCandidates.splice(pick, 1);
+        const cOff = i * 3;
+        centroids[cOff] = (packed >>> 16) & 0xff;
+        centroids[cOff + 1] = (packed >>> 8) & 0xff;
+        centroids[cOff + 2] = packed & 0xff;
       }
       k = actualK;
 
-      const assignments = new Array(pixels.length);
+      const assignments = new Int32Array(opaqueCount);
+      const newCentroids = new Float64Array(k * 3);
+      const counts = new Int32Array(k);
       const MAX_ITERATIONS = 10;
 
       for (let iter = 0; iter < MAX_ITERATIONS; iter++) {
-        // Assign pixels to closest centroid
-        for (let i = 0; i < pixels.length; i++) {
-          let min_dist = Infinity;
-          let best_centroid = 0;
+        // Assign pixels to closest centroid using squared Euclidean distance (no Math.sqrt in hot loop)
+        for (let i = 0; i < opaqueCount; i++) {
+          const pxOff = i * 3;
+          const pr = pixels[pxOff]!;
+          const pg = pixels[pxOff + 1]!;
+          const pb = pixels[pxOff + 2]!;
+          let minDistSq = Infinity;
+          let bestCentroid = 0;
           for (let j = 0; j < k; j++) {
-            const dist = Math.sqrt(
-              (pixels[i]![0] - centroids[j]![0]) ** 2 +
-              (pixels[i]![1] - centroids[j]![1]) ** 2 +
-              (pixels[i]![2] - centroids[j]![2]) ** 2
-            );
-            if (dist < min_dist) {
-              min_dist = dist;
-              best_centroid = j;
+            const cOff = j * 3;
+            const dr = pr - centroids[cOff]!;
+            const dg = pg - centroids[cOff + 1]!;
+            const db = pb - centroids[cOff + 2]!;
+            const distSq = dr * dr + dg * dg + db * db;
+            if (distSq < minDistSq) {
+              minDistSq = distSq;
+              bestCentroid = j;
             }
           }
-          assignments[i] = best_centroid;
+          assignments[i] = bestCentroid;
         }
 
         // Update centroids
-        const new_centroids: [number, number, number][] = new Array(k).fill(0).map(() => [0, 0, 0]);
-        const counts = new Array(k).fill(0);
-        for (let i = 0; i < pixels.length; i++) {
-          const centroid_index = assignments[i]!;
-          new_centroids[centroid_index]![0] += pixels[i]![0];
-          new_centroids[centroid_index]![1] += pixels[i]![1];
-          new_centroids[centroid_index]![2] += pixels[i]![2];
-          counts[centroid_index]++;
+        newCentroids.fill(0);
+        counts.fill(0);
+        for (let i = 0; i < opaqueCount; i++) {
+          const ci = assignments[i]!;
+          const cOff = ci * 3;
+          const pxOff = i * 3;
+          newCentroids[cOff] = newCentroids[cOff]! + pixels[pxOff]!;
+          newCentroids[cOff + 1] = newCentroids[cOff + 1]! + pixels[pxOff + 1]!;
+          newCentroids[cOff + 2] = newCentroids[cOff + 2]! + pixels[pxOff + 2]!;
+          counts[ci] = counts[ci]! + 1;
         }
 
         for (let i = 0; i < k; i++) {
-          if (counts[i] > 0) {
-            new_centroids[i]![0] /= counts[i];
-            new_centroids[i]![1] /= counts[i];
-            new_centroids[i]![2] /= counts[i];
+          const cOff = i * 3;
+          const count = counts[i]!;
+          if (count > 0) {
+            centroids[cOff] = newCentroids[cOff]! / count;
+            centroids[cOff + 1] = newCentroids[cOff + 1]! / count;
+            centroids[cOff + 2] = newCentroids[cOff + 2]! / count;
           } else {
-             // Re-initialize if a cluster becomes empty
-             new_centroids[i] = pixels[Math.floor(Math.random() * pixels.length)]!;
+            const randOff = Math.floor(Math.random() * opaqueCount) * 3;
+            centroids[cOff] = pixels[randOff]!;
+            centroids[cOff + 1] = pixels[randOff + 1]!;
+            centroids[cOff + 2] = pixels[randOff + 2]!;
           }
         }
-        centroids = new_centroids;
       }
       
       if (onProgress) onProgress({ percent: 90, message: "Finalizing palette..." });
       
-      const hexColors = centroids.map(c => {
-        const r = Math.round(c[0]).toString(16).padStart(2, '0');
-        const g = Math.round(c[1]).toString(16).padStart(2, '0');
-        const b = Math.round(c[2]).toString(16).padStart(2, '0');
-        return `#${r}${g}${b}`;
-      });
-      return Array.from(new Set(hexColors));
+      const hexSet = new Set<string>();
+      for (let i = 0; i < k; i++) {
+        const cOff = i * 3;
+        const r = Math.round(centroids[cOff]!).toString(16).padStart(2, '0');
+        const g = Math.round(centroids[cOff + 1]!).toString(16).padStart(2, '0');
+        const b = Math.round(centroids[cOff + 2]!).toString(16).padStart(2, '0');
+        hexSet.add(`#${r}${g}${b}`);
+      }
+      return Array.from(hexSet);
 
     } catch (err: any) {
       throw new Error(`Color extraction failed: ${err.message || 'Unknown error'}`);
@@ -2224,42 +2587,84 @@ const api: Partial<WorkerAPI> = {
   },
 
   async computeDiff(textA: string, textB: string, ignoreWs: boolean = false, onProgress?: any) {
-    const normalize = (s: string) => ignoreWs ? s.trim() : s;
     const linesA = textA.split(/\r?\n/);
     const linesB = textB.split(/\r?\n/);
-    const m = linesA.length;
-    const n = linesB.length;
-    if (m * n > 10000000) {
-      const result: DiffLine[] = [];
-      linesA.forEach((l, i) => result.push({ type: 'removed', text: l, lineA: i + 1 }));
-      linesB.forEach((l, i) => result.push({ type: 'added', text: l, lineB: i + 1 }));
-      return result;
-    }
-    const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
-    for (let i = m - 1; i >= 0; i--) {
-      for (let j = n - 1; j >= 0; j--) {
-        dp[i]![j] = normalize(linesA[i]!) === normalize(linesB[j]!)
-          ? dp[i + 1]![j + 1]! + 1
-          : Math.max(dp[i + 1]![j]!, dp[i]![j + 1]!);
-      }
+    const normA = ignoreWs ? linesA.map((l) => l.trim()) : linesA;
+    const normB = ignoreWs ? linesB.map((l) => l.trim()) : linesB;
+
+    // Trim common prefix & suffix so largely unchanged files run in near-linear time and memory
+    let prefix = 0;
+    const minLen = Math.min(linesA.length, linesB.length);
+    while (prefix < minLen && normA[prefix] === normB[prefix]) {
+      prefix++;
     }
 
-    const result: DiffLine[] = [];
-    let i = 0, j = 0, lineA = 1, lineB = 1;
-    while (i < m && j < n) {
-      if (normalize(linesA[i]!) === normalize(linesB[j]!)) {
-        result.push({ type: "equal", text: linesA[i]!, lineA: lineA++, lineB: lineB++ });
-        i++; j++;
-      } else if (dp[i + 1]![j]! >= dp[i]![j + 1]!) {
-        result.push({ type: "removed", text: linesA[i]!, lineA: lineA++ });
-        i++;
-      } else {
-        result.push({ type: "added", text: linesB[j]!, lineB: lineB++ });
-        j++;
-      }
+    let suffix = 0;
+    while (
+      suffix < minLen - prefix &&
+      normA[linesA.length - 1 - suffix] === normB[linesB.length - 1 - suffix]
+    ) {
+      suffix++;
     }
-    while (i < m) { result.push({ type: "removed", text: linesA[i++]!, lineA: lineA++ }); }
-    while (j < n) { result.push({ type: "added", text: linesB[j++]!, lineB: lineB++ }); }
+
+    const m = linesA.length - prefix - suffix;
+    const n = linesB.length - prefix - suffix;
+    const result: DiffLine[] = [];
+
+    for (let p = 0; p < prefix; p++) {
+      result.push({ type: "equal", text: linesA[p]!, lineA: p + 1, lineB: p + 1 });
+    }
+
+    if (m * n > 10000000) {
+      for (let i = 0; i < m; i++) {
+        result.push({ type: 'removed', text: linesA[prefix + i]!, lineA: prefix + i + 1 });
+      }
+      for (let j = 0; j < n; j++) {
+        result.push({ type: 'added', text: linesB[prefix + j]!, lineB: prefix + j + 1 });
+      }
+    } else if (m > 0 || n > 0) {
+      const stride = n + 1;
+      // Flat Int32Array avoids boxed JS nested arrays (PERF-05)
+      const dp = new Int32Array((m + 1) * stride);
+      for (let i = m - 1; i >= 0; i--) {
+        const aLine = normA[prefix + i]!;
+        const rowOff = i * stride;
+        const nextRowOff = (i + 1) * stride;
+        for (let j = n - 1; j >= 0; j--) {
+          if (aLine === normB[prefix + j]!) {
+            dp[rowOff + j] = dp[nextRowOff + j + 1]! + 1;
+          } else {
+            const down = dp[nextRowOff + j]!;
+            const right = dp[rowOff + j + 1]!;
+            dp[rowOff + j] = down >= right ? down : right;
+          }
+        }
+      }
+
+      let i = 0;
+      let j = 0;
+      while (i < m && j < n) {
+        if (normA[prefix + i] === normB[prefix + j]) {
+          result.push({ type: "equal", text: linesA[prefix + i]!, lineA: prefix + i + 1, lineB: prefix + j + 1 });
+          i++; j++;
+        } else if (dp[(i + 1) * stride + j]! >= dp[i * stride + j + 1]!) {
+          result.push({ type: "removed", text: linesA[prefix + i]!, lineA: prefix + i + 1 });
+          i++;
+        } else {
+          result.push({ type: "added", text: linesB[prefix + j]!, lineB: prefix + j + 1 });
+          j++;
+        }
+      }
+      while (i < m) { result.push({ type: "removed", text: linesA[prefix + i]!, lineA: prefix + i + 1 }); i++; }
+      while (j < n) { result.push({ type: "added", text: linesB[prefix + j]!, lineB: prefix + j + 1 }); j++; }
+    }
+
+    for (let s = 0; s < suffix; s++) {
+      const aIdx = linesA.length - suffix + s;
+      const bIdx = linesB.length - suffix + s;
+      result.push({ type: "equal", text: linesA[aIdx]!, lineA: aIdx + 1, lineB: bIdx + 1 });
+    }
+
     return result;
   },
 
@@ -2454,7 +2859,12 @@ const api: Partial<WorkerAPI> = {
     }
     
     gif.finish();
-    return gif.bytes();
+    const bytes: Uint8Array = gif.bytes();
+    const transferable =
+      bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength
+        ? bytes
+        : bytes.slice();
+    return Comlink.transfer(transferable, [transferable.buffer as ArrayBuffer]);
   },
 
   async extractRawTextFromDocx(file, onProgress) {
@@ -2492,12 +2902,13 @@ const api: Partial<WorkerAPI> = {
       }
     }
     
-    let cleanText = "";
+    const cleanChars: string[] = [];
     for (const char of text) {
       if (supportedChars.has(char) || char === '\n' || char === '\r') {
-        cleanText += char;
+        cleanChars.push(char);
       }
     }
+    const cleanText = cleanChars.join('');
 
     const lines = cleanText.split("\n");
 
@@ -2558,63 +2969,72 @@ const api: Partial<WorkerAPI> = {
       (pdfjsLib as any).default.GlobalWorkerOptions.workerSrc = workerUrl;
     }
 
-    const pdf = await pdfjsLib.getDocument({ data: file }).promise;
+    const loadingTask = pdfjsLib.getDocument({ data: file });
+    const OPS = (pdfjsLib as any).OPS;
     const extracted: Array<{ arrayBuffer: ArrayBuffer; width: number; height: number; page: number; index: number }> = [];
     let imgIndex = 0;
 
-    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-      if (onProgress) {
-        onProgress({ percent: (pageNum / pdf.numPages) * 100, message: `Scanning page ${pageNum} of ${pdf.numPages}…` });
-      }
-      const page = await pdf.getPage(pageNum);
-      const ops = await page.getOperatorList();
-      const fns = ops.fnArray;
-      const args = ops.argsArray;
+    try {
+      const pdf = await loadingTask.promise;
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        if (onProgress) {
+          onProgress({ percent: (pageNum / pdf.numPages) * 100, message: `Scanning page ${pageNum} of ${pdf.numPages}…` });
+        }
+        const page = await pdf.getPage(pageNum);
+        try {
+          const ops = await page.getOperatorList();
+          const fns = ops.fnArray;
+          const args = ops.argsArray;
 
-      for (let i = 0; i < fns.length; i++) {
-        const OPS = (pdfjsLib as any).OPS;
-        if (fns[i] === OPS.paintImageXObject || fns[i] === OPS.paintImageXObjectRepeat) {
-          const imgName = args[i][0];
-          try {
-            const imgData = await new Promise<any>((res, rej) => {
-              page.objs.get(imgName, (img: any) => img ? res(img) : rej(new Error("not found")));
-            });
+          for (let i = 0; i < fns.length; i++) {
+            if (fns[i] === OPS.paintImageXObject || fns[i] === OPS.paintImageXObjectRepeat) {
+              const imgName = args[i][0];
+              try {
+                const imgData = await new Promise<any>((res, rej) => {
+                  page.objs.get(imgName, (img: any) => img ? res(img) : rej(new Error("not found")));
+                });
 
-            // Use OffscreenCanvas in Worker
-            const canvas = new OffscreenCanvas(imgData.width, imgData.height);
-            const ctx = canvas.getContext("2d")!;
-            const imageData = ctx.createImageData(imgData.width, imgData.height);
+                // Use OffscreenCanvas in Worker
+                const canvas = new OffscreenCanvas(imgData.width, imgData.height);
+                const ctx = canvas.getContext("2d")!;
+                const imageData = ctx.createImageData(imgData.width, imgData.height);
 
-            if (imgData.data && imgData.data.length) {
-              const src = imgData.data;
-              const dst = imageData.data;
-              if (src.length === imgData.width * imgData.height * 3) {
-                for (let p = 0; p < imgData.width * imgData.height; p++) {
-                  dst[p * 4] = src[p * 3];
-                  dst[p * 4 + 1] = src[p * 3 + 1];
-                  dst[p * 4 + 2] = src[p * 3 + 2];
-                  dst[p * 4 + 3] = 255;
+                if (imgData.data && imgData.data.length) {
+                  const src = imgData.data;
+                  const dst = imageData.data;
+                  if (src.length === imgData.width * imgData.height * 3) {
+                    for (let p = 0; p < imgData.width * imgData.height; p++) {
+                      dst[p * 4] = src[p * 3];
+                      dst[p * 4 + 1] = src[p * 3 + 1];
+                      dst[p * 4 + 2] = src[p * 3 + 2];
+                      dst[p * 4 + 3] = 255;
+                    }
+                  } else {
+                    dst.set(src.subarray(0, dst.length));
+                  }
                 }
-              } else {
-                dst.set(src.slice(0, dst.length));
+
+                ctx.putImageData(imageData, 0, 0);
+                const blob = await canvas.convertToBlob({ type: "image/png" });
+                const arrayBuffer = await blob.arrayBuffer();
+                extracted.push({
+                  arrayBuffer,
+                  width: imgData.width,
+                  height: imgData.height,
+                  page: pageNum,
+                  index: imgIndex++
+                });
+              } catch (err) {
+                console.error("Failed to extract image object:", err);
               }
             }
-
-            ctx.putImageData(imageData, 0, 0);
-            const blob = await canvas.convertToBlob({ type: "image/png" });
-            const arrayBuffer = await blob.arrayBuffer();
-            extracted.push({
-              arrayBuffer,
-              width: imgData.width,
-              height: imgData.height,
-              page: pageNum,
-              index: imgIndex++
-            });
-          } catch (err) {
-            console.error("Failed to extract image object:", err);
           }
+        } finally {
+          page.cleanup?.();
         }
       }
+    } finally {
+      await loadingTask.destroy().catch(() => {});
     }
     const transferList = extracted.map(item => item.arrayBuffer);
     return Comlink.transfer(extracted, transferList);
@@ -2634,31 +3054,40 @@ const api: Partial<WorkerAPI> = {
       (pdfjsLib as any).default.GlobalWorkerOptions.workerSrc = workerUrl;
     }
 
-    const pdf = await pdfjsLib.getDocument({ data: file }).promise;
+    const loadingTask = pdfjsLib.getDocument({ data: file });
     const allText: string[] = [];
 
-    for (let i = 1; i <= pdf.numPages; i++) {
-      if (onProgress) {
-        onProgress({ percent: (i / pdf.numPages) * 100, message: `Extracting page ${i} of ${pdf.numPages}…` });
-      }
-      const page = await pdf.getPage(i);
-      const content = await page.getTextContent();
-
-      let lastY = -1;
-      const pageLines: string[] = [];
-      let currentLine: string[] = [];
-
-      for (const item of (content.items as any[])) {
-        if (lastY !== -1 && Math.abs(item.transform[5] - lastY) > 5) {
-          pageLines.push(currentLine.join(" "));
-          currentLine = [];
+    try {
+      const pdf = await loadingTask.promise;
+      for (let i = 1; i <= pdf.numPages; i++) {
+        if (onProgress) {
+          onProgress({ percent: (i / pdf.numPages) * 100, message: `Extracting page ${i} of ${pdf.numPages}…` });
         }
-        currentLine.push(item.str);
-        lastY = item.transform[5];
-      }
-      if (currentLine.length > 0) pageLines.push(currentLine.join(" "));
+        const page = await pdf.getPage(i);
+        try {
+          const content = await page.getTextContent();
 
-      allText.push(pageLines.join("\n"));
+          let lastY = -1;
+          const pageLines: string[] = [];
+          let currentLine: string[] = [];
+
+          for (const item of (content.items as any[])) {
+            if (lastY !== -1 && Math.abs(item.transform[5] - lastY) > 5) {
+              pageLines.push(currentLine.join(" "));
+              currentLine = [];
+            }
+            currentLine.push(item.str);
+            lastY = item.transform[5];
+          }
+          if (currentLine.length > 0) pageLines.push(currentLine.join(" "));
+
+          allText.push(pageLines.join("\n"));
+        } finally {
+          page.cleanup?.();
+        }
+      }
+    } finally {
+      await loadingTask.destroy().catch(() => {});
     }
 
     return allText.join("\n\n--- Page Break ---\n\n");
@@ -2937,6 +3366,22 @@ const api: Partial<WorkerAPI> = {
     } finally {
       bitmap.close();
     }
+  },
+
+  async removeImageMetadata(
+    file: ArrayBuffer,
+    _mimeType: string,
+    preserveColorProfile?: boolean,
+    onProgress?: ProgressCallback
+  ): Promise<ArrayBuffer> {
+    if (onProgress) onProgress({ percent: 25, message: "Parsing image segments..." });
+    const res = stripImageMetadata(new Uint8Array(file), {
+      preserveColorProfile: preserveColorProfile ?? true,
+    });
+    if (onProgress) onProgress({ percent: 100, message: `Removed ${res.removedBytes} bytes` });
+    const out = new ArrayBuffer(res.bytes.byteLength);
+    new Uint8Array(out).set(res.bytes);
+    return Comlink.transfer(out, [out]);
   }
 };
 

@@ -41,19 +41,46 @@ interface QueuedTask {
   timestamp: number;
 }
 
+/**
+ * Zero-allocation UTF-8 byte length calculation for payload size checks.
+ * Avoids allocating a new TextEncoder and intermediate Uint8Array on large strings.
+ */
+function getUtf8ByteLength(str: string): number {
+  let bytes = 0;
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i);
+    if (code < 0x80) {
+      bytes += 1;
+    } else if (code < 0x800) {
+      bytes += 2;
+    } else if (code >= 0xd800 && code <= 0xdbff) {
+      const next = str.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        bytes += 4;
+        i++;
+      } else {
+        bytes += 3;
+      }
+    } else {
+      bytes += 3;
+    }
+  }
+  return bytes;
+}
+
 function getPayloadSize(arg: unknown): number {
   if (arg instanceof ArrayBuffer) return arg.byteLength;
   // P0-5: Handle TypedArrays (Uint8Array, Float32Array, etc.) before object fallback
   // Without this, TypedArrays fall through to JSON.stringify causing OOM on large arrays
   if (ArrayBuffer.isView(arg)) return arg.byteLength;
   if (arg instanceof Blob) return arg.size;
-  if (typeof arg === "string") return new TextEncoder().encode(arg).length;
+  if (typeof arg === "string") return getUtf8ByteLength(arg);
   if (Array.isArray(arg)) {
     return arg.reduce((sum: number, item) => sum + getPayloadSize(item), 0);
   }
   if (arg && typeof arg === "object") {
     try {
-      return new TextEncoder().encode(JSON.stringify(arg)).length;
+      return getUtf8ByteLength(JSON.stringify(arg));
     } catch {
       return 0;
     }
@@ -149,6 +176,9 @@ const METHOD_TO_POOL: Partial<Record<keyof WorkerAPI, PoolType>> = {
   extractRawTextFromDocx: 'heavy',
   convertDocxToPdf: 'heavy',
   generateDocxFromText: 'heavy',
+  flattenPdf: 'heavy',
+  nUpPdf: 'heavy',
+  interleavePdfs: 'heavy',
   adjustPdfLayout: 'media',
   applyImageFilter: 'media',
   removeImageMetadata: 'media',
@@ -187,6 +217,8 @@ class WorkerOrchestrator {
   private maxWorkers = 3; // Enforce MAX_WORKERS = 3 as per performance priority guidelines
   private isLowMemory = false;
   private initialized = false;
+  private aiTaskSeq = 0;
+  private static readonly AI_CANCEL_GRACE_MS = 1500;
 
   // Compatibility getters and setters for existing tests
   private get pool() {
@@ -336,7 +368,7 @@ class WorkerOrchestrator {
 
     const workerEntry = await this.getWorker(poolType);
     if (!workerEntry) {
-      task.priority = 'high'; // Boost priority on retry
+      // Preserve original priority & timestamp so queued low/normal tasks do not jump ahead of high-priority tasks
       this.insertToQueue(poolType, task);
       return;
     }
@@ -346,11 +378,37 @@ class WorkerOrchestrator {
     poolObj.activeTasks.set(workerEntry.worker, task);
 
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    let graceTimerId: ReturnType<typeof setTimeout> | null = null;
+    let cancelSent = false;
     let isFinished = false;
+    const controlTaskId = poolType === 'ai' ? `kv-ai-${++this.aiTaskSeq}-${Date.now()}` : null;
+
+    const clearGraceTimer = () => {
+      if (graceTimerId) {
+        clearTimeout(graceTimerId);
+        graceTimerId = null;
+      }
+      if ((task as any)._graceTimerId) {
+        clearTimeout((task as any)._graceTimerId);
+        (task as any)._graceTimerId = undefined;
+      }
+    };
+
+    const hardTerminateWorker = () => {
+      clearGraceTimer();
+      workerEntry.worker.terminate();
+      poolObj.activeTasks.delete(workerEntry.worker);
+      const idx = poolObj.workers.findIndex(p => p.worker === workerEntry.worker);
+      if (idx > -1) {
+        poolObj.workers.splice(idx, 1);
+      }
+      this.drainAllQueues(poolType);
+    };
 
     const cleanup = () => {
       if (isFinished) return;
       isFinished = true;
+      clearGraceTimer();
       if (timeoutId) clearTimeout(timeoutId);
       if ((task as any)._timeoutId) {
         clearTimeout((task as any)._timeoutId);
@@ -366,29 +424,53 @@ class WorkerOrchestrator {
     };
 
     const onAbort = (reason = "Task aborted") => {
-      if (isFinished || task.isDone || task.retrying) return;
-      isFinished = true;
-      task.isDone = true;
-      if (timeoutId) clearTimeout(timeoutId);
+      if (isFinished || task.retrying) return;
+      if (task.isDone && !cancelSent) return;
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
       if ((task as any)._timeoutId) {
         clearTimeout((task as any)._timeoutId);
         (task as any)._timeoutId = undefined;
       }
-      workerEntry.worker.terminate();
-      poolObj.activeTasks.delete(workerEntry.worker);
-      const idx = poolObj.workers.findIndex(p => p.worker === workerEntry.worker);
-      if (idx > -1) {
-        poolObj.workers.splice(idx, 1);
-      }
       if (task.abortSignal && abortHandler) {
         task.abortSignal.removeEventListener('abort', abortHandler);
       }
-      if (reason === "Task timed out") {
-        task.reject(new Error("TIMEOUT"));
-      } else {
-        task.reject(new Error(reason));
+
+      if (!task.isDone) {
+        task.isDone = true;
+        if (reason === "Task timed out") {
+          task.reject(new Error("TIMEOUT"));
+        } else {
+          task.reject(new Error(reason));
+        }
       }
-      this.drainAllQueues(poolType);
+
+      // TD-054: Attempt cooperative cancellation on AI workers so warm ONNX sessions survive aborts.
+      // Fall back to hard terminate if the worker does not settle within AI_CANCEL_GRACE_MS.
+      if (poolType === 'ai' && reason !== "Task timed out" && controlTaskId && !cancelSent) {
+        cancelSent = true;
+        try {
+          workerEntry.worker.postMessage({ __kvControl: 'cancel', taskId: controlTaskId });
+          graceTimerId = setTimeout(() => {
+            if (!isFinished) {
+              isFinished = true;
+              hardTerminateWorker();
+            }
+          }, WorkerOrchestrator.AI_CANCEL_GRACE_MS);
+          if (graceTimerId && typeof (graceTimerId as any).unref === 'function') {
+            (graceTimerId as any).unref();
+          }
+          (task as any)._graceTimerId = graceTimerId;
+          return;
+        } catch {
+          // Fall through to hard termination if control message dispatch fails
+        }
+      }
+
+      isFinished = true;
+      hardTerminateWorker();
     };
 
     if (task.abortSignal?.aborted) {
@@ -429,6 +511,15 @@ class WorkerOrchestrator {
           args[objectIdx] = Comlink.transfer(args[objectIdx], task.transferables);
           // Transferred ArrayBuffers are detached by postMessage and cannot be re-sent on worker crash
           task.retriesLeft = 0;
+        }
+      }
+
+      if (controlTaskId) {
+        // Sent immediately before the Comlink RPC message (strict worker FIFO ordering)
+        try {
+          workerEntry.worker.postMessage({ __kvControl: 'begin', taskId: controlTaskId });
+        } catch {
+          // Ignore control message errors on mocked/detached workers
         }
       }
 
@@ -558,10 +649,12 @@ class WorkerOrchestrator {
       poolObj.workers = [];
       poolObj.queue.forEach(task => {
         if ((task as any)._timeoutId) clearTimeout((task as any)._timeoutId);
+        if ((task as any)._graceTimerId) clearTimeout((task as any)._graceTimerId);
       });
       poolObj.queue = [];
       poolObj.activeTasks.forEach(task => {
         if ((task as any)._timeoutId) clearTimeout((task as any)._timeoutId);
+        if ((task as any)._graceTimerId) clearTimeout((task as any)._graceTimerId);
       });
       poolObj.activeTasks.clear();
     }

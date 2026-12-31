@@ -18,6 +18,11 @@ const toolId = "compress-pdf";
 
 type CompressionLevel = "low" | "medium" | "high";
 
+const MAX_DIMENSION_OPTIONS = [800, 1200, 1600, 2000, 2400] as const;
+type MaxDimensionOption = (typeof MAX_DIMENSION_OPTIONS)[number];
+const DEFAULT_MAX_DIMENSION: MaxDimensionOption = 1600;
+const DEFAULT_JPEG_QUALITY = 0.7;
+
 interface CompressResult {
   name: string;
   originalSize: number;
@@ -36,6 +41,10 @@ export default function CompressPdfClient() {
   const { createUrl } = useObjectUrlManager();
   const [isProcessing, setIsProcessing] = useState(false);
   const [compressionLevel, setCompressionLevel] = useState<CompressionLevel>("medium");
+  const [downsampleEnabled, setDownsampleEnabled] = useState(false);
+  const [maxDimensionPx, setMaxDimensionPx] = useState<MaxDimensionOption>(DEFAULT_MAX_DIMENSION);
+  const [jpegQuality, setJpegQuality] = useState(DEFAULT_JPEG_QUALITY);
+  const [rasterizePages, setRasterizePages] = useState(false);
   const processingRef = useRef(false);
 
   const addItems = useBatchStore((state) => state.addItems);
@@ -48,6 +57,14 @@ export default function CompressPdfClient() {
       try {
         updateItem(toolId, item.id, { message: "Loading PDF..." });
         const bytes = await item.file.arrayBuffer();
+        const downsampleOptions = downsampleEnabled
+          ? {
+              enabled: true,
+              maxDimensionPx,
+              jpegQuality,
+              rasterizePages,
+            }
+          : undefined;
 
         const outBytes = await workerManager.compressPdf(
           bytes,
@@ -57,7 +74,8 @@ export default function CompressPdfClient() {
               message: progress.message || "Processing...",
               progress: progress.percent,
             }),
-          item.abortController?.signal
+          item.abortController?.signal,
+          downsampleOptions
         );
         const safeBytes = new Uint8Array(outBytes);
         const blob = new Blob([safeBytes], { type: "application/pdf" });
@@ -76,7 +94,7 @@ export default function CompressPdfClient() {
         throw new Error(formatError(e));
       }
     },
-    [compressionLevel, createUrl, updateItem]
+    [compressionLevel, downsampleEnabled, maxDimensionPx, jpegQuality, rasterizePages, createUrl, updateItem]
   );
 
   const handleFiles = useCallback(
@@ -219,6 +237,141 @@ export default function CompressPdfClient() {
                 </button>
               ))}
             </div>
+
+            <div className="pt-4 border-t border-border space-y-4 min-w-0 max-w-full">
+              <div className="space-y-1 px-1">
+                <h3 className="text-sm font-bold text-text-2">Image Downsampling</h3>
+                <p className="text-xs text-text-4 font-medium">
+                  Optional lossy compression for large images or scanned PDFs
+                </p>
+              </div>
+
+              <label
+                htmlFor="compress-pdf-downsample-toggle"
+                className={`min-h-11 min-w-0 max-w-full flex items-start gap-3 p-3 rounded-xl border border-border bg-bg transition-colors cursor-pointer ${
+                  isProcessing ? "opacity-50 cursor-not-allowed" : "hover:border-blue/30"
+                }`}
+              >
+                <input
+                  id="compress-pdf-downsample-toggle"
+                  type="checkbox"
+                  checked={downsampleEnabled}
+                  disabled={isProcessing}
+                  onChange={(e) => setDownsampleEnabled(e.target.checked)}
+                  aria-describedby="compress-pdf-downsample-help"
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-blue outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed"
+                />
+                <span className="min-w-0 flex-1 space-y-0.5">
+                  <span className="block text-sm font-semibold text-text">
+                    Downsample embedded images
+                  </span>
+                  <span id="compress-pdf-downsample-help" className="block text-xs text-text-4 leading-relaxed">
+                    Off by default. Re-encodes unmasked embedded JPEG streams &ge; 8 KB in place while preserving selectable text and links.
+                  </span>
+                </span>
+              </label>
+
+              {downsampleEnabled && (
+                <div className="space-y-4 p-3 rounded-xl border border-border bg-bg/60 min-w-0 max-w-full">
+                  <div className="space-y-1.5 min-w-0">
+                    <label
+                      htmlFor="compress-pdf-max-dimension"
+                      className="block text-xs font-semibold text-text-2"
+                    >
+                      Max Image Dimension
+                    </label>
+                    <select
+                      id="compress-pdf-max-dimension"
+                      value={maxDimensionPx}
+                      disabled={isProcessing}
+                      onChange={(e) => {
+                        const selected = MAX_DIMENSION_OPTIONS.find(
+                          (option) => option === Number(e.target.value)
+                        );
+                        if (selected !== undefined) setMaxDimensionPx(selected);
+                      }}
+                      className="w-full min-h-11 min-w-0 max-w-full px-3 rounded-xl border border-border bg-bg text-sm text-text outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {MAX_DIMENSION_OPTIONS.map((dim) => (
+                        <option key={dim} value={dim}>
+                          {dim} px
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex items-center justify-between gap-2 min-w-0">
+                      <label
+                        htmlFor="compress-pdf-jpeg-quality"
+                        className="text-xs font-semibold text-text-2"
+                      >
+                        JPEG Quality
+                      </label>
+                      <span
+                        className="text-xs font-mono font-semibold text-text tabular-nums shrink-0"
+                        aria-live="polite"
+                      >
+                        {Math.round(jpegQuality * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      id="compress-pdf-jpeg-quality"
+                      type="range"
+                      min={0.25}
+                      max={0.95}
+                      step={0.05}
+                      value={jpegQuality}
+                      disabled={isProcessing}
+                      onChange={(e) => setJpegQuality(Number(e.target.value))}
+                      aria-valuetext={`${Math.round(jpegQuality * 100)}%`}
+                      className="w-full min-h-11 min-w-0 max-w-full accent-blue cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                    />
+                    <div className="flex justify-between text-xs text-text-4">
+                      <span>25% (smaller)</span>
+                      <span>95% (sharper)</span>
+                    </div>
+                  </div>
+
+                  <label
+                    htmlFor="compress-pdf-rasterize-toggle"
+                    className={`min-h-11 min-w-0 max-w-full flex items-start gap-3 p-3 rounded-xl border border-border bg-bg transition-colors cursor-pointer ${
+                      isProcessing ? "opacity-50 cursor-not-allowed" : "hover:border-warning/40"
+                    }`}
+                  >
+                    <input
+                      id="compress-pdf-rasterize-toggle"
+                      type="checkbox"
+                      checked={rasterizePages}
+                      disabled={isProcessing}
+                      onChange={(e) => setRasterizePages(e.target.checked)}
+                      aria-describedby="compress-pdf-rasterize-help"
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-blue outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed"
+                    />
+                    <span className="min-w-0 flex-1 space-y-0.5">
+                      <span className="block text-sm font-semibold text-text">
+                        Full-page rasterization (for scanned PDFs)
+                      </span>
+                      <span id="compress-pdf-rasterize-help" className="block text-xs text-text-4 leading-relaxed">
+                        Renders every page as a flat JPEG via pdfjs-dist. Useful for scanned or Flate-heavy PDFs.
+                      </span>
+                    </span>
+                  </label>
+
+                  {rasterizePages && (
+                    <div
+                      role="alert"
+                      className="p-3 rounded-xl bg-warning/10 border border-warning/30 text-warning-text text-xs leading-relaxed min-w-0 max-w-full"
+                    >
+                      <strong className="font-semibold">Warning:</strong> Full-page rasterization via{" "}
+                      <code>pdfjs-dist</code> renders every page to a flat JPEG image —{" "}
+                      <strong>selectable text, vector sharpness, links, and form fields will be lost</strong>.
+                      Document metadata is also stripped and object streams are enabled regardless of compression level.
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         }
         output={
@@ -237,8 +390,19 @@ export default function CompressPdfClient() {
         }
         infoPanel={
           <div className="space-y-6">
-            <div className="p-4 bg-warning/10 border border-warning/30 rounded-2xl text-sm text-warning font-medium">
-              <strong>Note:</strong> Browser-based PDF compression re-encodes the PDF structure using object streams and metadata cleanup. Results vary — PDFs with large embedded images may not shrink significantly without separate image downsampling.
+            <div className="p-4 bg-warning/10 border border-warning/30 rounded-2xl text-sm text-warning-text leading-relaxed space-y-2 min-w-0 max-w-full">
+              <p className="font-semibold">How compression modes differ:</p>
+              <ul className="list-disc pl-5 space-y-1">
+                <li>
+                  <strong>Structural compression</strong> (default): upgrades object streams and strips metadata on Medium/High (with orphan removal on High), preserving all text, vectors, links, form fields, and images.
+                </li>
+                <li>
+                  <strong>In-place downsampling</strong> (optional): targets unmasked embedded JPEG (<code>/DCTDecode</code>) streams &ge; 8 KB using <code>OffscreenCanvas</code> while keeping selectable vector text and links intact. Masked, CMYK, exotic JPEG, and lossless Flate-encoded PNG images are safely skipped, and streams are only replaced when smaller.
+                </li>
+                <li>
+                  <strong>Full-page rasterization</strong> (optional): shrinks scanned or Flate-heavy PDFs via <code>pdfjs-dist</code>, at the cost of converting text, vectors, links, and form fields into flat JPEG images (metadata is cleared and object streams are enabled).
+                </li>
+              </ul>
             </div>
             <WorkflowSuggestions />
           </div>

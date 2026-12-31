@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { Wifi, WifiOff, Shield, Activity, HardDrive, Database, Gauge, CloudOff } from 'lucide-react';
 import { useNetworkQuality } from '@/src/lib/hooks';
-import { findToolByPath } from '@/src/tool-registry';
+import { findShellToolByPath } from '@/src/shell-registry';
 import { usePathname } from 'next/navigation';
 import { useSettingsStore } from '@/src/store/settings/store';
 
@@ -29,7 +29,7 @@ export function OfflineSyncIndicator() {
     });
   }, []);
 
-  const currentTool = findToolByPath(pathname);
+  const currentTool = findShellToolByPath(pathname);
   const requiresNetwork = currentTool?.requiresNetwork;
 
   const isFullyOnline = isOnline && trueInternet;

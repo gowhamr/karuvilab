@@ -282,6 +282,37 @@ export interface WorkerAPI {
   compressPdf(
     file: ArrayBuffer,
     level: 'low' | 'medium' | 'high',
+    downsampleOptions?: {
+      enabled: boolean;
+      maxDimensionPx?: number;
+      jpegQuality?: number;
+      rasterizePages?: boolean;
+    },
+    onProgress?: ProgressCallback
+  ): Promise<Uint8Array>;
+
+  flattenPdf(
+    file: ArrayBuffer,
+    options: { mode: 'acroform' | 'raster'; scale?: number; jpegQuality?: number },
+    onProgress?: ProgressCallback
+  ): Promise<Uint8Array>;
+
+  nUpPdf(
+    file: ArrayBuffer,
+    options: {
+      perSheet: 2 | 4 | 6 | 9 | 16;
+      pageSize: 'a4' | 'letter' | 'legal';
+      orientation: 'portrait' | 'landscape';
+      marginPt?: number;
+      drawBorders?: boolean;
+    },
+    onProgress?: ProgressCallback
+  ): Promise<Uint8Array>;
+
+  interleavePdfs(
+    fileA: ArrayBuffer,
+    fileB: ArrayBuffer,
+    options?: { reverseB?: boolean },
     onProgress?: ProgressCallback
   ): Promise<Uint8Array>;
 
@@ -625,7 +656,12 @@ export interface WorkerAPI {
   watermarkImage(file: ArrayBuffer, mimeType: string, options: any, onProgress?: ProgressCallback): Promise<ArrayBuffer>;
   parseMarkdown(text: string): Promise<string>;
   parseMarkdownToTipTap(text: string): Promise<any>;
-  removeImageMetadata(file: ArrayBuffer, mimeType: string, onProgress?: ProgressCallback): Promise<ArrayBuffer>;
+  removeImageMetadata(
+    file: ArrayBuffer,
+    mimeType: string,
+    preserveColorProfile?: boolean,
+    onProgress?: ProgressCallback
+  ): Promise<ArrayBuffer>;
   cropImageCenter(file: ArrayBuffer, mimeType: string, width: number, height: number, onProgress?: ProgressCallback): Promise<ArrayBuffer>;
   parseLogs(logText: string, onProgress?: ProgressCallback): Promise<any[]>;
 

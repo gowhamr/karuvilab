@@ -535,6 +535,76 @@ describe('AI Platform Governance Suite', () => {
     }
   });
 
+  it('should perform LRU eviction and metadata lookups using model-meta without reading model ArrayBuffers (TD-055, PERF-05)', async () => {
+    const origWindowDesc = Object.getOwnPropertyDescriptor(globalThis, 'window');
+    const origIdbDesc = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB');
+    const { evictLruModelCache, getAllCachedModelMetadata } = await import('@/src/ai/model-cache');
+
+    fakeIdbState.reset(2, [
+      {
+        name: 'model-variants',
+        keyPath: 'cacheKey',
+        records: [
+          {
+            cacheKey: 'u2netp-mobile:fp32:1.0',
+            modelId: 'u2netp-mobile',
+            version: '1.0',
+            precision: 'fp32',
+            buffer: new ArrayBuffer(100),
+            cachedAt: 1000,
+            lastAccessedAt: 1000,
+            sha256: 'a'.repeat(64),
+          },
+          {
+            cacheKey: 'background-removal-rmbg:fp32:2.0',
+            modelId: 'background-removal-rmbg',
+            version: '2.0',
+            precision: 'fp32',
+            buffer: new ArrayBuffer(200),
+            cachedAt: 2000,
+            lastAccessedAt: 2000,
+            sha256: 'b'.repeat(64),
+          },
+        ],
+      },
+    ]);
+    resetModelCacheForTests();
+
+    try {
+      Object.defineProperty(globalThis, 'window', { value: undefined, configurable: true, writable: true });
+      Object.defineProperty(globalThis, 'indexedDB', { value: { open: vi.fn() }, configurable: true, writable: true });
+
+      // Backfill v2 -> v3 metadata store
+      const metas = await getAllCachedModelMetadata();
+      expect(metas).toHaveLength(2);
+      expect(fakeIdbState.stores.has('model-meta')).toBe(true);
+
+      // Reading u2netp-mobile refreshes its lastAccessedAt, making rmbg the LRU entry
+      await new Promise((r) => setTimeout(r, 15));
+      expect((await getCachedModel('u2netp-mobile', '1.0', 'fp32'))?.byteLength).toBe(100);
+
+      // Eviction accounts for incomingBytes (150B incoming + 300B cached = 450B > 350B limit -> evicts rmbg 200B)
+      const evicted = await evictLruModelCache(350, 150);
+      expect(evicted).toBe(1);
+      expect(await getCachedModelMetadata('background-removal-rmbg', '2.0', 'fp32')).toBeNull();
+      expect((await getCachedModelMetadata('u2netp-mobile', '1.0', 'fp32'))?.byteLength).toBe(100);
+
+      // Storage metrics reports real byte sizes from metadata rather than static manifest.sizeMB
+      const metrics = await modelManager.getStorageMetrics();
+      expect(metrics.totalModels).toBe(1);
+      expect(metrics.cachedModels[0]?.sizeMB).toBe(0);
+      expect(metrics.totalSizeMB).toBe(0);
+    } finally {
+      await clearModelCache();
+      resetModelCacheForTests();
+      fakeIdbState.reset(0);
+      if (origWindowDesc) Object.defineProperty(globalThis, 'window', origWindowDesc);
+      else delete (globalThis as any).window;
+      if (origIdbDesc) Object.defineProperty(globalThis, 'indexedDB', origIdbDesc);
+      else delete (globalThis as any).indexedDB;
+    }
+  });
+
   it('should resolve model URLs using globalThis.location in worker contexts and reject unresolvable production relative paths', async () => {
     const origWindowDesc = Object.getOwnPropertyDescriptor(globalThis, 'window');
     const origLocDesc = Object.getOwnPropertyDescriptor(globalThis, 'location');

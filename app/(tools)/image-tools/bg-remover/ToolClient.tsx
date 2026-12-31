@@ -131,10 +131,10 @@ export default function ToolClient() {
   useEffect(() => {
     async function checkModelCache() {
       try {
-        const { getCachedModel } = await import('@/src/ai/model-cache');
+        const { hasCachedModelMetadata } = await import('@/src/ai/model-cache');
         const activeManifest = selectedModelId === 'u2netp-mobile' ? U2NETP_MODEL_MANIFEST : RMBG_MODEL_MANIFEST;
-        const cached = await getCachedModel(activeManifest.id, activeManifest.version);
-        setIsCachedModel(!!cached);
+        const cached = await hasCachedModelMetadata(activeManifest.id, activeManifest.version);
+        setIsCachedModel(cached);
       } catch {
         setIsCachedModel(false);
       }

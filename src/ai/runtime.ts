@@ -64,6 +64,9 @@ export async function createAiSession(
     let session = await ort.InferenceSession.create(modelBuffer, sessionOptions);
     let inputNames: string[] = session.inputNames || [];
     let outputNames: string[] = session.outputNames || [];
+    // Release large model ArrayBuffer immediately once WASM-only session is initialized;
+    // keep only for potential WebGPU -> WASM kernel fallback until first successful run (PERF-05).
+    let fallbackBuffer: ArrayBuffer | null = backend === 'webgpu' ? modelBuffer : null;
 
     const buildFeeds = (feeds: Record<string, any>) => {
       const finalFeeds: Record<string, any> = {};
@@ -113,12 +116,25 @@ export async function createAiSession(
       run: async (feeds: Record<string, any>) => {
         try {
           const finalFeeds = buildFeeds(feeds);
-          return await session.run(finalFeeds);
+          const output = await session.run(finalFeeds);
+          // Once WebGPU kernels run successfully, drop the raw model buffer to reclaim RAM
+          fallbackBuffer = null;
+          return output;
         } catch (err: any) {
           // If WebGPU failed due to operator limitation (e.g. MaxPool ceil() or kernel shader), transparently fallback to WASM!
-          if (backend === 'webgpu') {
+          if (backend === 'webgpu' && fallbackBuffer) {
+            const bufferForFallback = fallbackBuffer;
+            fallbackBuffer = null;
+            const failedSession = session;
             try {
-              const wasmSession = await ort.InferenceSession.create(modelBuffer, { executionProviders: ['wasm'] });
+              if (failedSession?.release) {
+                await failedSession.release();
+              }
+            } catch {
+              // Best-effort VRAM cleanup before creating fallback session
+            }
+            try {
+              const wasmSession = await ort.InferenceSession.create(bufferForFallback, { executionProviders: ['wasm'] });
               session = wasmSession;
               inputNames = wasmSession.inputNames || [];
               outputNames = wasmSession.outputNames || [];

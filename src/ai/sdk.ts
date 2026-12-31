@@ -22,6 +22,8 @@ export interface AiRunOptions {
 
 import type { AiSession } from './runtime';
 
+const AI_PIPELINE_TIMEOUT_MS = 120_000;
+
 class KaruviAiSdk {
   private activeSessions: Map<string, AiSession> = new Map();
 
@@ -180,7 +182,9 @@ class KaruviAiSdk {
       options.onProgress ? (p: any) => options.onProgress?.(p) : undefined,
       options.abortSignal,
       false,
-      0
+      0,
+      undefined,
+      AI_PIPELINE_TIMEOUT_MS
     );
 
     const inferenceTime = performance.now() - startTime;
@@ -214,7 +218,9 @@ class KaruviAiSdk {
       options.onProgress ? (p: any) => options.onProgress?.(p) : undefined,
       options.abortSignal,
       false,
-      0
+      0,
+      undefined,
+      AI_PIPELINE_TIMEOUT_MS
     );
 
     const inferenceTime = performance.now() - startTime;
@@ -249,7 +255,9 @@ class KaruviAiSdk {
       options.onProgress ? (p: any) => options.onProgress?.(p) : undefined,
       options.abortSignal,
       false,
-      0
+      0,
+      undefined,
+      AI_PIPELINE_TIMEOUT_MS
     );
 
     const inferenceTime = performance.now() - startTime;
@@ -284,7 +292,9 @@ class KaruviAiSdk {
       options.onProgress ? (p: any) => options.onProgress?.(p) : undefined,
       options.abortSignal,
       false,
-      0
+      0,
+      undefined,
+      AI_PIPELINE_TIMEOUT_MS
     );
 
     const inferenceTime = performance.now() - startTime;

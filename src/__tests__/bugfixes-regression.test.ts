@@ -75,6 +75,37 @@ describe("Bugfix regression tests", () => {
       expect(parsed[5000]?.id).toBe(5001);
       expect(parsed[5001]?.id).toBe(5002);
     });
+
+    it("computes accurate diffs with prefix/suffix trimming and flat Int32Array DP", async () => {
+      const prefix = Array.from({ length: 2500 }, (_, i) => `same-head-${i}`);
+      const suffix = Array.from({ length: 2500 }, (_, i) => `same-tail-${i}`);
+      const textA = [...prefix, "old-line", ...suffix].join("\n");
+      const textB = [...prefix, "new-line", ...suffix].join("\n");
+
+      // 5001 x 5001 > 10M previously bypassed LCS and marked every line removed/added
+      const diffKaruvi = (await karuviApi.computeDiff!(textA, textB, false)) as Array<{
+        type: string;
+        text: string;
+        lineA?: number;
+        lineB?: number;
+      }>;
+      const diffCompute = (await computeApi.computeDiff!(textA, textB, false)) as typeof diffKaruvi;
+
+      expect(diffKaruvi).toHaveLength(5002);
+      expect(diffKaruvi[2500]).toEqual({ type: "removed", text: "old-line", lineA: 2501 });
+      expect(diffKaruvi[2501]).toEqual({ type: "added", text: "new-line", lineB: 2501 });
+      expect(diffKaruvi[5001]).toEqual({
+        type: "equal",
+        text: "same-tail-2499",
+        lineA: 5001,
+        lineB: 5001,
+      });
+      expect(diffCompute).toEqual(diffKaruvi);
+
+      // Ignore whitespace parity
+      const wsDiff = (await karuviApi.computeDiff!("  alpha  \nbeta", "alpha\nbeta", true)) as typeof diffKaruvi;
+      expect(wsDiff.every((line) => line.type === "equal")).toBe(true);
+    });
   });
 
   describe("WorkerOrchestrator abort draining and transferable retry safety", () => {

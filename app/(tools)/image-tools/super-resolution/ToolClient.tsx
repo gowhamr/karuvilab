@@ -45,11 +45,9 @@ export default function ToolClient() {
   useEffect(() => {
     async function checkModelCache() {
       try {
-        const { getCachedModel } = await import('@/src/ai/model-cache');
-        const cached = await getCachedModel(ESRGAN_MODEL_MANIFEST.id, ESRGAN_MODEL_MANIFEST.version);
-        if (cached) {
-          setIsCachedModel(true);
-        }
+        const { hasCachedModelMetadata } = await import('@/src/ai/model-cache');
+        const cached = await hasCachedModelMetadata(ESRGAN_MODEL_MANIFEST.id, ESRGAN_MODEL_MANIFEST.version);
+        setIsCachedModel(cached);
       } catch {
         setIsCachedModel(false);
       }

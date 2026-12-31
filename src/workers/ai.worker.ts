@@ -159,17 +159,65 @@ function toWorkerSafeError(modelId: string, err: unknown): Error {
   return wrapped;
 }
 
+export function collectUniqueTransferables(result: Record<string, unknown>): Transferable[] {
+  // Deduplicate ArrayBuffers to avoid DataCloneError when multiple outputs share a buffer
+  const transferableSet = new Set<Transferable>();
+  for (const key of Object.keys(result)) {
+    const tensor = result[key] as { buffer?: unknown } | ArrayBuffer | null | undefined;
+    if (tensor instanceof ArrayBuffer) {
+      transferableSet.add(tensor);
+    } else if (tensor && typeof tensor === 'object' && tensor.buffer instanceof ArrayBuffer) {
+      transferableSet.add(tensor.buffer);
+    }
+  }
+  return Array.from(transferableSet);
+}
+
 export class AiWorkerEngine {
   private sessions = new Map<string, { session: AiSession; lastUsed: number }>();
   private manifests = new Map<string, ModelManifest>();
   private activeTasks = new Map<string, AbortController>();
+  private pendingControlTaskId: string | null = null;
+  private pendingCancelledIds = new Set<string>();
   private activeTasksCount = 0;
+  private ocrDictionaryCache: string[] | null = null;
   private readonly MAX_SESSIONS = 2;
+
+  public setPendingTaskId(taskId: string): void {
+    this.pendingControlTaskId = taskId;
+  }
+
+  private acquireTaskController(prefix: string, modelId: string): { taskId: string; abortController: AbortController } {
+    const taskId = this.pendingControlTaskId ?? `${prefix}-${modelId}-${Date.now()}`;
+    this.pendingControlTaskId = null;
+    const abortController = new AbortController();
+    if (this.pendingCancelledIds.delete(taskId)) {
+      abortController.abort();
+    }
+    this.activeTasks.set(taskId, abortController);
+    return { taskId, abortController };
+  }
+
+  private async evictOldestSessionIfNeeded(): Promise<void> {
+    if (this.sessions.size < this.MAX_SESSIONS) return;
+    let oldestId: string | null = null;
+    let oldestTime = Infinity;
+    for (const [id, data] of this.sessions.entries()) {
+      if (data.lastUsed < oldestTime) {
+        oldestTime = data.lastUsed;
+        oldestId = id;
+      }
+    }
+    if (oldestId) {
+      await this.disposeModel(oldestId);
+    }
+  }
 
   private async getOrCreateSession(
     modelId: string,
     preferredBackend?: ModelBackend,
-    onProgress?: (progress: ModelProgress) => void
+    onProgress?: (progress: ModelProgress) => void,
+    abortSignal?: AbortSignal
   ): Promise<AiSession> {
     const existing = this.sessions.get(modelId);
     if (existing) {
@@ -188,22 +236,10 @@ export class AiWorkerEngine {
     }
 
     // LRU Eviction: enforce memory limits (PERF-05)
-    if (this.sessions.size >= this.MAX_SESSIONS) {
-      let oldestId: string | null = null;
-      let oldestTime = Infinity;
-      for (const [id, data] of this.sessions.entries()) {
-        if (data.lastUsed < oldestTime) {
-          oldestTime = data.lastUsed;
-          oldestId = id;
-        }
-      }
-      if (oldestId) {
-        await this.disposeModel(oldestId);
-      }
-    }
+    await this.evictOldestSessionIfNeeded();
 
     const resolvedBackend = await selectModelBackend(manifest as ExtendedModelManifest, preferredBackend);
-    const buffer = await modelManager.ensureModelAvailable(manifest, onProgress);
+    const buffer = await modelManager.ensureModelAvailable(manifest, onProgress, abortSignal);
     const session = await createAiSession(manifest, buffer, resolvedBackend);
     this.sessions.set(modelId, { session, lastUsed: Date.now() });
     
@@ -226,8 +262,7 @@ export class AiWorkerEngine {
       return true;
     }
 
-    const abortController = new AbortController();
-    this.activeTasks.set(`load-${manifest.id}`, abortController);
+    const { taskId, abortController } = this.acquireTaskController('load', manifest.id);
 
     try {
       const buffer = await modelManager.ensureModelAvailable(
@@ -244,12 +279,14 @@ export class AiWorkerEngine {
         abortController.signal
       );
 
+      // Enforce MAX_SESSIONS LRU eviction on explicit preloads too (PERF-05)
+      await this.evictOldestSessionIfNeeded();
       const resolvedBackend = await selectModelBackend(manifest as ExtendedModelManifest);
       const session = await createAiSession(manifest, buffer, resolvedBackend);
       this.sessions.set(manifest.id, { session, lastUsed: Date.now() });
       return true;
     } finally {
-      this.activeTasks.delete(`load-${manifest.id}`);
+      this.activeTasks.delete(taskId);
     }
   }
 
@@ -258,31 +295,17 @@ export class AiWorkerEngine {
     feeds: Record<string, unknown>,
     preferredBackend?: ModelBackend
   ): Promise<Record<string, unknown>> {
-    const session = await this.getOrCreateSession(modelId, preferredBackend);
-
-    const taskId = `inf-${modelId}-${Date.now()}`;
-    const abortController = new AbortController();
-    this.activeTasks.set(taskId, abortController);
+    const { taskId, abortController } = this.acquireTaskController('inf', modelId);
     this.activeTasksCount++;
 
     try {
+      const session = await this.getOrCreateSession(modelId, preferredBackend, undefined, abortController.signal);
       if (abortController.signal.aborted) {
         throw new Error('Inference task cancelled');
       }
 
       const result = await session.run(feeds);
-      
-      const transferables: Transferable[] = [];
-      for (const key of Object.keys(result)) {
-        const tensor = result[key] as any;
-        if (tensor && tensor.buffer && tensor.buffer instanceof ArrayBuffer) {
-          transferables.push(tensor.buffer);
-        } else if (tensor instanceof ArrayBuffer) {
-          transferables.push(tensor);
-        }
-      }
-      
-      return Comlink.transfer(result, transferables);
+      return Comlink.transfer(result, collectUniqueTransferables(result));
     } catch (err) {
       throw toWorkerSafeError(modelId, err);
     } finally {
@@ -298,17 +321,15 @@ export class AiWorkerEngine {
     preferredBackend?: ModelBackend,
     onProgress?: (progress: ModelProgress) => void
   ): Promise<{ bitmap: ImageBitmap; tensor: Float32Array }> {
-    const session = await this.getOrCreateSession(modelId, preferredBackend, onProgress);
-    const manifest = (this.manifests.get(modelId) ?? AI_MODEL_REGISTRY[modelId]) as ExtendedModelManifest | undefined;
-    const maskWidth = manifest?.input.width || 1024;
-    const maskHeight = manifest?.input.height || 1024;
-
-    const taskId = `rmbg-${modelId}-${Date.now()}`;
-    const abortController = new AbortController();
-    this.activeTasks.set(taskId, abortController);
+    const { taskId, abortController } = this.acquireTaskController('rmbg', modelId);
     this.activeTasksCount++;
 
     try {
+      const session = await this.getOrCreateSession(modelId, preferredBackend, onProgress, abortController.signal);
+      const manifest = (this.manifests.get(modelId) ?? AI_MODEL_REGISTRY[modelId]) as ExtendedModelManifest | undefined;
+      const maskWidth = manifest?.input.width || 1024;
+      const maskHeight = manifest?.input.height || 1024;
+
       if (abortController.signal.aborted) throw new Error('Task cancelled');
 
       // 1. Preprocess inside worker using manifest-declared input dimensions (e.g., 320x320 or 1024x1024)
@@ -379,14 +400,11 @@ export class AiWorkerEngine {
     preferredBackend?: ModelBackend,
     onProgress?: (progress: ModelProgress) => void
   ): Promise<any> {
-    const session = await this.getOrCreateSession(modelId, preferredBackend, onProgress);
-
-    const taskId = `ocr-${modelId}-${Date.now()}`;
-    const abortController = new AbortController();
-    this.activeTasks.set(taskId, abortController);
+    const { taskId, abortController } = this.acquireTaskController('ocr', modelId);
     this.activeTasksCount++;
 
     try {
+      const session = await this.getOrCreateSession(modelId, preferredBackend, onProgress, abortController.signal);
       if (abortController.signal.aborted) throw new Error('Task cancelled');
 
       const pre = await preprocessOcrImage(imageBitmap, 320, 48);
@@ -400,10 +418,14 @@ export class AiWorkerEngine {
       const outputVal = out[outputKey];
       const outputTensor = extractFloat32TensorData(modelId, outputVal);
 
-      const dictResponse = await fetch('/lib/dictionary/ppocr_keys_v1.txt');
-      const dict = await dictResponse.text();
-      const dictArr = dict.split('\n').map(l => l.trim()).filter(Boolean);
-      const result = decodeCtcOutput(outputTensor, dictArr);
+      if (!this.ocrDictionaryCache) {
+        const dictResponse = await fetch('/lib/dictionary/ppocr_keys_v1.txt', {
+          signal: abortController.signal,
+        });
+        const dict = await dictResponse.text();
+        this.ocrDictionaryCache = dict.split('\n').map(l => l.trim()).filter(Boolean);
+      }
+      const result = decodeCtcOutput(outputTensor, this.ocrDictionaryCache);
       return result;
     } catch (err) {
       throw toWorkerSafeError(modelId, err);
@@ -423,13 +445,11 @@ export class AiWorkerEngine {
     preferredBackend?: ModelBackend,
     onProgress?: (progress: ModelProgress) => void
   ): Promise<any> {
-    const session = await this.getOrCreateSession(modelId, preferredBackend, onProgress);
-    const taskId = `yolo-${modelId}-${Date.now()}`;
-    const abortController = new AbortController();
-    this.activeTasks.set(taskId, abortController);
+    const { taskId, abortController } = this.acquireTaskController('yolo', modelId);
     this.activeTasksCount++;
 
     try {
+      const session = await this.getOrCreateSession(modelId, preferredBackend, onProgress, abortController.signal);
       if (abortController.signal.aborted) throw new Error('Task cancelled');
 
       const pre = await preprocessDetectionImage(imageBitmap, 640, 640);
@@ -466,13 +486,11 @@ export class AiWorkerEngine {
     preferredBackend?: ModelBackend,
     onProgress?: (progress: ModelProgress) => void
   ): Promise<any> {
-    const session = await this.getOrCreateSession(modelId, preferredBackend, onProgress);
-    const taskId = `esrgan-${modelId}-${Date.now()}`;
-    const abortController = new AbortController();
-    this.activeTasks.set(taskId, abortController);
+    const { taskId, abortController } = this.acquireTaskController('esrgan', modelId);
     this.activeTasksCount++;
 
     try {
+      const session = await this.getOrCreateSession(modelId, preferredBackend, onProgress, abortController.signal);
       if (abortController.signal.aborted) throw new Error('Task cancelled');
 
       const pre = await preprocessSuperResImage(imageBitmap, 256, 256);
@@ -512,6 +530,12 @@ export class AiWorkerEngine {
       this.activeTasksCount = Math.max(0, this.activeTasksCount - 1);
       return true;
     }
+    // Guard against cancel arriving before the Comlink RPC registers its AbortController
+    if (this.pendingCancelledIds.size >= 64) {
+      const oldest = this.pendingCancelledIds.values().next().value;
+      if (oldest !== undefined) this.pendingCancelledIds.delete(oldest);
+    }
+    this.pendingCancelledIds.add(taskId);
     return false;
   }
 
@@ -610,6 +634,20 @@ if (
   typeof globalThis !== 'undefined' &&
   typeof (globalThis as { addEventListener?: unknown }).addEventListener === 'function'
 ) {
+  // Out-of-band cooperative cancellation channel (TD-054): dedicated workers receive
+  // owner-only messages (no cross-origin iframes; event.origin is "" in WorkerGlobalScope, ref KL-04).
+  (globalThis as { addEventListener: (type: string, cb: (ev: MessageEvent) => void) => void }).addEventListener(
+    'message',
+    (event: MessageEvent) => {
+      const data = event?.data as { __kvControl?: unknown; taskId?: unknown } | null | undefined;
+      if (!data || typeof data !== 'object' || typeof data.__kvControl !== 'string') return;
+      if (data.__kvControl === 'begin' && typeof data.taskId === 'string') {
+        aiEngine.setPendingTaskId(data.taskId);
+      } else if (data.__kvControl === 'cancel' && typeof data.taskId === 'string') {
+        aiEngine.cancelTask(data.taskId);
+      }
+    }
+  );
   Comlink.expose(aiWorkerAdapter);
 }
 

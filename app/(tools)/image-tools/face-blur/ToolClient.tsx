@@ -50,11 +50,9 @@ export default function ToolClient() {
   useEffect(() => {
     async function checkModelCache() {
       try {
-        const { getCachedModel } = await import('@/src/ai/model-cache');
-        const cached = await getCachedModel(YOLO_FACE_MANIFEST.id, YOLO_FACE_MANIFEST.version);
-        if (cached) {
-          setIsCachedModel(true);
-        }
+        const { hasCachedModelMetadata } = await import('@/src/ai/model-cache');
+        const cached = await hasCachedModelMetadata(YOLO_FACE_MANIFEST.id, YOLO_FACE_MANIFEST.version);
+        setIsCachedModel(cached);
       } catch {
         setIsCachedModel(false);
       }

@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ShieldCheck, WifiOff, Cpu } from "lucide-react";
 import { KVLogo } from "@/components/ui/KVLogo";
-import { CATEGORIES } from "@/src/tool-registry";
+import { CATEGORIES } from "@/src/shell-registry";
 import { useFullscreenContext } from '@/src/contexts/FullscreenContext';
 
 export function Footer() {

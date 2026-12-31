@@ -61,6 +61,14 @@ describe("WorkerOrchestrator Governance", () => {
     ).rejects.toThrow("Payload size (60.00MB) exceeds limit of 50MB.");
   });
 
+  it("should compute UTF-8 string byte length accurately including surrogate pairs", async () => {
+    // 300,000 emoji ('😀' = 2 UTF-16 code units, 4 UTF-8 bytes) = 1.2 MB > 1 MB limit
+    const emojiPayload = "😀".repeat(300_000);
+    await expect(
+      workerOrchestrator.dispatch("processJson", [emojiPayload], undefined, undefined, undefined, true, 2, 1)
+    ).rejects.toThrow("Payload size (1.14MB) exceeds limit of 1MB.");
+  });
+
   it("should abort and return TIMEOUT error if task exceeds timeout", async () => {
     // Mock the api call to never resolve
     const api = mockApi || (globalThis as any).__mockComlinkApi || { compressImage: vi.fn() };
@@ -99,5 +107,73 @@ describe("WorkerOrchestrator Governance", () => {
     const result = await workerOrchestrator.dispatch("compressImage", [new ArrayBuffer(10)], undefined, undefined, undefined, true, 2);
     expect(result).toEqual(new Uint8Array([4, 5, 6]));
     expect(callCount).toBe(2); // Retried
+  });
+
+  it("sends cooperative cancel control messages on AI pool abort without terminating warm worker when it settles", async () => {
+    let rejectActive: ((err: Error) => void) | undefined;
+    const posted: Array<{ __kvControl?: string; taskId?: string }> = [];
+    const w = mockWorker;
+    w.postMessage = vi.fn((msg: { __kvControl?: string; taskId?: string }) => {
+      posted.push(msg);
+      if (msg.__kvControl === "cancel") {
+        // Simulate worker aborting fetch cooperatively and settling promptly
+        setTimeout(() => {
+          rejectActive?.(new DOMException("Aborted", "AbortError"));
+        }, 10);
+      }
+    });
+    mockApi.aiRunRmbgPipeline = vi.fn(() => new Promise((_res, rej) => {
+      rejectActive = rej;
+    }));
+
+    const controller = new AbortController();
+    const promise = workerOrchestrator.dispatch(
+      "aiRunRmbgPipeline",
+      ["u2netp-mobile", {}, {}, "wasm"],
+      undefined,
+      undefined,
+      controller.signal,
+      false,
+      0
+    );
+
+    await new Promise((r) => setTimeout(r, 15));
+    controller.abort();
+
+    await expect(promise).rejects.toThrow("Task cancelled");
+    // Give cooperative settle time to complete
+    await new Promise((r) => setTimeout(r, 40));
+
+    expect(posted.some((m) => m.__kvControl === "begin" && typeof m.taskId === "string")).toBe(true);
+    const beginMsg = posted.find((m) => m.__kvControl === "begin");
+    const cancelMsg = posted.find((m) => m.__kvControl === "cancel");
+    expect(cancelMsg?.taskId).toBe(beginMsg?.taskId);
+    expect(w.terminate).not.toHaveBeenCalled();
+  });
+
+  it("falls back to hard terminate if an AI worker ignores cooperative cancel past grace period", async () => {
+    const w = mockWorker;
+    w.postMessage = vi.fn();
+    mockApi.aiRunRmbgPipeline = vi.fn(() => new Promise(() => {}));
+
+    const controller = new AbortController();
+    const promise = workerOrchestrator.dispatch(
+      "aiRunRmbgPipeline",
+      ["u2netp-mobile", {}, {}, "wasm"],
+      undefined,
+      undefined,
+      controller.signal,
+      false,
+      0
+    );
+
+    await new Promise((r) => setTimeout(r, 15));
+    controller.abort();
+    await expect(promise).rejects.toThrow("Task cancelled");
+    expect(w.terminate).not.toHaveBeenCalled();
+
+    // Past AI_CANCEL_GRACE_MS (1500ms), hard terminate fallback kicks in
+    await new Promise((r) => setTimeout(r, 1600));
+    expect(w.terminate).toHaveBeenCalledTimes(1);
   });
 });

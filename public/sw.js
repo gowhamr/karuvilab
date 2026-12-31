@@ -18,9 +18,9 @@ if (typeof workbox !== 'undefined') {
 
   // Cache names
   const CACHE_NAMES = {
-    static: 'karuvilab-static-1798316429081',
-    images: 'karuvilab-images-1798316429081',
-    pages: 'karuvilab-pages-1798316429081',
+    static: 'karuvilab-static-1798698939860',
+    images: 'karuvilab-images-1798698939860',
+    pages: 'karuvilab-pages-1798698939860',
     ort: 'karuvilab-ort-1.27.0',
     models: 'karuvilab-models-v1',
     googleFonts: 'google-fonts',
@@ -112,6 +112,11 @@ if (typeof workbox !== 'undefined') {
         new CacheableResponsePlugin({
           statuses: [0, 200],
         }),
+        new ExpirationPlugin({
+          maxEntries: 50,
+          maxAgeSeconds: 7 * 24 * 60 * 60, // 7 days
+          purgeOnQuotaError: true,
+        }),
       ],
     })
   );
@@ -127,6 +132,11 @@ if (typeof workbox !== 'undefined') {
         new CacheableResponsePlugin({
           statuses: [0, 200],
         }),
+        new ExpirationPlugin({
+          maxEntries: 60,
+          maxAgeSeconds: 7 * 24 * 60 * 60, // 7 days
+          purgeOnQuotaError: true,
+        }),
       ],
     })
   );
@@ -136,6 +146,34 @@ if (typeof workbox !== 'undefined') {
     ({ url }) => url.pathname.endsWith('/manifest.json') || url.pathname.endsWith('/favicon.ico'),
     new StaleWhileRevalidate({
       cacheName: CACHE_NAMES.static,
+      plugins: [
+        new ExpirationPlugin({
+          maxEntries: 10,
+          maxAgeSeconds: 30 * 24 * 60 * 60,
+        }),
+      ],
+    })
+  );
+
+  // 5b. Cache-First for PDF.js worker and Monaco assets (invalidated via build-hashed static cache)
+  registerRoute(
+    ({ url }) =>
+      url.origin === self.location.origin &&
+      (url.pathname.endsWith('/pdf.min.mjs') ||
+        url.pathname.endsWith('/pdf.worker.min.mjs') ||
+        url.pathname.includes('/lib/monaco/')),
+    new CacheFirst({
+      cacheName: CACHE_NAMES.static,
+      plugins: [
+        new CacheableResponsePlugin({
+          statuses: [0, 200],
+        }),
+        new ExpirationPlugin({
+          maxEntries: 80,
+          maxAgeSeconds: 30 * 24 * 60 * 60,
+          purgeOnQuotaError: true,
+        }),
+      ],
     })
   );
 
@@ -157,11 +195,21 @@ if (typeof workbox !== 'undefined') {
     './icons/icon-512.png',
   ];
 
-  // 6. Cache ESM modules (workers, etc.) - Excluding sw.js
+  // 6. Cache same-origin ESM modules (workers, etc.) - Excluding sw.js
   registerRoute(
-    ({ url }) => (url.pathname.endsWith('.mjs') || url.pathname.endsWith('.js')) && !url.pathname.endsWith('sw.js'),
+    ({ url }) =>
+      url.origin === self.location.origin &&
+      (url.pathname.endsWith('.mjs') || url.pathname.endsWith('.js')) &&
+      !url.pathname.endsWith('sw.js'),
     new StaleWhileRevalidate({
       cacheName: CACHE_NAMES.static,
+      plugins: [
+        new ExpirationPlugin({
+          maxEntries: 100,
+          maxAgeSeconds: 30 * 24 * 60 * 60,
+          purgeOnQuotaError: true,
+        }),
+      ],
     })
   );
 

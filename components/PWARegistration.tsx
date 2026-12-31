@@ -1,17 +1,15 @@
 'use client';
 
-import React, { useEffect, useState, useRef } from 'react';
-import { Workbox } from 'workbox-window';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
+import type { Workbox as WorkboxInstance } from 'workbox-window';
 import { X, Download, Share } from 'lucide-react';
 import { m, AnimatePresence } from 'framer-motion';
 import { usePWAStore } from '@/src/store/usePWAStore';
 import { useSearchStore } from '@/src/store/useSearchStore';
 import { useShallow } from 'zustand/react/shallow';
-import { useToast } from '@/components/ui/Toast';
 import { useFocusTrap } from '@/src/lib/a11y/useFocusTrap';
 
 export function PWARegistration() {
-  const { toast } = useToast();
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
@@ -36,6 +34,11 @@ export function PWARegistration() {
   const isBannerVisible = showPrompt && !isPaletteOpen;
   useFocusTrap(bannerRef, isBannerVisible);
 
+  const handleDismiss = useCallback(() => {
+    setShowPrompt(false);
+    dismissPWA();
+  }, [dismissPWA]);
+
   useEffect(() => {
     if (!isBannerVisible) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -43,22 +46,27 @@ export function PWARegistration() {
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  });
+  }, [isBannerVisible, handleDismiss]);
 
-  // 1. Register Service Worker
+  // 1. Dynamically load workbox-window and register Service Worker off initial critical bundle
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+    let cancelled = false;
+    let wb: WorkboxInstance | null = null;
+
+    const onUpdate = () => {
+      wb?.messageSkipWaiting();
+    };
+
+    const registerSw = async () => {
       try {
+        const { Workbox } = await import('workbox-window');
+        if (cancelled) return;
         const swPath = (process.env.NEXT_PUBLIC_BASE_PATH || "") + "/sw.js";
-        const wb = new Workbox(swPath);
-
-        const onUpdate = () => {
-          wb.messageSkipWaiting();
-        };
-
-        wb.addEventListener('waiting', onUpdate);
-
-        wb.register().catch((err) => {
+        const instance = new Workbox(swPath);
+        wb = instance;
+        instance.addEventListener('waiting', onUpdate);
+        instance.register().catch((err) => {
           // Non-critical: SW registration can fail in private mode or blocked environments
           console.warn('[KV] Service Worker registration skipped:', err);
         });
@@ -66,7 +74,13 @@ export function PWARegistration() {
         // Silently handle environments that don't support Workbox
         console.warn('[KV] Service Worker unavailable:', err);
       }
-    }
+    };
+
+    void registerSw();
+    return () => {
+      cancelled = true;
+      wb?.removeEventListener('waiting', onUpdate);
+    };
   }, []);
 
   // 2. Setup eligibility check once store has hydrated from IndexedDB
@@ -134,11 +148,6 @@ export function PWARegistration() {
     }
   }, [forceShowPrompt, setForceShowPrompt]);
 
-  const handleDismiss = () => {
-    setShowPrompt(false);
-    dismissPWA();
-  };
-
   const handleInstall = async () => {
     if (deferredPrompt) {
       deferredPrompt['prompt']();
@@ -150,11 +159,10 @@ export function PWARegistration() {
     }
   };
 
-  // Hide the banner if not eligible OR if command/search palette is open
-  if (!showPrompt || isPaletteOpen) return null;
-
+  // Keep AnimatePresence mounted so exit animation runs cleanly when dismissed
   return (
     <AnimatePresence>
+      {isBannerVisible && (
       <m.div
         ref={bannerRef}
         tabIndex={-1}
@@ -234,6 +242,7 @@ export function PWARegistration() {
           </div>
         )}
       </m.div>
+      )}
     </AnimatePresence>
   );
 }

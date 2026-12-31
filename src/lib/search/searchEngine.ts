@@ -25,37 +25,37 @@ function tokenizeQuery(query: string): string[] {
     .filter(word => word.length > 0 && !STOP_WORDS.has(word));
 }
 
-// Simple Levenshtein distance for fuzzy matching
-function levenshtein(a: string, b: string): number {
-  if (a.length === 0) return b.length;
-  if (b.length === 0) return a.length;
+/**
+ * Zero-allocation edit-distance <= 1 check (equivalent to levenshtein(a, b) <= 1).
+ * Avoids allocating an (m+1) x (n+1) 2D matrix for every token pair per keystroke.
+ */
+function isWithinEditDistanceOne(a: string, b: string): boolean {
+  const lenA = a.length;
+  const lenB = b.length;
+  if (Math.abs(lenA - lenB) > 1) return false;
+  if (a === b) return true;
 
-  const matrix: number[][] = Array.from({ length: b.length + 1 }, (_, i) => [i]);
-  const firstRow = matrix[0];
-  if (firstRow) {
-    for (let i = 0; i <= a.length; i++) firstRow[i] = i;
-  }
-
-  for (let i = 1; i <= b.length; i++) {
-    for (let j = 1; j <= a.length; j++) {
-      const row = matrix[i];
-      const prevRow = matrix[i - 1];
-      if (row && prevRow) {
-        if (b.charAt(i - 1) === a.charAt(j - 1)) {
-          row[j] = prevRow[j - 1] ?? 0;
-        } else {
-          row[j] = Math.min(
-            (prevRow[j - 1] ?? 0) + 1, // substitution
-            Math.min(
-              (row[j - 1] ?? 0) + 1,   // insertion
-              (prevRow[j] ?? 0) + 1    // deletion
-            )
-          );
-        }
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < lenA && j < lenB) {
+    if (a.charCodeAt(i) === b.charCodeAt(j)) {
+      i++;
+      j++;
+    } else {
+      if (++edits > 1) return false;
+      if (lenA > lenB) {
+        i++;
+      } else if (lenB > lenA) {
+        j++;
+      } else {
+        i++;
+        j++;
       }
     }
   }
-  return matrix[b.length]?.[a.length] ?? 0;
+  if (i < lenA || j < lenB) edits++;
+  return edits <= 1;
 }
 
 export function searchTools(query: string, maxResults: number = 30): SearchResult[] {
@@ -88,7 +88,7 @@ export function searchTools(query: string, maxResults: number = 30): SearchResul
       reason = intelligentMatch.reason;
     }
 
-    const toolNameRaw = tool.name.toLowerCase();
+    const toolNameRaw = tool.nameLower;
 
     // 1. Exact Tool Name Match, Prefix, or Substring
     if (toolNameRaw === rawQuery) {
@@ -97,7 +97,7 @@ export function searchTools(query: string, maxResults: number = 30): SearchResul
     } else if (toolNameRaw.startsWith(rawQuery)) {
       score += 300;
       if (!matchType) matchType = 'prefix';
-    } else if (tool.id.toLowerCase() === rawQuery || tool.id.toLowerCase().startsWith(rawQuery)) {
+    } else if (tool.idLower === rawQuery || tool.idLower.startsWith(rawQuery)) {
       score += 250;
       if (!matchType) matchType = 'prefix';
     } else if (
@@ -109,10 +109,10 @@ export function searchTools(query: string, maxResults: number = 30): SearchResul
     }
 
     // 2. Exact Keyword / Alias match
-    if (tool.keywords.some((k: string) => k.toLowerCase() === rawQuery)) {
+    if (tool.keywordsLower.some((k: string) => k === rawQuery)) {
       score += 200;
       if (!matchType) matchType = 'keyword';
-    } else if (tool.keywords.some((k: string) => k.toLowerCase().startsWith(rawQuery))) {
+    } else if (tool.keywordsLower.some((k: string) => k.startsWith(rawQuery))) {
       score += 100;
       if (!matchType) matchType = 'keyword';
     }
@@ -127,7 +127,7 @@ export function searchTools(query: string, maxResults: number = 30): SearchResul
           bestTokenScore = Math.max(bestTokenScore, 45);
         } else if (qToken.length >= 2 && tToken.startsWith(qToken)) {
           bestTokenScore = Math.max(bestTokenScore, 22);
-        } else if (qToken.length >= 4 && levenshtein(tToken, qToken) <= 1) {
+        } else if (qToken.length >= 4 && isWithinEditDistanceOne(tToken, qToken)) {
           bestTokenScore = Math.max(bestTokenScore, 10);
         }
       }
@@ -138,7 +138,7 @@ export function searchTools(query: string, maxResults: number = 30): SearchResul
             bestTokenScore = Math.max(bestTokenScore, 25);
           } else if (qToken.length >= 3 && tToken.startsWith(qToken)) {
             bestTokenScore = Math.max(bestTokenScore, 12);
-          } else if (qToken.length >= 4 && levenshtein(tToken, qToken) <= 1) {
+          } else if (qToken.length >= 4 && isWithinEditDistanceOne(tToken, qToken)) {
             bestTokenScore = Math.max(bestTokenScore, 5);
           }
         }

@@ -6,7 +6,7 @@ import { searchTools } from '@/src/lib/search/searchEngine';
 import { searchSystemActions } from '@/src/lib/search/systemActions';
 import { useSearchStore } from '@/src/store/useSearchStore';
 import { useFavoriteStore } from '@/src/store/useFavoriteStore';
-import { ALL_TOOLS } from '@/src/tool-registry';
+import { ALL_TOOLS, findToolById } from '@/src/tool-registry';
 import { SearchResults } from './SearchResults';
 import { Search, X, Clipboard } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
@@ -48,36 +48,47 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
 
   const favorites = useFavoriteStore(s => s.favorites);
 
-  // Compute favorite tools
+  // Compute favorite tools only while overlay is open (O(1) Map lookups)
   const favoriteTools = useMemo(() => {
+    if (!isOpen) return [];
     return favorites
-      .map(id => ALL_TOOLS.find((t: any) => t.id === id))
-      .filter(Boolean) as any[];
-  }, [favorites]);
+      .map(id => findToolById(id))
+      .filter((t): t is NonNullable<typeof t> => Boolean(t));
+  }, [isOpen, favorites]);
 
-  // Compute popular tools for zero-state (backfill with curated registry popular picks for first-time visitors)
+  // Compute popular tools for zero-state only while overlay is open
   const popularTools = useMemo(() => {
+    if (!isOpen) return [];
+    const favSet = new Set(favorites);
     const visitedIds = Object.entries(popularToolsMap)
       .sort((a, b) => b[1] - a[1])
       .map(([id]) => id)
-      .filter((id) => !favorites.includes(id));
+      .filter((id) => !favSet.has(id));
+    const visitedSet = new Set(visitedIds);
 
-    const fallbackIds = ALL_TOOLS
-      .filter((t) => t.popular && !favorites.includes(t.id) && !visitedIds.includes(t.id))
-      .map((t) => t.id);
-
-    return [...visitedIds, ...fallbackIds]
-      .slice(0, 8)
-      .map((id) => ALL_TOOLS.find((t) => t.id === id))
-      .filter((t): t is NonNullable<typeof t> => Boolean(t));
-  }, [popularToolsMap, favorites]);
+    const out: NonNullable<ReturnType<typeof findToolById>>[] = [];
+    for (const id of visitedIds) {
+      if (out.length >= 8) break;
+      const tool = findToolById(id);
+      if (tool) out.push(tool);
+    }
+    if (out.length < 8) {
+      for (const tool of ALL_TOOLS) {
+        if (out.length >= 8) break;
+        if (tool.popular && !favSet.has(tool.id) && !visitedSet.has(tool.id)) {
+          out.push(tool);
+        }
+      }
+    }
+    return out;
+  }, [isOpen, popularToolsMap, favorites]);
 
   // Check if system command
   const isSystemAction = query.trim().startsWith('>');
-  const systemActions = useMemo(() => isSystemAction ? searchSystemActions(query) : [], [query, isSystemAction]);
+  const systemActions = useMemo(() => (isOpen && isSystemAction ? searchSystemActions(query) : []), [isOpen, query, isSystemAction]);
 
-  // Execute search (synchronous, fast)
-  const results = useMemo(() => isSystemAction ? [] : searchTools(query), [query, isSystemAction]);
+  // Execute search only while overlay is open
+  const results = useMemo(() => (isOpen && !isSystemAction ? searchTools(query) : []), [isOpen, query, isSystemAction]);
 
   const handleSystemAction = (actionId: string) => {
     const action = systemActions.find(a => a.id === actionId);
@@ -111,7 +122,7 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
         else if (ext === 'xml') toolId = 'xml-formatter';
         else if (ext === 'sql') toolId = 'sql-formatter';
         
-        const tool = toolId ? ALL_TOOLS.find((t: any) => t.id === toolId) : undefined;
+        const tool = toolId ? findToolById(toolId) : undefined;
         if (tool) {
            router.push(tool.href);
            onClose();
@@ -162,7 +173,7 @@ export function SearchOverlay({ isOpen, onClose, initialQuery = "" }: SearchOver
   }, [isOpen, focusedIndex, results.length, systemActions.length]);
 
   const handleSelect = (toolId: string) => {
-    const tool = ALL_TOOLS.find((t: any) => t.id === toolId);
+    const tool = findToolById(toolId);
     if (tool) {
       if (query.trim()) addRecentQuery(query);
       incrementToolVisit(toolId);

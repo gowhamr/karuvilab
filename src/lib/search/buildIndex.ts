@@ -5,6 +5,9 @@ import { expandSynonyms } from './synonyms';
 export interface IndexedTool extends ToolEntry {
   searchTokens: string[];
   exactNameTokens: string[];
+  nameLower: string;
+  idLower: string;
+  keywordsLower: string[];
 }
 
 // Stop words that provide no search value
@@ -57,6 +60,9 @@ export function buildSearchIndex(): IndexedTool[] {
       ...tool,
       searchTokens: Array.from(tokenSet),
       exactNameTokens,
+      nameLower: tool.name.toLowerCase(),
+      idLower: tool.id.toLowerCase(),
+      keywordsLower: tool.keywords.map((k: string) => k.toLowerCase()),
     };
   });
 

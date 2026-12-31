@@ -1,0 +1,36 @@
+import { ToolEntry } from '../types';
+
+export const metadataRemover: ToolEntry = {
+  id: 'metadata-remover',
+  name: 'Image Metadata Remover',
+  desc: 'Losslessly strip EXIF, GPS, XMP, IPTC, and text metadata from JPEG (APPn/COM), PNG (tEXt/iTXt/zTXt/eXIf/tIME), and WebP (EXIF/XMP ) images in your browser with optional ICC/color profile preservation, zero re-encoding, and zero uploads.',
+  href: '/image-tools/metadata-remover/',
+  category: 'image',
+  subCategory: 'Privacy & Metadata',
+  status: 'new',
+  lastAdded: '2026-12-27',
+  lastUpdated: '2026-12-27',
+  version: '1.0.0',
+  input: 'image',
+  output: 'image',
+  requiresNetwork: false,
+  priority: 0.85,
+  difficulty: 'beginner',
+  searchIntent: 'transactional',
+  schemaType: 'WebApplication',
+  keywords: [
+    'exif remover',
+    'strip metadata',
+    'jpeg metadata',
+    'png text chunk remover',
+    'webp exif',
+    'gps privacy',
+    'lossless metadata stripper',
+  ],
+  related: [
+    'image-compress',
+    'image-converter',
+    'remove-metadata',
+    'metadata-viewer',
+  ],
+};

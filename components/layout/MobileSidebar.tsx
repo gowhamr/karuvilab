@@ -17,6 +17,13 @@ export function MobileSidebar({ children }: MobileSidebarProps) {
   const setIsOpen = useSearchStore(state => state.setIsSidebarOpen);
   const dragControls = useDragControls();
   const sidebarRef = useRef<HTMLElement>(null);
+  const [hasOpened, setHasOpened] = useState(isOpen);
+
+  useEffect(() => {
+    if (isOpen) {
+      setHasOpened(true);
+    }
+  }, [isOpen]);
   
   useFocusTrap(sidebarRef as React.RefObject<HTMLElement>, isOpen);
 
@@ -98,7 +105,7 @@ export function MobileSidebar({ children }: MobileSidebarProps) {
       >
         <div className="absolute inset-y-0 right-0 w-px bg-white/5 dark:bg-white/10" />
         <div className="flex-1 flex flex-col h-full overflow-hidden bg-surface">
-           {children}
+           {hasOpened ? children : null}
         </div>
       </m.div>
     </div>

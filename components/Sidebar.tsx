@@ -3,7 +3,7 @@
 import React, { memo, useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CATEGORIES, getRecentTools, ToolEntry, ALL_TOOLS } from "@/src/tool-registry";
+import { CATEGORIES, getRecentShellTools, ShellToolEntry, SHELL_TOOLS } from "@/src/shell-registry";
 import { ToolIcon } from "@/components/ui/Icons";
 import { useSearchStore } from "@/src/store/useSearchStore";
 import { useFavoriteStore } from "@/src/store/useFavoriteStore";
@@ -241,8 +241,8 @@ const SidebarContent = memo(function SidebarContent({
   pathname, recent, favorites, setIsOpen, navLabel = "Main navigation",
 }: {
   pathname: string;
-  recent: ToolEntry[];
-  favorites: ToolEntry[];
+  recent: ShellToolEntry[];
+  favorites: ShellToolEntry[];
   setIsOpen: () => void;
   navLabel?: string;
 }) {
@@ -375,7 +375,7 @@ export function Sidebar() {
   const desktopSidebarOpen = useSettingsStore(s => s.appearance.desktopSidebarOpen !== false);
   const toggleDesktopSidebar = useSettingsStore(s => s.toggleDesktopSidebar);
   const favoriteIds       = useFavoriteStore(useShallow(s => s.favorites));
-  const [recent,   setRecent]   = useState<ToolEntry[]>([]);
+  const [recent,   setRecent]   = useState<ShellToolEntry[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
   const closeSidebar = useCallback(() => setIsSidebarOpen(false), [setIsSidebarOpen]);
@@ -387,7 +387,7 @@ export function Sidebar() {
   }, []);
   useEffect(() => {
     if (!hydrated) return;
-    const syncRecent = () => setRecent(getRecentTools().slice(0, 5));
+    const syncRecent = () => setRecent(getRecentShellTools().slice(0, 5));
     syncRecent();
     window.addEventListener("kv-recent-updated", syncRecent);
     return () => window.removeEventListener("kv-recent-updated", syncRecent);
@@ -396,7 +396,7 @@ export function Sidebar() {
   const favorites = useMemo(() => {
     if (!hydrated || favoriteIds.length === 0) return [];
     const favSet = new Set(favoriteIds);
-    return ALL_TOOLS.filter(t => favSet.has(t.id));
+    return SHELL_TOOLS.filter(t => favSet.has(t.id));
   }, [favoriteIds, hydrated]);
 
   if (isFullscreen) return null;

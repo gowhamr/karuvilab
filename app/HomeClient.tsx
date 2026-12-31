@@ -3,7 +3,7 @@
 import { useMemo, useEffect, useState, memo, useCallback, useDeferredValue } from "react";
 import Link from "next/link";
 import { m, AnimatePresence } from "framer-motion";
-import { ALL_TOOLS, CATEGORIES, getRecentTools, matchesToolCategory, ToolEntry } from "@/src/tool-registry";
+import { ALL_TOOLS, CATEGORIES, findToolById, getRecentTools, matchesToolCategory, ToolEntry } from "@/src/tool-registry";
 import { ToolCard } from "@/components/ToolCard";
 import { HomeHero } from "./HomeHero";
 import { HomeDetectorPreview } from "@/components/ui/HomeDetectorPreview";
@@ -63,16 +63,24 @@ export const SMART_CATEGORIES: SmartCategory[] = [
   { id: "advanced", label: "Advanced", icon: Sliders }
 ];
 
-const matchesSmartCategory = (tool: ToolEntry, categoryId: string, favoriteIds: string[], recentToolIds: string[]): boolean => {
+const NEW_TOOL_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
+
+const matchesSmartCategory = (
+  tool: ToolEntry,
+  categoryId: string,
+  favoriteIdSet: Set<string>,
+  recentToolIdSet: Set<string>,
+  nowMs: number
+): boolean => {
   switch (categoryId) {
     case "popular":
       return !!tool.popular;
     case "favorites":
-      return favoriteIds.includes(tool.id);
+      return favoriteIdSet.has(tool.id);
     case "recent":
-      return recentToolIds.includes(tool.id);
+      return recentToolIdSet.has(tool.id);
     case "new":
-      return tool.status === "new" || (tool.lastAdded ? (Date.now() - new Date(tool.lastAdded).getTime() < 14 * 24 * 60 * 60 * 1000) : false);
+      return tool.status === "new" || (tool.lastAdded ? (nowMs - new Date(tool.lastAdded).getTime() < NEW_TOOL_WINDOW_MS) : false);
     case "pdf":
       return tool.category === "pdf" || tool.keywords.includes("pdf");
     case "image":
@@ -167,7 +175,6 @@ export default function HomeClient() {
 
   const favoriteIds = useFavoriteStore(state => state.favorites);
   const [recentTools,  setRecentTools]  = useState<ToolEntry[]>([]);
-  const [favoriteTools, setFavorites]  = useState<ToolEntry[]>([]);
   const [hydrated, setHydrated]        = useState(false);
   const t = useI18n(s => s.t);
 
@@ -179,15 +186,25 @@ export default function HomeClient() {
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
   const [showSmartFilters, setShowSmartFilters] = useState(false);
 
+  const favoriteIdSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
+  const favoriteTools = useMemo(() => {
+    if (favoriteIds.length === 0) return [];
+    const out: ToolEntry[] = [];
+    for (const id of favoriteIds) {
+      const tool = findToolById(id);
+      if (tool) out.push(tool);
+    }
+    return out;
+  }, [favoriteIds]);
+
   useEffect(() => {
     const syncRecent = () => setRecentTools(getRecentTools().slice(0, 10));
     syncRecent();
-    setFavorites(ALL_TOOLS.filter(t => favoriteIds.includes(t.id)));
     setHydrated(true);
     recordView("homepage");
     window.addEventListener("kv-recent-updated", syncRecent);
     return () => window.removeEventListener("kv-recent-updated", syncRecent);
-  }, [favoriteIds, recordView]);
+  }, [recordView]);
 
   const popularToolsMap = useSearchStore(state => state.popularTools);
   const popularTools = useMemo(() => {
@@ -197,8 +214,8 @@ export default function HomeClient() {
     const usageBased = entries
       .filter(([, count]) => count > 0)
       .sort((a, b) => b[1] - a[1])
-      .map(([id]) => ALL_TOOLS.find(t => t.id === id))
-      .filter(Boolean) as ToolEntry[];
+      .map(([id]) => findToolById(id))
+      .filter((tool): tool is ToolEntry => Boolean(tool));
 
     if (usageBased.length < 4) return STATIC_POPULAR_DEFAULT;
 
@@ -217,15 +234,17 @@ export default function HomeClient() {
     }
     
     if (activeFilters.length > 0) {
+      const recentToolIdSet = new Set(recentTools.map(r => r.id));
+      const nowMs = Date.now();
       list = list.filter(tool => 
         activeFilters.every(filterId => 
-          matchesSmartCategory(tool, filterId, favoriteIds, recentTools.map(r => r.id))
+          matchesSmartCategory(tool, filterId, favoriteIdSet, recentToolIdSet, nowMs)
         )
       );
     }
 
     return list;
-  }, [deferredActiveCategory, activeFilters, favoriteIds, recentTools]);
+  }, [deferredActiveCategory, activeFilters, favoriteIdSet, recentTools]);
 
   const handleCategoryChange = useCallback((id: string | null) => {
     setActiveCategory(id);
@@ -254,7 +273,12 @@ export default function HomeClient() {
   const suggestedTools = useMemo(() => {
     if (!continueWorkingTool) return [];
     const ids = getSuggestions(continueWorkingTool.id, 5);
-    return ALL_TOOLS.filter(t => ids.includes(t.id));
+    const out: ToolEntry[] = [];
+    for (const id of ids) {
+      const tool = findToolById(id);
+      if (tool) out.push(tool);
+    }
+    return out;
   }, [continueWorkingTool, getSuggestions]);
 
   const categoryCounts = STATIC_CATEGORY_COUNTS;

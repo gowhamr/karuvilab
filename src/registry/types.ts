@@ -9,6 +9,18 @@ export interface SEOContent {
   howTo: string[];
   faq: { question: string; answer: string }[];
 }
+export interface ShellToolEntry {
+  id: string;
+  name: string;
+  href: string;
+  category: Category;
+  color?: string | null | undefined;
+  popular?: boolean | null | undefined;
+  status?: 'stable' | 'beta' | 'deprecated' | 'new' | null | undefined;
+  subCategory?: string | null | undefined;
+  requiresNetwork?: boolean | null | undefined;
+}
+
 export interface ToolEntry {
   // Core Identity
   id: string;

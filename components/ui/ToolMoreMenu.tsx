@@ -12,7 +12,7 @@ import { useToast } from "@/components/ui/Toast";
 import { copyToClipboard } from "@/src/lib/clipboard";
 import { useFullscreenContext } from "@/src/contexts/FullscreenContext";
 import { Maximize2 } from "lucide-react";
-import { ALL_TOOLS } from "@/src/tool-registry";
+import { findShellToolById } from "@/src/shell-registry";
 
 const NETWORK_TOOL_IDS = new Set(["currency-converter", "internet-speed-test", "password-generator", "html-viewer", "qa-workbench"]);
 
@@ -140,7 +140,7 @@ export function ToolMoreMenu({ toolId, toolName }: ToolMoreMenuProps) {
       label: "Privacy Info", 
       icon: Shield, 
       onClick: () => {
-        const entry = ALL_TOOLS.find(t => t.id === toolId);
+        const entry = findShellToolById(toolId);
         const usesNetwork = Boolean(entry?.requiresNetwork) || NETWORK_TOOL_IDS.has(toolId);
         toast(
           usesNetwork

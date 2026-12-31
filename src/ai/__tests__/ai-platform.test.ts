@@ -14,6 +14,7 @@ import {
   decodeFloat16ToFloat32,
   extractFloat32TensorData,
   UnsupportedTensorTypeError,
+  collectUniqueTransferables,
   aiEngine,
   aiWorkerAdapter,
 } from '../../workers/ai.worker';
@@ -780,5 +781,85 @@ describe('KaruviLab Local AI Platform Registry & SDK', () => {
     expect(deletedCacheKeys).toContain('karuvilab-static-legacy');
     expect(deletedCacheKeys).not.toContain(`karuvilab-ort-${ortPkg.version}`);
     expect(deletedCacheKeys).not.toContain('karuvilab-models-v1');
+  });
+
+  it('should deduplicate shared ArrayBuffers in runInference transferables and enforce MAX_SESSIONS', async () => {
+    const sharedBuf = new ArrayBuffer(16);
+    const viewA = new Float32Array(sharedBuf, 0, 2);
+    const viewB = new Float32Array(sharedBuf, 8, 2);
+    const uniqueTransfers = collectUniqueTransferables({ a: viewA, b: viewB, c: sharedBuf });
+    expect(uniqueTransfers).toHaveLength(1);
+    expect(uniqueTransfers[0]).toBe(sharedBuf);
+
+    const releaseA = vi.fn(async () => {});
+    const releaseB = vi.fn(async () => {});
+    const sessionsMap = (aiEngine as unknown as {
+      sessions: Map<string, { session: { run: () => Promise<Record<string, unknown>>; session: { release: () => Promise<void> } }; lastUsed: number }>;
+    }).sessions;
+
+    try {
+      sessionsMap.set('shared-buf-model', {
+        lastUsed: Date.now() - 5000,
+        session: {
+          run: async () => ({ a: viewA, b: viewB }),
+          session: { release: releaseA },
+        },
+      });
+      sessionsMap.set('second-model', {
+        lastUsed: Date.now(),
+        session: {
+          run: async () => ({}),
+          session: { release: releaseB },
+        },
+      });
+
+      const out = await aiEngine.runInference('shared-buf-model', {});
+      expect(out.a).toBe(viewA);
+      expect(out.b).toBe(viewB);
+
+      // Verify shared eviction helper drops oldest session when at MAX_SESSIONS
+      await (aiEngine as unknown as { evictOldestSessionIfNeeded: () => Promise<void> }).evictOldestSessionIfNeeded();
+      expect(sessionsMap.size).toBe(1);
+    } finally {
+      await aiEngine.disposeAllModels();
+    }
+  });
+
+  it('should support cooperative pre-start and active cancellation via control taskIds', async () => {
+    const ensureSpy = vi
+      .spyOn(modelManager, 'ensureModelAvailable')
+      .mockImplementation(async (_manifest, _onProgress, signal) => {
+        if (signal?.aborted) {
+          const err = new Error('Pre-aborted');
+          err.name = 'AbortError';
+          throw err;
+        }
+        return await new Promise<ArrayBuffer>((_res, rej) => {
+          signal?.addEventListener('abort', () => {
+            const err = new Error('Cancelled mid-download');
+            err.name = 'AbortError';
+            rej(err);
+          });
+        });
+      });
+
+    try {
+      // Case 1: cancel arrives before Comlink RPC starts
+      aiEngine.setPendingTaskId('kv-ai-pre-cancel');
+      expect(aiEngine.cancelTask('kv-ai-pre-cancel')).toBe(false);
+      await expect(
+        aiEngine.runRmbgPipeline('u2netp-mobile', { width: 4, height: 4, close: () => {} } as unknown as ImageBitmap)
+      ).rejects.toThrow(/Pre-aborted/i);
+
+      // Case 2: cancel arrives while download is awaiting
+      aiEngine.setPendingTaskId('kv-ai-active-cancel');
+      const pending = aiEngine.runRmbgPipeline('u2netp-mobile', { width: 4, height: 4, close: () => {} } as unknown as ImageBitmap);
+      await new Promise((r) => setTimeout(r, 15));
+      expect(aiEngine.cancelTask('kv-ai-active-cancel')).toBe(true);
+      await expect(pending).rejects.toThrow(/Cancelled mid-download/i);
+    } finally {
+      ensureSpy.mockRestore();
+      await aiEngine.disposeAllModels();
+    }
   });
 });

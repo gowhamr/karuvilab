@@ -4,7 +4,7 @@ import { memo, useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Code2, X } from "lucide-react";
 import { detectContentToolSuggestion } from "@/src/lib/search/intelligentDetector";
-import { ALL_TOOLS, type ToolEntry } from "@/src/tool-registry";
+import { ALL_TOOLS, findToolById, type ToolEntry } from "@/src/tool-registry";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/src/lib/utils";
 
@@ -66,8 +66,9 @@ export const HomeDetectorPreview = memo(function HomeDetectorPreview() {
 
   const matchedTool: ToolEntry | undefined = useMemo(() => {
     if (!detection) return undefined;
-    return ALL_TOOLS.find(
-      (tool) => tool.id === detection.toolId || tool.href.includes(detection.toolId)
+    return (
+      findToolById(detection.toolId) ??
+      ALL_TOOLS.find((tool) => tool.href.includes(detection.toolId))
     );
   }, [detection]);
 

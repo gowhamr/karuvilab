@@ -1,13 +1,13 @@
 # KaruviLab
 
-> KaruviLab is a local-first collection of 233 browser tools. Core file, PDF, image, and developer tools run in the browser; network-enabled utilities (such as Currency Converter and Internet Speed Test) disclose when they connect.
+> KaruviLab is a local-first collection of 238 browser tools. Core file, PDF, image, and developer tools run in the browser; network-enabled utilities (such as Currency Converter and Internet Speed Test) disclose when they connect.
 
 ## Navigation & Architecture
 - The site uses Next.js with React 19.
 - Core tools execute locally in the browser using Web APIs, WebAssembly, and Web Workers.
 - The UI targets WCAG 2.2 AA accessibility standards.
 
-## Available Tools (233)
+## Available Tools (238)
 
 - [Advanced Rotate](https://karuvilab.com/image-tools/advanced-rotate/): Rotate images to any angle from 0° to 360° with 1° precision, exposed corner color fill, and PNG, JPEG, or WebP export—100% locally in your browser.
 - [Aes Encrypt Decrypt](https://karuvilab.com/security-tools/aes-encrypt-decrypt/): Encrypt and decrypt text locally in your browser using AES-GCM or AES-CBC with 128, 192, or 256-bit keys and PBKDF2 key derivation.
@@ -125,7 +125,9 @@
 - [JSON Formatter](https://karuvilab.com/developer-tools/json-formatter/): Format, validate, and minify JSON locally in your browser with syntax error detection and zero server uploads or accounts.
 - [JSON to TypeScript](https://karuvilab.com/developer-tools/json-to-ts/): Generate clean TypeScript interfaces from raw JSON objects and nested arrays locally in your browser with zero data uploaded to any server.
 - [JSON to XML Converter](https://karuvilab.com/developer-tools/json-to-xml/): Convert between JSON objects and indented XML markup in your browser with configurable root tags, indentation levels, and instant copy.
+- [Eval-Free JSONPath Tester](https://karuvilab.com/developer-tools/jsonpath-tester/): Query JSON documents with a safe, zero-eval recursive-descent JSONPath evaluator. Features RFC 9535-style normalized paths, prototype-key blocking, bounded traversal limits, and JSON export. Runs locally with zero uploads.
 - [JWT Decoder](https://karuvilab.com/security-tools/jwt-decoder/): Decode and inspect JSON Web Token headers, payload claims, and expiry timestamps locally in your browser with zero server uploads.
+- [JWT Signer](https://karuvilab.com/security-tools/jwt-signer/): Sign RFC 7515 / RFC 7518 JSON Web Tokens locally with Web Crypto across HS256/384/512, RS256/384/512, PS256/384/512, and ES256/384/512. Ephemeral memory only with zero storage.
 - [LLMs.txt Generator](https://karuvilab.com/developer-tools/llms-txt-generator/): Generate clean, structured llms.txt markdown manifests and rules so AI agents and LLMs accurately understand your website.
 - [Lock / Unlock PDF](https://karuvilab.com/pdf-tools/lock-unlock/): Review PDF password protection settings locally; note that pdf-lib currently lacks native encryption and password decryption support.
 - [Log Analyzer](https://karuvilab.com/developer-tools/log-analyzer/): Parse, filter by severity level, search key-value pairs, extract IP addresses, and inspect JSON server logs locally in browser.
@@ -137,6 +139,7 @@
 - [Memory Match](https://karuvilab.com/break-time-tools/memory-match/): Flip cards and match pairs across 3x4, 4x4, and 5x4 grids to train recall with move counters, timers, and local best-score tracking.
 - [Merge PDF](https://karuvilab.com/pdf-tools/merge-pdf/): Combine and reorder multiple PDF files into one document directly in your browser using local processing with zero file uploads.
 - [Meta Tags Generator](https://karuvilab.com/developer-tools/meta-tags/): Generate valid SEO HTML title, description, canonical, Open Graph, and Twitter Card meta tags with live search snippet preview.
+- [Image Metadata Remover](https://karuvilab.com/image-tools/metadata-remover/): Losslessly strip EXIF, GPS, XMP, IPTC, and text metadata from JPEG (APPn/COM), PNG (tEXt/iTXt/zTXt/eXIf/tIME), and WebP (EXIF/XMP ) images in your browser with optional ICC/color profile preservation, zero re-encoding, and zero uploads.
 - [Metadata Viewer](https://karuvilab.com/security-tools/metadata-viewer/): Inspect file forensics, magic byte signatures, EXIF data, embedded metadata, and privacy risks locally in your browser with zero uploads.
 - [Mic & Camera Tester](https://karuvilab.com/utilities/mic-camera-tester/): Test your webcam feed, microphone input levels, device selectors, and local PNG snapshots privately in your browser before calls.
 - [Minesweeper](https://karuvilab.com/break-time-tools/minesweeper/): Clear Minesweeper boards safely with guaranteed-safe opening clicks, flag mode, flood-fill reveals, and local best time tracking.
@@ -158,6 +161,7 @@
 - [PDF Bookmarks](https://karuvilab.com/pdf-tools/pdf-bookmarks/): View your PDF document outline and bookmark hierarchy locally in your browser, then export the table of contents as JSON or plain text.
 - [Compare PDFs](https://karuvilab.com/pdf-tools/pdf-compare/): Compare text between two PDF files side-by-side or in unified diff view with character-level highlights and whitespace filtering locally.
 - [PDF Editor](https://karuvilab.com/pdf-tools/pdf-editor/): Annotate PDFs locally with text, highlights, shapes, arrows, freehand drawing, signatures, and page reordering right in your browser.
+- [PDF Flatten, N-up & Interleave](https://karuvilab.com/pdf-tools/pdf-layout-tools/): Flatten AcroForm fields or rasterize PDF pages to JPEG images, impose 2, 4, 6, 9, or 16 pages per sheet (N-up), and interleave odd/even duplex PDF scans locally in your browser with zero uploads.
 - [Preview PDF](https://karuvilab.com/pdf-tools/pdf-preview/): Preview PDF documents offline in your browser with page-by-page navigation, 50% to 300% zoom controls, and sandboxed canvas rendering.
 - [PDF Share & Transfer](https://karuvilab.com/pdf-tools/pdf-share/): Prepare PDFs for zero-upload handoff with optional metadata stripping, AES-256-GCM (.kvenc v1) encryption, QR checksum verification cards, KVA1 air-gap text frames, and receiver integrity verification.
 - [PDF to Image](https://karuvilab.com/pdf-tools/pdf-to-image/): Convert PDF pages into high-resolution JPG or PNG images and download individual pages or a ZIP bundle privately in your browser.
@@ -188,6 +192,7 @@
 - [Safe-to-Spend](https://karuvilab.com/calculators/safe-to-spend/): Plan your daily and weekly safe-to-spend budget from monthly income after fixed bills, variable expenses, and savings goals.
 - [Salary & Take-Home Pay Calculator](https://karuvilab.com/calculators/salary-calculator/): Calculate Indian take-home monthly salary, gross vs net CTC breakdown, EPF, professional tax, and income tax under Old vs New Regime
 - [SAML Decoder](https://karuvilab.com/security-tools/saml-decoder/): Decode and inspect Base64, URL-encoded, Deflate-compressed, or raw SAML 2.0 AuthnRequest and Assertion XML payloads locally.
+- [Screen Recorder, Video to GIF & Audio Extractor](https://karuvilab.com/media-tools/screen-media-studio/): Record your screen with optional microphone audio, convert short video clips to animated GIFs with gifenc, and extract WAV or 128 kbps MP3 audio from local media files entirely in your browser with zero uploads.
 - [SEO Title Tester](https://karuvilab.com/developer-tools/seo-title/): Analyze SEO title tags in your browser with character counts, SERP truncation checks, power-word scoring, and actionable CTR feedback.
 - [SEO Tools](https://karuvilab.com/developer-tools/seo-tools/): All-in-one browser SEO toolkit: generate meta tags, robots.txt, XML sitemaps, URL slugs, llms.txt, image alt text, and preview social cards.
 - [SIP Calculator](https://karuvilab.com/calculators/sip-calculator/): Project mutual fund and equity SIP returns with step-up compounding, lumpsum deposits, tax deductions, and inflation adjustments

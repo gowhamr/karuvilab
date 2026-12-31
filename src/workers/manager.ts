@@ -139,9 +139,57 @@ class WorkerManager {
     file: ArrayBuffer,
     level: 'low' | 'medium' | 'high' = 'medium',
     onProgress?: ProgressCallback,
+    abortSignal?: AbortSignal,
+    downsampleOptions?: {
+      enabled: boolean;
+      maxDimensionPx?: number;
+      jpegQuality?: number;
+      rasterizePages?: boolean;
+    }
+  ): Promise<Uint8Array> {
+    return workerOrchestrator.dispatch(
+      "compressPdf",
+      [file, level, downsampleOptions],
+      [file],
+      onProgress,
+      abortSignal,
+      true,
+      2
+    );
+  }
+
+  async flattenPdf(
+    file: ArrayBuffer,
+    options: { mode: 'acroform' | 'raster'; scale?: number; jpegQuality?: number },
+    onProgress?: ProgressCallback,
     abortSignal?: AbortSignal
   ): Promise<Uint8Array> {
-    return workerOrchestrator.dispatch("compressPdf", [file, level], [file], onProgress, abortSignal, true, 2);
+    return workerOrchestrator.dispatch("flattenPdf", [file, options], [file], onProgress, abortSignal, true, 2);
+  }
+
+  async nUpPdf(
+    file: ArrayBuffer,
+    options: {
+      perSheet: 2 | 4 | 6 | 9 | 16;
+      pageSize: 'a4' | 'letter' | 'legal';
+      orientation: 'portrait' | 'landscape';
+      marginPt?: number;
+      drawBorders?: boolean;
+    },
+    onProgress?: ProgressCallback,
+    abortSignal?: AbortSignal
+  ): Promise<Uint8Array> {
+    return workerOrchestrator.dispatch("nUpPdf", [file, options], [file], onProgress, abortSignal, true, 2);
+  }
+
+  async interleavePdfs(
+    fileA: ArrayBuffer,
+    fileB: ArrayBuffer,
+    options: { reverseB?: boolean } = {},
+    onProgress?: ProgressCallback,
+    abortSignal?: AbortSignal
+  ): Promise<Uint8Array> {
+    return workerOrchestrator.dispatch("interleavePdfs", [fileA, fileB, options], [fileA, fileB], onProgress, abortSignal, true, 2);
   }
 
   async splitPdf(
@@ -433,8 +481,14 @@ class WorkerManager {
     return workerOrchestrator.dispatch("watermarkImage", [file, mimeType, options], [file], onProgress, abortSignal);
   }
 
-  async removeImageMetadata(file: ArrayBuffer, mimeType: string, onProgress?: ProgressCallback, abortSignal?: AbortSignal): Promise<ArrayBuffer> {
-    return workerOrchestrator.dispatch("removeImageMetadata", [file, mimeType], [file], onProgress, abortSignal);
+  async removeImageMetadata(
+    file: ArrayBuffer,
+    mimeType: string,
+    onProgress?: ProgressCallback,
+    abortSignal?: AbortSignal,
+    preserveColorProfile?: boolean
+  ): Promise<ArrayBuffer> {
+    return workerOrchestrator.dispatch("removeImageMetadata", [file, mimeType, preserveColorProfile], [file], onProgress, abortSignal);
   }
 
   async cropImageCenter(file: ArrayBuffer, mimeType: string, width: number, height: number, onProgress?: ProgressCallback, abortSignal?: AbortSignal): Promise<ArrayBuffer> {

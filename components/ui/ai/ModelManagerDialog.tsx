@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { listAllModels } from '@/src/ai/registry';
 import { modelManager, StorageMetrics } from '@/src/ai/model-manager';
 import { ModelStatusBadge } from './ModelStatusBadge';
@@ -17,6 +17,7 @@ export function ModelManagerDialog({ isOpen, onClose }: ModelManagerDialogProps)
   const [metrics, setMetrics] = useState<StorageMetrics>({ totalModels: 0, totalModelsCount: 0, totalSizeMB: 0, cachedModels: [] });
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [downloadProgress, setDownloadProgress] = useState<{ [id: string]: number }>({});
+  const downloadAbortRef = useRef<AbortController | null>(null);
   const { toast } = useToast();
 
   const refreshMetrics = async () => {
@@ -35,7 +36,11 @@ export function ModelManagerDialog({ isOpen, onClose }: ModelManagerDialogProps)
         if (e.key === 'Escape') onClose();
       };
       window.addEventListener('keydown', handleEscape);
-      return () => window.removeEventListener('keydown', handleEscape);
+      return () => {
+        window.removeEventListener('keydown', handleEscape);
+        downloadAbortRef.current?.abort();
+        downloadAbortRef.current = null;
+      };
     }
   }, [isOpen, onClose]);
 
@@ -63,7 +68,14 @@ export function ModelManagerDialog({ isOpen, onClose }: ModelManagerDialogProps)
     }
   };
 
+  const handleCancelDownload = () => {
+    downloadAbortRef.current?.abort();
+    downloadAbortRef.current = null;
+  };
+
   const handleDownload = async (model: any) => {
+    const controller = new AbortController();
+    downloadAbortRef.current = controller;
     try {
       setDownloadingId(model.id);
       setDownloadProgress((prev) => ({ ...prev, [model.id]: 0 }));
@@ -73,14 +85,21 @@ export function ModelManagerDialog({ isOpen, onClose }: ModelManagerDialogProps)
         (p) => {
           setDownloadProgress((prev) => ({ ...prev, [model.id]: p.percent }));
         },
-        undefined
+        controller.signal
       );
       
       await refreshMetrics();
       toast(`"${model.name}" downloaded & ready offline!`, 'success');
     } catch (err: any) {
-      toast(err.message || `Failed to download ${model.name}`, 'error');
+      if (err?.name === 'AbortError' || controller.signal.aborted) {
+        toast(`Cancelled downloading "${model.name}"`, 'info');
+      } else {
+        toast(err.message || `Failed to download ${model.name}`, 'error');
+      }
     } finally {
+      if (downloadAbortRef.current === controller) {
+        downloadAbortRef.current = null;
+      }
       setDownloadingId(null);
       setDownloadProgress((prev) => {
         const next = { ...prev };
@@ -167,29 +186,33 @@ export function ModelManagerDialog({ isOpen, onClose }: ModelManagerDialogProps)
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
+                  ) : isDownloading ? (
+                    <div className="flex items-center gap-1.5">
+                      <span className="px-2 py-1.5 rounded-lg text-blue bg-blue/10 flex items-center gap-1.5 text-xs font-bold">
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        <span>{progress > 0 ? `${progress}%` : 'Downloading...'}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleCancelDownload}
+                        aria-label={`Cancel downloading ${model.name}`}
+                        className="px-2 py-1.5 rounded-lg border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-500 text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
                   ) : (
                     <button
+                      type="button"
                       onClick={() => handleDownload(model)}
-                      disabled={isDownloading}
                       className={cn(
                         "px-2 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-bold cursor-pointer",
-                        isDownloading
-                          ? "text-blue bg-blue/10"
-                          : "hover:bg-blue/10 hover:text-blue text-text-muted border border-border/60"
+                        "hover:bg-blue/10 hover:text-blue text-text-muted border border-border/60"
                       )}
                       title="Download and cache model for offline use"
                     >
-                      {isDownloading ? (
-                        <>
-                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                          <span>{progress > 0 ? `${progress}%` : 'Downloading...'}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Download className="w-3.5 h-3.5" />
-                          <span>Cache</span>
-                        </>
-                      )}
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Cache</span>
                     </button>
                   )}
                 </div>

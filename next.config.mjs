@@ -42,7 +42,7 @@ const nextConfig = {
     minimumCacheTTL: 31536000,
   },
   compress: true,
-  productionBrowserSourceMaps: process.env.NEXT_DISABLE_SOURCE_MAPS !== 'true',
+  productionBrowserSourceMaps: process.env.NEXT_ENABLE_SOURCE_MAPS === 'true',
   poweredByHeader: false,
   reactStrictMode: true,
   trailingSlash: true,

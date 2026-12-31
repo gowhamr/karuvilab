@@ -1,24 +1,34 @@
-import { openDB } from 'idb';
+import { openDB, type IDBPDatabase } from 'idb';
 import { logger } from '../lib/logger';
 
 const DB_NAME = 'karuvilab-storage';
 const STORE_NAME = 'keyval';
 
-const dbPromise = typeof window !== 'undefined' 
-  ? openDB(DB_NAME, 1, {
+let dbPromise: Promise<IDBPDatabase> | null = null;
+
+function getDb(): Promise<IDBPDatabase> | null {
+  if (typeof window === 'undefined') return null;
+  if (!dbPromise) {
+    dbPromise = openDB(DB_NAME, 1, {
       upgrade(db) {
         db.createObjectStore(STORE_NAME);
       },
-    })
-  : null;
+    }).catch((err) => {
+      dbPromise = null;
+      throw err;
+    });
+  }
+  return dbPromise;
+}
 
 const writeTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
 const pendingResolves = new Map<string, Array<() => void>>();
 
 export const idbStorage = {
   getItem: async (key: string): Promise<string | null> => {
-    if (!dbPromise) return null;
-    const db = await dbPromise;
+    const promise = getDb();
+    if (!promise) return null;
+    const db = await promise;
     let val = (await db.get(STORE_NAME, key)) || null;
 
     if (!val && typeof window !== 'undefined') {
@@ -33,7 +43,7 @@ export const idbStorage = {
     return val;
   },
   setItem: async (key: string, value: string): Promise<void> => {
-    if (!dbPromise) return;
+    if (typeof window === 'undefined') return;
     
     if (writeTimeouts.has(key)) {
       clearTimeout(writeTimeouts.get(key)!);
@@ -47,8 +57,11 @@ export const idbStorage = {
       
       writeTimeouts.set(key, setTimeout(async () => {
         try {
-          const db = await dbPromise;
-          await db.put(STORE_NAME, value, key);
+          const promise = getDb();
+          if (promise) {
+            const db = await promise;
+            await db.put(STORE_NAME, value, key);
+          }
         } catch (e) {
           logger.error('[idbStorage] Write error:', { error: e });
         } finally {
@@ -70,8 +83,9 @@ export const idbStorage = {
       pendingResolves.delete(key);
       resolves.forEach((res) => res());
     }
-    if (!dbPromise) return;
-    const db = await dbPromise;
+    const promise = getDb();
+    if (!promise) return;
+    const db = await promise;
     await db.delete(STORE_NAME, key);
   },
 };

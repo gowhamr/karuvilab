@@ -9,6 +9,7 @@ import {
   saveCachedModel,
   clearModelCache,
   getAllCachedModelIds,
+  getAllCachedModelMetadata,
   getCachedModelMetadata,
   hasCachedModelMetadata,
   type CachedModelMetadata,
@@ -65,6 +66,7 @@ export interface ModelCacheAdapter {
     version?: string
   ) => Promise<void>;
   getAllCachedModelIds: () => Promise<string[]>;
+  getAllCachedModelMetadata?: () => Promise<CachedModelMetadata[]>;
   getCachedModelMetadata?: (
     modelId: string,
     version: string,
@@ -83,6 +85,7 @@ const defaultCacheAdapter: ModelCacheAdapter = {
   saveCachedModel,
   clearModelCache,
   getAllCachedModelIds,
+  getAllCachedModelMetadata,
   getCachedModelMetadata,
   hasCachedModelMetadata,
 };
@@ -110,9 +113,35 @@ export class ModelManagerService {
    */
   public async getStorageMetrics(): Promise<StorageMetrics> {
     try {
-      const cachedIds = await this.cache.getAllCachedModelIds();
       const cachedModels: Array<{ id: string; name: string; sizeMB: number; version: string }> = [];
       let totalSizeMB = 0;
+
+      if (this.cache.getAllCachedModelMetadata) {
+        const metaEntries = await this.cache.getAllCachedModelMetadata();
+        if (metaEntries.length > 0) {
+          for (const meta of metaEntries) {
+            const manifest = AI_MODEL_REGISTRY[meta.modelId];
+            if (!manifest) continue;
+            const sizeMB = Math.round((meta.byteLength / (1024 * 1024)) * 100) / 100;
+            cachedModels.push({
+              id: manifest.id,
+              name: manifest.name,
+              sizeMB,
+              version: meta.version,
+            });
+            totalSizeMB += meta.byteLength / (1024 * 1024);
+          }
+
+          return {
+            totalModels: cachedModels.length,
+            totalModelsCount: cachedModels.length,
+            totalSizeMB: Math.round(totalSizeMB * 10) / 10,
+            cachedModels,
+          };
+        }
+      }
+
+      const cachedIds = await this.cache.getAllCachedModelIds();
 
       for (const id of cachedIds) {
         const manifest = AI_MODEL_REGISTRY[id];

@@ -18,19 +18,24 @@ Format: `[Date] [Severity] Description — context and resolution path`
 ### TD-049 · ~~Stray `fix-client.js` in project root~~ — RESOLVED 2026-09-28
 - **Resolution:** File deleted (`rm /root/karuvilab/fix-client.js`). No references found in any build script, package.json, or source file.
 
-### TD-001 · `compress-pdf` — No real image downsampling
-- **Date logged:** 2026-07-26
+### TD-001 · `compress-pdf` — No real image downsampling *(PARTIALLY RESOLVED in code 2026-12-27 — Phase 3E Item 2; final build/browser verification pending)*
+- **Date logged:** 2026-07-26 (Updated 2026-12-27)
 - **Severity:** Medium
-- **Source:** TOOL_AUDIT.md Batch 5
-- **Description:** `pdf-lib` save with object streams and metadata removal optimizes PDF structure and strips unused objects; it does NOT downsample high-resolution raster images or convert colorspaces. Image-heavy PDFs see modest compression.
-- **Resolution path:** Integrate a lightweight client-side downsampling pipeline or WASM-based Ghostscript build (e.g. `ghostscript.js`). Ensure strict bundle budget approval per AGENTS.md Rule 6.
-- **Blocked by:** Requires user approval for new dependency (AGENTS Rule 6).
+- **Source:** TOOL_AUDIT.md Batch 5; Phase 3E Item 2 (2026-12-27)
+- **Status:** **Partially Resolved in code (2026-12-27 — Phase 3E Item 2, pending final build and browser verification)**. Zero new dependencies were added.
+- **Implemented solution (`src/workers/karuvi.worker.ts` `compressPdf` line 1719, `src/workers/manager.ts` `compressPdf`, `src/features/compress-pdf/components/CompressPdfClient.tsx`, `app/(tools)/pdf-tools/compress-pdf/page.tsx`):**
+  - Opt-in **in-place embedded JPEG (`/DCTDecode`) downsampling** via `createImageBitmap` + `OffscreenCanvas` (skips streams `<8 KB`, masked/`SMask`/`Mask`, and CMYK/exotic streams safely; throws explicitly if `OffscreenCanvas` or `createImageBitmap` is unavailable in the worker per `P-11`; preserves selectable vector text and links; replaces a stream only when the re-encoded JPEG is smaller).
+  - Opt-in **full-page rasterization** (`rasterizePages: true`) via existing `pdfjs-dist` + `OffscreenCanvas` + `pdf-lib` for scanned/Flate-heavy PDFs (flattens pages to JPEG, stripping metadata and enabling object streams, which permanently discards selectable text, vector sharpness, links, and form fields).
+  - Client UI (`CompressPdfClient.tsx`) exposes opt-in `downsampleEnabled` (default `false`), `maxDimensionPx` (`800`–`2400` px, default `1600`), `jpegQuality` (`0.25`–`0.95`, step `0.05`, default `0.7`), `rasterizePages` (default `false`), and a `role="alert"` data-loss warning banner when rasterization is checked.
+- **Remaining honest algorithmic gap:** Lossless Flate-encoded raster images inside PDFs are not individually re-encoded in-place without full-page rasterization, and CMYK, masked/`SMask`, exotic, or `<8 KB` JPEG streams are skipped.
+- **Confidence:** Medium confidence (direct source inspection across worker, manager, UI, and page). Runtime compression ratios and browser behavior are `NOT VERIFIED` in this pass.
+- **Blocked by:** Final Phase 3E build and browser verification.
 
 ### TD-012 · Secondary AI ONNX model files are placeholder binaries, orphaned `.bak`, and split manifests
 - **Date logged:** 2026-08-12 (Updated 2026-12-05)
 - **Severity:** P0 (Feature Availability)
 - **Source:** v1.3 QA Audit — AI/ONNX Phase; Browser-Based Model Quantization Assessment (2026-12-05)
-- **Description:** `sha256sum` confirms `public/models/modnet.onnx`, `public/models/realesrgan-4x.onnx`, and `public/models/yolov8-face.onnx` are identical byte-for-byte clones of `public/models/u2netp.onnx` (`4,574,861` bytes, SHA-256 `309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8`), guarded as `available: false` in `src/ai/registry.ts` (lines 75–177). Active real binaries on disk are `rmbg-2.0.onnx` (`176,153,355` B, SHA-256 `8cafcf77...`), `u2netp.onnx` (`4,574,861` B), and `paddle-ocr.onnx` (`10,822,323` B, SHA-256 `06b3e6af...`). Additional defects found: (1) `public/models/rmbg-2.0.onnx.bak` duplicates the `176,153,355`-byte `rmbg-2.0.onnx` file in static assets; (2) `src/features/detection/constants.ts` (lines 7–27) and `src/features/super-resolution/constants.ts` (lines 7–27) duplicate manifests with unverified SHA-256 strings and omit `available: false`; (3) `src/ai/selector.ts` (lines 36–39) returns `modnet-portrait` on `isHumanPortrait` without checking `available !== false`; (4) `components/ui/ai/ModelManagerDialog.tsx` (lines 44, 142–198) lists unavailable models as downloadable. Quantization cannot substitute for sourcing valid trained base weights.
+- **Description:** `sha256sum` confirms `public/models/modnet.onnx`, `public/models/realesrgan-4x.onnx`, and `public/models/yolov8-face.onnx` are identical byte-for-byte clones of `public/models/u2netp.onnx` (`4,574,861` bytes, SHA-256 `309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8`), guarded as `available: false` in `src/ai/registry.ts` (lines 75–177). Active real binaries on disk are `rmbg-2.0.onnx` (`176,153,355` B, SHA-256 `8cafcf77...`), `u2netp.onnx` (`4,574,861` B), and `paddle-ocr.onnx` (`10,822,323` B, SHA-256 `06b3e6af...`). *(Update 2026-12-31: duplicate `public/models/rmbg-2.0.onnx.bak` — verified identical SHA-256 `8cafcf77...` — has been deleted; `public/models/` dropped from `365M` to `196M`.)* Additional defects found: (1) `src/features/detection/constants.ts` (lines 7–27) and `src/features/super-resolution/constants.ts` (lines 7–27) duplicate manifests with unverified SHA-256 strings and omit `available: false`; (2) `src/ai/selector.ts` (lines 36–39) returns `modnet-portrait` on `isHumanPortrait` without checking `available !== false`; (3) `components/ui/ai/ModelManagerDialog.tsx` (lines 44, 142–198) lists unavailable models as downloadable. Quantization cannot substitute for sourcing valid trained base weights.
 - **Tools affected:** `face-blur`, `super-resolution`, `bg-remover` (portrait mode).
 - **Affected files:** `public/models/*`, `src/ai/registry.ts`, `src/ai/selector.ts`, `src/features/detection/constants.ts`, `src/features/super-resolution/constants.ts`, `components/ui/ai/ModelManagerDialog.tsx`.
 - **Dependencies & licensing:** Requires real upstream ONNX weights (`Open-Rail` on RMBG, `Apache-2.0` on MODNet/PaddleOCR/U2-NetP, `BSD-3-Clause` on Real-ESRGAN). `face-blur-yolo` currently declares `AGPL-3.0` in `src/ai/registry.ts` (line 176), creating copyleft licensing risk unless replaced with an Apache-2.0/MIT face detector or approved for AGPL compliance. Zero new npm dependencies required.
@@ -75,33 +80,19 @@ Format: `[Date] [Severity] Description — context and resolution path`
 - **Current status (re-checked 2026-12-26):** `scripts/sync-workers.mjs` (lines 38–88) now syncs `ort-wasm-simd-threaded.jsep.wasm` and `.mjs` into `public/lib/ort/`; `src/ai/runtime.ts` (lines 17–27) configures `ort.env.wasm.wasmPaths = resolveOrtWasmPaths()`; `public/sw.js` (line 70) adds runtime caching for `/lib/ort/`.
 - **Remaining gap:** Reconcile whether `https://huggingface.co` should stay excluded from CSP `connect-src` (self-hosted-only policy) or be explicitly authorized, and verify offline `U²-NetP` execution in Chromium (`TD-062`).
 
-### TD-054 · `WorkerOrchestrator` hard-terminates AI workers on abort/30s timeout and caller `AbortSignal` is unlinked
-- **Date logged:** 2026-12-05
+### TD-054 · `WorkerOrchestrator` hard-terminates AI workers on abort/30s timeout and caller `AbortSignal` is unlinked *(RESOLVED in code & unit tests 2026-12-31; live Chromium trace pending `TD-062`)*
+- **Date logged:** 2026-12-05 (Updated 2026-12-31)
 - **Severity:** P1 (Lifecycle & Cancellation / `P-05`, `KL-05`, `GEMINI.md` §8.4)
-- **Source:** Browser-Based Model Quantization Assessment (2026-12-05)
-- **Description:** `src/engine/workers/WorkerOrchestrator.ts` handles `abortSignal` (line 371) and its 30s default timeout (line 397) by invoking `workerEntry.worker.terminate()`, destroying all warm ONNX sessions in `ai.worker.ts` (`MAX_SESSIONS = 2`). Inside `ai.worker.ts`, internal `AbortController` entries (`activeTasks` at lines 77–78, 111–112, 150–151, 230–231, 271–272, 312–313) are disconnected from caller signals (`aiCancelTask` is never called by `src/ai/sdk.ts`), and `components/ui/ai/ModelManagerDialog.tsx` (line 76) passes `undefined` for `abortSignal`.
-- **Tools & files affected:** `src/engine/workers/WorkerOrchestrator.ts`, `src/workers/ai.worker.ts`, `src/ai/sdk.ts`, `components/ui/ai/ModelManagerDialog.tsx`.
-- **Dependencies & external requirements:** None.
-- **Performance & memory risks:** Default 30s timeout can abort legitimate cold downloads or CPU WASM runs on slower devices; hard termination forces expensive shader/session re-creation (`NOT MEASURED`).
-- **Security & privacy implications:** Cooperative cancellation ensures partial download buffers and `fetch()` streams release cleanly without memory leaks.
-- **Confidence / Complexity:** High confidence (direct source inspection) · Complexity: Medium.
-- **Resolution path:** Propagate cooperative task IDs (`aiCancelTask`) for download/pre-inference cancellation, pass task-appropriate download timeouts, and wire an `AbortController` + Cancel control in `ModelManagerDialog.tsx` (keeping `worker.terminate()` as last-resort hang fallback).
-- **Verification & acceptance criteria:** Cancelling mid-download aborts `fetch()` without evicting warm sessions; throttled cold download (`>30s`) completes cleanly.
-- **Blocked by:** None.
+- **Source:** Browser-Based Model Quantization Assessment (2026-12-05); Autonomous Performance Optimization (2026-12-30/31)
+- **Status:** **Resolved in code and unit tests (2026-12-31)** — `src/ai/sdk.ts` passes `AI_PIPELINE_TIMEOUT_MS = 120_000`; `src/engine/workers/WorkerOrchestrator.ts` sends out-of-band `{ __kvControl: 'begin', taskId }` / `{ __kvControl: 'cancel', taskId }` messages on the `'ai'` pool and waits `AI_CANCEL_GRACE_MS = 1500` ms before falling back to hard `worker.terminate()` so warm ONNX sessions survive cooperative aborts; `src/workers/ai.worker.ts` correlates control IDs (including pre-start cancels via `pendingCancelledIds`), propagates `AbortSignal` into `ensureModelAvailable()` and OCR dictionary `fetch()`, caches the OCR dictionary, and enforces `MAX_SESSIONS` on `loadModel()`; `components/ui/ai/ModelManagerDialog.tsx` wires an `AbortController` + **Cancel** button and aborts on close/unmount.
+- **Verification:** Confirmed via `src/__tests__/worker-orchestration.test.ts` (cooperative cancel keeps worker alive; hung worker terminates after 1.5s grace period) and `src/ai/__tests__/ai-platform.test.ts` (pre-start and mid-download cancel). Live Chromium mid-download verification pending (`TD-062`).
 
-### TD-055 · IDB model cache collides across variants, reads all buffers during LRU eviction, and reports static sizes
-- **Date logged:** 2026-12-05
+### TD-055 · IDB model cache collides across variants, reads all buffers during LRU eviction, and reports static sizes *(RESOLVED in code & unit tests 2026-12-30; browser IDB check pending `TD-062`)*
+- **Date logged:** 2026-12-05 (Updated 2026-12-30)
 - **Severity:** P1 (Persistence & Memory / `P-18`, `PERF-05`)
-- **Source:** Browser-Based Model Quantization Assessment (2026-12-05)
-- **Description:** `src/ai/model-cache.ts` creates `kv-ai-models-v1` (`DB_VERSION = 1`, line 9) with `keyPath: 'modelId'` (line 30), so caching another quantization (`fp16` vs `fp32` vs `int8`) under the same `modelId` overwrites prior entries. `evictLruModelCache()` (line 59) calls `db.getAll(STORE_NAME)`, reading every cached model `ArrayBuffer` into JS memory simultaneously to total `byteLength`. Meanwhile, `getStorageMetrics()` in `src/ai/model-manager.ts` (lines 35–38) sums static `manifest.sizeMB` rather than stored `byteLength`.
-- **Tools & files affected:** `src/ai/model-cache.ts`, `src/ai/model-manager.ts`, `components/ui/ai/ModelManagerDialog.tsx`.
-- **Dependencies & external requirements:** None.
-- **Performance & memory risks:** `db.getAll()` can exceed `PERF-05` (`<150 MB` mobile peak target) whenever large models are cached (`NOT MEASURED`); IDB eviction thresholds in `model-cache.ts` (lines 44, 49: `500 MB` mobile/default `<8 GB`, `1.5 GB` `>=8 GB`) constrain multi-variant caching.
-- **Security & privacy implications:** Maintain wipe compatibility with `src/lib/factory-reset.ts` (`kv-ai-models-v1` database name).
-- **Confidence / Complexity:** High confidence (direct source inspection) · Complexity: Low–Medium.
-- **Resolution path:** Increment `DB_VERSION` (`P-18`) with migration to composite key `${modelId}:${precision}:${version}` and separate metadata store (`sizeBytes`, `lastAccessedAt`) from raw `ArrayBuffer` records so LRU checks and `getStorageMetrics()` avoid materializing weights in heap.
-- **Verification & acceptance criteria:** IDB v1->v2 upgrade test, multi-precision cache coexistence test (`fp16` + `int8`), and accurate byte-size reporting in `ModelManagerDialog`.
-- **Blocked by:** `TD-050` / `TD-051` variant identifier schema.
+- **Source:** Browser-Based Model Quantization Assessment (2026-12-05); Autonomous Performance Optimization (2026-12-30)
+- **Status:** **Resolved in code and unit tests (2026-12-30)** — `src/ai/model-cache.ts` bumped `DB_VERSION` to `3` (non-destructive upgrade adding metadata-only `model-meta` store with `byModelId` index while preserving `models` and `model-variants` and keeping `kv-ai-models-v1` name for `factory-reset.ts`). `evictLruModelCache(limit, incomingBytes)` reads only `model-meta` (per-key backfill for pre-v3 entries so at most one buffer is inspected at a time) and accounts for `incomingBytes` minus replaced entry size; `getCachedModel()` refreshes `lastAccessedAt` in `model-meta` only; `getCachedModelMetadata()` / `hasCachedModelMetadata()` avoid loading `ArrayBuffer`s; `src/ai/model-manager.ts` `getStorageMetrics()` reports actual stored `byteLength`; `bg-remover`, `super-resolution`, and `face-blur` switched from `getCachedModel()` to `hasCachedModelMetadata()`.
+- **Verification:** Confirmed via `src/__tests__/ai/ai-platform.test.ts` (v2→v3 backfill, true LRU eviction accounting for `incomingBytes`, real byte-size reporting). Live browser IndexedDB verification pending (`TD-062`).
 
 ### TD-056 · `ai-pdf-cleanup` mocks OCR output and `runOcrPipeline` lacks text-line detection *(Mock removed 2026-12-25; full OCR line detection still deferred)*
 - **Date logged:** 2026-12-05
@@ -203,6 +194,21 @@ Format: `[Date] [Severity] Description — context and resolution path`
 - **Description:** `app/(tools)/security-tools/totp-generator/TotpGeneratorClient.tsx` (line 527) uses a dynamic inline style ``style={{ transform: `scaleX(${progressPct / 100})` }}`` on the TOTP countdown bar inside a `role="progressbar"` container with `aria-valuemin={0}`, `aria-valuemax={period}`, and `aria-valuenow={remainingSeconds}` (lines 517–521). While it complies with `GEMINI.md` §18 Motion Standards (`transform`-only, hardware-accelerated scaling without animating `width`) and carries accessible progressbar semantics, the `style` prop creates a narrow tension with `P-07` ("Inline styles bypassing Tailwind tokens"). *(Same pattern also exists in `app/(tools)/security-tools/air-gap-transfer/AirGapReceiverPanel.tsx:307`.)*
 - **Resolution path:** Evaluate refactoring to a CSS custom property (or native `<progress>` element styled with design tokens) or formally logging an exception in `docs/decisions/EXCEPTIONS.md` if dynamic runtime scale transforms remain inline.
 - **Blocked by:** None — safe to defer.
+
+### TD-066 · `screen-media-studio` — Headed-browser screen capture, GIF & audio extraction manual verification (pending)
+- **Date logged:** 2026-12-27
+- **Severity:** P1 (Verification Gate — `AGENTS.md` Rule 2)
+- **Status:** **`BLOCKED / PENDING MANUAL HEADED-BROWSER VERIFICATION`** — Phase 3E Item 7 is **NOT** complete until the user personally executes the manual checklist below on a headed desktop browser. Automated Vitest/TypeScript/lint/build checks are explicitly insufficient for `getDisplayMedia`, `MediaRecorder`, and end-to-end media codec/container output.
+- **Source:** Phase 3E Item 7 (`screen-media-studio`) Verification Gate (2026-12-27)
+- **Tools & files affected:** `app/(tools)/media-tools/screen-media-studio/*` (`page.tsx`, `ScreenMediaStudioClientWrapper.tsx`, `ScreenMediaStudioClient.tsx`), `src/registry/tools/screen-media-studio.ts`, `src/workers/karuvi.worker.ts` (`encodeMp3` line 2668, `encodeWav` line 2708, `createGif` line 2753).
+- **Description:** Screen capture relies on interactive OS/browser `navigator.mediaDevices.getDisplayMedia()` permission prompts, optional `getUserMedia()` microphone capture, and runtime `MediaRecorder` codec negotiation (`ScreenMediaStudioClient.tsx`). Video→GIF (`gifenc` worker) and audio extraction (`encodeWav` / 128 kbps `lamejs` `encodeMp3` workers) require end-to-end playback and bounds verification in a real headed desktop browser; none of these runtime behaviors can be verified solely by static checks or unit tests.
+- **Remaining manual checklist (must run on a headed desktop browser before marking Phase 3E Item 7 complete):**
+  1. Open `/media-tools/screen-media-studio/` in a headed desktop browser (Chrome/Edge/Firefox over `localhost` or HTTPS).
+  2. Screen Recorder: start capture, confirm OS/browser screen-share permission prompt appears, optionally record system/mic audio, stop recording, confirm playable WebM/MP4 download matches codec actually selected by `MediaRecorder.isTypeSupported()`.
+  3. Video→GIF: load the recorded video (or a short MP4/WebM clip), convert to GIF via `gifenc` worker, confirm animated `.gif` opens cleanly and respects target width/FPS/duration bounds.
+  4. Extract Audio: load a video clip with an audio track, export **WAV** (`encodeWav`) and **MP3** (`encodeMp3` via `lamejs` 128 kbps), confirm both play cleanly with expected duration and audio channel count (and >2-channel notice appears if applicable).
+  5. Test `320px` viewport width and **Cancel** mid-conversion (`AbortSignal`).
+- **Blocked by:** Headed desktop browser with `getDisplayMedia` support and manual user verification (`TD-062` / `TD-064`).
 
 ---
 

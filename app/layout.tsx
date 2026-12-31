@@ -6,7 +6,6 @@ import { PWARegistration } from "@/components/PWARegistration";
 import { ClientProviders } from "@/components/ClientProviders";
 import { MainLayout } from "@/components/system/MainLayout";
 import { RecoveryBanner } from "@/components/system/RecoveryBanner";
-import Script from "next/script";
 
 const geist = Geist({
   subsets: ["latin"],

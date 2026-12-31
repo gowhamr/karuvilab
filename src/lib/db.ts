@@ -156,6 +156,9 @@ export const getDB = () => {
           db.createObjectStore('notes-folders', { keyPath: 'id' });
         }
       },
+    }).catch((err) => {
+      dbPromise = null;
+      throw err;
     });
   }
   return dbPromise;
@@ -353,25 +356,27 @@ export async function getStorageStats() {
 export async function clearOldCache(maxAgeMs: number = 7 * 24 * 60 * 60 * 1000) {
   const db = await getDB();
   if (!db) return;
-  const now = Date.now();
+  const cutoff = Date.now() - maxAgeMs;
   const tx = db.transaction(['cached-files', 'history'], 'readwrite');
   
-  // Clear old cached files
+  // Clear old cached files via cursor so Blobs are not all materialized in memory at once
   const fileStore = tx.objectStore('cached-files');
-  const files = await fileStore.getAll();
-  for (const file of files) {
-    if (now - file.timestamp > maxAgeMs) {
-      await fileStore.delete(file.id);
+  let fileCursor = await fileStore.openCursor();
+  while (fileCursor) {
+    if (fileCursor.value.timestamp < cutoff) {
+      await fileCursor.delete();
     }
+    fileCursor = await fileCursor.continue();
   }
 
-  // Clear old history
+  // Clear old history via existing 'by-date' index key range instead of full getAll() scan
   const historyStore = tx.objectStore('history');
-  const history = await historyStore.getAll();
-  for (const item of history) {
-    if (now - item.timestamp > maxAgeMs) {
-      await historyStore.delete(item.id!);
-    }
+  const historyIndex = historyStore.index('by-date');
+  const range = IDBKeyRange.upperBound(cutoff, maxAgeMs > 0);
+  let historyCursor = await historyIndex.openCursor(range);
+  while (historyCursor) {
+    await historyCursor.delete();
+    historyCursor = await historyCursor.continue();
   }
 
   await tx.done;

@@ -1,0 +1,30 @@
+import { ToolEntry } from '../types';
+
+export const pdfLayoutTools: ToolEntry = {
+  id: 'pdf-layout-tools',
+  name: 'PDF Flatten, N-up & Interleave',
+  desc: 'Flatten AcroForm fields or rasterize PDF pages to JPEG images, impose 2, 4, 6, 9, or 16 pages per sheet (N-up), and interleave odd/even duplex PDF scans locally in your browser with zero uploads.',
+  href: '/pdf-tools/pdf-layout-tools/',
+  category: 'pdf',
+  subCategory: 'Organize & Layout',
+  status: 'new',
+  lastAdded: '2026-12-27',
+  lastUpdated: '2026-12-27',
+  version: '1.0.0',
+  input: 'pdf',
+  output: 'pdf',
+  requiresNetwork: false,
+  priority: 0.85,
+  schemaType: 'WebApplication',
+  keywords: [
+    'pdf flatten',
+    'flatten pdf form',
+    'n-up pdf',
+    'pdf booklet grid',
+    'pages per sheet',
+    'interleave pdf',
+    'duplex scan merge',
+    'pdf imposition',
+  ],
+  related: ['merge-pdf', 'split-pdf', 'compress-pdf', 'rotate-pdf'],
+};
