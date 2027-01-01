@@ -1098,7 +1098,7 @@ export default function ScreenMediaStudioClient() {
               tabIndex={isSelected ? 0 : -1}
               onClick={() => setActiveTab(item.id)}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
-              className={`min-h-11 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
+              className={`min-h-11 py-1.5 px-1.5 sm:px-4 rounded-xl text-xs sm:text-sm font-bold flex flex-col min-[380px]:flex-row items-center justify-center gap-0.5 min-[380px]:gap-1.5 sm:gap-2 transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${
                 isSelected
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-text-2 hover:bg-surface-elevated hover:text-text"
@@ -1106,7 +1106,7 @@ export default function ScreenMediaStudioClient() {
             >
               <Icon className="w-4 h-4 shrink-0" aria-hidden={true} />
               <span className="hidden sm:inline truncate">{item.label}</span>
-              <span className="sm:hidden truncate">{item.shortLabel}</span>
+              <span className="sm:hidden whitespace-nowrap">{item.shortLabel}</span>
               {item.id === "recorder" && isCapturing && (
                 <span
                   aria-label="Recording active"

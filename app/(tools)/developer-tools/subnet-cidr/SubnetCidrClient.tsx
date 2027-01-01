@@ -124,7 +124,7 @@ export default function SubnetCidrClient() {
                 { k: "Scope", v: ipv4Result.data.isLoopback ? "Loopback (127.0.0.0/8)" : ipv4Result.data.isPrivate ? "Private (RFC 1918)" : "Public / Other" },
               ].map((item) => (
                 <div key={item.k} className="bg-bg border border-border rounded-xl p-3 min-w-0">
-                  <dt className="text-[11px] uppercase tracking-wider text-text-3 font-semibold">{item.k}</dt>
+                  <dt className="text-xs uppercase tracking-wider text-text-3 font-semibold">{item.k}</dt>
                   <dd className="text-xs sm:text-sm font-mono font-bold text-text mt-1 break-all tabular-nums">
                     {item.v}
                   </dd>
@@ -257,7 +257,7 @@ export default function SubnetCidrClient() {
                 { k: "Total Addresses (2^(128-p))", v: ipv6Result.data.totalAddresses },
               ].map((item) => (
                 <div key={item.k} className="bg-bg border border-border rounded-xl p-3 min-w-0">
-                  <dt className="text-[11px] uppercase tracking-wider text-text-3 font-semibold">{item.k}</dt>
+                  <dt className="text-xs uppercase tracking-wider text-text-3 font-semibold">{item.k}</dt>
                   <dd className="text-xs sm:text-sm font-mono font-bold text-text mt-1 break-all tabular-nums">
                     {item.v}
                   </dd>

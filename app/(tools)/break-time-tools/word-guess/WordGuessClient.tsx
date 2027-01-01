@@ -7,6 +7,7 @@ import { idbStorage } from "@/src/store/idb-storage";
 import { logger } from "@/src/lib/logger";
 import { useToast } from "@/components/ui/Toast";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
+import { useFocusTrap } from "@/src/lib/a11y/useFocusTrap";
 
 // ─── Word Lists ──────────────────────────────────────────────────────────────
 
@@ -87,6 +88,8 @@ export default function WordGuessClient() {
   const [guesses, setGuesses] = useState<string[]>([]);
   const [currentGuess, setCurrentGuess] = useState("");
   const [gameState, setGameState] = useState<"playing" | "won" | "lost">("playing");
+  const resultModalRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(resultModalRef, gameState !== "playing");
   const [invalidWordShake, setInvalidWordShake] = useState(false);
 
   // Stats
@@ -430,6 +433,8 @@ export default function WordGuessClient() {
       <AnimatePresence>
         {gameState !== "playing" && (
           <m.div
+            ref={resultModalRef}
+            tabIndex={-1}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -439,7 +444,7 @@ export default function WordGuessClient() {
             onKeyDown={(e) => {
               if (e.key === "Escape") initGame();
             }}
-            className="fixed inset-0 bg-surface/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 z-modal"
+            className="fixed inset-0 bg-surface/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 z-modal outline-none"
           >
             <m.div
               initial={{ scale: 0.9, y: 20 }}

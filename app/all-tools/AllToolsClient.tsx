@@ -138,14 +138,14 @@ export default function AllToolsClient() {
         </div>
 
         {/* Sort & View Mode */}
-        <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto justify-between md:justify-end">
+          <div className="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
             <ArrowUpDown className="w-4 h-4 text-text-muted shrink-0" aria-hidden="true" />
             <select
               aria-label="Sort tools"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="min-h-11 h-11 bg-bg-input border border-border rounded-btn px-3 py-2 text-sm font-medium text-text outline-none focus:border-border-focus focus:ring-2 focus:ring-border-focus/20 cursor-pointer"
+              className="min-w-0 w-full sm:w-auto min-h-11 h-11 bg-bg-input border border-border rounded-btn px-2.5 sm:px-3 py-2 text-sm font-medium text-text outline-none focus:border-border-focus focus:ring-2 focus:ring-border-focus/20 cursor-pointer"
             >
               <option value="popular">Popular first</option>
               <option value="newest">Newest added</option>
@@ -154,7 +154,7 @@ export default function AllToolsClient() {
             </select>
           </div>
 
-          <div className="flex items-center border border-border rounded-btn overflow-hidden bg-surface-elevated min-h-11">
+          <div className="flex items-center border border-border rounded-btn overflow-hidden bg-surface-elevated min-h-11 shrink-0">
             <button
               type="button"
               onClick={() => setViewMode("grid")}

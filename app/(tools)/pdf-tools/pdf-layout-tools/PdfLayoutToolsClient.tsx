@@ -171,7 +171,7 @@ function SelectedFileRow({ label, file, disabled, onRemove }: SelectedFileRowPro
         </div>
         <div className="min-w-0 flex-1">
           {label && (
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-text-3 truncate">
+            <p className="text-xs font-semibold uppercase tracking-wide text-text-3 truncate">
               {label}
             </p>
           )}
@@ -611,7 +611,7 @@ export default function PdfLayoutToolsClient() {
               onClick={() => setActiveTab(tab.id)}
               onKeyDown={(e) => handleTabKeyDown(e, index)}
               className={cn(
-                "min-h-11 min-w-0 inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl px-2 sm:px-4 text-xs sm:text-sm font-medium transition-colors cursor-pointer",
+                "min-h-11 min-w-0 inline-flex flex-col min-[380px]:flex-row items-center justify-center gap-0.5 min-[380px]:gap-1.5 sm:gap-2 rounded-xl py-1.5 px-1.5 sm:px-4 text-xs sm:text-sm font-medium transition-colors cursor-pointer",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
                 isSelected
                   ? "bg-surface text-text border border-border shadow-sm font-semibold"
@@ -619,7 +619,7 @@ export default function PdfLayoutToolsClient() {
               )}
             >
               <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span className="truncate sm:hidden">{tab.shortLabel}</span>
+              <span className="whitespace-nowrap sm:hidden">{tab.shortLabel}</span>
               <span className="truncate hidden sm:inline">{tab.label}</span>
             </button>
           );
@@ -799,7 +799,7 @@ export default function PdfLayoutToolsClient() {
                     }}
                     className="w-full min-h-11 accent-primary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded"
                   />
-                  <div className="flex justify-between text-[11px] text-text-3 tabular-nums">
+                  <div className="flex justify-between text-xs text-text-3 tabular-nums">
                     <span>0.75× (small)</span>
                     <span>1.5× (default)</span>
                     <span>3.0× (crisp)</span>
@@ -829,7 +829,7 @@ export default function PdfLayoutToolsClient() {
                     }}
                     className="w-full min-h-11 accent-primary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded"
                   />
-                  <div className="flex justify-between text-[11px] text-text-3 tabular-nums">
+                  <div className="flex justify-between text-xs text-text-3 tabular-nums">
                     <span>40% (smaller)</span>
                     <span>85% (default)</span>
                     <span>95% (max)</span>
@@ -1023,7 +1023,7 @@ export default function PdfLayoutToolsClient() {
                   }}
                   className="w-full min-h-11 accent-primary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded"
                 />
-                <div className="flex justify-between text-[11px] text-text-3 tabular-nums">
+                <div className="flex justify-between text-xs text-text-3 tabular-nums">
                   <span>0 pt (bleed)</span>
                   <span>18 pt (0.25 in)</span>
                   <span>72 pt (1 in)</span>

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { m, AnimatePresence } from "framer-motion";
+import { useFocusTrap } from "@/src/lib/a11y/useFocusTrap";
 import { 
   X, Search, Sparkles, Layout, Share2, FileJson, 
   GitBranch, Network, Calendar, CheckSquare, 
@@ -159,6 +160,8 @@ export function DiagramTemplateGallery({
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [clipboardFallbackText, setClipboardFallbackText] = useState<string | null>(null);
+  const galleryModalRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(galleryModalRef, isOpen);
 
   // Close on Escape
   useEffect(() => {
@@ -199,13 +202,15 @@ export function DiagramTemplateGallery({
     <AnimatePresence>
       {isOpen && (
         <div
+          ref={galleryModalRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label="Mermaid Diagram Gallery"
           onKeyDown={(e) => {
             if (e.key === "Escape") onClose();
           }}
-          className="fixed inset-0 z-modal flex items-center justify-center p-3 sm:p-6 bg-bg/80 backdrop-blur-xs"
+          className="fixed inset-0 z-modal flex items-center justify-center p-3 sm:p-6 bg-bg/80 backdrop-blur-xs outline-none"
         >
           {/* Backdrop Dismiss */}
           <button

@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
-import { listAllModels } from '@/src/ai/registry';
+import { AI_MODEL_REGISTRY } from '@/src/ai/registry';
+import type { ExtendedModelManifest } from '@/src/ai/types';
 import { modelManager, StorageMetrics } from '@/src/ai/model-manager';
 import { ModelStatusBadge } from './ModelStatusBadge';
 import { HardDrive, Trash2, RefreshCw, X, ShieldCheck, Download } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { useToast } from '@/components/ui/Toast';
+import { useFocusTrap } from '@/src/lib/a11y/useFocusTrap';
 
 export interface ModelManagerDialogProps {
   isOpen: boolean;
@@ -18,7 +20,10 @@ export function ModelManagerDialog({ isOpen, onClose }: ModelManagerDialogProps)
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [downloadProgress, setDownloadProgress] = useState<{ [id: string]: number }>({});
   const downloadAbortRef = useRef<AbortController | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+
+  useFocusTrap(dialogRef, isOpen);
 
   const refreshMetrics = async () => {
     try {
@@ -46,7 +51,7 @@ export function ModelManagerDialog({ isOpen, onClose }: ModelManagerDialogProps)
 
   if (!isOpen) return null;
 
-  const models = listAllModels();
+  const models = Object.values(AI_MODEL_REGISTRY);
 
   const handleDelete = async (id: string, name: string) => {
     try {
@@ -73,7 +78,8 @@ export function ModelManagerDialog({ isOpen, onClose }: ModelManagerDialogProps)
     downloadAbortRef.current = null;
   };
 
-  const handleDownload = async (model: any) => {
+  const handleDownload = async (model: ExtendedModelManifest) => {
+    if (model.available === false) return;
     const controller = new AbortController();
     downloadAbortRef.current = controller;
     try {
@@ -112,45 +118,49 @@ export function ModelManagerDialog({ isOpen, onClose }: ModelManagerDialogProps)
   return (
     <div className="fixed inset-0 z-modal bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
       <div 
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="AI Model Manager"
-        className="bg-surface border border-border rounded-3xl w-full max-w-xl p-6 space-y-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+        className="bg-surface border border-border rounded-3xl w-full max-w-xl p-6 space-y-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200 outline-none"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border/60 pb-4">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-blue/10 border border-blue/20 flex items-center justify-center text-blue">
-              <HardDrive className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-accent-text shrink-0">
+              <HardDrive className="w-4 h-4" aria-hidden="true" />
             </div>
             <div>
               <h3 className="text-base font-bold text-text">AI Model Manager</h3>
-              <p className="text-xs text-text-muted">Manage in-browser neural network models & IndexedDB storage</p>
+              <p className="text-xs text-text-muted">Manage in-browser neural network models &amp; IndexedDB storage</p>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close AI Model Manager"
-            className="p-1.5 hover:bg-surface-elevated rounded-xl text-text-muted hover:text-text transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+            className="min-w-11 min-h-11 flex items-center justify-center hover:bg-surface-elevated rounded-xl text-text-muted hover:text-text transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus shrink-0"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
         {/* Storage Summary */}
-        <div className="flex items-center justify-between p-4 bg-surface-elevated/50 border border-border/60 rounded-2xl">
+        <div className="flex items-center justify-between gap-3 flex-wrap p-4 bg-surface-elevated/50 border border-border/60 rounded-2xl">
           <div>
             <div className="text-xs text-text-muted font-semibold">Total Model Storage Used</div>
-            <div className="text-xl font-black text-blue">{metrics.totalSizeMB} MB</div>
+            <div className="text-xl font-black text-accent-text">{metrics.totalSizeMB} MB</div>
           </div>
 
           {metrics.cachedModels.length > 0 && (
             <button
+              type="button"
               onClick={handleClearAll}
-              className="px-3 py-1.5 rounded-xl border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-500 text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="min-h-11 px-3 py-1.5 rounded-xl border border-danger/30 bg-danger/10 hover:bg-danger/20 text-danger-text text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Clear All Models</span>
             </button>
           )}
@@ -161,57 +171,82 @@ export function ModelManagerDialog({ isOpen, onClose }: ModelManagerDialogProps)
           {models.map((model) => {
             const isCached = metrics.cachedModels.some((m) => m.id === model.id);
             const isDownloading = downloadingId === model.id;
+            const isUnavailable = model.available === false;
             const progress = downloadProgress[model.id] ?? 0;
 
             return (
               <div
                 key={model.id}
-                className="flex items-center justify-between p-3.5 bg-surface/80 border border-border/60 rounded-2xl"
+                className={cn(
+                  "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-surface/80 border border-border/60 rounded-2xl",
+                  isUnavailable && "opacity-75"
+                )}
               >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs font-bold text-text">{model.name}</span>
-                    <span className="text-[10px] font-mono text-text-muted">v{model.version}</span>
+                    <span className="text-xs font-mono text-text-muted">v{model.version}</span>
                   </div>
-                  <div className="text-tiny font-mono text-text-muted">{model.description}</div>
+                  <div className="text-xs font-mono text-text-muted">{model.description}</div>
+                  {isUnavailable && (
+                    <div className="text-xs text-text-muted">Model weights not bundled in this release.</div>
+                  )}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0 flex-wrap">
                   <ModelStatusBadge isCached={isCached} sizeMB={model.sizeMB} />
                   {isCached ? (
                     <button
+                      type="button"
                       onClick={() => handleDelete(model.id, model.name)}
-                      className="p-1.5 hover:bg-red-500/10 hover:text-red-500 rounded-lg text-text-muted transition-colors cursor-pointer"
+                      aria-label={`Delete cached ${model.name}`}
+                      className="min-w-11 min-h-11 flex items-center justify-center hover:bg-danger/10 hover:text-danger-text rounded-lg text-text-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       title="Delete cached model"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                   ) : isDownloading ? (
                     <div className="flex items-center gap-1.5">
-                      <span className="px-2 py-1.5 rounded-lg text-blue bg-blue/10 flex items-center gap-1.5 text-xs font-bold">
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <div
+                        role="progressbar"
+                        aria-valuenow={progress}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`Downloading ${model.name}`}
+                        className="min-h-11 px-3 py-1.5 rounded-lg text-accent-text bg-primary/10 flex items-center gap-1.5 text-xs font-bold"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                         <span>{progress > 0 ? `${progress}%` : 'Downloading...'}</span>
-                      </span>
+                      </div>
                       <button
                         type="button"
                         onClick={handleCancelDownload}
                         aria-label={`Cancel downloading ${model.name}`}
-                        className="px-2 py-1.5 rounded-lg border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-500 text-xs font-bold transition-colors cursor-pointer"
+                        className="min-h-11 px-3 py-1.5 rounded-lg border border-danger/30 bg-danger/10 hover:bg-danger/20 text-danger-text text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                       >
                         Cancel
                       </button>
                     </div>
+                  ) : isUnavailable ? (
+                    <button
+                      type="button"
+                      disabled
+                      aria-disabled="true"
+                      className="min-h-11 px-3 py-1.5 rounded-lg text-text-muted bg-surface-elevated border border-border text-xs font-bold cursor-not-allowed opacity-70"
+                    >
+                      Unavailable
+                    </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => handleDownload(model)}
                       className={cn(
-                        "px-2 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-bold cursor-pointer",
-                        "hover:bg-blue/10 hover:text-blue text-text-muted border border-border/60"
+                        "min-h-11 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
+                        "hover:bg-primary/10 hover:text-accent-text text-text-muted border border-border/60"
                       )}
                       title="Download and cache model for offline use"
                     >
-                      <Download className="w-3.5 h-3.5" />
+                      <Download className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Cache</span>
                     </button>
                   )}
@@ -222,15 +257,16 @@ export function ModelManagerDialog({ isOpen, onClose }: ModelManagerDialogProps)
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-border/60 pt-4 text-tiny font-mono text-text-muted">
+        <div className="flex items-center justify-between gap-3 flex-wrap border-t border-border/60 pt-4 text-xs font-mono text-text-muted">
           <div className="flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-emerald-500" />
-            <span>SHA-256 Verified • 100% Client-Side Storage</span>
+            <ShieldCheck className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
+            <span>SHA-256 Verified &bull; 100% Client-Side Storage</span>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-xl bg-blue hover:bg-blue-hover text-white text-xs font-bold transition-colors cursor-pointer"
+            className="min-h-11 px-4 py-1.5 rounded-xl bg-primary hov:bg-primary-hover text-white text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
             Done
           </button>

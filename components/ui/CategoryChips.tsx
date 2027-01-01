@@ -115,11 +115,11 @@ export const CategoryChips = memo(function CategoryChips({ activeCategory, onCat
           </button>
         ))}
         {/* Right gutter spacer so last item clears the fade mask */}
-        <div className="w-8 shrink-0 pointer-events-none" aria-hidden="true" />
+        <div className="w-6 shrink-0 pointer-events-none" aria-hidden="true" />
       </div>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 w-10 z-above bg-gradient-to-l from-bg via-bg/80 to-transparent"
+        className="pointer-events-none absolute inset-y-0 right-0 w-6 z-above bg-gradient-to-l from-bg to-transparent"
       />
     </div>
   );

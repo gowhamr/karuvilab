@@ -195,7 +195,7 @@ export function EngineLoader({
             </div>
 
             {/* Stage checklists */}
-            <div className="pt-2 flex flex-col items-center gap-1.5 text-[11px] text-text-4 font-mono">
+            <div className="pt-2 flex flex-col items-center gap-1.5 text-xs text-text-muted font-mono">
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-success shrink-0" />
                 <span>UI Shell Ready</span>
@@ -212,7 +212,7 @@ export function EngineLoader({
 
             {/* Offline badge */}
             {isOffline && (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-[10px] font-bold rounded-full mt-2">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-bold rounded-full mt-2">
                 <WifiOff className="w-3 h-3" />
                 <span>Offline Mode • Using Local Cached Assets</span>
               </div>

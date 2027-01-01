@@ -315,7 +315,7 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/fd-calculator/`
                         <UserCheck className="w-4 h-4 text-emerald-500" />
                         <span className="text-xs font-bold text-text">Senior Citizen (+0.50% Boost)</span>
                       </div>
-                      <p className="text-[11px] text-text-muted">Ages 60+ get preferential higher interest rate & ₹50k TDS limit</p>
+                      <p className="text-xs text-text-muted">Ages 60+ get preferential higher interest rate & ₹50k TDS limit</p>
                     </div>
                     <input
                       type="checkbox"
@@ -333,7 +333,7 @@ Calculated via KaruviLab — https://karuvilab.com/calculators/fd-calculator/`
                         <ShieldCheck className="w-4 h-4 text-blue" />
                         <span className="text-xs font-bold text-text">Estimate 10% TDS Deduction</span>
                       </div>
-                      <p className="text-[11px] text-text-muted">Section 194A threshold: ₹{isSenior ? '50,000' : '40,000'}/yr</p>
+                      <p className="text-xs text-text-muted">Section 194A threshold: ₹{isSenior ? '50,000' : '40,000'}/yr</p>
                     </div>
                     <input
                       type="checkbox"

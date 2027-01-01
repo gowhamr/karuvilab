@@ -1,10 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useSettingsStore, useIsHydrated } from "@/src/store/settings/store";
 import { useAnalyticsStore } from "@/src/store/analyticsStore";
 import { useObjectUrlManager } from "@/src/lib/hooks";
 import { useToast } from "@/components/ui/Toast";
+import { useFocusTrap } from "@/src/lib/a11y/useFocusTrap";
+import { AI_MODEL_REGISTRY } from "@/src/ai/registry";
+import { modelManager, type StorageMetrics } from "@/src/ai/model-manager";
 import { 
   Activity, 
   Cpu, 
@@ -32,9 +35,9 @@ import { cn } from "@/src/lib/utils";
  * Performance Threshold Status Colors & Badges
  */
 function getThresholdColor(ms: number) {
-  if (ms < 300) return { text: "text-emerald-500", bg: "bg-emerald-500/10", border: "border-emerald-500/20", badge: "🟢" };
-  if (ms < 800) return { text: "text-amber-500", bg: "bg-amber-500/10", border: "border-amber-500/20", badge: "🟡" };
-  return { text: "text-red-500", bg: "bg-red-500/10", border: "border-red-500/20", badge: "🔴" };
+  if (ms < 300) return { text: "text-success", bg: "bg-success/10", border: "border-success/20", badge: "OK" };
+  if (ms < 800) return { text: "text-accent-text", bg: "bg-primary/10", border: "border-primary/20", badge: "MED" };
+  return { text: "text-danger-text", bg: "bg-danger/10", border: "border-danger/20", badge: "HIGH" };
 }
 
 interface PerformanceMetricCardProps {
@@ -50,29 +53,30 @@ function PerformanceMetricCard({ label, value, rawMs, subtext, icon: Icon, onExp
   const status = getThresholdColor(rawMs);
   return (
     <div className={cn("p-3 bg-surface-elevated/60 border rounded-2xl space-y-1.5 transition-all", status.border)}>
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider flex items-center gap-1.5">
-          <span>{status.badge}</span>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-bold text-text-muted uppercase tracking-wider flex items-center gap-1.5">
+          <span className={cn("text-xs font-mono", status.text)}>{status.badge}</span>
           {label}
         </span>
-        <Icon className={cn("w-4 h-4", status.text)} aria-hidden="true" />
+        <Icon className={cn("w-4 h-4 shrink-0", status.text)} aria-hidden="true" />
       </div>
 
-      <div className="flex items-baseline justify-between">
+      <div className="flex items-baseline justify-between gap-2">
         <div className="text-base font-mono font-black text-text tracking-tight">{value}</div>
         {onExplainClick && (
           <button
+            type="button"
             onClick={onExplainClick}
-            className="text-[10px] font-mono font-bold text-blue hover:underline flex items-center gap-0.5"
+            className="text-xs font-mono font-bold text-accent-text hover:underline flex items-center gap-0.5 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             aria-label={`Explain ${label} metric`}
           >
-            <HelpCircle className="w-3 h-3" />
+            <HelpCircle className="w-3 h-3" aria-hidden="true" />
             <span>Explain</span>
           </button>
         )}
       </div>
 
-      <div className="text-[10px] font-mono text-text-4">{subtext}</div>
+      <div className="text-xs font-mono text-text-muted">{subtext}</div>
     </div>
   );
 }
@@ -86,11 +90,35 @@ export function DeveloperPanel() {
   const { toast } = useToast();
 
   const [isOpen, setIsOpen] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<"metrics" | "ai" | "capabilities" | "architecture" | "learn">("metrics");
   const [activeExplainConcept, setActiveExplainConcept] = useState<string | null>(null);
   const [heapMb, setHeapMb] = useState<number>(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [aiMetrics, setAiMetrics] = useState<StorageMetrics | null>(null);
+  const [aiMetricsError, setAiMetricsError] = useState(false);
+
+  const isDialogVisible = isHydrated && developerMode && isOpen;
+  useFocusTrap(dialogRef, isDialogVisible);
+
+  const registeredModels = useMemo(() => Object.values(AI_MODEL_REGISTRY), []);
+
+  useEffect(() => {
+    if (!isDialogVisible || activeTab !== "ai") return;
+    let cancelled = false;
+    setAiMetricsError(false);
+    modelManager.getStorageMetrics()
+      .then((metrics) => {
+        if (!cancelled) setAiMetrics(metrics);
+      })
+      .catch(() => {
+        if (!cancelled) setAiMetricsError(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isDialogVisible, activeTab]);
 
   const updateMemoryUsage = useCallback(() => {
     if (typeof window !== "undefined" && (performance as any).memory) {
@@ -177,15 +205,15 @@ export function DeveloperPanel() {
       (responsivenessScore * 0.10)
     );
 
-    let healthLabel = "🟢 Excellent";
-    let healthColor = "text-emerald-500";
+    let healthLabel = "Excellent";
+    let healthColor = "text-success";
     if (totalIndex < 85) {
-      healthLabel = "🟡 Nominal";
-      healthColor = "text-amber-500";
+      healthLabel = "Nominal";
+      healthColor = "text-accent-text";
     }
     if (totalIndex < 70) {
-      healthLabel = "🔴 Latency Warning";
-      healthColor = "text-red-500";
+      healthLabel = "Latency Warning";
+      healthColor = "text-danger-text";
     }
 
     return {
@@ -253,81 +281,90 @@ export function DeveloperPanel() {
     }
   }, [indexData, heapMb, capabilities, toast]);
 
-  if (!isHydrated || !developerMode || !isOpen) return null;
+  if (!isDialogVisible) return null;
 
   return (
     <div className="fixed top-16 right-4 sm:right-6 lg:right-8 z-modal font-sans select-none animate-in fade-in zoom-in-95 duration-200">
       <div 
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog" 
         aria-modal="true" 
         aria-label="Performance Inspector Panel"
-        className="max-w-[calc(100vw-2rem)] w-84 sm:w-96 bg-surface/95 backdrop-blur-md border border-blue/30 shadow-2xl rounded-3xl p-5 space-y-4 text-text"
+        className="max-w-[calc(100vw-2rem)] w-84 sm:w-96 bg-surface/95 backdrop-blur-md border border-border-strong shadow-2xl rounded-3xl p-5 space-y-4 text-text outline-none"
       >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-border/60 pb-3">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-blue/10 border border-blue/20 flex items-center justify-center text-blue">
+              <div className="w-8 h-8 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-accent-text">
                 <Gauge className="w-4 h-4" aria-hidden="true" />
               </div>
               <div>
                 <h4 className="text-xs font-black uppercase tracking-widest text-text">Performance Inspector</h4>
-                <div className="flex items-center gap-2 text-[10px] font-mono">
+                <div className="flex items-center gap-2 text-xs font-mono">
                   <span className="text-text-muted">Health:</span>
                   <span className={cn("font-bold", indexData.healthColor)}>{indexData.healthLabel}</span>
-                  <span className="text-text-4">({indexData.totalIndex}/100)</span>
+                  <span className="text-text-muted">({indexData.totalIndex}/100)</span>
                 </div>
               </div>
             </div>
 
             <div className="flex items-center gap-1">
               <button
+                type="button"
                 onClick={handleRefresh}
                 disabled={isRefreshing}
                 aria-label="Refresh performance metrics"
                 title="Refresh performance metrics and memory usage"
-                className="p-1.5 hover:bg-surface-elevated rounded-lg text-text-muted hover:text-text transition-colors disabled:opacity-50 cursor-pointer"
+                className="min-w-11 min-h-11 flex items-center justify-center hover:bg-surface-elevated rounded-lg text-text-muted hover:text-text transition-colors disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
-                <RefreshCw className={cn("w-3.5 h-3.5 transition-transform", isRefreshing && "animate-spin text-blue")} />
+                <RefreshCw className={cn("w-4 h-4 transition-transform", isRefreshing && "animate-spin text-accent-text")} aria-hidden="true" />
               </button>
               <button
+                type="button"
                 onClick={() => setIsOpen(false)}
                 aria-label="Close Performance Inspector"
-                className="p-1.5 hover:bg-surface-elevated rounded-lg text-text-muted hover:text-text transition-colors"
+                className="min-w-11 min-h-11 flex items-center justify-center hover:bg-surface-elevated rounded-lg text-text-muted hover:text-text transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>
 
           {/* Navigation Tabs */}
-          <div className="flex items-center p-1 bg-surface-elevated/80 border border-border/60 rounded-xl text-[11px] font-bold font-mono overflow-x-auto">
+          <div className="flex items-center p-1 bg-surface-elevated/80 border border-border/60 rounded-xl text-xs font-bold font-mono overflow-x-auto gap-0.5">
             <button
+              type="button"
               onClick={() => setActiveTab("metrics")}
-              className={cn("flex-1 py-1.5 px-2 rounded-lg text-center transition-all whitespace-nowrap", activeTab === "metrics" ? "bg-surface text-blue shadow-sm" : "text-text-muted hover:text-text")}
+              className={cn("flex-1 min-h-11 py-1.5 px-2 rounded-lg text-center transition-all whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus", activeTab === "metrics" ? "bg-surface text-accent-text shadow-sm" : "text-text-muted hover:text-text")}
             >
               Metrics
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab("ai")}
-              className={cn("flex-1 py-1.5 px-2 rounded-lg text-center transition-all whitespace-nowrap", activeTab === "ai" ? "bg-surface text-blue shadow-sm" : "text-text-muted hover:text-text")}
+              className={cn("flex-1 min-h-11 py-1.5 px-2 rounded-lg text-center transition-all whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus", activeTab === "ai" ? "bg-surface text-accent-text shadow-sm" : "text-text-muted hover:text-text")}
             >
               AI Engine
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab("capabilities")}
-              className={cn("flex-1 py-1.5 px-2 rounded-lg text-center transition-all whitespace-nowrap", activeTab === "capabilities" ? "bg-surface text-blue shadow-sm" : "text-text-muted hover:text-text")}
+              className={cn("flex-1 min-h-11 py-1.5 px-2 rounded-lg text-center transition-all whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus", activeTab === "capabilities" ? "bg-surface text-accent-text shadow-sm" : "text-text-muted hover:text-text")}
             >
               Capabilities
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab("architecture")}
-              className={cn("flex-1 py-1.5 px-2 rounded-lg text-center transition-all whitespace-nowrap", activeTab === "architecture" ? "bg-surface text-blue shadow-sm" : "text-text-muted hover:text-text")}
+              className={cn("flex-1 min-h-11 py-1.5 px-2 rounded-lg text-center transition-all whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus", activeTab === "architecture" ? "bg-surface text-accent-text shadow-sm" : "text-text-muted hover:text-text")}
             >
               Architecture
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab("learn")}
-              className={cn("flex-1 py-1.5 px-2 rounded-lg text-center transition-all whitespace-nowrap", activeTab === "learn" ? "bg-surface text-blue shadow-sm" : "text-text-muted hover:text-text")}
+              className={cn("flex-1 min-h-11 py-1.5 px-2 rounded-lg text-center transition-all whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus", activeTab === "learn" ? "bg-surface text-accent-text shadow-sm" : "text-text-muted hover:text-text")}
             >
               Explain
             </button>
@@ -383,10 +420,10 @@ export function DeveloperPanel() {
               </div>
 
               {/* Transparent Weight Breakdown */}
-              <div className="p-3 bg-surface-elevated/40 border border-border/50 rounded-2xl space-y-1.5 text-[11px] font-mono">
-                <div className="font-bold text-text-muted uppercase text-[10px] tracking-wider mb-1">Index Weight Calculation</div>
+              <div className="p-3 bg-surface-elevated/40 border border-border/50 rounded-2xl space-y-1.5 text-xs font-mono">
+                <div className="font-bold text-text-muted uppercase text-xs tracking-wider mb-1">Index Weight Calculation</div>
                 {indexData.breakdown.map((item, idx) => (
-                  <div key={idx} className="flex items-center justify-between text-text-secondary">
+                  <div key={idx} className="flex items-center justify-between text-text-2">
                     <span>{item.metric}</span>
                     <span className="font-bold text-text">{item.score}/100</span>
                   </div>
@@ -400,51 +437,58 @@ export function DeveloperPanel() {
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="p-3 bg-surface-elevated/50 border border-border/60 rounded-2xl space-y-1 font-mono">
-                  <div className="text-[10px] uppercase tracking-wider text-text-muted font-bold">Active Backend</div>
-                  <div className="text-sm font-black text-blue">WebGPU / WASM SIMD</div>
-                  <div className="text-[10px] text-text-4">Hardware Accelerated</div>
+                  <div className="text-xs uppercase tracking-wider text-text-muted font-bold">Runtime Target</div>
+                  <div className="text-sm font-black text-accent-text">WebGPU / WASM</div>
+                  <div className="text-xs text-text-muted">Auto-selected per model</div>
                 </div>
                 <div className="p-3 bg-surface-elevated/50 border border-border/60 rounded-2xl space-y-1 font-mono">
-                  <div className="text-[10px] uppercase tracking-wider text-text-muted font-bold">Storage Used</div>
-                  <div className="text-sm font-black text-emerald-500">18.4 MB</div>
-                  <div className="text-[10px] text-text-4">IndexedDB Cache</div>
+                  <div className="text-xs uppercase tracking-wider text-text-muted font-bold">Storage Used</div>
+                  <div className="text-sm font-black text-success">
+                    {aiMetricsError ? "Unavailable" : aiMetrics ? `${aiMetrics.totalSizeMB} MB` : "Reading..."}
+                  </div>
+                  <div className="text-xs text-text-muted">IndexedDB Cache</div>
                 </div>
               </div>
 
               <div className="p-3 bg-surface-elevated/40 border border-border/60 rounded-2xl space-y-2 text-xs font-mono">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-text-muted flex items-center justify-between pb-1 border-b border-border/40">
+                <div className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center justify-between pb-1 border-b border-border/40">
                   <span>Registered AI Models</span>
-                  <span className="text-[10px] text-blue">4 Models</span>
+                  <span className="text-xs text-accent-text">{registeredModels.length} Models</span>
                 </div>
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between p-2 bg-surface/60 rounded-xl border border-border/30">
-                    <div>
-                      <div className="font-bold text-text">RMBG 2.0 (BiRefNet)</div>
-                      <div className="text-[10px] text-text-4">Background Removal • 18.4 MB</div>
-                    </div>
-                    <span className="text-tiny px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500 font-bold border border-emerald-500/20">Cached</span>
-                  </div>
-                  <div className="flex items-center justify-between p-2 bg-surface/60 rounded-xl border border-border/30 opacity-70">
-                    <div>
-                      <div className="font-bold text-text">PaddleOCR Lightweight</div>
-                      <div className="text-[10px] text-text-4">Optical Character Recognition • 8.2 MB</div>
-                    </div>
-                    <span className="text-tiny px-2 py-0.5 rounded-md bg-surface-elevated text-text-muted font-bold border border-border">Available</span>
-                  </div>
-                  <div className="flex items-center justify-between p-2 bg-surface/60 rounded-xl border border-border/30 opacity-70">
-                    <div>
-                      <div className="font-bold text-text">YOLOv8 Face Detection</div>
-                      <div className="text-[10px] text-text-4">Privacy Face Blurring • 6.5 MB</div>
-                    </div>
-                    <span className="text-tiny px-2 py-0.5 rounded-md bg-surface-elevated text-text-muted font-bold border border-border">Available</span>
-                  </div>
-                  <div className="flex items-center justify-between p-2 bg-surface/60 rounded-xl border border-border/30 opacity-70">
-                    <div>
-                      <div className="font-bold text-text">Real-ESRGAN 4x</div>
-                      <div className="text-[10px] text-text-4">Super Resolution Upscaler • 24.1 MB</div>
-                    </div>
-                    <span className="text-tiny px-2 py-0.5 rounded-md bg-surface-elevated text-text-muted font-bold border border-border">Available</span>
-                  </div>
+                <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                  {registeredModels.map((model) => {
+                    const cachedEntry = aiMetrics?.cachedModels.find((m) => m.id === model.id);
+                    const isUnavailable = model.available === false;
+                    return (
+                      <div
+                        key={model.id}
+                        className={cn(
+                          "flex items-center justify-between gap-2 p-2 bg-surface/60 rounded-xl border border-border/30",
+                          isUnavailable && "opacity-75"
+                        )}
+                      >
+                        <div className="min-w-0">
+                          <div className="font-bold text-text truncate">{model.name}</div>
+                          <div className="text-xs text-text-muted truncate">
+                            {model.category} &bull; {cachedEntry ? `${cachedEntry.sizeMB} MB` : `${model.sizeMB} MB`}
+                          </div>
+                        </div>
+                        {cachedEntry ? (
+                          <span className="text-xs px-2 py-0.5 rounded-md bg-success/10 text-success font-bold border border-success/20 shrink-0">
+                            Cached
+                          </span>
+                        ) : isUnavailable ? (
+                          <span className="text-xs px-2 py-0.5 rounded-md bg-surface-elevated text-text-muted font-bold border border-border shrink-0">
+                            Unavailable
+                          </span>
+                        ) : (
+                          <span className="text-xs px-2 py-0.5 rounded-md bg-primary/10 text-accent-text font-bold border border-primary/20 shrink-0">
+                            Available
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -453,26 +497,26 @@ export function DeveloperPanel() {
           {/* TAB 2: BROWSER CAPABILITIES DETECTION */}
           {activeTab === "capabilities" && (
             <div className="p-3 bg-surface-elevated/40 border border-border/60 rounded-2xl space-y-2 text-xs font-mono">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-text-muted flex items-center justify-between pb-1 border-b border-border/40">
+              <div className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center justify-between pb-1 border-b border-border/40">
                 <span>Browser Capability Matrix</span>
-                <span className="text-[10px] text-blue">{capabilities.filter(c => c.supported).length}/{capabilities.length} Active</span>
+                <span className="text-xs text-accent-text">{capabilities.filter(c => c.supported).length}/{capabilities.length} Active</span>
               </div>
 
               <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                 {capabilities.map((cap, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-1.5 bg-surface/60 rounded-xl border border-border/30">
-                    <div className="flex items-center gap-2">
+                  <div key={idx} className="flex items-center justify-between gap-2 p-1.5 bg-surface/60 rounded-xl border border-border/30">
+                    <div className="flex items-center gap-2 min-w-0">
                       {cap.supported ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-success shrink-0" aria-hidden="true" />
                       ) : (
-                        <XCircle className="w-3.5 h-3.5 text-text-4 shrink-0" />
+                        <XCircle className="w-3.5 h-3.5 text-text-muted shrink-0" aria-hidden="true" />
                       )}
-                      <div>
-                        <div className="font-bold text-text text-[11px]">{cap.name}</div>
-                        <div className="text-[9px] text-text-4">{cap.detail}</div>
+                      <div className="min-w-0">
+                        <div className="font-bold text-text text-xs truncate">{cap.name}</div>
+                        <div className="text-xs text-text-muted truncate">{cap.detail}</div>
                       </div>
                     </div>
-                    <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded", cap.supported ? "bg-emerald-500/10 text-emerald-500" : "bg-surface-elevated text-text-4")}>
+                    <span className={cn("text-xs font-bold px-1.5 py-0.5 rounded shrink-0", cap.supported ? "bg-success/10 text-success" : "bg-surface-elevated text-text-muted")}>
                       {cap.supported ? "Supported" : "N/A"}
                     </span>
                   </div>
@@ -484,25 +528,25 @@ export function DeveloperPanel() {
           {/* TAB 3: ENGINE ARCHITECTURE VISUALIZATION */}
           {activeTab === "architecture" && (
             <div className="p-3 bg-surface-elevated/40 border border-border/60 rounded-2xl space-y-3 text-xs font-mono">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-blue" />
+              <div className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-accent-text" aria-hidden="true" />
                 <span>Engine Dataflow Diagram</span>
               </div>
 
-              <div className="space-y-1.5 text-center text-[10px]">
-                <div className="p-2 bg-blue/10 border border-blue/30 rounded-xl text-blue font-bold">
+              <div className="space-y-1.5 text-center text-xs">
+                <div className="p-2 bg-primary/10 border border-primary/30 rounded-xl text-accent-text font-bold">
                   User Event / Action
                 </div>
-                <div className="text-text-4">↓ (Direct Render)</div>
-                <div className="p-2 bg-purple/10 border border-purple/30 rounded-xl text-purple-600 dark:text-purple-400 font-bold">
+                <div className="text-text-muted">↓ (Direct Render)</div>
+                <div className="p-2 bg-surface border border-border rounded-xl text-text font-bold">
                   React 19 Server/Client Shell
                 </div>
-                <div className="text-text-4">↓ (WorkerOrchestrator RPC)</div>
-                <div className="p-2 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-500 font-bold">
+                <div className="text-text-muted">↓ (WorkerOrchestrator RPC)</div>
+                <div className="p-2 bg-surface-elevated border border-border-strong rounded-xl text-text font-bold">
                   Web Worker Thread (Comlink RPC)
                 </div>
-                <div className="text-text-4">↓ (Zero-Copy Buffer Transfer)</div>
-                <div className="p-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-500 font-bold">
+                <div className="text-text-muted">↓ (Zero-Copy Buffer Transfer)</div>
+                <div className="p-2 bg-success/10 border border-success/30 rounded-xl text-success font-bold">
                   Local Engine (pdf-lib / terser / fflate)
                 </div>
               </div>
@@ -511,26 +555,26 @@ export function DeveloperPanel() {
 
           {/* TAB 4: EDUCATIONAL "EXPLAIN THIS METRIC" CARDS */}
           {activeTab === "learn" && (
-            <div className="p-3.5 bg-blue/5 border border-blue/20 rounded-2xl space-y-3 text-xs">
-              <div className="flex items-center gap-1.5 font-bold text-blue uppercase tracking-widest text-[11px]">
-                <BookOpen className="w-4 h-4" />
+            <div className="p-3.5 bg-primary/5 border border-primary/20 rounded-2xl space-y-3 text-xs">
+              <div className="flex items-center gap-1.5 font-bold text-accent-text uppercase tracking-widest text-xs">
+                <BookOpen className="w-4 h-4" aria-hidden="true" />
                 <span>Explain This Metric (ELS)</span>
               </div>
 
               {(!activeExplainConcept || activeExplainConcept === "worker") && (
                 <div className="space-y-1.5 leading-relaxed">
                   <h5 className="font-bold text-text flex items-center gap-1">
-                    <Cpu className="w-3.5 h-3.5 text-blue" />
+                    <Cpu className="w-3.5 h-3.5 text-accent-text" aria-hidden="true" />
                     Worker Startup Latency
                   </h5>
-                  <p className="text-text-muted text-[11px]">
+                  <p className="text-text-muted text-xs">
                     <strong>What it measures:</strong> Time taken to instantiate a Web Worker thread and establish Comlink RPC bindings.
                   </p>
-                  <p className="text-text-muted text-[11px]">
+                  <p className="text-text-muted text-xs">
                     <strong>Why it matters:</strong> Offloads compute-heavy tasks away from the main thread to sustain 60fps UI animations.
                   </p>
-                  <p className="text-text-muted text-[11px]">
-                    <strong>Optimization:</strong> KaruviLab pools workers via <code className="bg-surface px-1 py-0.5 rounded text-blue">WorkerOrchestrator</code> (max 3 desktop / 2 mobile).
+                  <p className="text-text-muted text-xs">
+                    <strong>Optimization:</strong> KaruviLab pools workers via <code className="bg-surface px-1 py-0.5 rounded text-accent-text">WorkerOrchestrator</code> (max 3 desktop / 2 mobile).
                   </p>
                 </div>
               )}
@@ -538,14 +582,14 @@ export function DeveloperPanel() {
               {activeExplainConcept === "split" && (
                 <div className="space-y-1.5 leading-relaxed">
                   <h5 className="font-bold text-text flex items-center gap-1">
-                    <Zap className="w-3.5 h-3.5 text-amber-500" />
+                    <Zap className="w-3.5 h-3.5 text-accent-text" aria-hidden="true" />
                     Dynamic Import Time
                   </h5>
-                  <p className="text-text-muted text-[11px]">
+                  <p className="text-text-muted text-xs">
                     <strong>What it measures:</strong> Time required to load a code-split JavaScript chunk on demand.
                   </p>
-                  <p className="text-text-muted text-[11px]">
-                    <strong>Why it matters:</strong> Keeps the initial homepage bundle minimal (38.7 KB) while heavy PDF/OCR tools load only when clicked.
+                  <p className="text-text-muted text-xs">
+                    <strong>Why it matters:</strong> Keeps the initial bundle small while heavy PDF/OCR tools load only when opened.
                   </p>
                 </div>
               )}
@@ -553,34 +597,37 @@ export function DeveloperPanel() {
               {activeExplainConcept === "heap" && (
                 <div className="space-y-1.5 leading-relaxed">
                   <h5 className="font-bold text-text flex items-center gap-1">
-                    <HardDrive className="w-3.5 h-3.5 text-purple-500" />
+                    <HardDrive className="w-3.5 h-3.5 text-accent-text" aria-hidden="true" />
                     JS Heap Memory Usage
                   </h5>
-                  <p className="text-text-muted text-[11px]">
+                  <p className="text-text-muted text-xs">
                     <strong>What it measures:</strong> Memory allocated by V8 for objects and binary buffers.
                   </p>
-                  <p className="text-text-muted text-[11px]">
-                    <strong>Optimization:</strong> KaruviLab uses zero-copy ArrayBuffers and revokes Blob URLs via <code className="bg-surface px-1 py-0.5 rounded text-purple-600 dark:text-purple-400">blobManager</code>.
+                  <p className="text-text-muted text-xs">
+                    <strong>Optimization:</strong> KaruviLab transfers ArrayBuffers and revokes Blob URLs via <code className="bg-surface px-1 py-0.5 rounded text-accent-text">blobManager</code>.
                   </p>
                 </div>
               )}
 
-              <div className="pt-2 border-t border-blue/20 flex gap-2">
+              <div className="pt-2 border-t border-primary/20 flex flex-wrap gap-2">
                 <button
+                  type="button"
                   onClick={() => setActiveExplainConcept("worker")}
-                  className={cn("px-2 py-1 rounded text-[10px] font-mono", activeExplainConcept === "worker" ? "bg-blue text-white font-bold" : "bg-surface border border-border text-text")}
+                  className={cn("min-h-11 px-3 py-1 rounded text-xs font-mono cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus", activeExplainConcept === "worker" ? "bg-primary text-white font-bold" : "bg-surface border border-border text-text")}
                 >
                   Worker Startup
                 </button>
                 <button
+                  type="button"
                   onClick={() => setActiveExplainConcept("split")}
-                  className={cn("px-2 py-1 rounded text-[10px] font-mono", activeExplainConcept === "split" ? "bg-blue text-white font-bold" : "bg-surface border border-border text-text")}
+                  className={cn("min-h-11 px-3 py-1 rounded text-xs font-mono cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus", activeExplainConcept === "split" ? "bg-primary text-white font-bold" : "bg-surface border border-border text-text")}
                 >
                   Dynamic Import
                 </button>
                 <button
+                  type="button"
                   onClick={() => setActiveExplainConcept("heap")}
-                  className={cn("px-2 py-1 rounded text-[10px] font-mono", activeExplainConcept === "heap" ? "bg-blue text-white font-bold" : "bg-surface border border-border text-text")}
+                  className={cn("min-h-11 px-3 py-1 rounded text-xs font-mono cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus", activeExplainConcept === "heap" ? "bg-primary text-white font-bold" : "bg-surface border border-border text-text")}
                 >
                   JS Heap
                 </button>
@@ -591,28 +638,30 @@ export function DeveloperPanel() {
           {/* Action Bar: Export & Copy Diagnostics */}
           <div className="flex items-center gap-2 pt-1 border-t border-border/40">
             <button
+              type="button"
               onClick={exportDiagnosticsJson}
               aria-label="Export performance diagnostics as JSON"
-              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-surface border border-border hover:border-blue text-text rounded-xl text-[11px] font-mono font-bold transition-all active:scale-95 cursor-pointer min-h-9"
+              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-surface border border-border hover:border-border-strong text-text rounded-xl text-xs font-mono font-bold transition-all active:scale-95 cursor-pointer min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
-              <Download className="w-3.5 h-3.5 text-blue" />
+              <Download className="w-3.5 h-3.5 text-accent-text" aria-hidden="true" />
               <span>Export JSON</span>
             </button>
 
             <button
+              type="button"
               onClick={copyMarkdownDiagnostics}
               aria-label="Copy performance diagnostics as Markdown snippet"
-              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-surface border border-border hover:border-blue text-text rounded-xl text-[11px] font-mono font-bold transition-all active:scale-95 cursor-pointer min-h-9"
+              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-surface border border-border hover:border-border-strong text-text rounded-xl text-xs font-mono font-bold transition-all active:scale-95 cursor-pointer min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 text-text-muted" />}
+              {copied ? <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5 text-text-muted" aria-hidden="true" />}
               <span>Copy Markdown</span>
             </button>
           </div>
 
           {/* Privacy Note */}
-          <div className="flex items-center gap-1.5 text-[10px] text-text-muted font-mono justify-center">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-            <span>100% Offline • Feature Frozen v1.0</span>
+          <div className="flex items-center gap-1.5 text-xs text-text-muted font-mono justify-center">
+            <ShieldCheck className="w-3.5 h-3.5 text-success shrink-0" aria-hidden="true" />
+            <span>100% Local Diagnostics &bull; v1.0</span>
           </div>
         </div>
     </div>

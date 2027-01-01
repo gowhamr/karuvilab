@@ -3,6 +3,7 @@ export const colors = {
   primary: {
     DEFAULT: "var(--color-primary)",
     hover: "var(--color-primary-hover)",
+    foreground: "var(--color-primary-foreground)",
     glow: "var(--color-brand-glow)",
   },
   "accent-text": "var(--color-accent-text)",

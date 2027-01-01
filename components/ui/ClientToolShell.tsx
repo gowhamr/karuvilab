@@ -276,28 +276,33 @@ export function ClientToolShell({ title, description, category, children, toolId
     <div 
       className={cn(
         containerWidthClass,
-        "mx-auto space-y-8 sm:space-y-10 lg:space-y-12",
+        "mx-auto space-y-5 sm:space-y-10 lg:space-y-12",
         !isEmbed && "pb-24"
       )}
     >
       {!isEmbed && (
-        <header className="space-y-4 relative z-above">
+        <header className="space-y-2.5 sm:space-y-4 relative z-above">
           <Breadcrumbs category={category} title={title} />
           
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-border pb-6 min-w-0">
-            <div className="flex items-center gap-4 min-w-0">
-              <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-accent-text shrink-0">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 border-b border-border pb-4 sm:pb-6 min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-4 min-w-0">
+              <div className="hidden sm:flex w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 items-center justify-center text-accent-text shrink-0">
                 <ToolIcon toolId={finalToolId} category={category?.id} className="w-6 h-6" />
               </div>
-              <div className="space-y-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-2xl md:text-3xl font-semibold tracking-tight leading-tight text-text">
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex sm:hidden w-9 h-9 rounded-lg bg-primary/10 border border-primary/20 items-center justify-center text-accent-text shrink-0">
+                    <ToolIcon toolId={finalToolId} category={category?.id} className="w-4.5 h-4.5" />
+                  </div>
+                  <h1 className="text-xl sm:text-2xl md:text-3xl font-semibold tracking-tight leading-tight text-text min-w-0">
                     {title}
                   </h1>
+                </div>
+                <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap">
                   {category && (
                     <Link
                       href={category.href}
-                      className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                      className="inline-flex items-center min-h-11 sm:min-h-0 -my-1.5 sm:my-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                     >
                       <Badge variant="primary" size="sm" className="hov:bg-primary/20 transition-colors">
                         {category.label}
@@ -327,6 +332,7 @@ export function ClientToolShell({ title, description, category, children, toolId
                         currentTool.difficulty === 'intermediate' ? 'warning' : 'danger'
                       } 
                       size="sm"
+                      className="capitalize"
                     >
                       {currentTool.difficulty}
                     </Badge>
@@ -338,7 +344,7 @@ export function ClientToolShell({ title, description, category, children, toolId
                   </p>
                 )}
                 {(currentTool?.version || currentTool?.lastVerified) && (
-                  <div className="flex flex-wrap items-center gap-3 pt-2 text-[13px] text-text-muted font-mono">
+                  <div className="flex flex-wrap items-center gap-3 pt-0.5 sm:pt-1.5 text-[13px] text-text-muted font-mono">
                     {currentTool.version && (
                       <span className="flex items-center gap-1">
                         <span className="opacity-70">v</span>{currentTool.version}

@@ -6,6 +6,7 @@ import { RotateCcw, Trophy, Play, Pause, ChevronUp, ChevronDown, ChevronLeft, Ch
 import { idbStorage } from "@/src/store/idb-storage";
 import { logger } from "@/src/lib/logger";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
+import { useFocusTrap } from "@/src/lib/a11y/useFocusTrap";
 
 const triggerHaptic = (type: 'eat' | 'golden' | 'death') => {
   if (typeof navigator !== 'undefined' && navigator.vibrate) {
@@ -86,6 +87,8 @@ export default function SnakeGameClient() {
   const [unlockedThemes, setUnlockedThemes] = useState<ThemeID[]>(["default"]);
   const [activeTheme, setActiveTheme] = useState<ThemeID>("default");
   const [showShop, setShowShop] = useState(false);
+  const shopModalRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(shopModalRef, showShop);
   const [bossMode, setBossMode] = useState(false);
   const [activePowerUp, setActivePowerUp] = useState<{type: PowerUpType, expiresAt: number} | null>(null);
   const [boardPowerUp, setBoardPowerUp] = useState<PowerUp | null>(null);
@@ -1023,13 +1026,15 @@ export default function SnakeGameClient() {
 
           {showShop && (
             <m.div
+              ref={shopModalRef}
+              tabIndex={-1}
               role="dialog"
               aria-modal="true"
               aria-label="Snake theme shop"
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="absolute inset-0 z-modal bg-surface/95 backdrop-blur-sm flex flex-col items-center justify-center p-4"
+              className="absolute inset-0 z-modal bg-surface/95 backdrop-blur-sm flex flex-col items-center justify-center p-4 outline-none"
             >
               <div className="w-full max-w-sm bg-bg border border-border rounded-2xl p-5 shadow-xl flex flex-col gap-4 max-h-full overflow-y-auto">
                 <div className="flex items-center justify-between">

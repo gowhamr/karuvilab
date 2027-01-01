@@ -5,6 +5,7 @@ import { loadHeic } from "@/src/format-utils";
 import { useObjectUrlManager, useAsyncSafeState } from "@/src/lib/hooks";
 import { DropZone } from "@/components/ui/DropZone";
 import { useToast } from "@/components/ui/Toast";
+import { useFocusTrap } from "@/src/lib/a11y/useFocusTrap";
 
 import { formatError } from "@/src/lib/formatError";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
@@ -68,7 +69,11 @@ export default function HeicConverterClient() {
   const [statusText, setStatusText] = useState<string>("");
   const qualityReqIdRef = useRef(0);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const modalRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+
+  const activeItem = items[selectedIndex] || null;
+  useFocusTrap(modalRef, isFullscreen && Boolean(activeItem?.jpegUrl));
 
   useEffect(() => {
     return () => {
@@ -85,9 +90,6 @@ export default function HeicConverterClient() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isFullscreen]);
 
-  const activeItem = items[selectedIndex] || null;
-
-  // Render canvas to JPEG blob for a given decoded image
   const renderJpeg = useCallback(
     async (
       img: HTMLImageElement,
@@ -348,17 +350,17 @@ export default function HeicConverterClient() {
                 <div className="bg-bg border border-border/60 p-3.5 rounded-xl text-center">
                   <Sparkles className="w-4 h-4 text-blue mx-auto mb-1.5" />
                   <div className="text-xs font-bold text-text">Zero Quality Loss</div>
-                  <div className="text-[11px] text-text-muted">Configurable JPEG output up to 100% quality</div>
+                  <div className="text-xs text-text-muted">Configurable JPEG output up to 100% quality</div>
                 </div>
                 <div className="bg-bg border border-border/60 p-3.5 rounded-xl text-center">
                   <Layers className="w-4 h-4 text-blue mx-auto mb-1.5" />
                   <div className="text-xs font-bold text-text">Batch Processing</div>
-                  <div className="text-[11px] text-text-muted">Convert multiple iPhone photos at once</div>
+                  <div className="text-xs text-text-muted">Convert multiple iPhone photos at once</div>
                 </div>
                 <div className="bg-bg border border-border/60 p-3.5 rounded-xl text-center">
                   <ArrowRight className="w-4 h-4 text-blue mx-auto mb-1.5" />
                   <div className="text-xs font-bold text-text">Instant Download</div>
-                  <div className="text-[11px] text-text-muted">Generates standard .jpg files instantly</div>
+                  <div className="text-xs text-text-muted">Generates standard .jpg files instantly</div>
                 </div>
               </div>
             </div>
@@ -590,10 +592,12 @@ export default function HeicConverterClient() {
       {/* Fullscreen Lightbox Modal */}
       {isFullscreen && activeItem && activeItem.jpegUrl && (
         <div
+          ref={modalRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label={`Fullscreen preview of ${activeItem.originalName}`}
-          className="fixed inset-0 z-modal bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-modal bg-black/90 backdrop-blur-md flex items-center justify-center p-4 outline-none"
         >
           <button
             type="button"

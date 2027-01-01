@@ -45,7 +45,7 @@ export function MetricCard({ label, value, accent = false, sub, icon: Icon, clas
         <h3 
           id={label.replace(/\s+/g, "-").toLowerCase() + "-label"}
           title={label}
-          className="flex items-center gap-1.5 text-text-2 text-[10px] xs:text-[11px] sm:text-xs font-bold uppercase tracking-wider min-w-0 truncate"
+          className="flex items-center gap-1.5 text-text-2 text-xs font-bold uppercase tracking-wider min-w-0 truncate"
         >
           {Icon && <Icon className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" focusable="false" />}
           <span className="truncate">{label}</span>
@@ -53,7 +53,7 @@ export function MetricCard({ label, value, accent = false, sub, icon: Icon, clas
         {trend && !loading && (
           <div 
             className={cn(
-              "flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider flex-shrink-0",
+              "flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider flex-shrink-0",
               trend.isPositive ? "bg-success/10 text-emerald-700 dark:text-emerald-400" : "bg-error/10 text-red-700 dark:text-red-400"
             )}
             role="status"
@@ -78,7 +78,7 @@ export function MetricCard({ label, value, accent = false, sub, icon: Icon, clas
       </output>
       {(sub || trend?.label) && (
         <p className={cn(
-          "text-[10px] xs:text-[11px] sm:text-xs text-text-3 font-medium leading-normal break-words transition-all min-w-0",
+          "text-xs text-text-3 font-medium leading-normal break-words transition-all min-w-0",
           loading && "opacity-20"
         )}>
           {loading

@@ -75,7 +75,7 @@ export function Footer() {
                 <Link
                   href={cat.href}
                   prefetch={false}
-                  className="text-sm font-medium text-text-2 hov:text-text hov:underline underline-offset-4 transition-colors inline-flex items-center min-h-11 w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded"
+                  className="text-sm font-medium text-text-2 hov:text-text hov:underline underline-offset-4 transition-colors inline-flex items-center min-h-11 min-w-11 w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded"
                 >
                   {cat.label}
                 </Link>
@@ -93,7 +93,7 @@ export function Footer() {
                 <Link
                   href={link.href}
                   prefetch={false}
-                  className="text-sm font-medium text-text-2 hov:text-text hov:underline underline-offset-4 transition-colors inline-flex items-center min-h-11 w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded"
+                  className="text-sm font-medium text-text-2 hov:text-text hov:underline underline-offset-4 transition-colors inline-flex items-center min-h-11 min-w-11 w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded"
                 >
                   {link.label}
                 </Link>
@@ -111,7 +111,7 @@ export function Footer() {
                 <Link
                   href={link.href}
                   prefetch={false}
-                  className="text-sm font-medium text-text-2 hov:text-text hov:underline underline-offset-4 transition-colors inline-flex items-center min-h-11 w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded"
+                  className="text-sm font-medium text-text-2 hov:text-text hov:underline underline-offset-4 transition-colors inline-flex items-center min-h-11 min-w-11 w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded"
                 >
                   {link.label}
                 </Link>

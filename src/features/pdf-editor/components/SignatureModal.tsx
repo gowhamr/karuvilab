@@ -3,14 +3,17 @@ import React, { useRef, useState, useEffect, useCallback } from "react";
 import { X, Eraser, Check } from "lucide-react";
 import { useEditorStore } from "../store";
 import { setSignature } from "../utils/signature-db";
+import { useFocusTrap } from "@/src/lib/a11y/useFocusTrap";
 
 export default function SignatureModal() {
   const isSignatureModalOpen = useEditorStore(s => s.isSignatureModalOpen);
   const setSignatureModalOpen = useEditorStore(s => s.setSignatureModalOpen);
   
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasDrawn, setHasDrawn] = useState(false);
+  useFocusTrap(modalRef, isSignatureModalOpen);
   
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
 
@@ -117,7 +120,9 @@ export default function SignatureModal() {
 
   return (
     <div
-      className="fixed inset-0 z-modal flex items-center justify-center bg-black/50 p-4"
+      ref={modalRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-modal flex items-center justify-center bg-black/50 p-4 outline-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="sig-modal-title"

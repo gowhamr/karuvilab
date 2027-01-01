@@ -56,6 +56,7 @@
   /* Brand Spec Mappings */
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
   --color-accent-text: var(--accent-text);
   --color-secondary: var(--secondary);
   --color-warning: var(--warning);
@@ -221,6 +222,7 @@ html.preload *:after {
   /* Spec Brand Variables (Light Mode — WCAG AA/AAA non-violet Cobalt Blue) */
   --primary:         #1D4ED8;
   --primary-hover:   #1E40AF;
+  --primary-foreground: #FFFFFF;
   --accent-text:     #1D4ED8;
   --secondary:       #2563EB;
   --success:         #047857;
@@ -298,6 +300,7 @@ html.preload *:after {
   /* Spec Brand Variables (Dark Mode — WCAG AA/AAA non-violet Cobalt Blue) */
   --primary:         #2563EB;
   --primary-hover:   #1D4ED8;
+  --primary-foreground: #FFFFFF;
   --accent-text:     #60A5FA;
   --secondary:       #60A5FA;
   --success-bg:      #047857;
@@ -378,6 +381,7 @@ html[data-theme="light"].high-contrast {
   --kv-chip-border: #000000;
   --primary: #0038A8;
   --primary-hover: #00297A;
+  --primary-foreground: #FFFFFF;
   --accent-text: #0038A8;
   --border-focus: #0038A8;
   --warning-text: #78350F;
@@ -411,6 +415,7 @@ html[data-theme="dark"].high-contrast {
   --kv-chip-border: #FFFFFF;
   --primary: #2563EB;
   --primary-hover: #1D4ED8;
+  --primary-foreground: #FFFFFF;
   --accent-text: #93C5FD;
   --border-focus: #93C5FD;
   --warning-text: #FCD34D;

@@ -1185,7 +1185,7 @@ export function MarkdownEditor() {
             <span className="hidden md:inline">Outline</span>
             {headings.length > 0 && (
               <span className={cn(
-                "px-1 py-0.2 rounded-full text-[9px] font-mono font-bold",
+                "px-1.5 py-0.5 rounded-full text-xs font-mono font-bold",
                 showOutline ? "bg-white/20 text-white" : "bg-blue/10 text-blue"
               )}>
                 {headings.length}
@@ -1448,14 +1448,14 @@ export function MarkdownEditor() {
               {/* Snapshot List if any */}
               {snapshots.length > 0 && (
                 <div className="w-full pt-2 border-t border-border flex flex-wrap items-center gap-2">
-                  <span className="text-text-4 uppercase tracking-widest-sm text-[10px] flex items-center gap-1">
+                  <span className="text-text-muted uppercase tracking-widest-sm text-xs flex items-center gap-1">
                     <History className="w-3 h-3" /> Snapshots ({snapshots.length}):
                   </span>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {snapshots.map((snap) => (
                       <div
                         key={snap.id}
-                        className="flex items-center gap-1 px-2 py-0.5 bg-bg border border-border rounded-lg text-[11px]"
+                        className="flex items-center gap-1 px-2 py-0.5 bg-bg border border-border rounded-lg text-xs"
                       >
                         <span className="font-mono text-text-3">
                           {new Date(snap.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ({snap.wordCount}w)

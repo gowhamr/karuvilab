@@ -398,7 +398,7 @@ export default function AirGapSenderPanel() {
               }}
               className="w-full accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded"
             />
-            <div className="flex justify-between text-[11px] font-mono text-text-3">
+            <div className="flex justify-between text-xs font-mono text-text-3">
               <span>0 (Manifest)</span>
               <span>
                 Frame {frameIndex} / {encoded.manifest.totalFrames}

@@ -307,7 +307,7 @@ export default function TiffConverterClient() {
                       {file.name}
                     </h3>
                     <div className="flex items-center gap-2 text-xs text-text-muted mt-0.5">
-                      <span className="px-2 py-0.5 rounded-full bg-border/50 font-medium uppercase text-[10px]">
+                      <span className="px-2 py-0.5 rounded-full bg-border/50 font-medium uppercase text-xs">
                         {inputFormatLabel}
                       </span>
                       <span>•</span>
@@ -344,7 +344,7 @@ export default function TiffConverterClient() {
                   <span className="text-xs font-bold text-text uppercase tracking-wider">
                     Original Preview
                   </span>
-                  <span className="px-2 py-0.5 rounded-md bg-border/50 text-text font-semibold text-[10px]">
+                  <span className="px-2 py-0.5 rounded-md bg-border/50 text-text font-semibold text-xs">
                     {inputFormatLabel}
                   </span>
                 </div>
@@ -405,7 +405,7 @@ export default function TiffConverterClient() {
                             <span className="text-sm font-semibold">{opt.label}</span>
                             {active && <Check className="w-4 h-4 text-blue" />}
                           </div>
-                          <span className="text-[10px] text-text-muted mt-1 leading-tight">
+                          <span className="text-xs text-text-muted mt-1 leading-tight">
                             {opt.description}
                           </span>
                         </button>
@@ -428,7 +428,7 @@ export default function TiffConverterClient() {
                       onChange={(e) => handleQualityChange(Number(e.target.value))}
                       className="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer accent-blue"
                     />
-                    <div className="flex justify-between text-[10px] text-text-muted">
+                    <div className="flex justify-between text-xs text-text-muted">
                       <span>Smaller file</span>
                       <span>Higher quality</span>
                     </div>
@@ -446,7 +446,7 @@ export default function TiffConverterClient() {
                   Converted Preview
                 </span>
                 {resultBlob && (
-                  <span className="px-2 py-0.5 rounded-md bg-blue/10 text-blue font-bold text-[10px]">
+                  <span className="px-2 py-0.5 rounded-md bg-blue/10 text-blue font-bold text-xs">
                     {targetFormat === "image/tiff"
                       ? "TIFF"
                       : (targetFormat.split("/")[1]?.toUpperCase() || "UNKNOWN")}
@@ -481,7 +481,7 @@ export default function TiffConverterClient() {
                       const isSmaller = diff < 0;
                       return (
                         <span
-                          className={`font-semibold px-2 py-0.5 rounded-md text-[10px] ${
+                          className={`font-semibold px-2 py-0.5 rounded-md text-xs ${
                             isSmaller
                               ? "bg-emerald-500/10 text-emerald-500"
                               : "bg-amber-500/10 text-amber-500"

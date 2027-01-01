@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { X, ZoomIn, ZoomOut, RotateCcw, Download, Copy, Check, FileImage } from "lucide-react";
+import { useFocusTrap } from "@/src/lib/a11y/useFocusTrap";
 import { sanitizeHtml } from "@/src/lib/security";
 import { blobManager } from "@/src/lib/blob-manager";
 import { downloadSvgAsPng } from "../utils/export-image";
@@ -16,6 +17,8 @@ interface MermaidModalProps {
 export function MermaidModal({ svg, source, isOpen, onClose }: MermaidModalProps) {
   const [zoom, setZoom] = useState(1);
   const [copied, setCopied] = useState(false);
+  const modalRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(modalRef, isOpen);
 
   // Close on Escape key press
   React.useEffect(() => {
@@ -61,7 +64,9 @@ export function MermaidModal({ svg, source, isOpen, onClose }: MermaidModalProps
 
   return (
     <div
-      className="fixed inset-0 z-modal bg-bg/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-6"
+      ref={modalRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-modal bg-bg/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-6 outline-none"
       role="dialog"
       aria-modal="true"
       aria-label="Mermaid Diagram Viewer"

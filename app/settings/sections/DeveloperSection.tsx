@@ -147,13 +147,13 @@ export const DeveloperSection = memo(function DeveloperSection() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-xs font-bold text-text truncate">{cap.name}</div>
-                  <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded ${
+                  <span className={`text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded ${
                     cap.supported ? "bg-emerald-500/10 text-emerald-500" : "bg-surface-elevated text-text-4"
                   }`}>
                     {cap.supported ? "Active" : "Unavailable"}
                   </span>
                 </div>
-                <p className="text-[11px] text-text-4 font-medium mt-1 leading-normal">{cap.detail}</p>
+                <p className="text-xs text-text-muted font-medium mt-1 leading-normal">{cap.detail}</p>
               </div>
             </div>
           ))}

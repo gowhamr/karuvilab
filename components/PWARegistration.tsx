@@ -7,7 +7,6 @@ import { m, AnimatePresence } from 'framer-motion';
 import { usePWAStore } from '@/src/store/usePWAStore';
 import { useSearchStore } from '@/src/store/useSearchStore';
 import { useShallow } from 'zustand/react/shallow';
-import { useFocusTrap } from '@/src/lib/a11y/useFocusTrap';
 
 export function PWARegistration() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -15,6 +14,7 @@ export function PWARegistration() {
   const [isIOS, setIsIOS] = useState(false);
   const [isSafari, setIsSafari] = useState(false);
   const bannerRef = useRef<HTMLDivElement>(null);
+  const previousActiveRef = useRef<HTMLElement | null>(null);
 
   // Read persisted PWA state and hydration state from Zustand + IndexedDB
   const { pwaVisitCount, pwaDismissedAt, incrementPWAVisit, dismissPWA, hasHydrated, forceShowPrompt, setForceShowPrompt } = usePWAStore(
@@ -29,14 +29,15 @@ export function PWARegistration() {
     }))
   );
   
-  // Read Search store state to hide install prompt when search palette is open
+  // Non-modal corner banner: do not trap Tab focus, only allow Escape dismiss and restore focus on close.
   const isPaletteOpen = useSearchStore((s) => s.isPaletteOpen);
   const isBannerVisible = showPrompt && !isPaletteOpen;
-  useFocusTrap(bannerRef, isBannerVisible);
 
   const handleDismiss = useCallback(() => {
     setShowPrompt(false);
     dismissPWA();
+    previousActiveRef.current?.focus();
+    previousActiveRef.current = null;
   }, [dismissPWA]);
 
   useEffect(() => {
@@ -134,9 +135,10 @@ export function PWARegistration() {
     };
   }, []);
 
-  // Manage focus when prompt appears for accessibility
+  // Manage focus when prompt appears for accessibility without trapping keyboard navigation
   useEffect(() => {
     if (showPrompt && bannerRef.current) {
+      previousActiveRef.current = document.activeElement as HTMLElement | null;
       bannerRef.current.focus();
     }
   }, [showPrompt]);
@@ -167,6 +169,7 @@ export function PWARegistration() {
         ref={bannerRef}
         tabIndex={-1}
         role="dialog"
+        aria-modal="false"
         aria-label="Install KaruviLab PWA"
         initial={{ opacity: 0, y: -50, scale: 0.95 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}

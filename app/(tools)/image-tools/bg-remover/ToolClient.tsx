@@ -327,7 +327,7 @@ export default function ToolClient() {
       await updateCompositedResult(canvas);
       setIsCachedModel(true);
 
-      const modelName = selectedModelId === 'u2netp-mobile' ? 'U²-NetP (4.4MB)' : 'RMBG 2.0 HD';
+      const modelName = selectedModelId === 'u2netp-mobile' ? `U²-NetP (${U2NETP_MODEL_MANIFEST.sizeMB} MB)` : 'RMBG 2.0 HD';
       toast(`Background removed using ${modelName} in ${inferenceTimeMs}ms`, 'success');
     } catch (err: unknown) {
       const errorObj = err instanceof Error ? err : new Error(String(err));
@@ -477,29 +477,55 @@ export default function ToolClient() {
 
   return (
     <div className="space-y-8 w-full mx-auto font-sans">
-      {/* Header Banner with Mode Switcher */}
-      <div className="flex flex-col gap-4 p-5 bg-surface border border-border rounded-3xl">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-blue/10 border border-blue/20 flex items-center justify-center text-blue">
-                {activeTab === 'ai' ? <Sparkles className="w-4 h-4" /> : <Palette className="w-4 h-4" />}
-              </div>
-              <h1 className="text-lg font-black text-text tracking-tight">Background Remover</h1>
-            </div>
-            <p className="text-xs text-text-muted">
-              Instant Canvas color matching or AI Neural Network segmentation with Studio Backdrops & Manual Touch-up. 100% private, browser-only.
-            </p>
+      {/* Mode Switcher Bar */}
+      <div className="flex flex-col gap-3 p-4 bg-surface border border-border rounded-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('canvas');
+                setResultTransparentUrl(null);
+                setResultDisplayUrl(null);
+              }}
+              className={cn(
+                "flex items-center gap-2 min-h-11 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none",
+                activeTab === 'canvas'
+                  ? "bg-blue text-white shadow-md shadow-blue/20"
+                  : "bg-surface-elevated text-text-muted border border-border hover:text-text"
+              )}
+            >
+              <Zap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Canvas Removal</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('ai');
+                setResultTransparentUrl(null);
+                setResultDisplayUrl(null);
+              }}
+              className={cn(
+                "flex items-center gap-2 min-h-11 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none",
+                activeTab === 'ai'
+                  ? "bg-blue text-white shadow-md shadow-blue/20"
+                  : "bg-surface-elevated text-text-muted border border-border hover:text-text"
+              )}
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>AI Removal (U²-NetP {U2NETP_MODEL_MANIFEST.sizeMB} MB / RMBG 2.0)</span>
+            </button>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setIsBatchModalOpen(true)}
               className="min-h-11 px-3.5 py-2 rounded-xl border border-blue/30 bg-blue/10 hover:bg-blue/20 text-blue text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm focus-visible:ring-2 focus-visible:ring-border-focus outline-none"
               title="Open Batch Background Remover"
             >
-              <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+              <Layers className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Batch Mode</span>
             </button>
 
@@ -522,45 +548,6 @@ export default function ToolClient() {
             )}
             {activeTab === 'canvas' && <PrivacyBadge />}
           </div>
-        </div>
-
-        {/* Tab Switcher */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/60">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('canvas');
-              setResultTransparentUrl(null);
-              setResultDisplayUrl(null);
-            }}
-            className={cn(
-              "flex items-center gap-2 min-h-11 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none",
-              activeTab === 'canvas'
-                ? "bg-blue text-white shadow-md shadow-blue/20"
-                : "bg-surface-elevated text-text-muted border border-border hover:text-text"
-            )}
-          >
-            <Zap className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Canvas Removal (Instant • Solid/Studio BG)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('ai');
-              setResultTransparentUrl(null);
-              setResultDisplayUrl(null);
-            }}
-            className={cn(
-              "flex items-center gap-2 min-h-11 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-border-focus outline-none",
-              activeTab === 'ai'
-                ? "bg-blue text-white shadow-md shadow-blue/20"
-                : "bg-surface-elevated text-text-muted border border-border hover:text-text"
-            )}
-          >
-            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>AI Neural Removal (U²-NetP • 4.4MB Offline / RMBG 2.0)</span>
-          </button>
         </div>
       </div>
 
@@ -754,13 +741,13 @@ export default function ToolClient() {
                     onChange={(e) => setSelectedModelId(e.target.value)}
                     className="w-full min-h-11 bg-surface border border-border rounded-xl px-3 py-2 text-sm text-text focus-visible:ring-2 focus-visible:ring-border-focus outline-none cursor-pointer"
                   >
-                    <option value="u2netp-mobile">U²-NetP Ultra-Fast Mobile (4.4 MB • Built-in Offline Fast)</option>
-                    <option value="background-removal-rmbg">RMBG 2.0 / BiRefNet (168 MB • High Quality HD)</option>
+                    <option value="u2netp-mobile">U²-NetP Ultra-Fast Mobile ({U2NETP_MODEL_MANIFEST.sizeMB} MB • Built-in Offline Fast)</option>
+                    <option value="background-removal-rmbg">RMBG 2.0 / BiRefNet ({RMBG_MODEL_MANIFEST.sizeMB} MB • High Quality HD)</option>
                   </select>
                   <p className="text-xs text-text-muted">
                     {selectedModelId === 'u2netp-mobile' 
-                      ? '✓ Lightweight offline model (4.4MB), optimized for mobile & desktop with instant loading.'
-                      : '✓ Deep learning high-resolution segmentation model, streams via open AI CDN.'}
+                      ? `✓ Lightweight offline model (${U2NETP_MODEL_MANIFEST.sizeMB} MB), optimized for mobile & desktop with fast loading.`
+                      : `✓ High-resolution local model (${RMBG_MODEL_MANIFEST.sizeMB} MB), cached in IndexedDB after first load for offline reuse.`}
                   </p>
                 </div>
 
@@ -872,12 +859,12 @@ export default function ToolClient() {
               </div>
 
               {/* Backdrop Type Selector Tabs */}
-              <div className="grid grid-cols-5 gap-1 bg-surface-elevated p-1 rounded-xl border border-border text-xs">
+              <div className="flex flex-wrap gap-1.5 bg-surface-elevated p-1.5 rounded-xl border border-border text-xs">
                 <button
                   type="button"
                   onClick={() => setBackdropType('transparent')}
                   className={cn(
-                    "py-1.5 px-1 rounded-lg font-bold transition-all cursor-pointer truncate",
+                    "flex-1 min-w-[calc(33.333%-0.375rem)] sm:min-w-0 min-h-11 py-2 px-2.5 rounded-lg font-bold transition-all cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                     backdropType === 'transparent' ? "bg-blue text-white shadow-sm" : "text-text-muted hover:text-text"
                   )}
                 >
@@ -887,7 +874,7 @@ export default function ToolClient() {
                   type="button"
                   onClick={() => setBackdropType('solid')}
                   className={cn(
-                    "py-1.5 px-1 rounded-lg font-bold transition-all cursor-pointer truncate",
+                    "flex-1 min-w-[calc(33.333%-0.375rem)] sm:min-w-0 min-h-11 py-2 px-2.5 rounded-lg font-bold transition-all cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                     backdropType === 'solid' ? "bg-blue text-white shadow-sm" : "text-text-muted hover:text-text"
                   )}
                 >
@@ -897,7 +884,7 @@ export default function ToolClient() {
                   type="button"
                   onClick={() => setBackdropType('studio')}
                   className={cn(
-                    "py-1.5 px-1 rounded-lg font-bold transition-all cursor-pointer truncate",
+                    "flex-1 min-w-[calc(33.333%-0.375rem)] sm:min-w-0 min-h-11 py-2 px-2.5 rounded-lg font-bold transition-all cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                     backdropType === 'studio' ? "bg-blue text-white shadow-sm" : "text-text-muted hover:text-text"
                   )}
                 >
@@ -907,7 +894,7 @@ export default function ToolClient() {
                   type="button"
                   onClick={() => setBackdropType('blur')}
                   className={cn(
-                    "py-1.5 px-1 rounded-lg font-bold transition-all cursor-pointer truncate",
+                    "flex-1 min-w-[calc(33.333%-0.375rem)] sm:min-w-0 min-h-11 py-2 px-2.5 rounded-lg font-bold transition-all cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                     backdropType === 'blur' ? "bg-blue text-white shadow-sm" : "text-text-muted hover:text-text"
                   )}
                 >
@@ -917,7 +904,7 @@ export default function ToolClient() {
                   type="button"
                   onClick={() => setBackdropType('custom-image')}
                   className={cn(
-                    "py-1.5 px-1 rounded-lg font-bold transition-all cursor-pointer truncate",
+                    "flex-1 min-w-[calc(33.333%-0.375rem)] sm:min-w-0 min-h-11 py-2 px-2.5 rounded-lg font-bold transition-all cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
                     backdropType === 'custom-image' ? "bg-blue text-white shadow-sm" : "text-text-muted hover:text-text"
                   )}
                 >

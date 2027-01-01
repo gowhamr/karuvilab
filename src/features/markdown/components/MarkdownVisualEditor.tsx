@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useEditor, EditorContent, type JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
+import { useFocusTrap } from "@/src/lib/a11y/useFocusTrap";
 import {
   Undo,
   Redo,
@@ -70,6 +71,8 @@ export function MarkdownVisualEditor({
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
   const [inTable, setInTable] = useState(false);
   const [linkModalOpen, setLinkModalOpen] = useState(false);
+  const linkModalRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(linkModalRef, linkModalOpen);
   const [linkUrl, setLinkUrl] = useState("");
   const linkInputRef = useRef<HTMLInputElement>(null);
 
@@ -495,7 +498,9 @@ export function MarkdownVisualEditor({
       {/* Accessible Link Dialog */}
       {linkModalOpen && (
         <div
-          className="fixed inset-0 bg-bg/75 backdrop-blur-xs flex items-center justify-center p-4 z-modal"
+          ref={linkModalRef}
+          tabIndex={-1}
+          className="fixed inset-0 bg-bg/75 backdrop-blur-xs flex items-center justify-center p-4 z-modal outline-none"
           role="dialog"
           aria-modal="true"
           aria-label="Link editor dialog"

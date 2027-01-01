@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { m, AnimatePresence } from "framer-motion";
+import { useFocusTrap } from "@/src/lib/a11y/useFocusTrap";
 import {
   Film,
   Download,
@@ -93,6 +94,8 @@ export default function GifExtractorClient() {
 
   // Lightbox Modal state
   const [activeModalIndex, setActiveModalIndex] = useAsyncSafeState<number | null>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(modalRef, activeModalIndex !== null && Boolean(frames[activeModalIndex]));
 
   const resetAll = useCallback(() => {
     if (gifUrl) revokeUrl(gifUrl);
@@ -630,13 +633,15 @@ export default function GifExtractorClient() {
       <AnimatePresence>
         {activeModalFrame && activeModalIndex !== null && (
           <m.div
+            ref={modalRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={`Frame ${activeModalFrame.id} of ${frames.length}`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-modal flex items-center justify-center p-4"
+            className="fixed inset-0 z-modal flex items-center justify-center p-4 outline-none"
           >
             <button
               type="button"

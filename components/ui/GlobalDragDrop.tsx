@@ -293,7 +293,7 @@ export function GlobalDragDrop() {
               <div className="flex-1 overflow-y-auto p-6 space-y-6">
                 {/* File list / Details */}
                 <div className="space-y-3">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-text-muted">Files</span>
+                  <span className="text-xs font-bold uppercase tracking-widest text-text-muted">Files</span>
                   <div className="space-y-2">
                     {selectedFiles.map(file => (
                       <div
@@ -322,7 +322,7 @@ export function GlobalDragDrop() {
 
                 {/* Suggestions Grid */}
                 <div className="space-y-4">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-text-muted">
+                  <span className="text-xs font-bold uppercase tracking-widest text-text-muted">
                     Suggested Actions
                   </span>
                   
@@ -365,7 +365,7 @@ export function GlobalDragDrop() {
                 {/* Recent uploads */}
                 {recentUploads.length > 0 && (
                   <div className="space-y-3">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-text-muted flex items-center gap-1.5">
+                    <span className="text-xs font-bold uppercase tracking-widest text-text-muted flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5" /> Recent Drops
                     </span>
                     <div className="flex flex-wrap gap-2">

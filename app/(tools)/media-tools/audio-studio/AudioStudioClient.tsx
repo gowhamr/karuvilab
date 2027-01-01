@@ -358,7 +358,7 @@ export default function AudioStudioClient() {
                   { k: "Clipped", v: String(metadata.clippingSamples) },
                 ].map((item) => (
                   <div key={item.k} className="bg-surface border border-border rounded-xl p-3">
-                    <dt className="text-[11px] uppercase tracking-wider text-text-3 font-semibold">{item.k}</dt>
+                    <dt className="text-xs uppercase tracking-wider text-text-3 font-semibold">{item.k}</dt>
                     <dd className="text-sm font-mono font-bold text-text mt-0.5 tabular-nums">{item.v}</dd>
                   </div>
                 ))}

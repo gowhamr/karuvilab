@@ -292,7 +292,7 @@ export function BatchQueue({ toolId, onDownload, onDownloadAll, onProcess, isPro
                 <button
                   type="button"
                   onClick={() => clearItems(toolId)}
-                  className="min-w-11 min-h-11 p-3 text-text-4 hover:text-error transition-colors outline-none rounded-xl hover:bg-error/5 shrink-0 flex items-center justify-center"
+                  className="min-w-11 min-h-11 p-3 text-text-4 hover:text-error transition-colors outline-none focus-visible:ring-2 focus-visible:ring-error rounded-xl hover:bg-error/5 shrink-0 flex items-center justify-center"
                   aria-label="Clear Queue"
                 >
                   <Trash2 className="w-5 h-5" />

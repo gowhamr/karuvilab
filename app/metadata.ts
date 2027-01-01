@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { TOOL_COUNT } from "@/src/shell-registry";
 
 const siteConfig = {
   name: "KaruviLab",
   fullName: "KaruviLab",
-  description: "KaruviLab — 216 browser utilities for files, PDFs, images, code, and math. Core tools run locally without accounts; network tools disclose links.",
+  description: `KaruviLab — ${TOOL_COUNT} browser utilities for files, PDFs, images, code, and math. Core tools run locally without accounts; network tools disclose links.`,
   url: "https://karuvilab.com",
   ogImage: "https://karuvilab.com/og-image.webp",
   links: {

@@ -105,7 +105,7 @@ export function MobileSidebar({ children }: MobileSidebarProps) {
       >
         <div className="absolute inset-y-0 right-0 w-px bg-white/5 dark:bg-white/10" />
         <div className="flex-1 flex flex-col h-full overflow-hidden bg-surface">
-           {hasOpened ? children : null}
+           {hasOpened || isOpen ? children : null}
         </div>
       </m.div>
     </div>

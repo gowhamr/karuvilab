@@ -45,7 +45,7 @@ export function BackendSelector({
             )}
           >
             <div className="text-xs font-bold text-text">{opt.label}</div>
-            <div className="text-[10px] text-text-muted font-mono leading-tight">{opt.desc}</div>
+            <div className="text-xs text-text-muted font-mono leading-tight">{opt.desc}</div>
           </button>
         ))}
       </div>

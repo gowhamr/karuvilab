@@ -289,13 +289,13 @@ export default function AirGapReceiverPanel() {
               style={{ transform: `scaleX(${status.progressPercent / 100})` }}
             />
           </div>
-          <div className="flex flex-wrap gap-4 text-[11px] font-mono text-text-3">
+          <div className="flex flex-wrap gap-4 text-xs font-mono text-text-3">
             <span>Accepted: {stats.accepted}</span>
             <span>Duplicates: {stats.duplicates}</span>
             <span>Rejected/CRC: {stats.rejected}</span>
           </div>
           {status.missingSeqs.length > 0 && (
-            <p className="text-[11px] font-mono text-text-3 break-words">
+            <p className="text-xs font-mono text-text-3 break-words">
               Missing frames: {status.missingSeqs.slice(0, 30).join(", ")}
               {status.missingSeqs.length > 30 ? ` … (+${status.missingSeqs.length - 30} more)` : ""}
             </p>

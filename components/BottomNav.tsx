@@ -50,7 +50,7 @@ export const BottomNav = memo(function BottomNav() {
                 aria-label="Search tools"
               >
                 <Icon className="w-5 h-5" strokeWidth={1.8} aria-hidden="true" />
-                <span className="text-[11px] font-medium leading-none truncate max-w-full">{visibleLabel}</span>
+                <span className="text-xs font-medium leading-none truncate max-w-full">{visibleLabel}</span>
               </button>
             );
           }
@@ -71,14 +71,14 @@ export const BottomNav = memo(function BottomNav() {
                   aria-hidden="true"
                 />
               </div>
-              <span className={`text-[11px] font-medium leading-none truncate max-w-full ${isActive ? "text-accent-text" : "text-text-2 group-hover:text-text"}`}>
+              <span className={`text-xs font-medium leading-none truncate max-w-full ${isActive ? "text-accent-text" : "text-text-2 group-hover:text-text"}`}>
                 {visibleLabel}
               </span>
               <AnimatePresence>
                 {isActive && (
                   <m.span 
                     layoutId="mobile-nav-dot"
-                    className="absolute top-0.5 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary"
+                    className="absolute top-0 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-primary"
                     transition={{ duration: 0.18 }}
                   />
                 )}

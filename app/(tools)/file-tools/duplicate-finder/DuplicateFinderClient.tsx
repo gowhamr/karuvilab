@@ -263,7 +263,7 @@ export default function DuplicateFinderClient() {
               { k: "Reclaimable Space", v: formatBytes(result.totalWastedBytes) },
             ].map((item) => (
               <div key={item.k} className="bg-surface border border-border rounded-xl p-3">
-                <dt className="text-[11px] uppercase tracking-wider text-text-3 font-semibold">{item.k}</dt>
+                <dt className="text-xs uppercase tracking-wider text-text-3 font-semibold">{item.k}</dt>
                 <dd className="text-sm font-mono font-bold text-text mt-0.5 tabular-nums">{item.v}</dd>
               </div>
             ))}
@@ -301,7 +301,7 @@ export default function DuplicateFinderClient() {
                         Wasted: {formatBytes(group.wastedBytes)}
                       </span>
                     </div>
-                    <p className="text-[11px] font-mono text-text-3 break-all">
+                    <p className="text-xs font-mono text-text-3 break-all">
                       SHA-256: {group.sha256}
                     </p>
                     <ul className="space-y-1 text-xs font-mono text-text-2">

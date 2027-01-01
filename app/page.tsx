@@ -1,18 +1,19 @@
 import { Metadata } from "next";
 import { StructuredData } from "@/src/lib/seo";
+import { TOOL_COUNT } from "@/src/shell-registry";
 import HomeClient from "./HomeClient";
 
 export const metadata: Metadata = {
   title: "KaruviLab — Browser Tools for Files, PDFs, Code, and Images",
   description:
-    "216 browser tools for PDFs, images, code, and math. Core utilities run locally with zero uploads or accounts; network tools state connections.",
+    `${TOOL_COUNT} browser tools for PDFs, images, code, and math. Core utilities run locally with zero uploads or accounts; network tools state connections.`,
   alternates: {
     canonical: "https://karuvilab.com/",
   },
   openGraph: {
     title: "KaruviLab — Browser Tools for Files, PDFs, Code, and Images",
     description:
-      "216 browser utilities with a local-first core and no account required.",
+      `${TOOL_COUNT} browser utilities with a local-first core and no account required.`,
     type: "website",
     url: "https://karuvilab.com/",
     siteName: "KaruviLab",
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "KaruviLab — Browser Tools for Files, PDFs, Code, and Images",
-    description: "216 browser utilities with a local-first core and no account required.",
+    description: `${TOOL_COUNT} browser utilities with a local-first core and no account required.`,
     images: ["https://karuvilab.com/og-image.webp"],
   },
   keywords: [

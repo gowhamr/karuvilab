@@ -94,15 +94,15 @@ export function StatBar({ stats, rawText = "", goal = 500, onGoalChange, lastSav
         <button
           type="button"
           onClick={() => setIsMetricsOpen(!isMetricsOpen)}
-          className="flex items-center gap-1 px-1.5 py-0.5 rounded-lg hover:bg-surface border border-transparent hover:border-border text-text-4 hover:text-blue transition-all cursor-pointer"
+          className="min-h-11 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-surface border border-transparent hover:border-border text-text-4 hover:text-blue transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           title="Click to view Speaking Time & Readability Grade"
           aria-label="View Readability and Timing Insights"
           aria-expanded={isMetricsOpen}
         >
-          <Clock className="w-3 h-3 text-blue shrink-0" />
+          <Clock className="w-3 h-3 text-blue shrink-0" aria-hidden="true" />
           <span>Read: <strong className="text-text">{stats.readMin}m</strong></span>
-          <span className="text-[10px] text-text-4 lowercase font-mono">/ speak {metrics.speakingTimeMin}m</span>
-          <ChevronUp className={`w-2.5 h-2.5 transition-transform duration-150 ${isMetricsOpen ? 'rotate-180' : ''}`} />
+          <span className="text-xs text-text-muted lowercase font-mono">/ speak {metrics.speakingTimeMin}m</span>
+          <ChevronUp className={`w-2.5 h-2.5 transition-transform duration-150 ${isMetricsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
 
         <AnimatePresence>
@@ -114,34 +114,34 @@ export function StatBar({ stats, rawText = "", goal = 500, onGoalChange, lastSav
               transition={{ duration: 0.12 }}
               className="absolute bottom-full left-0 mb-2 w-64 bg-surface border border-border rounded-2xl shadow-xl p-3 z-dropdown flex flex-col gap-2.5 normal-case"
             >
-              <div className="flex items-center justify-between text-xs font-bold border-b border-border pb-1.5 uppercase tracking-wider text-text-4 text-[10px]">
+              <div className="flex items-center justify-between text-xs font-bold border-b border-border pb-1.5 uppercase tracking-wider text-text-muted">
                 <span>Document Insights</span>
                 <span className="text-blue font-mono">{metrics.words.toLocaleString()} words</span>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2 bg-bg/70 rounded-xl border border-border flex flex-col gap-0.5">
-                  <span className="text-[10px] text-text-4 uppercase font-bold tracking-wider">Reading Time</span>
+                  <span className="text-xs text-text-muted uppercase font-bold tracking-wider">Reading Time</span>
                   <span className="text-sm font-bold text-text font-mono">{metrics.readingTimeMin} min</span>
-                  <span className="text-[10px] text-text-4">~200 words/min</span>
+                  <span className="text-xs text-text-muted">~200 words/min</span>
                 </div>
                 <div className="p-2 bg-bg/70 rounded-xl border border-border flex flex-col gap-0.5">
-                  <span className="text-[10px] text-text-4 uppercase font-bold tracking-wider">Speaking Time</span>
+                  <span className="text-xs text-text-muted uppercase font-bold tracking-wider">Speaking Time</span>
                   <span className="text-sm font-bold text-blue font-mono">{metrics.speakingTimeMin} min</span>
-                  <span className="text-[10px] text-text-4">~130 words/min</span>
+                  <span className="text-xs text-text-muted">~130 words/min</span>
                 </div>
               </div>
 
               {/* Readability Score */}
               <div className="p-2 bg-bg/70 rounded-xl border border-border flex flex-col gap-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-text-4 uppercase font-bold tracking-wider">Readability Ease</span>
+                  <span className="text-xs text-text-muted uppercase font-bold tracking-wider">Readability Ease</span>
                   <span className="text-xs font-bold font-mono text-text">{metrics.fleschScore}/100</span>
                 </div>
                 <div className="text-xs font-semibold text-blue">
                   {metrics.fleschGrade}
                 </div>
-                <div className="text-[10px] text-text-4 flex items-center justify-between pt-1 border-t border-border/50">
+                <div className="text-xs text-text-muted flex items-center justify-between pt-1 border-t border-border/50">
                   <span>Grade Level: {metrics.gradeLevel}</span>
                   <span>Sentences: {metrics.sentences}</span>
                 </div>
@@ -163,7 +163,7 @@ export function StatBar({ stats, rawText = "", goal = 500, onGoalChange, lastSav
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-1 px-1.5 py-0.5 rounded-lg hover:bg-surface border border-transparent hover:border-border text-tiny text-text-3 hover:text-blue transition-all cursor-pointer select-none"
+          className="min-h-11 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-surface border border-transparent hover:border-border text-tiny text-text-3 hover:text-blue transition-all cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           title="Click to change word count goal"
           aria-label={`Current writing goal: ${goal} words. Click to change`}
           aria-expanded={isOpen}
@@ -192,7 +192,7 @@ export function StatBar({ stats, rawText = "", goal = 500, onGoalChange, lastSav
               transition={{ duration: 0.12 }}
               className="absolute bottom-full right-0 mb-2 w-56 bg-surface border border-border rounded-2xl shadow-xl p-2.5 z-dropdown flex flex-col gap-2"
             >
-              <div className="text-[11px] font-bold uppercase tracking-wider text-text-4 px-1 flex items-center justify-between">
+              <div className="text-xs font-bold uppercase tracking-wider text-text-4 px-1 flex items-center justify-between">
                 <span>Set Word Target</span>
                 <span className="text-blue font-mono">{goal.toLocaleString()} w</span>
               </div>

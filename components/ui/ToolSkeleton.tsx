@@ -97,7 +97,7 @@ export function ToolSkeleton({
           <Loader2 className="w-3.5 h-3.5 animate-spin" />
           <span>Loading tool module...</span>
         </div>
-        <span className="text-[10px] font-mono text-text-4">KaruviLab Client Engine</span>
+        <span className="text-xs font-mono text-text-muted">KaruviLab Client Engine</span>
       </div>
 
       {content}

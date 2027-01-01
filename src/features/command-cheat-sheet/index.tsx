@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { LiveFilterBar } from '@/components/ui/LiveFilterBar';
+import { useFocusTrap } from '@/src/lib/a11y/useFocusTrap';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { m, AnimatePresence } from 'framer-motion';
 import { Search, X, Terminal, ShieldAlert, Command as CmdIcon, Sparkles, ChevronRight } from 'lucide-react';
@@ -13,6 +14,8 @@ export default function CommandCheatSheet() {
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
   const [selectedCommand, setSelectedCommand] = useState<CommandEntry | null>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(modalRef, Boolean(selectedCommand));
   const { containerRef, events, dragged } = useDragScroll<HTMLDivElement>();
 
   // Filter commands based on search and category
@@ -177,6 +180,8 @@ export default function CommandCheatSheet() {
               onClick={() => setSelectedCommand(null)}
             />
             <m.div
+              ref={modalRef}
+              tabIndex={-1}
               role="dialog"
               aria-modal="true"
               aria-labelledby="command-modal-title"
@@ -184,7 +189,7 @@ export default function CommandCheatSheet() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
               transition={{ duration: 0.2 }}
-              className="relative bg-surface border border-border shadow-2xl rounded-3xl max-w-2xl w-full overflow-hidden flex flex-col max-h-[90vh]"
+              className="relative bg-surface border border-border shadow-2xl rounded-3xl max-w-2xl w-full overflow-hidden flex flex-col max-h-[90vh] outline-none"
             >
               {/* Modal Header */}
               <div className="flex items-center justify-between p-6 border-b border-border/60 bg-surface-elevated/40 gap-3">
