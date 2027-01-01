@@ -230,6 +230,7 @@ describe("Scoped Camera Permissions-Policy Security Audit", () => {
       "/pdf-tools/document-scanner",
       "/utilities/barcode-scanner",
       "/utilities/mic-camera-tester",
+      "/security-tools/air-gap-transfer",
     ]);
   });
 

@@ -45,8 +45,9 @@ import {
 } from "@/src/lib/text-airgap";
 import { cn, dataUrlToBlob } from "@/src/lib/utils";
 import { logger } from "@/src/lib/logger";
+import { PdfShareP2PPanel } from "./PdfShareP2PPanel";
 
-type ActiveTab = "prepare" | "verify";
+type ActiveTab = "prepare" | "verify" | "p2p";
 
 interface MagicCheckResult {
   mime: string;
@@ -268,6 +269,7 @@ export default function PdfShareClient() {
   const manifestFileInputRef = useRef<HTMLInputElement>(null);
   const prepareTabRef = useRef<HTMLButtonElement>(null);
   const verifyTabRef = useRef<HTMLButtonElement>(null);
+  const p2pTabRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     return () => {
@@ -1013,13 +1015,17 @@ export default function PdfShareClient() {
   const handleTabKeyDown = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "Home" || e.key === "End") {
       e.preventDefault();
+      const order: ActiveTab[] = ["prepare", "verify", "p2p"];
+      const currentIdx = order.indexOf(activeTab);
       let next: ActiveTab;
       if (e.key === "Home") next = "prepare";
-      else if (e.key === "End") next = "verify";
-      else next = activeTab === "prepare" ? "verify" : "prepare";
+      else if (e.key === "End") next = "p2p";
+      else if (e.key === "ArrowRight") next = order[(currentIdx + 1) % order.length]!;
+      else next = order[(currentIdx - 1 + order.length) % order.length]!;
       setActiveTab(next);
       if (next === "prepare") prepareTabRef.current?.focus();
-      else verifyTabRef.current?.focus();
+      else if (next === "verify") verifyTabRef.current?.focus();
+      else p2pTabRef.current?.focus();
     }
   }, [activeTab]);
 
@@ -1112,7 +1118,7 @@ export default function PdfShareClient() {
         role="tablist"
         aria-label="PDF share workflow mode"
         onKeyDown={handleTabKeyDown}
-        className="grid grid-cols-2 gap-2 rounded-2xl border border-border bg-surface p-1.5 min-w-0 max-w-full"
+        className="grid grid-cols-3 gap-2 rounded-2xl border border-border bg-surface p-1.5 min-w-0 max-w-full"
       >
         <button
           ref={prepareTabRef}
@@ -1124,7 +1130,7 @@ export default function PdfShareClient() {
           tabIndex={activeTab === "prepare" ? 0 : -1}
           onClick={() => setActiveTab("prepare")}
           className={cn(
-            "flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
+            "flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-2 sm:px-3 py-2 text-xs sm:text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
             activeTab === "prepare"
               ? "bg-blue text-light-text shadow-sm"
               : "text-text-2 hover:bg-hover hover:text-text"
@@ -1143,7 +1149,7 @@ export default function PdfShareClient() {
           tabIndex={activeTab === "verify" ? 0 : -1}
           onClick={() => setActiveTab("verify")}
           className={cn(
-            "flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
+            "flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-2 sm:px-3 py-2 text-xs sm:text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
             activeTab === "verify"
               ? "bg-blue text-light-text shadow-sm"
               : "text-text-2 hover:bg-hover hover:text-text"
@@ -1151,6 +1157,25 @@ export default function PdfShareClient() {
         >
           <FileCheck2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="truncate">Verify</span>
+        </button>
+        <button
+          ref={p2pTabRef}
+          id={`${idPrefix}-tab-p2p`}
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "p2p"}
+          aria-controls={`${idPrefix}-panel-p2p`}
+          tabIndex={activeTab === "p2p" ? 0 : -1}
+          onClick={() => setActiveTab("p2p")}
+          className={cn(
+            "flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-2 sm:px-3 py-2 text-xs sm:text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
+            activeTab === "p2p"
+              ? "bg-blue text-light-text shadow-sm"
+              : "text-text-2 hover:bg-hover hover:text-text"
+          )}
+        >
+          <Radio className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">Direct P2P</span>
         </button>
       </div>
 
@@ -2177,6 +2202,17 @@ export default function PdfShareClient() {
             </div>
           </div>
         )}
+      </div>
+
+      {/* DIRECT P2P PANEL */}
+      <div
+        id={`${idPrefix}-panel-p2p`}
+        role="tabpanel"
+        aria-labelledby={`${idPrefix}-tab-p2p`}
+        hidden={activeTab !== "p2p"}
+        className="w-full min-w-0 max-w-full"
+      >
+        <PdfShareP2PPanel />
       </div>
     </div>
   );

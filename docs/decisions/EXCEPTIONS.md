@@ -9,7 +9,7 @@ All entries reviewed and approved via PR.
 | ID    | Rule Violated           | Reason                          | Mitigation                          | Resolution Date | Status   |
 |-------|-------------------------|---------------------------------|-------------------------------------|-----------------|----------|
 | E-001 | KL-01 Storage Standards | Legacy localStorage in settings | try/catch + graceful fallback       | 2026-06-12      | RESOLVED |
-| E-002 | P-07 Inline Styles      | Dynamic width on progress bars  | width property only, no color/font  | Permanent       | ACTIVE   |
+| E-002 | P-07 Inline Styles      | Dynamic width or `transform: scaleX()` on progress bars | width / transform: scaleX() only, no color/font | Permanent | ACTIVE   |
 | E-003 | P-07 Inline Styles      | Dynamic backgroundColor swatches| backgroundColor only, color tools   | Permanent       | ACTIVE   |
 | E-004 | Design Token System     | New --kv-mat-* tokens added     | Formally in src/theme/tokens.css    | Permanent       | ACTIVE   |
 | E-005 | P-15 Hardcoded Colors   | SliderField thumb bg-white      | --kv-text used as token equivalent  | Light mode only | ACTIVE   |
@@ -35,12 +35,12 @@ All entries reviewed and approved via PR.
 
 ### E-002
 - **Rule:** P-07 (Inline Styles)
-- **Reason:** Progress bars (BatchQueue, SafeToSpend) require
-  dynamic fractional widths from runtime math calculations.
-  Tailwind cannot compile dynamic values at build time.
-- **Mitigation:** Constrained to width property ONLY.
-  No color, font, or spacing via inline styles.
-- **Resolution Date:** Permanent architectural exception.
+- **Reason:** Progress bars (BatchQueue, SafeToSpend, TotpGeneratorClient, AirGapReceiverPanel) require
+  dynamic fractional widths or GPU-composited `transform: scaleX()` values from runtime math calculations.
+  Tailwind cannot compile dynamic values at build time, and animating `scaleX()` avoids layout thrash (`GEMINI.md` §18).
+- **Mitigation:** Constrained to `width` or `transform: scaleX()` ONLY inside `role="progressbar"` elements.
+  No color, font, or spacing via inline styles. Resolves `TD-065`.
+- **Resolution Date:** Permanent architectural exception (extended 2027-01-01 to cover `scaleX()`).
 - **Status:** ACTIVE
 
 ### E-003

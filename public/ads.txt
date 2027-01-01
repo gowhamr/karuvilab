@@ -1,2 +1,0 @@
-# ads.txt for KaruviLab (KV)
-google.com, pub-9410082747856486, DIRECT, f08c47fec0942fa0

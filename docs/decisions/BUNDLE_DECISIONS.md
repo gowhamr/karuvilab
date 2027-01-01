@@ -248,9 +248,9 @@ This file tracks every new dependency added to the project, its impact on bundle
 
 ### Removal Record
 
-- **Library:** `@onlyrex/pulse@1.0.5` — **PENDING REVIEW** (logged 2026-07-26, TECH_DEBT.md TD-007)
-- **Finding:** Zero source import usage (confirmed by grep audit). Only presence: `node_modules/@onlyrex/pulse/postinstall.js`. May be an orphaned or transitively required package.
-- **Action:** Determine if required by any dependency. If not, remove and run `npm install`.
+- **Library:** `@onlyrex/pulse@1.0.5` — **REMOVED 2026-08-15** (logged 2026-07-26, TECH_DEBT.md TD-007)
+- **Finding:** Zero source import usage (confirmed by grep audit). Only presence: `node_modules/@onlyrex/pulse/postinstall.js`.
+- **Action:** Removed from `package.json` and cleaned from `node_modules` (`TD-007`).
 
 - **Library:** `isomorphic-dompurify` (removed 2026-07-31)
 - **Finding:** Broke SSG prerendering by failing to initialize properly in Next.js build environment (TypeError: sanitize is not a function).

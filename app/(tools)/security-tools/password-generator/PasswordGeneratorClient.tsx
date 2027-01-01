@@ -9,6 +9,15 @@ import { cn } from "@/src/lib/utils";
 import { logger } from "@/src/lib/logger";
 import { m, AnimatePresence } from "framer-motion";
 import { ToolWorkspace } from "@/components/ui/ToolWorkspace";
+import {
+  generatePassphrase,
+  generateSecretPreset,
+  PASSPHRASE_BITS_PER_WORD,
+  SECRET_PRESETS,
+  type SecretPresetId,
+} from "@/src/lib/passphrase";
+
+type GeneratorMode = "password" | "passphrase" | "secret";
 
 const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const LOWER = "abcdefghijklmnopqrstuvwxyz";
@@ -51,8 +60,10 @@ function formatCrackTime(entropy: number): string {
   return "Centuries";
 }
 
-function getStrength(password: string): StrengthInfo {
-  const entropy = calculateEntropy(password);
+function getStrength(password: string, entropyOverride?: number | null): StrengthInfo {
+  const entropy = typeof entropyOverride === "number" && entropyOverride > 0
+    ? entropyOverride
+    : calculateEntropy(password);
   const crackTime = formatCrackTime(entropy);
   
   let score = 0;
@@ -96,12 +107,18 @@ function generatePassword(length: number, useUpper: boolean, useLower: boolean, 
 }
 
 export default function PasswordGeneratorClient() {
+  const [mode, setMode] = useState<GeneratorMode>("password");
   const [length, setLength] = useState(16);
   const [useUpper, setUseUpper] = useState(true);
   const [useLower, setUseLower] = useState(true);
   const [useNums, setUseNums] = useState(true);
   const [useSyms, setUseSyms] = useState(true);
+  const [wordCount, setWordCount] = useState(8);
+  const [separator, setSeparator] = useState("-");
+  const [capitalizeWords, setCapitalizeWords] = useState(false);
+  const [secretPreset, setSecretPreset] = useState<SecretPresetId>("api-hex-32");
   const [passwords, setPasswords] = useState<string[]>([]);
+  const [entropyByResult, setEntropyByResult] = useState<Record<string, number>>({});
   const [analyzedPassword, setAnalyzedPassword] = useState<string>("");
   const [history, setHistory] = useState<string[]>([]);
   const [breachInfo, setBreachInfo] = useState<{ count: number | null; loading: boolean }>({ count: null, loading: false });
@@ -151,17 +168,42 @@ export default function PasswordGeneratorClient() {
   };
 
   const generate = useCallback(() => {
-    const newPasswords = Array.from({ length: 5 }, () =>
-      generatePassword(length, useUpper, useLower, useNums, useSyms)
-    );
+    const nextEntropies: Record<string, number> = {};
+    let newPasswords: string[];
+    if (mode === "passphrase") {
+      newPasswords = Array.from({ length: 5 }, () => {
+        const res = generatePassphrase({ wordCount, separator, capitalize: capitalizeWords });
+        nextEntropies[res.value] = res.entropyBits;
+        return res.value;
+      });
+    } else if (mode === "secret") {
+      newPasswords = Array.from({ length: 3 }, () => {
+        const res = generateSecretPreset(secretPreset);
+        nextEntropies[res.value] = res.entropyBits;
+        return res.value;
+      });
+    } else {
+      newPasswords = Array.from({ length: 5 }, () =>
+        generatePassword(length, useUpper, useLower, useNums, useSyms)
+      );
+    }
+    setEntropyByResult(nextEntropies);
     setPasswords(newPasswords);
     setAnalyzedPassword(newPasswords[0]!);
     setHistory(prev => [newPasswords[0]!, ...prev].slice(0, 10));
-    checkBreach(newPasswords[0]!);
-  }, [length, useUpper, useLower, useNums, useSyms]);
+    if (mode === "password") {
+      checkBreach(newPasswords[0]!);
+    } else {
+      setBreachInfo({ count: null, loading: false });
+    }
+  }, [mode, length, useUpper, useLower, useNums, useSyms, wordCount, separator, capitalizeWords, secretPreset]);
 
   const activePassword = analyzedPassword || passwords[0] || "";
-  const strength = useMemo(() => activePassword ? getStrength(activePassword) : null, [activePassword]);
+  const activeEntropyOverride = entropyByResult[activePassword] ?? null;
+  const strength = useMemo(
+    () => activePassword ? getStrength(activePassword, activeEntropyOverride) : null,
+    [activePassword, activeEntropyOverride]
+  );
 
   return (
     <ToolWorkspace
@@ -173,36 +215,133 @@ export default function PasswordGeneratorClient() {
             Generator Parameters
           </h2>
 
-          <div className="space-y-8">
-            <SliderField
-              id="length"
-              label="Password Length"
-              min={8}
-              max={128}
-              value={length}
-              onChange={setLength}
-            />
+          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-elevated border border-border" role="group" aria-label="Generator mode">
+            {([
+              { id: "password", label: "Password" },
+              { id: "passphrase", label: "Passphrase" },
+              { id: "secret", label: "Secrets" },
+            ] as const).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={mode === item.id}
+                onClick={() => setMode(item.id)}
+                className={cn(
+                  "min-h-11 px-2 rounded-lg text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
+                  mode === item.id
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-text-2 hover:text-text hover:bg-surface"
+                )}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Checkbox checked={useUpper} onChange={() => { if ([useUpper, useLower, useNums, useSyms].filter(Boolean).length > 1 || !useUpper) setUseUpper(v => !v) }} label="Uppercase (A-Z)" />
-              <Checkbox checked={useLower} onChange={() => { if ([useUpper, useLower, useNums, useSyms].filter(Boolean).length > 1 || !useLower) setUseLower(v => !v) }} label="Lowercase (a-z)" />
-              <Checkbox checked={useNums} onChange={() => { if ([useUpper, useLower, useNums, useSyms].filter(Boolean).length > 1 || !useNums) setUseNums(v => !v) }} label="Numbers (0-9)" />
-              <Checkbox checked={useSyms} onChange={() => { if ([useUpper, useLower, useNums, useSyms].filter(Boolean).length > 1 || !useSyms) setUseSyms(v => !v) }} label="Special Characters" />
-            </div>
+          <div className="space-y-8">
+            {mode === "password" && (
+              <>
+                <SliderField
+                  id="length"
+                  label="Password Length"
+                  min={8}
+                  max={128}
+                  value={length}
+                  onChange={setLength}
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Checkbox checked={useUpper} onChange={() => { if ([useUpper, useLower, useNums, useSyms].filter(Boolean).length > 1 || !useUpper) setUseUpper(v => !v) }} label="Uppercase (A-Z)" />
+                  <Checkbox checked={useLower} onChange={() => { if ([useUpper, useLower, useNums, useSyms].filter(Boolean).length > 1 || !useLower) setUseLower(v => !v) }} label="Lowercase (a-z)" />
+                  <Checkbox checked={useNums} onChange={() => { if ([useUpper, useLower, useNums, useSyms].filter(Boolean).length > 1 || !useNums) setUseNums(v => !v) }} label="Numbers (0-9)" />
+                  <Checkbox checked={useSyms} onChange={() => { if ([useUpper, useLower, useNums, useSyms].filter(Boolean).length > 1 || !useSyms) setUseSyms(v => !v) }} label="Special Characters" />
+                </div>
+              </>
+            )}
+
+            {mode === "passphrase" && (
+              <div className="space-y-5">
+                <SliderField
+                  id="word-count"
+                  label="Word Count"
+                  min={4}
+                  max={16}
+                  value={wordCount}
+                  onChange={setWordCount}
+                />
+                <div className="space-y-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-text-muted block">Separator</span>
+                  <div className="grid grid-cols-4 gap-2" role="group" aria-label="Word separator">
+                    {[
+                      { val: "-", label: "Dash" },
+                      { val: " ", label: "Space" },
+                      { val: ".", label: "Dot" },
+                      { val: "_", label: "Underscore" },
+                    ].map((sep) => (
+                      <button
+                        key={sep.val}
+                        type="button"
+                        aria-pressed={separator === sep.val}
+                        onClick={() => setSeparator(sep.val)}
+                        className={cn(
+                          "min-h-11 rounded-lg border text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
+                          separator === sep.val
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border bg-surface text-text-2 hover:text-text"
+                        )}
+                      >
+                        {sep.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <Checkbox
+                  checked={capitalizeWords}
+                  onChange={() => setCapitalizeWords((v) => !v)}
+                  label="Capitalize each word"
+                />
+                <p className="text-xs text-text-3 leading-relaxed rounded-xl border border-border bg-elevated p-3">
+                  Compact 256-word local Diceware-style list ({PASSPHRASE_BITS_PER_WORD} bits/word exact). {wordCount} words = <strong>{wordCount * PASSPHRASE_BITS_PER_WORD} bits</strong> of entropy.
+                </p>
+              </div>
+            )}
+
+            {mode === "secret" && (
+              <div className="space-y-3" role="radiogroup" aria-label="Secret preset">
+                {SECRET_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={secretPreset === preset.id}
+                    onClick={() => setSecretPreset(preset.id)}
+                    className={cn(
+                      "w-full min-h-11 text-left p-3.5 rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
+                      secretPreset === preset.id
+                        ? "border-primary bg-primary/10"
+                        : "border-border bg-surface hover:border-border-focus"
+                    )}
+                  >
+                    <span className="block text-xs font-black text-text">{preset.label}</span>
+                    <span className="block text-xs text-text-3 mt-0.5">{preset.description}</span>
+                  </button>
+                ))}
+              </div>
+            )}
 
             <button
               type="button"
               onClick={generate}
-              disabled={[useUpper, useLower, useNums, useSyms].filter(Boolean).length === 0}
+              disabled={mode === "password" && [useUpper, useLower, useNums, useSyms].filter(Boolean).length === 0}
               className={cn(
-                "w-full min-h-11 py-4 text-white text-sm font-black uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2 group outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
-                [useUpper, useLower, useNums, useSyms].filter(Boolean).length === 0 
+                "w-full min-h-11 py-4 text-primary-foreground text-sm font-black uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2 group outline-none focus-visible:ring-2 focus-visible:ring-border-focus cursor-pointer",
+                mode === "password" && [useUpper, useLower, useNums, useSyms].filter(Boolean).length === 0 
                   ? "bg-elevated text-text-muted cursor-not-allowed" 
-                  : "bg-blue hover:shadow-lg hover:shadow-blue/20 active:scale-98"
+                  : "bg-primary hover:shadow-lg hover:shadow-primary/20 active:scale-98"
               )}
             >
               <Zap className="w-4 h-4 group-hover:scale-110 transition-transform" aria-hidden="true" />
-              Generate Secure Passwords
+              {mode === "passphrase" ? "Generate Passphrases" : mode === "secret" ? "Generate Secret Keys" : "Generate Secure Passwords"}
             </button>
           </div>
         </div>

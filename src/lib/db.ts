@@ -277,12 +277,13 @@ export async function clearExpiredCurrencyRates() {
   const now = Date.now();
   const tx = db.transaction('currency-rates', 'readwrite');
   const store = tx.objectStore('currency-rates');
-  const all = await store.getAll();
-  for (const entry of all) {
+  let cursor = await store.openCursor();
+  while (cursor) {
     // Prune if older than 72 hours (max stale duration)
-    if (now - entry.timestamp > 72 * 60 * 60 * 1000) {
-      await store.delete(entry.base);
+    if (now - cursor.value.timestamp > 72 * 60 * 60 * 1000) {
+      await cursor.delete();
     }
+    cursor = await cursor.continue();
   }
   await tx.done;
 }
@@ -315,11 +316,27 @@ export async function addToHistory(toolId: string, label: string, data: Record<s
   });
 }
 
-export async function getHistory(toolId?: string) {
+export async function getHistory(toolId?: string, limit?: number) {
   const db = await getDB();
   if (!db) return [];
   if (toolId) {
-    return db.getAllFromIndex('history', 'by-tool', toolId);
+    const items = await db.getAllFromIndex('history', 'by-tool', toolId);
+    if (typeof limit === 'number' && limit > 0) {
+      return items.sort((a, b) => b.timestamp - a.timestamp).slice(0, limit);
+    }
+    return items;
+  }
+  if (typeof limit === 'number' && limit > 0) {
+    const tx = db.transaction('history', 'readonly');
+    const index = tx.store.index('by-date');
+    const results = [];
+    let cursor = await index.openCursor(null, 'prev');
+    while (cursor && results.length < limit) {
+      results.push(cursor.value);
+      cursor = await cursor.continue();
+    }
+    await tx.done;
+    return results;
   }
   return db.getAll('history');
 }

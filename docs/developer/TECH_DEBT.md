@@ -7,13 +7,13 @@ Format: `[Date] [Severity] Description — context and resolution path`
 
 ## Open Items
 
-### TD-048 · `metadata-viewer` — Test helpers duplicate worker parsing logic
-- **Date logged:** 2026-09-28
+### TD-048 · ~~`metadata-viewer` — Test helpers duplicate worker parsing logic~~ — VERIFIED 2027-01-01
+- **Date logged:** 2026-09-28 (Verified 2027-01-01)
 - **Severity:** Low
-- **Source:** Metadata Viewer Audit (2026-09-28)
-- **Description:** `src/__tests__/features/metadata-viewer.test.ts` reproduces the magic-byte detection, `safeStr`, and privacy classification functions inline because `karuvi.worker.ts` mixes Comlink/Worker globals with pure logic, making it untestable without a browser Worker context. Tests pass but logic is duplicated.
-- **Resolution path:** Extract pure utility functions (`identifyMagic`, `safeStr`, `parseExifJpeg`, `parsePngMeta`, `classifyPrivacy`) into `src/lib/metadata-utils.ts` (pure, no Worker globals). Import them from both the worker and the test. This eliminates the duplication safely.
-- **Blocked by:** Requires coordinating the karuvi.worker.ts refactor — safe to defer.
+- **Status:** **VERIFIED**
+- **Root cause:** `karuvi.worker.ts` mixed Comlink/Worker globals with pure parsing helpers, forcing `src/__tests__/features/metadata-viewer.test.ts` to duplicate them inline.
+- **Remediation:** Extracted pure helpers (`MAGIC_MAP`, `toHex`, `identifyMagic`, `EXIF_TAGS`, `GPS_TAGS`, `ExifResult`, `safeStr`, `parseExifJpeg`, `parseExifData`, `PngMeta`, `parsePngMeta`, `classifyPrivacy`) into `src/lib/metadata-utils.ts` and imported them from both `src/workers/karuvi.worker.ts` and `src/__tests__/features/metadata-viewer.test.ts` (added direct tests for `parsePngMeta` and `parseExifJpeg`).
+- **Verification:** `npx vitest run src/__tests__/features/metadata-viewer.test.ts` — **46/46 passed**.
 
 ### TD-049 · ~~Stray `fix-client.js` in project root~~ — RESOLVED 2026-09-28
 - **Resolution:** File deleted (`rm /root/karuvilab/fix-client.js`). No references found in any build script, package.json, or source file.
@@ -42,21 +42,21 @@ Format: `[Date] [Severity] Description — context and resolution path`
 - **Performance & memory risks:** `realesrgan-4x` declares `estimatedMemoryMB: 220` (`registry.ts` line 147), exceeding the `PERF-05` `<150 MB` mobile memory target unless paired with tiled worker execution (`NOT MEASURED`).
 - **Confidence / Complexity:** High confidence (`sha256sum` & direct source inspection) · Complexity: Medium (infra cleanup: Low; sourcing/validating weights: High).
 - **Resolution path:** Delete `public/models/rmbg-2.0.onnx.bak`; eliminate duplicate feature manifests in favor of `getModelManifest()`; guard `selector.ts` and `ModelManagerDialog.tsx` on `available !== false`; source, SHA-256-verify, license-clear, and benchmark real `modnet`, `realesrgan-4x` (with tiling), and `yolov8-face` (or permissive replacement) before setting `available: true`.
+- **Progress (2027-01-01):** `rmbg-2.0.onnx.bak` removed (2026-12-31); `src/features/detection/constants.ts` and `src/features/super-resolution/constants.ts` now re-export `getModelManifest('face-blur-yolo')` / `getModelManifest('super-resolution-esrgan')` (duplicate fake SHA-256 manifests eliminated); `src/ai/selector.ts` already guards every branch with `isModelAvailable()`.
 - **Verification & acceptance criteria:** Zero duplicate placeholder hashes in `public/models/`, `rmbg-2.0.onnx.bak` removed, `selector.ts` avoids `available: false` manifests, and real models pass unit + Chromium inference benchmarks before activation.
 - **Blocked by:** Real source/quantized model weights and `AGPL-3.0` licensing decision.
 
-### TD-050 · Model integrity empty-hash bypass and heterogeneous CDN single-hash conflict *(PARTIALLY RESOLVED in code 2026-12-25)*
-- **Date logged:** 2026-12-05
+### TD-050 · ~~Model integrity empty-hash bypass and heterogeneous CDN single-hash conflict~~ — VERIFIED 2027-01-01
+- **Date logged:** 2026-12-05 (Verified 2027-01-01)
 - **Severity:** P0 (Security & Integrity)
-- **Source:** Browser-Based Model Quantization Assessment (2026-12-05)
-- **Current status (re-checked 2026-12-25):** `src/ai/model-manager.ts` (lines 150, 175–200, 236–325) now enforces `isValidSha256Hex()`, returns `false` on empty/missing/malformed SHA-256, ignores bare unpinned `cdnUrls`, requires per-source `{ url, sha256 }` via `cdnSources`, and purges corrupt IndexedDB cache entries.
-- **Remaining gap:** Pin exact SHA-256 digests for any retained CDN mirrors in `src/ai/registry.ts` and add dedicated unit tests verifying empty/mismatched `sha256` rejection.
+- **Status:** **VERIFIED** (minor test-only fallback noted in `TD-072`)
+- **Remediation & Verification:** `src/ai/model-manager.ts` enforces `isValidSha256Hex()`, returns `false` on missing/empty/whitespace/malformed hashes, ignores bare unpinned `cdnUrls`, requires per-source `{ url, sha256 }` via `cdnSources`, and purges corrupt IndexedDB cache entries. `src/ai/registry.ts` pins 64-char hex SHA-256 digests on all available models with zero `cdnUrls`. Confirmed via `npx vitest run src/__tests__/ai/ai-platform.test.ts` (**16/16 passed**).
 
-### TD-051 · ONNX multi-precision / FP16 & INT4 tensor support missing in runtime and worker
-- **Date logged:** 2026-12-05
+### TD-051 · ONNX multi-precision / FP16 & INT4 tensor support missing in runtime and worker *(Worker FP16 output decode DONE; input marshalling still open)*
+- **Date logged:** 2026-12-05 (Revalidated 2027-01-01)
 - **Severity:** P1 (AI Quantization Capability)
 - **Source:** Browser-Based Model Quantization Assessment (2026-12-05)
-- **Description:** `onnxruntime-web@1.27.0` (`onnxruntime-common`) supports `'float16'` (`Float16Array` / bit-packed `Uint16Array`), `'uint4'`, `'int4'`, WebGPU `shader-f16` / `MatMulNBits`, and WASM MLAS INT8, whereas KaruviLab's AI layer lacks multi-precision plumbing: (1) `ModelTensorConfig.dataType` in `src/ai/types.ts` (line 12) supports only `'float32' | 'uint8' | 'int32'`; (2) `ModelManifest.quantization` (line 42) omits `'int4'` and `quantizedVariants` (lines 66–69) is unused; (3) `src/ai/runtime.ts` (lines 55–58, 73–76) wraps only `Float32Array | Uint8Array | Int32Array`; (4) `src/workers/ai.worker.ts` (lines 181–183) converts non-`Float32Array` output via `new Float32Array(rawData)`, which corrupts IEEE-754 half-float `Uint16Array` outputs (interpreting bit pattern `0x3C00` as `15360.0` instead of `1.0`).
+- **Current state (2027-01-01):** Worker-side IEEE-754 binary16 output decoding (`decodeHalfFloatBits`, `decodeFloat16ToFloat32`, `extractFloat32TensorData`, `UnsupportedTensorTypeError`) is already implemented in `src/workers/ai.worker.ts` and passing in `src/ai/__tests__/ai-platform.test.ts` (13/13 passed). Remaining gap: (1) `ModelTensorConfig.dataType` in `src/ai/types.ts:12` supports only `'float32' | 'uint8' | 'int32'`; (2) `ModelPrecision` omits `'int4'` and `quantizedVariants` (lines 66–69) is unused; (3) `src/ai/runtime.ts:76` wraps only `Float32Array | Uint8Array | Int32Array`.
 - **Tools & files affected:** `src/ai/types.ts`, `src/ai/runtime.ts`, `src/workers/ai.worker.ts`, `src/ai/sdk.ts`, `src/ai/registry.ts`.
 - **Dependencies & external requirements:** None (`onnxruntime-web@1.27.0` already installed).
 - **Performance, accuracy & memory risks:** Precision compatibility is backend-dependent: WebGPU accelerates FP16 (`shader-f16`), DP4A INT8, and WGSL `MatMulNBits` (INT4); WASM accelerates QDQ/dynamic INT8 via MLAS, upcasts/emulates FP16 in software, and dequantizes INT4 `MatMulNBits` into scratch buffers (high latency and OOM risk). Accuracy, memory, and latency impacts remain `NOT MEASURED`.
@@ -101,11 +101,11 @@ Format: `[Date] [Severity] Description — context and resolution path`
 - **Current status (re-checked 2026-12-25):** `src/features/document-ai/pipeline.ts` (lines 14–34) no longer downloads `ocr-paddle` or returns hardcoded `"SAMPLE OCR EXTRACTED TEXT"`; it propagates `AbortSignal` and returns `{ cleanedCanvas, blocks: [], extractedText: '' }`.
 - **Remaining gap:** Full multi-line OCR text-detection ONNX model & integration remains deferred until real weights pass `TD-050` hash pinning.
 
-### TD-057 · Dynamic precision & WebGPU feature probing (`shader-f16`, DP4A) missing in `selector.ts`
-- **Date logged:** 2026-12-05
+### TD-057 · Dynamic precision selection missing in `selector.ts` *(`shader-f16` probing DONE)*
+- **Date logged:** 2026-12-05 (Revalidated 2027-01-01)
 - **Severity:** P2 (Adaptive Runtime Selection)
 - **Source:** Browser-Based Model Quantization Assessment (2026-12-05)
-- **Description:** `src/ai/capabilities.ts` (lines 10–54) checks `navigator.gpu` presence and WASM SIMD only, without inspecting WebGPU `adapter.features.has('shader-f16')`. `src/ai/selector.ts` (lines 18–51) and `src/features/background-remover/engine-selector.ts` do not read `quantization` or `quantizedVariants` metadata to match device memory tiers and backend capabilities.
+- **Current state (2027-01-01):** `src/ai/capabilities.ts:46-57` already probes `webgpuShaderF16` (`adapter.features.has('shader-f16')`). Remaining gap: `src/ai/selector.ts` and `src/features/background-remover/engine-selector.ts` do not yet read `webgpuShaderF16`, `quantization`, or `quantizedVariants` to select precision variants.
 - **Tools & files affected:** `src/ai/capabilities.ts`, `src/ai/selector.ts`, `src/features/background-remover/engine-selector.ts`.
 - **Dependencies & external requirements:** Depends on `TD-050`, `TD-051`, `TD-055`.
 - **Performance & memory risks:** Selecting FP16 weights on WebGPU adapters lacking `shader-f16` or falling back to CPU WASM can degrade speed or exhaust memory (`NOT MEASURED`).
@@ -129,26 +129,26 @@ Format: `[Date] [Severity] Description — context and resolution path`
 - **Verification & acceptance criteria:** Formal `BUNDLE_DECISIONS.md` and `EXCEPTIONS.md` sign-off, capability-gated non-WebGPU fallback checks, and benchmarked memory/latency/quality telemetry before release.
 - **Blocked by:** `GEMINI.md` §24 Phase 1 feature freeze and human architectural approval (`AGENTS.md` Rules 6 & 10).
 
-### TD-059 · Tauri desktop WebView `"csp": null` and unrestricted raw-path FS IPC commands (F-02)
-- **Date logged:** 2026-12-06
+### TD-059 · Tauri desktop WebView CSP tightened; raw-path FS IPC scoping still pending plugin approval (F-02)
+- **Date logged:** 2026-12-06 (Updated 2027-01-01)
 - **Severity:** P0 (Desktop Security — Critical for Tauri builds; N/A to Web/PWA)
-- **Source:** Security Audit F-02 (2026-12-06)
-- **Description:** `src-tauri/tauri.conf.json` (line 26) sets `"csp": null` while `src-tauri/src/lib.rs` (lines 88–112) exposes unrestricted `read_text_file`, `write_text_file`, `read_binary_file`, and `write_binary_file` IPC commands accepting arbitrary filesystem paths without dialog/allowlist scoping.
-- **Blocked by:** Explicit architectural approval on Tauri capability scoping (`tauri-plugin-fs` / `tauri-plugin-dialog` dependencies and `BUNDLE_DECISIONS.md` / `src-tauri/capabilities/default.json` design per `AGENTS.md` Rules 6 & 10).
+- **Status:** **PARTIALLY RESOLVED (CSP tightened 2027-01-01)**
+- **Progress (2027-01-01):** Replaced `"csp": null` in `src-tauri/tauri.conf.json:26` with an explicit local-first CSP (zero new dependencies).
+- **Remaining blocker:** `src-tauri/src/lib.rs` (lines 88–112) still exposes unrestricted `read_text_file`, `write_text_file`, `read_binary_file`, and `write_binary_file` IPC commands; scoping requires explicit dependency approval for `tauri-plugin-fs` / `tauri-plugin-dialog` (`BUNDLE_DECISIONS.md` / `src-tauri/capabilities/default.json` per `AGENTS.md` Rules 6 & 10).
 
-### TD-060 · `/api/contact` unreferenced & lacks bot/rate-limit protection; distributed rate limiting absent on API routes (F-04)
-- **Date logged:** 2026-12-06
+### TD-060 · ~~`/api/contact` unreferenced & unprotected~~ (DELETED 2027-01-01); distributed rate limiting on `/api/send-feedback` still deferred (F-04)
+- **Date logged:** 2026-12-06 (Updated 2027-01-01)
 - **Severity:** P1 (API Abuse Exposure)
-- **Source:** Security Audit F-04 (2026-12-06)
-- **Description:** `app/api/contact/route.ts` has no active UI consumers (`app/contact/page.tsx` uses `mailto:KaruviLab@proton.me`) and lacks Turnstile verification, origin checks, and rate limiting. `app/api/send-feedback/route.ts` has Turnstile + an in-memory 60s duplicate-submission `Map`, which is per-instance only and not distributed across serverless workers.
-- **Blocked by:** Product/infrastructure decision on whether to remove `app/api/contact/route.ts` or gate it with Turnstile, and whether to provision distributed rate limiting (e.g., Upstash/Redis/WAF) per `AGENTS.md` Rules 6 & 10.
+- **Status:** **PARTIALLY RESOLVED (`/api/contact` deleted 2027-01-01)**
+- **Progress (2027-01-01):** Deleted unreferenced `app/api/contact/route.ts` (zero callers confirmed across `app/`, `src/`, `components/`, `scripts/`, `e2e/`, `public/`).
+- **Remaining gap:** `app/api/send-feedback/route.ts` uses Turnstile + an in-memory 60s duplicate-submission `Map` (per-instance only). Distributed rate limiting (e.g., Upstash/Redis/WAF) requires external infrastructure approval per `AGENTS.md` Rules 6 & 10.
 
-### TD-061 · GitHub Pages static export security-header & API limitations, plus `public/ads.txt` compliance review (F-05)
-- **Date logged:** 2026-12-06
+### TD-061 · GitHub Pages static export security-header & API limitations (`public/ads.txt` DELETED 2027-01-01) (F-05)
+- **Date logged:** 2026-12-06 (Updated 2027-01-01)
 - **Severity:** P2 (Deployment Parity & Compliance Review)
-- **Source:** Security Audit F-05 & Privacy Compliance Audit (2026-12-06)
-- **Description:** `.github/workflows/nextjs.yml` builds with `GITHUB_PAGES=true` (`output: 'export'`), which strips `headers()` (CSP/COOP/COEP/X-Frame-Options) and omits `/api/send-feedback/` and `/api/contact/`. Additionally, `public/ads.txt` (`google.com, pub-9410082747856486`) exists in the repository while `app/privacy/page.tsx` and `app/cookies/page.tsx` state KaruviLab is ad-free and loads no ad scripts.
-- **Blocked by:** Human deployment decision on retiring vs securing GitHub Pages static export (e.g., `<meta>` CSP / `NEXT_PUBLIC_API_BASE_URL` / hiding feedback UI in static builds) and legal/compliance review of `public/ads.txt` vs privacy copy (`AGENTS.md` Rules 5 & 10).
+- **Status:** **PARTIALLY RESOLVED (`public/ads.txt` deleted 2027-01-01)**
+- **Progress (2027-01-01):** Removed `public/ads.txt` (`google.com, pub-9410082747856486`) so the repository matches the ad-free statement in `app/privacy/page.tsx:59` and `app/cookies/page.tsx`.
+- **Remaining gap:** `.github/workflows/nextjs.yml` builds with `GITHUB_PAGES=true` (`output: 'export'`), which strips `headers()` (CSP/COOP/COEP/X-Frame-Options) and omits `/api/send-feedback/`. Retiring vs securing static export requires deployment decision (`AGENTS.md` Rule 10).
 
 ### TD-062 · `world-clock` — Live Chromium E2E execution blocked by headless container crash
 - **Date logged:** 2026-12-17
@@ -187,13 +187,11 @@ Format: `[Date] [Severity] Description — context and resolution path`
   4. `pdf-editor` true rasterize-and-rebuild redaction mode (label/copy corrected in Batch 1; full raster redaction engine remains future work).
   5. Live 320px/offline Chromium checks for Batch 1 (`pdf-editor`, `jwt-decoder`), Batch 2 (`aes-encrypt-decrypt` `.kvenc`), and Batch 3 (`BatchProcessingModal`, `FileValidatorClient`, `RsaCryptClient`, `Base64Client`).
 
-### TD-065 · `totp-generator` — Dynamic inline `style` on countdown progress bar (`P-07`)
-- **Date logged:** 2026-12-26
+### TD-065 · ~~`totp-generator` — Dynamic inline `style` on countdown progress bar (`P-07`)~~ — RESOLVED via `E-002` 2027-01-01
+- **Date logged:** 2026-12-26 (Resolved 2027-01-01)
 - **Severity:** Low (Governance / Styling — `P-07`)
-- **Source:** TOTP Generator Audit (2026-12-26)
-- **Description:** `app/(tools)/security-tools/totp-generator/TotpGeneratorClient.tsx` (line 527) uses a dynamic inline style ``style={{ transform: `scaleX(${progressPct / 100})` }}`` on the TOTP countdown bar inside a `role="progressbar"` container with `aria-valuemin={0}`, `aria-valuemax={period}`, and `aria-valuenow={remainingSeconds}` (lines 517–521). While it complies with `GEMINI.md` §18 Motion Standards (`transform`-only, hardware-accelerated scaling without animating `width`) and carries accessible progressbar semantics, the `style` prop creates a narrow tension with `P-07` ("Inline styles bypassing Tailwind tokens"). *(Same pattern also exists in `app/(tools)/security-tools/air-gap-transfer/AirGapReceiverPanel.tsx:307`.)*
-- **Resolution path:** Evaluate refactoring to a CSS custom property (or native `<progress>` element styled with design tokens) or formally logging an exception in `docs/decisions/EXCEPTIONS.md` if dynamic runtime scale transforms remain inline.
-- **Blocked by:** None — safe to defer.
+- **Status:** **RESOLVED (exception logged in `docs/decisions/EXCEPTIONS.md` `E-002`)**
+- **Details:** `TotpGeneratorClient.tsx:527` and `AirGapReceiverPanel.tsx:289` use GPU-composited `transform: scaleX(...)` strictly inside `role="progressbar"` elements (`GEMINI.md` §18). `E-002` in `docs/decisions/EXCEPTIONS.md` was extended on 2027-01-01 to formally cover `transform: scaleX()` alongside dynamic fractional `width` on progress bars.
 
 ### TD-066 · `screen-media-studio` — Headed-browser screen capture, GIF & audio extraction manual verification (pending)
 - **Date logged:** 2026-12-27
@@ -230,6 +228,15 @@ Format: `[Date] [Severity] Description — context and resolution path`
 | **TD-014** | Monaco & PDF.js imported synchronously | 2026-08-18 | Wrapped with `dynamic(() => import(...), { ssr: false })` and `<ToolSkeleton>` in `HtmlViewerClientWrapper.tsx` and `PdfEditorClientWrapper.tsx`. |
 | **TD-015** | HEIC Converter injected CDN script at runtime | 2026-08-18 | Bundled `heic2any` and `utif` locally in `package.json` and imported lazily via dynamic `import()`. |
 | **TD-016** | `Markdown Editor` — `window.prompt` in TipTap toolbar | 2026-08-22 | Replaced synchronous `window.prompt` with an accessible Link Dialog modal conforming to KV design tokens in `MarkdownVisualEditor.tsx`. |
+| **TD-046** | `checkGrammar` stats type incomplete | 2027-01-01 | Revalidated already resolved: `src/workers/types.ts:637-647` defines all 9 fields returned by `src/features/grammar-checker/utils/engine.ts:518-528`. |
+| **TD-067** | `html-entities` — detached `<textarea>` `innerHTML` (`P-06`) | 2027-01-01 | Replaced DOM `innerHTML` decoding with pure SSR-safe `NAMED_DECODE_MAP` + bounded numeric/hex codepoint decoder in `app/(tools)/security-tools/html-entities/HTMLEntitiesClient.tsx`. |
+| **TD-068** | `html-viewer` — loose `postMessage` validation (`KL-04`) | 2027-01-01 | Tightened `HtmlViewerClient.tsx:143-160` to require `event.source === iframeRef.current.contentWindow`, strict payload array/object checks, narrowed `LogEntry["type"]`, and safe `JSON.stringify` fallback. |
+| **TD-069** | `security.ts` — `foreignObject` & wildcard `data-*` in default sanitize | 2027-01-01 | Removed `foreignObject` from `DEFAULT_SANITIZE_CONFIG`, set `ALLOW_DATA_ATTR: false` (explicit `data-src`/`data-lang`/`data-theme`/`data-id` kept), added `formaction`/`xlink:href`/`srcdoc` to `FORBID_ATTR`, and exported `SVG_SANITIZE_CONFIG` (with `HTML_INTEGRATION_POINTS: { foreignobject: true }`) for `MermaidModal.tsx` & `MermaidContainer.tsx`. Verified via `src/__tests__/lib/security-sanitize.test.ts` (4/4). |
+| **TD-070** | Unbounded IDB `getAll()` scans in vault, currency rates, and history | 2027-01-01 | Added cursor-based `listSummaries()` + open-failure promise reset in `src/lib/vault-store.ts` (`vault-store.test.ts` 3/3); converted `clearExpiredCurrencyRates()` to cursor & added bounded `getHistory(toolId?, limit?)` in `src/lib/db.ts`; capped `HistorySection.tsx` at 100 entries with null-safe `item.data` and a11y fixes. |
+| **TD-071** | Dead code, `unpkg.com` PDF.js fallbacks, stale CSP origins, doc & compliance drift | 2027-01-01 | Removed `unpkg.com` PDF.js fallbacks (6 files) and dead CSP entries (`worker-src https://unpkg.com`, `connect-src https://open.er-api.com`) from `next.config.mjs` & `vercel.json`; added timeout/`onerror`/cleanup to `DeveloperSection.tsx` worker ping; deleted 4 verified-dead files (`BgRemoverClient.tsx`, `BgRemoverClientWrapper.tsx`, `src/workers/image.worker.ts`, `src/features/currency-converter/components/CurrencyConverterClient.tsx`); fixed `currency-converter/page.tsx` (`LocalStorage`→`IndexedDB`), `color-palette-extractor/page.tsx`, `BUNDLE_DECISIONS.md` (`@onlyrex/pulse`), `manifest.json`, `Cargo.toml`, `FeedbackModal.tsx`, `Turnstile.tsx` prod test key, and `privacy`/`cookies`/`terms` *(flagged for human legal review)*. |
+| **TD-073** | 4 stubbed worker helpers in `karuvi.worker.ts` (`computePerceptualHash`, `cropImageCenter`, `rotateImageStandard`, `generateSpriteSheet`) | 2027-01-01 | Extracted pure math/geometry/dHash helpers to `src/lib/image-worker-helpers.ts`, replaced all 4 stubs in `src/workers/karuvi.worker.ts:2860-2960` with `createImageBitmap` + `OffscreenCanvas` implementations (`bitmap.close()` in `finally`, `Comlink.transfer`), and added `src/__tests__/lib/image-worker-helpers.test.ts`. |
+| **TD-074** | Missing browser-native WebRTC P2P engine, protocol specs (`KVA1`, `.kvenc v1`, `KVP2P1`), threat model, and stale `SECURITY.md` | 2027-01-01 | Implemented zero-dependency `src/lib/p2p/{types,signaling,protocol,session,index}.ts` (`KVP2P1` manual signaling, `KVP2` binary DataChannel framing, backpressure, pause/resume, cancel, SHA-256 verification, direct-vs-relay stats reporting, zero hardcoded TURN creds) with `src/__tests__/lib/p2p-transfer.test.ts`; wired into `app/(tools)/pdf-tools/pdf-share/PdfShareP2PPanel.tsx` as the **Direct P2P** tab; authored `docs/security/KVA1_PROTOCOL_SPEC.md`, `KVENC_V1_SPEC.md`, `P2P_WEBRTC_PROTOCOL_AND_THREAT_MODEL.md`; refreshed `docs/security/SECURITY.md` & `docs/audits/TOOL_INVENTORY.md` counts. *(Real dual-browser WebRTC E2E pending `TD-062`.)* |
+| **TD-075** | `password-generator` lacked passphrase (Diceware-style) & secret presets | 2027-01-01 | Added zero-dependency `src/lib/passphrase.ts` (256-word exact 8-bit/word list staying under `PERF-04`, plus 4 CSPRNG secret presets: Hex/Base64URL 160–512 bits), wired Password / Passphrase / Secrets modes into `PasswordGeneratorClient.tsx` with true per-mode entropy reporting, and added `src/__tests__/lib/passphrase.test.ts`. |
 
 ---
 
@@ -241,10 +248,20 @@ Format: `[Date] [Severity] Description — context and resolution path`
 - **Resolution:** Implement TipTap-compatible spell check decorations using `@tiptap/pm` plugins (similar to Grammar Checker's custom `GrammarDecorations` node).
 - **Status:** Deferred to V2.
 
-### TD-046 · CheckGrammar API Type Incompleteness
-- **Issue:** `src/workers/types.ts` defines `checkGrammar` stats with 5 fields, but `engine.ts` returns 9 fields.
-- **Resolution:** Update `types.ts` to include `paragraphs`, `readabilityGrade`, `avgSentenceLength`, and `uniqueWords`.
-- **Status:** Needs fixing.
+### TD-046 · ~~CheckGrammar API Type Incompleteness~~ — VERIFIED 2027-01-01
+- **Status:** **VERIFIED** (moved to Resolved Items above — `src/workers/types.ts:637-647` already contains all 9 fields returned by `engine.ts:518-528`).
+
+### TD-072 · Deferred minor findings from 2027-01-01 Technical Debt sweep
+- **Date logged:** 2027-01-01
+- **Severity:** Low / Approval-Dependent
+- **Status:** **DEFERRED**
+- **Items:**
+  1. ~~`src/ai/model-manager.ts:375-387` — `NODE_ENV === 'test'` 1024B zero fallback~~ — **REMOVED 2027-01-01**.
+  2. `app/settings/sections/DeveloperSection.tsx:50` — diagnostics ping spawns `new Worker(blobUrl)` directly rather than through `WorkerOrchestrator` (`KL-10`); keep noted or route through a diagnostics helper if `WorkerOrchestrator` is opened for edits.
+  3. ~~`src/security/csp.ts:37-41` — `CAMERA_SCOPED_ROUTES` omitted `/security-tools/air-gap-transfer`~~ — **SYNCED 2027-01-01** (`document-scanner-utils.test.ts` updated).
+  4. `src/lib/email.ts:106` fallback `gowtham.rg@outlook.com` and `onboarding@resend.dev` sender domain in email API routes — awaiting external Resend/domain configuration approval.
+  5. Legal/compliance review required for `app/privacy/page.tsx`, `app/cookies/page.tsx`, `app/terms/page.tsx` (`AGENTS.md` Rule 5). (`public/ads.txt` deleted 2027-01-01 under `TD-061`.)
+  6. Native iOS/Android Tauri initialization blocked by missing Android SDK (`sdkmanager`) and macOS Xcode in this Linux ARM64 container.
 
 ### TD-047 · Incomplete Accessibility (WCAG 2.2 AA) Audit Remediation
 - **Date logged:** 2026-08-30

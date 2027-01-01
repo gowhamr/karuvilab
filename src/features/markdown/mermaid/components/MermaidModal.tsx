@@ -3,7 +3,7 @@
 import React, { useState, useRef } from "react";
 import { X, ZoomIn, ZoomOut, RotateCcw, Download, Copy, Check, FileImage } from "lucide-react";
 import { useFocusTrap } from "@/src/lib/a11y/useFocusTrap";
-import { sanitizeHtml } from "@/src/lib/security";
+import { sanitizeHtml, SVG_SANITIZE_CONFIG } from "@/src/lib/security";
 import { blobManager } from "@/src/lib/blob-manager";
 import { downloadSvgAsPng } from "../utils/export-image";
 
@@ -174,7 +174,7 @@ export function MermaidModal({ svg, source, isOpen, onClose }: MermaidModalProps
           <div
             style={{ transform: `scale(${zoom})`, transformOrigin: "center center" }}
             className="transition-transform duration-150 flex items-center justify-center max-w-full"
-            dangerouslySetInnerHTML={{ __html: sanitizeHtml(svg) }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(svg, SVG_SANITIZE_CONFIG) }}
           />
         </div>
       </div>

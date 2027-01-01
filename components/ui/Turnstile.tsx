@@ -20,7 +20,7 @@ declare global {
 
 export function Turnstile({ 
   onSuccess, 
-  siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "1x00000000000000000000AA",
+  siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || (process.env.NODE_ENV === "production" ? "" : "1x00000000000000000000AA"),
   invisible = false
 }: TurnstileProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -35,6 +35,13 @@ export function Turnstile({
         onSuccess("cf-fallback-token");
       }
     };
+
+    if (!siteKey) {
+      handleFallback();
+      return () => {
+        isMounted = false;
+      };
+    }
 
     const renderWidget = () => {
       if (!isMounted) return;

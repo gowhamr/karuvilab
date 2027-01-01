@@ -100,7 +100,14 @@ export default function TermsOfService() {
       </section>
 
       <section className="space-y-4 text-text-2 leading-relaxed">
-        <h2 className="text-2xl font-black text-text">10. Contact Details</h2>
+        <h2 className="text-2xl font-black text-text">10. Accessibility Information</h2>
+        <p>
+          KaruviLab strives to meet WCAG 2.1/2.2 Level AA and EN 301 549 accessibility practices across its browser-native utilities, including keyboard navigation, visible focus states, high-contrast and font-scaling settings, semantic landmarks, and reduced-motion preferences. If you encounter an accessibility barrier in any tool, please report it to <a href="mailto:KaruviLab@proton.me" className="text-blue hover:underline">KaruviLab@proton.me</a> so we can investigate and remediate it.
+        </p>
+      </section>
+
+      <section className="space-y-4 text-text-2 leading-relaxed">
+        <h2 className="text-2xl font-black text-text">11. Contact Details</h2>
         <p>For questions or concerns regarding these Terms of Service, please reach out to us at:</p>
         <p><strong>Email:</strong> <a href="mailto:KaruviLab@proton.me" className="text-blue hover:underline">KaruviLab@proton.me</a></p>
       </section>

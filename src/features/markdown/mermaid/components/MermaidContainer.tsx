@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Maximize2, Download, Code, Copy, Check, FileImage } from "lucide-react";
-import { sanitizeHtml } from "@/src/lib/security";
+import { sanitizeHtml, SVG_SANITIZE_CONFIG } from "@/src/lib/security";
 import { blobManager } from "@/src/lib/blob-manager";
 import { downloadSvgAsPng } from "../utils/export-image";
 import { MermaidModal } from "./MermaidModal";
@@ -139,7 +139,7 @@ export function MermaidContainer({
           role="img"
           aria-label={`${diagramType} diagram`}
           className="p-6 overflow-x-auto flex justify-center bg-surface/30 min-w-0 max-w-full custom-scrollbar"
-          dangerouslySetInnerHTML={{ __html: sanitizeHtml(svg) }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(svg, SVG_SANITIZE_CONFIG) }}
         />
       </figure>
 

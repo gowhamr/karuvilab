@@ -115,7 +115,7 @@ export function FeedbackModal() {
       if (contentType && contentType.includes("application/json")) {
         data = await response.json();
       } else {
-        throw new Error("Feedback API route unavailable. You can email us directly at support@karuvilab.com");
+        throw new Error("Feedback API route unavailable. You can email us directly at KaruviLab@proton.me");
       }
 
       if (!response.ok) {
@@ -127,7 +127,7 @@ export function FeedbackModal() {
         closeFeedback();
       }, 2000);
     } catch (error: any) {
-      setErrorMessage(error.message || "Failed to send feedback. Please try again or email support@karuvilab.com");
+      setErrorMessage(error.message || "Failed to send feedback. Please try again or email KaruviLab@proton.me");
     } finally {
       setIsSubmitting(false);
     }

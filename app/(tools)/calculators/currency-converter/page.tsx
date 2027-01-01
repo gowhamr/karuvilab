@@ -36,7 +36,7 @@ export default function page() {
         </LearningSection>
 
         <LearningSection type="performance" title="Offline Capabilities & Caching">
-          <p>To respect API rate limits and to ensure the tool remains usable even if you lose your internet connection (e.g., while traveling internationally), the tool aggressively <strong>caches</strong> the API response in your browser's LocalStorage.</p>
+          <p>To respect API rate limits and to ensure the tool remains usable even if you lose your internet connection (e.g., while traveling internationally), the tool aggressively <strong>caches</strong> the API response in your browser&apos;s IndexedDB.</p>
           <p className="mt-2">If the network request fails, the tool falls back to the last known good rates and explicitly displays the timestamp of when those rates were fetched, allowing you to estimate conversions while completely offline.</p>
         </LearningSection>
 
@@ -55,7 +55,7 @@ export default function page() {
                 explanation: "Most major currencies float freely against one another based purely on market demand."
               },
               {
-                question: "Why does this tool cache the exchange rates in LocalStorage?",
+                question: "Why does this tool cache the exchange rates in IndexedDB?",
                 options: [
                   "To track which currencies you convert most often.",
                   "Because it is required by the HTTP standard.",

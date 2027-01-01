@@ -60,7 +60,7 @@ export default function PdfToImageClient() {
       const version = pdfjsLib.version || '6.2.108';
       const workerUrl = typeof window !== 'undefined'
         ? `${window.location.origin}${basePath}/pdf.worker.min.mjs?v=${version}`
-        : `https://unpkg.com/pdfjs-dist@${version}/build/pdf.worker.min.mjs`;
+        : `${basePath}/pdf.worker.min.mjs?v=${version}`;
       if (pdfjsLib.GlobalWorkerOptions) {
         pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
       }

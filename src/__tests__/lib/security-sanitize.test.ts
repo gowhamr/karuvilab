@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import { sanitizeHtml } from '@/src/lib/security';
+import { sanitizeHtml, SVG_SANITIZE_CONFIG } from '@/src/lib/security';
 
 describe('sanitizeHtml client DOMPurify configuration', () => {
   it('sanitizes XSS payloads cleanly without DOMPurify config conflict warnings', () => {
@@ -26,5 +26,23 @@ describe('sanitizeHtml client DOMPurify configuration', () => {
     expect(clean).toContain('<svg');
     expect(clean).toContain('<path');
     expect(clean).toContain('Node');
+  });
+
+  it('strips foreignObject and arbitrary data-* attributes by default while allowing explicit data-lang', () => {
+    const html = '<div data-lang="mermaid" data-evil="payload"><svg><foreignObject><p>x</p></foreignObject></svg></div>';
+    const clean = sanitizeHtml(html);
+
+    expect(clean).toContain('data-lang="mermaid"');
+    expect(clean).not.toContain('data-evil');
+    expect(clean.toLowerCase()).not.toContain('<foreignobject');
+  });
+
+  it('allows foreignObject and style under SVG_SANITIZE_CONFIG for Mermaid rendering', () => {
+    const svg = '<svg><style>.a{fill:red;}</style><foreignObject><div><span>Label</span></div></foreignObject></svg>';
+    const clean = sanitizeHtml(svg, SVG_SANITIZE_CONFIG);
+
+    expect(clean.toLowerCase()).toContain('<foreignobject');
+    expect(clean).toContain('<style>');
+    expect(clean).toContain('Label');
   });
 });

@@ -1,9 +1,8 @@
 "use client";
 
 import { memo, useEffect, useState } from "react";
-import { getHistory, addToHistory, clearAllHistory } from "@/src/lib/db";
-import { History, Trash2, ExternalLink, Calendar, ChevronRight } from "lucide-react";
-import { formatINR } from "@/src/lib/calculator-utils";
+import { getHistory, clearAllHistory } from "@/src/lib/db";
+import { History, Trash2, ExternalLink, Calendar } from "lucide-react";
 import Link from "next/link";
 import { ALL_TOOLS } from "@/src/tool-registry";
 import { useToast } from "@/components/ui/Toast";
@@ -13,13 +12,18 @@ export const HistorySection = memo(function HistorySection() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     async function load() {
-      const data = await getHistory();
-      // Sort by timestamp desc
-      setHistory(data.sort((a: any, b: any) => b.timestamp - a.timestamp));
-      setIsLoading(false);
+      const data = await getHistory(undefined, 100);
+      if (active) {
+        setHistory(data);
+        setIsLoading(false);
+      }
     }
     load();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const { toast } = useToast();
@@ -48,7 +52,7 @@ export const HistorySection = memo(function HistorySection() {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center space-y-4">
         <div className="w-16 h-16 rounded-full bg-surface flex items-center justify-center text-text-4">
-          <History className="w-8 h-8" />
+          <History className="w-8 h-8" aria-hidden="true" />
         </div>
         <div>
           <h3 className="text-lg font-black">No History Yet</h3>
@@ -61,12 +65,13 @@ export const HistorySection = memo(function HistorySection() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-tiny font-bold uppercase tracking-widest-sm text-text-4">{history.length} Saved Calculations</h3>
+        <h3 className="text-tiny font-bold uppercase tracking-widest-sm text-text-4">{history.length} Recent Saved Calculations</h3>
         <button 
+          type="button"
           onClick={clearHistory}
-          className="text-tiny font-bold uppercase tracking-widest-sm text-red-500 hover:underline flex items-center gap-1"
+          className="min-h-11 px-3 rounded-lg text-tiny font-bold uppercase tracking-widest-sm text-red-500 hover:underline flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
         >
-          <Trash2 className="w-3 h-3" />
+          <Trash2 className="w-3 h-3" aria-hidden="true" />
           Clear All
         </button>
       </div>
@@ -86,7 +91,7 @@ export const HistorySection = memo(function HistorySection() {
                       {tool?.name || item.toolId}
                     </span>
                     <span className="text-xs font-bold text-text-4 flex items-center gap-1">
-                      <Calendar className="w-3 h-3" />
+                      <Calendar className="w-3 h-3" aria-hidden="true" />
                       {new Date(item.timestamp).toLocaleDateString()}
                     </span>
                   </div>
@@ -94,7 +99,7 @@ export const HistorySection = memo(function HistorySection() {
                     {item.label}
                   </h4>
                   <div className="text-xs text-text-3 font-medium line-clamp-1">
-                    {JSON.stringify(item.data.result || item.data).replace(/[{}"[\]]/g, '').replace(/,/g, ' | ')}
+                    {JSON.stringify(item.data?.result ?? item.data ?? {}).replace(/[{}"[\]]/g, '').replace(/,/g, ' | ')}
                   </div>
                 </div>
                 

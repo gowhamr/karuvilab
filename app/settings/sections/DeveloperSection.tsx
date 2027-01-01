@@ -38,28 +38,32 @@ export const DeveloperSection = memo(function DeveloperSection() {
   const testWorkerLatency = useCallback(async () => {
     setIsTestingWorker(true);
     const start = performance.now();
+    let blobUrl: string | null = null;
+    let testWorker: Worker | null = null;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
     try {
       const workerBlob = new Blob([
-        `self.onmessage = function(e) { self.postMessage('pong'); };`
+        `self.onmessage = function() { self.postMessage('pong'); };`
       ], { type: 'application/javascript' });
-      const blobUrl = createUrl(workerBlob);
-      const testWorker = new Worker(blobUrl);
-      
-      await new Promise<void>((resolve) => {
-        testWorker.onmessage = () => {
-          const latency = Math.round(performance.now() - start);
-          setWorkerPingMs(latency);
-          testWorker.terminate();
-          revokeUrl(blobUrl);
-          resolve();
-        };
-        testWorker.postMessage('ping');
+      blobUrl = createUrl(workerBlob);
+      testWorker = new Worker(blobUrl);
+
+      await new Promise<void>((resolve, reject) => {
+        timeoutId = setTimeout(() => reject(new Error("Worker ping timed out.")), 5000);
+        testWorker!.onmessage = () => resolve();
+        testWorker!.onerror = (err) => reject(new Error(err.message || "Worker failed to initialize."));
+        testWorker!.postMessage('ping');
       });
-      toast(`Worker spawned successfully in ${Math.round(performance.now() - start)} ms!`, "success");
+      const latency = Math.round(performance.now() - start);
+      setWorkerPingMs(latency);
+      toast(`Worker spawned successfully in ${latency} ms!`, "success");
     } catch {
       toast("Failed to spawn test worker.", "error");
       setWorkerPingMs(null);
     } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+      if (testWorker) testWorker.terminate();
+      if (blobUrl) revokeUrl(blobUrl);
       setIsTestingWorker(false);
     }
   }, [toast, createUrl, revokeUrl]);

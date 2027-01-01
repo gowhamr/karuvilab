@@ -1,9 +1,9 @@
 /**
  * Metadata Viewer — Unit & Security Tests
  *
- * These tests exercise the pure-JS metadata parsing logic that runs
- * inside karuvi.worker.ts. Because all parsing operates on ArrayBuffers
- * with no DOM access, tests run natively in Node/Vitest without jsdom.
+ * These tests import and exercise the shared pure-JS metadata parsing logic
+ * extracted into src/lib/metadata-utils.ts (TD-048) and used directly by
+ * karuvi.worker.ts. No DOM or Worker globals are required.
  *
  * Coverage:
  *  - Magic byte detection (JPEG, PNG, GIF, BMP, PDF, ZIP, EXE, ELF, WebP, TIFF)
@@ -13,57 +13,17 @@
  *  - Privacy classification
  *  - Malformed / adversarial input handling (no crashes)
  *  - File size guard
- *
- * NOTE: We cannot import karuvi.worker.ts directly (it uses `self.crypto` and
- * Comlink, which are browser/worker globals). Instead, we test the same logic
- * by reproducing the pure utility functions here.  When the worker is refactored
- * to export its parsing functions separately, these tests should import them
- * directly instead. This is logged in TECH_DEBT.md as TD-048.
  */
 
 import { describe, it, expect } from 'vitest';
-
-// ─── Reproduce the pure functions under test ──────────────────────────────────
-// These replicate the exact logic in karuvi.worker.ts without the Worker/Comlink
-// globals so we can run them in Node.
-
-const MAGIC_MAP: Record<string, { format: string; mime: string; ext: string[] }> = {
-  'FFD8FFE0': { format: 'JPEG', mime: 'image/jpeg', ext: ['jpg', 'jpeg'] },
-  'FFD8FFE1': { format: 'JPEG', mime: 'image/jpeg', ext: ['jpg', 'jpeg'] },
-  'FFD8FFE2': { format: 'JPEG', mime: 'image/jpeg', ext: ['jpg', 'jpeg'] },
-  '89504E47': { format: 'PNG', mime: 'image/png', ext: ['png'] },
-  '47494638': { format: 'GIF', mime: 'image/gif', ext: ['gif'] },
-  '25504446': { format: 'PDF', mime: 'application/pdf', ext: ['pdf'] },
-  '504B0304': { format: 'ZIP', mime: 'application/zip', ext: ['zip', 'docx', 'xlsx', 'pptx', 'epub'] },
-  '52494646': { format: 'RIFF', mime: 'image/webp', ext: ['webp', 'wav', 'avi'] },
-  '4D4D002A': { format: 'TIFF (Big Endian)', mime: 'image/tiff', ext: ['tif', 'tiff'] },
-  '49492A00': { format: 'TIFF (Little Endian)', mime: 'image/tiff', ext: ['tif', 'tiff'] },
-  '424D': { format: 'BMP', mime: 'image/bmp', ext: ['bmp'] },
-  '4D5A': { format: 'Windows Executable', mime: 'application/x-msdownload', ext: ['exe', 'dll'] },
-  '7F454C46': { format: 'ELF Executable', mime: 'application/x-executable', ext: ['elf', 'so'] },
-};
-
-function toHex(buffer: Uint8Array): string {
-  return Array.from(buffer).map(b => b.toString(16).padStart(2, '0').toUpperCase()).join('');
-}
-
-function identifyMagic(hex: string): { format: string; mime: string; ext: string[] } | null {
-  for (const [magic, info] of Object.entries(MAGIC_MAP)) {
-    if (hex.startsWith(magic)) {
-      if (magic === '52494646' && hex.length >= 24) {
-        const webpTag = hex.substring(16, 24);
-        if (webpTag === '57454250') return { format: 'WebP', mime: 'image/webp', ext: ['webp'] };
-      }
-      return info;
-    }
-  }
-  return null;
-}
-
-function safeStr(val: unknown): string {
-  if (val === null || val === undefined) return '';
-  return String(val).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '').trim();
-}
+import {
+  toHex,
+  identifyMagic,
+  safeStr,
+  parseExifJpeg,
+  parsePngMeta,
+  classifyPrivacy,
+} from '@/src/lib/metadata-utils';
 
 // Helper to build a minimal JPEG buffer with magic bytes
 function makeJpegBuffer(extra: number[] = []): ArrayBuffer {
@@ -376,32 +336,20 @@ describe('Metadata Viewer — Security: Adversarial inputs', () => {
 });
 
 describe('Metadata Viewer — Privacy Classification', () => {
-  // Reproduce the privacy classifier logic for pure tests
-  function classifyPrivacy(
-    exifTags: Record<string, string | number>,
-    gps: Record<string, string | number>,
-  ) {
-    const findings: Array<{ level: string; field: string; description: string }> = [];
+  it('parses PNG IHDR metadata via shared parsePngMeta helper', () => {
+    const buf = new Uint8Array(makePngBuffer(1280, 720, 6, 8));
+    const meta = parsePngMeta(buf);
+    expect(meta.width).toBe(1280);
+    expect(meta.height).toBe(720);
+    expect(meta.colorType).toBe(6);
+    expect(meta.bitDepth).toBe(8);
+  });
 
-    const GPS_FIELDS = ['GPSLatitude', 'GPSLongitude', 'GPSLatitudeRef', 'GPSLongitudeRef', 'GPSAltitude'];
-    const hasGps = GPS_FIELDS.some(f => gps[f] !== undefined);
-    if (hasGps) {
-      findings.push({ level: 'high', field: 'GPS Location', description: 'GPS coordinates present' });
-    }
-    if (exifTags['BodySerialNumber'] || exifTags['LensSerialNumber']) {
-      findings.push({ level: 'high', field: 'Camera/Lens Serial Number', description: 'Serial number present' });
-    }
-    if (exifTags['CameraOwnerName']) {
-      findings.push({ level: 'high', field: 'Camera Owner', description: 'Owner name present' });
-    }
-    if (exifTags['Artist']) {
-      findings.push({ level: 'medium', field: 'Artist / Author', description: 'Artist name present' });
-    }
-    if (exifTags['Software']) {
-      findings.push({ level: 'low', field: 'Software', description: 'Software name present' });
-    }
-    return findings;
-  }
+  it('handles truncated JPEG gracefully in shared parseExifJpeg helper', () => {
+    const exif = parseExifJpeg(new Uint8Array(makeJpegBuffer()));
+    expect(exif.tags).toEqual({});
+    expect(exif.gps).toEqual({});
+  });
 
   it('flags GPS data as high-severity privacy finding', () => {
     const gps = { GPSLatitude: "37/1", GPSLatitudeRef: "N", GPSLongitude: "122/1", GPSLongitudeRef: "W" };

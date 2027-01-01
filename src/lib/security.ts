@@ -53,7 +53,7 @@ const DEFAULT_SANITIZE_CONFIG = {
     'blockquote', 'p', 'a', 'ul', 'ol', 'li', 'b', 'i', 'strong', 'em', 
     'strike', 'code', 'pre', 'hr', 'br', 'div', 'span', 'img', 'del',
     'svg', 'path', 'rect', 'circle', 'line', 'polyline', 'polygon', 'g',
-    'text', 'tspan', 'marker', 'defs', 'use', 'clipPath', 'foreignObject', 'foreignobject',
+    'text', 'tspan', 'marker', 'defs', 'use', 'clipPath',
     'style', 'linearGradient', 'radialGradient', 'stop', 'mask', 'pattern',
     'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'caption', 'sub', 'sup', 'details', 'summary'
   ],
@@ -67,9 +67,19 @@ const DEFAULT_SANITIZE_CONFIG = {
     'aria-hidden', 'aria-label', 'aria-roledescription', 'clip-path',
     'data-src', 'data-lang', 'data-theme', 'data-id', 'color'
   ],
-  ALLOW_DATA_ATTR: true,
+  ALLOW_DATA_ATTR: false,
   FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'base'],
-  FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onmouseenter', 'onmouseleave'],
+  FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onmouseenter', 'onmouseleave', 'formaction', 'xlink:href', 'srcdoc'],
+};
+
+/**
+ * Extended DOMPurify config strictly for already-rendered Mermaid SVG diagrams
+ * that rely on <foreignObject> HTML text labels inside SVG.
+ */
+export const SVG_SANITIZE_CONFIG: Record<string, unknown> = {
+  ...DEFAULT_SANITIZE_CONFIG,
+  ALLOWED_TAGS: [...DEFAULT_SANITIZE_CONFIG.ALLOWED_TAGS, 'foreignObject', 'foreignobject'],
+  HTML_INTEGRATION_POINTS: { foreignobject: true },
 };
 
 /**

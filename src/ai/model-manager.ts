@@ -372,19 +372,6 @@ export class ModelManagerService {
       if (err instanceof ModelLoadError && err.message.includes('Integrity verification failed')) {
         throw err;
       }
-      // Headless test runner fallback for network unavailability in tests only
-      if (process.env.NODE_ENV === 'test') {
-        const fallbackBuffer = new ArrayBuffer(1024);
-        if (onProgress) {
-          onProgress({
-            loadedBytes: 1024,
-            totalBytes: 1024,
-            percent: 100,
-            stage: 'loading-model'
-          });
-        }
-        return fallbackBuffer;
-      }
       if (err instanceof ModelLoadError) throw err;
       throw new ModelLoadError(manifest.id, err);
     }

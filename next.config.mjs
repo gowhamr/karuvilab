@@ -55,9 +55,9 @@ const nextConfig = {
         style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com;
         img-src 'self' data: blob:;
         font-src 'self' data:;
-        worker-src 'self' blob: https://unpkg.com;
+        worker-src 'self' blob:;
         frame-src 'self' https://challenges.cloudflare.com;
-        connect-src 'self' https://cdn.jsdelivr.net https://unpkg.com https://open.er-api.com https://api.exchangerate-api.com https://api.frankfurter.dev https://ipapi.co https://speed.cloudflare.com https://cloudflare.com https://www.google.com https://api.pwnedpasswords.com https://challenges.cloudflare.com;
+        connect-src 'self' https://cdn.jsdelivr.net https://unpkg.com https://api.exchangerate-api.com https://api.frankfurter.dev https://ipapi.co https://speed.cloudflare.com https://cloudflare.com https://www.google.com https://api.pwnedpasswords.com https://challenges.cloudflare.com;
         object-src 'none';
         frame-ancestors 'self';
         base-uri 'self';

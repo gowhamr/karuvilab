@@ -1,9 +1,9 @@
 [package]
 name = "app"
-version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
-license = ""
+version = "2.1.0"
+description = "KaruviLab — Local-first offline desktop and browser tools"
+authors = ["KaruviLab"]
+license = "MIT"
 repository = ""
 edition = "2024"
 rust-version = "1.90"

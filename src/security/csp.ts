@@ -38,6 +38,7 @@ export const CAMERA_SCOPED_ROUTES: Record<string, { camera: boolean; microphone:
   "/pdf-tools/document-scanner": { camera: true, microphone: false },
   "/utilities/barcode-scanner": { camera: true, microphone: false },
   "/utilities/mic-camera-tester": { camera: true, microphone: true },
+  "/security-tools/air-gap-transfer": { camera: true, microphone: false },
 };
 
 /**

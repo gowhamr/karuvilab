@@ -142,12 +142,20 @@ export default function HtmlViewerClient() {
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin && event.origin !== "null") return;
-      if (iframeRef.current && event.source !== iframeRef.current.contentWindow) return;
-      if (event.data.source === "karuvi-sandbox") {
-        const { type, payload } = event.data;
+      if (!iframeRef.current || event.source !== iframeRef.current.contentWindow) return;
+      const data = event.data as { source?: unknown; type?: unknown; payload?: unknown } | null;
+      if (data && typeof data === "object" && data.source === "karuvi-sandbox" && Array.isArray(data.payload)) {
+        const payload = data.payload;
+        const logType: LogEntry["type"] =
+          data.type === "error" || data.type === "warn" || data.type === "info" ? data.type : "log";
         setLogs(prev => [...prev, { 
-          type, 
-          content: payload.map((p: any) => typeof p === 'object' ? JSON.stringify(p) : String(p)).join(" "),
+          type: logType, 
+          content: payload.map((p: unknown) => {
+            if (typeof p === 'object' && p !== null) {
+              try { return JSON.stringify(p); } catch { return '[Unserializable Object]'; }
+            }
+            return String(p);
+          }).join(" "),
           id: ++logIdRef.current 
         }].slice(-50));
       }

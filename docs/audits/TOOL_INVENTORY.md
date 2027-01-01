@@ -1,6 +1,6 @@
 # Tool Inventory
 
-> **Snapshot & Discrepancy Notice (Verified 2026-12-22):** This file is a stale 2026-07-23 snapshot whose header declares `193` tools while the table below contains `157` tool rows (159 Markdown table lines including header and separator). It is preserved as a historical artifact. Authoritative live metrics on disk are `216` tool definitions in `src/registry/tools/*.ts` / `src/registry/core-registry.ts` (including uncommitted `document-scanner.ts`), `226` `app/(tools)/**/page.tsx` routes (`216` tool pages + `9` category hubs + `1` alternate `/text/grammar-checker/` route), `201` `*Wrapper*.tsx` (`ssr: false`), and `164` `*Client.tsx` files.
+> **Snapshot & Discrepancy Notice (Revalidated 2027-01-01):** This file is a stale 2026-07-23 snapshot whose header declares `193` tools while the table below contains `157` tool rows (159 Markdown table lines including header and separator). It is preserved as a historical artifact. Authoritative live metrics on disk (2027-01-01) are **`238`** tool definitions in `src/registry/tools/*.ts` / `src/registry/core-registry.ts`, **`249`** `app/(tools)/**/page.tsx` routes, **`99`** Vitest unit/integration test files (after adding `image-worker-helpers.test.ts`, `p2p-transfer.test.ts`, and `passphrase.test.ts`), **`3`** Playwright E2E specs, **`5`** worker pools (`compute`, `media`, `heavy`, `ai`, `crypto`), **`7`** worker files under `src/workers/` (after removing dead `image.worker.ts`), and **`20`** store files.
 
 Historical Snapshot Header Count: 193 (157 rows listed below)
 

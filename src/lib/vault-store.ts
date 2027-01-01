@@ -36,6 +36,7 @@ export interface VaultStorageAdapter {
   put(record: VaultEntryRecord): Promise<void>;
   get(id: string): Promise<VaultEntryRecord | undefined>;
   list(): Promise<VaultEntryRecord[]>;
+  listSummaries?(): Promise<VaultEntrySummary[]>;
   delete(id: string): Promise<void>;
   clear(): Promise<void>;
 }
@@ -60,6 +61,9 @@ function getVaultDB(): Promise<IDBPDatabase<KaruviVaultDB>> {
           db.createObjectStore(VAULT_STORE_NAME, { keyPath: 'id' });
         }
       },
+    }).catch((err) => {
+      vaultDbPromise = null;
+      throw err;
     });
   }
   return vaultDbPromise;
@@ -77,6 +81,24 @@ export const idbVaultStorage: VaultStorageAdapter = {
   async list() {
     const db = await getVaultDB();
     return db.getAll(VAULT_STORE_NAME);
+  },
+  async listSummaries() {
+    const db = await getVaultDB();
+    const tx = db.transaction(VAULT_STORE_NAME, 'readonly');
+    const summaries: VaultEntrySummary[] = [];
+    let cursor = await tx.store.openCursor();
+    while (cursor) {
+      const rec = cursor.value;
+      summaries.push({
+        id: rec.id,
+        ...(rec.label !== undefined ? { label: rec.label } : {}),
+        encryptedSize: rec.encryptedSize,
+        createdAt: rec.createdAt,
+      });
+      cursor = await cursor.continue();
+    }
+    await tx.done;
+    return summaries;
   },
   async delete(id) {
     const db = await getVaultDB();
@@ -140,18 +162,15 @@ export class LocalSecureVault {
   }
 
   public async listEntries(): Promise<VaultEntrySummary[]> {
-    const all = await this.storage.list();
-    return all
-      .map((rec) => {
-        const summary: VaultEntrySummary = {
+    const summaries = this.storage.listSummaries
+      ? await this.storage.listSummaries()
+      : (await this.storage.list()).map((rec) => ({
           id: rec.id,
           ...(rec.label !== undefined ? { label: rec.label } : {}),
           encryptedSize: rec.encryptedSize,
           createdAt: rec.createdAt,
-        };
-        return summary;
-      })
-      .sort((a, b) => b.createdAt - a.createdAt);
+        }));
+    return summaries.sort((a, b) => b.createdAt - a.createdAt);
   }
 
   public async unlockEntry(

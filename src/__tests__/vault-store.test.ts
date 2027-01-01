@@ -68,4 +68,36 @@ describe('LocalSecureVault (dedicated IDB schema + .kvenc v1)', () => {
     expect(await vault.listEntries()).toHaveLength(0);
     await expect(vault.unlockEntry(summary.id, 'vault-pass')).rejects.toThrow(/not found/i);
   });
+
+  it('prefers adapter.listSummaries() cursor projection over adapter.list() when available', async () => {
+    let listCalls = 0;
+    let summaryCalls = 0;
+    const summaryItem = {
+      id: 'sum-1',
+      label: 'Cursor Summary',
+      createdAt: 1000,
+      encryptedSize: 64,
+    };
+    const adapter: VaultStorageAdapter = {
+      async put() {},
+      async get() {
+        return undefined;
+      },
+      async list() {
+        listCalls++;
+        return [];
+      },
+      async listSummaries() {
+        summaryCalls++;
+        return [summaryItem];
+      },
+      async delete() {},
+      async clear() {},
+    };
+    const vault = new LocalSecureVault(adapter);
+    const entries = await vault.listEntries();
+    expect(entries).toEqual([summaryItem]);
+    expect(summaryCalls).toBe(1);
+    expect(listCalls).toBe(0);
+  });
 });

@@ -46,7 +46,7 @@ export default function PrivacyPolicy() {
           <li><strong>Network-Enabled Utilities & Optional Lookups:</strong>
             <ul className="list-disc pl-6 mt-2 space-y-1">
               <li><em>Currency Converter:</em> Fetches public exchange rates from <code>cdn.jsdelivr.net</code>, <code>api.exchangerate-api.com</code>, or <code>api.frankfurter.dev</code> without sending your conversion amounts.</li>
-              <li><em>Internet Speed Test:</em> Connects to <code>ipapi.co</code>, <code>speed.cloudflare.com</code>, <code>cdn.jsdelivr.net</code>, and <code>www.google.com</code> to measure latency and bandwidth.</li>
+              <li><em>Internet Speed Test:</em> Connects directly to public Cloudflare speed test endpoints (<code>speed.cloudflare.com</code>) to measure latency and bandwidth.</li>
               <li><em>Password Generator (Optional Breach Check):</em> Uses the k-anonymity model by sending only the first 5 characters of a generated password&apos;s SHA-1 hash to <code>api.pwnedpasswords.com</code>; the full password and full hash never leave your browser.</li>
               <li><em>User-Directed External Requests:</em> Tools like API Tester and HTML Viewer (when you enable optional CDN presets) fetch only the external URLs you choose.</li>
             </ul>
@@ -72,7 +72,7 @@ export default function PrivacyPolicy() {
           <li><strong>Hosting & Edge Delivery (Vercel / Cloudflare / GitHub Pages):</strong> Used for static asset delivery, server API routes (when hosted on SSR), and DDoS mitigation.</li>
           <li><strong>Cloudflare Turnstile:</strong> Used for anti-bot verification on feedback submissions.</li>
           <li><strong>Resend:</strong> Used strictly to deliver optional feedback messages sent via the in-app feedback modal to our support inbox.</li>
-          <li><strong>Public CDNs (jsDelivr / unpkg):</strong> Used only as fallbacks for worker scripts (such as PDF.js) or user-selected library presets in HTML Viewer.</li>
+          <li><strong>Public CDNs (jsDelivr / unpkg):</strong> Used only for public exchange-rate feeds (jsDelivr) or user-selected library presets in HTML Viewer.</li>
         </ul>
       </section>
 

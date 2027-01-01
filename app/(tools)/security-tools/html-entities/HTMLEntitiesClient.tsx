@@ -12,11 +12,30 @@ function encodeEntities(text: string): string {
   return text.replace(/[&<>"']/g, c => ENTITY_MAP[c] ?? c);
 }
 
+const NAMED_DECODE_MAP: Record<string, string> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'",
+  nbsp: "\u00A0", copy: "©", reg: "®", trade: "™", euro: "€",
+  pound: "£", yen: "¥", mdash: "—", ndash: "–", hellip: "…",
+  laquo: "«", raquo: "»", deg: "°", times: "×", divide: "÷",
+  plusmn: "±", sect: "§", para: "¶", middot: "·", bull: "•",
+  lsquo: "\u2018", rsquo: "\u2019", ldquo: "\u201C", rdquo: "\u201D",
+};
+
 function decodeEntities(text: string): string {
-  if (typeof document === 'undefined') return text;
-  const el = document.createElement("textarea");
-  el.innerHTML = text;
-  return el.value;
+  return text.replace(/&(?:#(\d+)|#x([0-9a-fA-F]+)|([a-zA-Z]+));/g, (match, dec, hex, name) => {
+    if (dec !== undefined) {
+      const code = Number.parseInt(dec, 10);
+      return Number.isInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+    }
+    if (hex !== undefined) {
+      const code = Number.parseInt(hex, 16);
+      return Number.isInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+    }
+    if (name !== undefined && Object.prototype.hasOwnProperty.call(NAMED_DECODE_MAP, name.toLowerCase())) {
+      return NAMED_DECODE_MAP[name.toLowerCase()]!;
+    }
+    return match;
+  });
 }
 
 const REFERENCE_TABLE = [

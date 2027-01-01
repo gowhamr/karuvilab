@@ -40,9 +40,9 @@ export default function CookiePolicy() {
           shown in the app (such as the Performance Inspector) are computed and stored strictly locally in your browser&apos;s storage.
         </p>
 
-        <h3 className="text-xl font-bold text-text mt-4">Zero Advertising Cookies</h3>
+        <h3 className="text-xl font-bold text-text mt-4">Zero Advertising Cookies & Optional Anti-Bot Verification</h3>
         <p>
-          KaruviLab is 100% ad-free. We do not use third-party advertising cookies, do not track your browsing activity across other websites, and do not serve advertisements.
+          KaruviLab is 100% ad-free. We do not use third-party advertising cookies, do not track your browsing activity across other websites, and do not serve advertisements. If you open the optional Feedback modal, Cloudflare Turnstile (<code>challenges.cloudflare.com</code>) loads strictly to prevent automated spam and may use short-lived browser storage or challenge cookies as part of bot verification.
         </p>
       </section>
 

@@ -40,7 +40,7 @@ export default function ColorPaletteExtractorPage() {
 
         <LearningSection type="performance" title="Web Workers & Multithreading">
           <p>K-Means involves calculating the Euclidean distance between every single pixel and every centroid, multiple times per second.</p>
-          <p className="mt-2">To prevent this heavy math from causing the UI to stutter, the clustering loop is entirely offloaded to a background thread (<code>image.worker.ts</code>). This guarantees your browser remains perfectly responsive while the algorithm crunches the numbers locally.</p>
+          <p className="mt-2">To prevent this heavy math from causing the UI to stutter, the clustering loop is entirely offloaded to a background thread (<code>karuvi.worker.ts</code> via <code>WorkerOrchestrator</code>). This guarantees your browser remains perfectly responsive while the algorithm crunches the numbers locally.</p>
         </LearningSection>
 
         <LearningSection type="security" title="Edge Cases and Failures">
